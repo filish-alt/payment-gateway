@@ -516,7 +516,6 @@ func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 	defer cancel()
 
 	err := m.module.RevokeMerchantKey(ctx, c.Param("merchant_id"))
-
 	if err != nil {
 		_ = c.Error(err)
 		return

@@ -70,6 +70,7 @@ func (d *deleteMerchantKey) aMerchantHasBeenRegisteredInTheSystem(merchant *godo
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -134,6 +135,7 @@ func (d *deleteMerchantKey) iHaveMerchantKeyWithTheFollowingDetails(key *godog.T
 	if err := json.Unmarshal([]byte(data), &d.merchantKey); err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key feature file", zap.Error(err))
+
 		return err
 	}
 
@@ -193,6 +195,7 @@ func (d *deleteMerchantKey) theMerchantKeyShouldBeDeletedSuccessfully() error {
 	if err := d.Conn.QueryRow(context.Background(), query, d.merchantKey.ID).Scan(&deletedAt); err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to get deleted_at in the merchant_keys table", zap.Error(err))
+
 		return err
 	}
 

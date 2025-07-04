@@ -328,6 +328,7 @@ func (c *checkDiscountUsage) thereAreAListOfRegisteredCustomers(customers *godog
 		if err != nil {
 			c.Logger.Error(context.Background(),
 				"error unable to seed test customers", zap.Error(err))
+
 			return err
 		}
 	}
@@ -424,6 +425,7 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 	}
 
 	c.userSubscription = append(c.userSubscription, userSubscription)
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -438,7 +440,6 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 			"discount_id":    userSubscription.DiscountID,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -500,6 +501,7 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDisco
 			ThirdPartyID: uuid.NewString(),
 			DiscountID:   c.discountID,
 		})
+
 		err := c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscriptions",
 			PrimaryKeyName: "id",
@@ -514,7 +516,6 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDisco
 				"discount_id":    c.userSubscription[i].DiscountID,
 			},
 		})
-
 		if err != nil {
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),

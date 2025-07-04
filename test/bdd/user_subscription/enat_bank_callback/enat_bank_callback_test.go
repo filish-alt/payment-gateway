@@ -91,15 +91,16 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Status:          constant.StatusActive,
 		CallbackURL:     "http://localhost:8080/callback",
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -128,10 +129,10 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		PrimaryKeyName: "id",
 		Data:           merchantKey,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -170,15 +171,16 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           s.branch,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -189,6 +191,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Description: "Sewasew music stream",
 		MerchantID:  s.merchant.ID,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -200,10 +203,10 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -216,15 +219,16 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Email:       "kebede@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
 		Data:           &s.customer,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 	//seed test payment method data
@@ -240,15 +244,16 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		PayoutSupport:            constant.StatusBoolYes,
 		RequireAccount:           constant.StatusBoolYes,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
 		Data:           &s.method,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -259,15 +264,16 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -286,6 +292,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 		RecurringCycle:         10,
 		ImmediateCancelRequire: constant.StatusBoolYes,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -304,10 +311,10 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 			"immediate_cancel_require": s.price.ImmediateCancelRequire,
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 
@@ -332,6 +339,7 @@ func (s *enatbankCallbackTest) theUserHasPendingSubscription() error {
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -348,6 +356,7 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to seed unmarshal call back data", zap.Error(err))
+
 		return err
 	}
 
@@ -355,10 +364,12 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to parse uuid from feature", zap.Error(err))
+
 		return err
 	}
 
 	s.userSubscriptionPaymentMethods.ID = id
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -369,10 +380,10 @@ func (s *enatbankCallbackTest) theUserFillTheCallbackConfirmationData(callback *
 			"status":               constant.StatusProcessing,
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -384,6 +395,7 @@ func (s *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to marshal callback request data", zap.Error(err))
+
 		return err
 	}
 

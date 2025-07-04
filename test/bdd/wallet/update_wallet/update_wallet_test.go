@@ -151,6 +151,7 @@ func (u *updateGigWalletTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 	if err = u.merchantKey.Feed(); err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

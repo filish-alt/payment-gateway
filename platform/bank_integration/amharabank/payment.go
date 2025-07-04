@@ -45,6 +45,7 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 	}
 
 	mres := &amharabank.MakeTransactionResponse{}
+
 	res, err := a.httpClient.DoRequest(
 		ctx, http.MethodPost,
 		a.config.BaseURL+a.config.MakeTransactionPath,
@@ -53,7 +54,6 @@ func (a *amharaBank) MakeTransaction(ctx context.Context,
 		bytes.NewBuffer([]byte(p)),
 		mres,
 	)
-
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"unable to initiate payment process")
@@ -123,7 +123,6 @@ func (a *amharaBank) ValidateTransaction(ctx context.Context,
 		payload,
 		vres,
 	)
-
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err, "unable to process payment")
 		a.log.Error(ctx, "unable to send validate transaction request to amhara bank", zap.Error(err))

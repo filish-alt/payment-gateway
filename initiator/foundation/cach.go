@@ -12,11 +12,12 @@ import (
 func InitRedis(log logit.Logger, config state.RedisConfig) *redis.Client {
 	//url := "redis://user:password@localhost:6379/0?protocol=3"
 	ctx := context.Background()
-	opts, err := redis.ParseURL(config.RedisURL)
 
+	opts, err := redis.ParseURL(config.RedisURL)
 	if err != nil {
 		log.Fatal(ctx, "unable to parse redis url",
 			zap.Error(err))
+
 		return nil
 	}
 
@@ -27,6 +28,7 @@ func InitRedis(log logit.Logger, config state.RedisConfig) *redis.Client {
 	if err != nil {
 		log.Fatal(ctx, "unable to connect to Redis server",
 			zap.Error(err))
+
 		return nil
 	}
 	// Enable keyspace notifications for expired events

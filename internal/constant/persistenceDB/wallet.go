@@ -195,8 +195,8 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 			On:       "qr.wallet_id=w.id and qr.deleted_at is null",
 		},
 	}, filter)
-	rows, err := q.pool.Query(ctx, sql)
 
+	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}

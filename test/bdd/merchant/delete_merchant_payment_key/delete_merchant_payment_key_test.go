@@ -71,6 +71,7 @@ func (d *deleteMerchantPaymentKey) aMerchantHasBeenRegisteredInTheSystem(merchan
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -114,6 +115,7 @@ func (d *deleteMerchantPaymentKey) thereAreAListOfPaymentMethods(methods *godog.
 		if err != nil {
 			d.Logger.Error(context.Background(),
 				"error unable to seed test payment methods", zap.Error(err))
+
 			return err
 		}
 	}
@@ -166,6 +168,7 @@ func (d *deleteMerchantPaymentKey) iHaveMerchantPaymentKeyWithTheFollowingDetail
 	if err := json.Unmarshal([]byte(data), &d.merchantPaymentKey); err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal merchant payment key feature file", zap.Error(err))
+
 		return err
 	}
 
@@ -227,6 +230,7 @@ func (d *deleteMerchantPaymentKey) theMerchantPaymentKeyShouldBeDeletedSuccessfu
 	if err := d.Conn.QueryRow(context.Background(), query, d.merchantPaymentKey.ID).Scan(&deletedAt); err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to get deleted_at in the merchant_payment_keys table", zap.Error(err))
+
 		return err
 	}
 

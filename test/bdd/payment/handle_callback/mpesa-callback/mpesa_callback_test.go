@@ -69,6 +69,7 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		t.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -136,6 +137,7 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		t.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -145,15 +147,16 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
-
 	if err != nil {
 		t.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -176,15 +179,16 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -195,6 +199,7 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 		Logo:  "mpesa",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -205,10 +210,10 @@ func (t *mpesaCallBack) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 

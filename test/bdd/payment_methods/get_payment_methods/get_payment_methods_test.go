@@ -75,6 +75,7 @@ func (s *getPaymentMethodsTest) thereAreAListOfPaymentMethods(methods *godog.Tab
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test payment methods", zap.Error(err))
+
 			return err
 		}
 	}

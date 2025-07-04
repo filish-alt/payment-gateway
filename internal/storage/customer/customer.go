@@ -124,7 +124,6 @@ func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error) {
 	customers, metadata, err := c.persistenceQueries.GetAllCustomers(ctx, param)
-
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of customers")
 		c.logger.Error(ctx,
@@ -174,6 +173,37 @@ func (c *customerPersistence) GetActiveSubscribersMetrics(ctx context.Context,
 	}
 
 	return &dto.GetActiveSubscribersMetrics{
+		CountCurrent:  ic.CountCurrent,
+		CountPrevious: ic.CountPrevious,
+		Diff:          ic.Diff,
+		PctDiff:       ic.PctDiff,
+	}, nil
+}
+
+func (c *customerPersistence) GetIncomingCustomerMetrics(ctx context.Context,
+	arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error) {
+	ic, err := c.persistenceQueries.GetIncomingCustomerMetrics(ctx, db.GetIncomingCustomerMetricsParams{
+		MerchantID:  arg.MerchantID,
+		CreatedAt:   arg.CurrWindowStart,
+		CreatedAt_2: arg.CurrWindowEnd,
+		CreatedAt_3: arg.PrevWindowStart,
+		CreatedAt_4: arg.PrevWindowEnd,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "incoming customer metrics not found")
+			c.logger.Error(ctx, "incoming customer metrics  not found", zap.Error(err))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get incoming customer metrics")
+		c.logger.Error(ctx, "unable to find incoming customer metrics", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.GetIncomingCustomerMetrics{
 		CountCurrent:  ic.CountCurrent,
 		CountPrevious: ic.CountPrevious,
 		Diff:          ic.Diff,
