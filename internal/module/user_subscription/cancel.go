@@ -141,7 +141,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		MerchantID:         us.Customer.MerchantID,
 		UserSubscriptionID: us.ID,
 		PaymentProvider:    paymentMethod.Name,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}); err != nil {
 		return nil, err
 	}

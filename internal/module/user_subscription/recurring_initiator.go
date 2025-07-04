@@ -392,7 +392,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 		Source:             cbs.Source,
 		MerchantID:         subscription.Customer.MerchantID,
 		UserSubscriptionID: us.ID,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	})
 }
 

@@ -287,7 +287,7 @@ func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
 		MerchantID:      payment.MerchantID,
 		PaymentIntentID: payment.ID,
 		PaymentProvider: paymentProvider,
-		Locked:          constant.StatusBoolYes,
+		Locked:          constant.StatusBoolNO,
 		TransactionID:   transactionID,
 	}, payment)
 }

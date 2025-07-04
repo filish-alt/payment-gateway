@@ -230,7 +230,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			MerchantID:         us.Customer.MerchantID,
 			UserSubscriptionID: us.ID,
 			PaymentProvider:    constant.Airtime,
-			Locked:             constant.StatusBoolYes,
+			Locked:             constant.StatusBoolNO,
 		}); err != nil {
 			return err
 		}

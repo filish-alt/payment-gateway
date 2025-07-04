@@ -578,7 +578,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		PaymentIntentID: payment.ID,
 		PaymentProvider: sc.PaymentMethodName,
 		TransactionID:   trX.ID,
-		Locked:          constant.StatusBoolYes,
+		Locked:          constant.StatusBoolNO,
 	}, payment); err != nil {
 		return err
 	}

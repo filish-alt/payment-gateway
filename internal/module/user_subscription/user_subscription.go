@@ -794,7 +794,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		UserSubscriptionID: us.ID,
 		PaymentProvider:    sc.PaymentMethodName,
 		TransactionID:      trx.ID,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}, paymentIntent); err != nil {
 		return nil, err
 	}
