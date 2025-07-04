@@ -75,7 +75,6 @@ func (p *paymentMethod) GetAllPaymentMethods(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		p.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))

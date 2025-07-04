@@ -4068,19 +4068,19 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -5361,6 +5361,109 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.GetActiveSubscribersMetricsResponse"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/customers/incoming-metrics": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Compute current and previous window metrics for new customers.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get Incoming Customer Metrics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Days between start/end",
+                        "name": "interval",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window start (RFC3339)",
+                        "name": "curr_window_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window end (RFC3339)",
+                        "name": "curr_window_end",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Previous window start (RFC3339)",
+                        "name": "prev_window_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Previous window end (RFC3339)",
+                        "name": "prev_window_end",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.GetIncomingCustomerMetricsResponse"
                                         },
                                         "meta_data": {}
                                     }
@@ -10227,19 +10330,19 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -14996,6 +15099,32 @@ const docTemplate = `{
             }
         },
         "dto.GetActiveSubscribersMetricsResponse": {
+            "type": "object",
+            "properties": {
+                "count_current": {
+                    "type": "integer"
+                },
+                "count_previous": {
+                    "type": "integer"
+                },
+                "current": {
+                    "$ref": "#/definitions/dto.Window"
+                },
+                "diff": {
+                    "type": "integer"
+                },
+                "interval": {
+                    "type": "integer"
+                },
+                "pct_diff": {
+                    "type": "number"
+                },
+                "previous": {
+                    "$ref": "#/definitions/dto.Window"
+                }
+            }
+        },
+        "dto.GetIncomingCustomerMetricsResponse": {
             "type": "object",
             "properties": {
                 "count_current": {

@@ -131,6 +131,11 @@ type Customer interface {
 		merchantID string,
 		req dto.GetActiveSubscribersMetricsRequest,
 	) (*dto.GetActiveSubscribersMetricsResponse, error)
+	GetIncomingCustomerMetrics(
+		ctx context.Context,
+		merchantID string,
+		req dto.GetIncomingCustomerMetricsRequest,
+	) (*dto.GetIncomingCustomerMetricsResponse, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)

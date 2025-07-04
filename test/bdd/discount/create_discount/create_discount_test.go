@@ -187,6 +187,7 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -196,15 +197,16 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//add test  prices
@@ -239,6 +241,7 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		if err != nil {
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -251,6 +254,7 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -261,10 +265,10 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			"logo":  c.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 

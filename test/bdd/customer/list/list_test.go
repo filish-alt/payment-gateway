@@ -127,15 +127,16 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -158,6 +159,7 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test products", zap.Error(err))
+
 			return err
 		}
 	}

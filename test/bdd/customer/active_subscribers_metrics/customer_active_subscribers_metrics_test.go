@@ -249,6 +249,7 @@ func (c *activeSubsTest) createActiveSubscribers(count int, start, end time.Time
 				"third_party_id":       uuid.NewString(),
 				"call_back_url":        c.merchant.CallbackURL,
 				"return_url":           c.merchant.ReturnURL,
+				"created_at":           randomTimeBetween(start, end),
 			},
 		}); err != nil {
 			return err

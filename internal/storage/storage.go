@@ -81,6 +81,8 @@ type Customer interface {
 		phone string, merchantID uuid.UUID) (*dto.Customer, error)
 	GetActiveSubscribersMetrics(ctx context.Context,
 		arg dto.GetActiveSubscribersMetricsParams) (*dto.GetActiveSubscribersMetrics, error)
+	GetIncomingCustomerMetrics(ctx context.Context,
+		arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error)
 }
 
 type Merchant interface {

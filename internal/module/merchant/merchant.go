@@ -608,7 +608,6 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -762,7 +761,6 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -820,7 +818,6 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))

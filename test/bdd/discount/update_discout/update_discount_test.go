@@ -174,6 +174,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
+
 	u.discountCreated, err = u.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 sql.StringOrNull(u.Discount.DiscountCode),
@@ -190,10 +191,10 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			CurrencyID:           u.Discount.CurrencyID,
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
-
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed discount_codes", zap.Error(err))
+
 		return err
 	}
 
@@ -213,6 +214,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -223,10 +225,10 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			"logo":  u.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		u.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -237,6 +239,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 		Status:       constant.StatusPending,
 		ThirdPartyID: uuid.NewString(),
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -250,7 +253,6 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			"return_url":     u.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		u.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -304,15 +306,16 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           u.merchant,
 	})
-
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -330,6 +333,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Description: "Sewasew music stream",
 		MerchantID:  u.merchant.ID,
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -341,10 +345,10 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -357,15 +361,16 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
 		Data:           &u.customer,
 	})
-
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -376,15 +381,16 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           u.currency,
 	})
-
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -417,6 +423,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		if err != nil {
 			u.Logger.Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}

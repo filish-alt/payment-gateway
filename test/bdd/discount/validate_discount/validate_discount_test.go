@@ -171,6 +171,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		Status:       constant.StatusPending,
 		ThirdPartyID: uuid.NewString(),
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -184,7 +185,6 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			"return_url":     v.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 	}

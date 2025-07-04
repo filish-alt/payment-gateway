@@ -81,10 +81,10 @@ func (c *checkWebDiscountUsage) aMerchantIsRegisteredInTheSystemWithTheFollowing
 		PrimaryKeyName: "id",
 		Data:           m,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -260,6 +260,7 @@ func (c *checkWebDiscountUsage) thereAreTheFollowingRegisteredCustomers(customer
 		if err != nil {
 			c.Logger.Error(context.Background(),
 				"error unable to seed test customers", zap.Error(err))
+
 			return err
 		}
 	}
@@ -295,6 +296,7 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingTheDiscount
 		ThirdPartyPaymentID: uuid.NewString(),
 	}
 	c.paymentIntent = append(c.paymentIntent, paymentIntent)
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -313,7 +315,6 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingTheDiscount
 			"third_party_payment_id": paymentIntent.ThirdPartyPaymentID,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -325,7 +326,6 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingTheDiscount
 			Valid:  true,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -335,7 +335,6 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingTheDiscount
 		DiscountID: discountID,
 		CustomerID: customerID,
 	})
-
 	if err != nil {
 		return err
 	}
@@ -461,6 +460,7 @@ func (c *checkWebDiscountUsage) theCustomerHasAlreadyUsedTheDiscountCode(custome
 	}
 
 	c.paymentIntent = append(c.paymentIntent, paymentIntent)
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -480,7 +480,6 @@ func (c *checkWebDiscountUsage) theCustomerHasAlreadyUsedTheDiscountCode(custome
 			"discount_id":            paymentIntent.DiscountID,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -502,6 +501,7 @@ func (c *checkWebDiscountUsage) theCustomerAttemptsToCreateAPaymentIntentUsingTh
 		ThirdPartyPaymentID: uuid.NewString(),
 	}
 	c.paymentIntent = append(c.paymentIntent, paymentIntent)
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -520,7 +520,6 @@ func (c *checkWebDiscountUsage) theCustomerAttemptsToCreateAPaymentIntentUsingTh
 			"third_party_payment_id": paymentIntent.ThirdPartyPaymentID,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -576,6 +575,7 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingTheDiscou
 			DiscountID:          c.discountID,
 		}
 		c.paymentIntent = append(c.paymentIntent, paymentIntent)
+
 		err = c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
 			PrimaryKeyName: "id",
@@ -595,7 +595,6 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingTheDiscou
 				"discount_id":            paymentIntent.DiscountID,
 			},
 		})
-
 		if err != nil {
 			return err
 		}
@@ -683,6 +682,7 @@ func (c *checkWebDiscountUsage) theCustomerTriesToCreateAPaymentIntentUsingTheSa
 		ThirdPartyPaymentID: uuid.NewString(),
 	}
 	c.paymentIntent = append(c.paymentIntent, paymentIntent)
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -701,7 +701,6 @@ func (c *checkWebDiscountUsage) theCustomerTriesToCreateAPaymentIntentUsingTheSa
 			"third_party_payment_id": paymentIntent.ThirdPartyPaymentID,
 		},
 	})
-
 	if err != nil {
 		return err
 	}

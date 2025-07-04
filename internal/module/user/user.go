@@ -241,7 +241,6 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 	}
 
 	user, err := u.sso.GetUserByPhone(ctx, phone)
-
 	if err != nil && !strings.Contains(err.Error(), "user not found") {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to check user existence")
 		u.log.Error(ctx, "failed to check user existence",

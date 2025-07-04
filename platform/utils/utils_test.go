@@ -1,5 +1,4 @@
-// revive:disable-next-line var-naming
-package utils
+package utils //nolint:all
 
 import (
 	"fmt"

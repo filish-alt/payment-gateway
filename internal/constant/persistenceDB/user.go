@@ -66,6 +66,7 @@ func (q *PersistenceDB) GetUsers(
          us.updated_at,
          us.created_at,
          us.id, total_count`
+
 	rows, err := q.pool.Query(ctx, pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"us.id",
 		"us.sso_id",
@@ -127,7 +128,6 @@ func (q *PersistenceDB) GetUsers(
 			On:       "us.sso_id = ssou.id::string",
 		},
 	}, filteredQuery))
-
 	if err != nil {
 		return nil, nil, err
 	}
@@ -193,6 +193,7 @@ func (q *PersistenceDB) GetUserByID(ctx context.Context, id uuid.UUID) (UserWith
 	row := q.pool.QueryRow(ctx, getUserByID, id)
 
 	var i UserWithInfo
+
 	err := row.Scan(
 		&i.ID,
 		&i.Status,
