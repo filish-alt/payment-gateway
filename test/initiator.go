@@ -207,11 +207,11 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "initializing module")
 	module := domain.InitModule(persistence, wsManager, log, platform,
 		promise.RetryParams{
-			InitialInterval:     time.Second * 1,
+			InitialInterval:     time.Second * 2,
 			RandomizationFactor: 0,
 			Multiplier:          1,
-			MaxInterval:         time.Second * 2,
-			MaxElapsedTime:      time.Second * 5,
+			MaxInterval:         time.Second * 3,
+			MaxElapsedTime:      time.Second * 6,
 		},
 		state, redisClient)
 
