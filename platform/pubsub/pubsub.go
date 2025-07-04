@@ -193,6 +193,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 func (p *pubsub) RegisterHandler(handler responseHandler, eventType string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+
 	p.responseHandler[eventType] = handler
 }
 

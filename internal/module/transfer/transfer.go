@@ -454,7 +454,6 @@ func (t *transfer) PayOutCallBack(ctx context.Context,
 		Status:          constant.StatusSucceeded,
 		ProviderTransID: req.Body.TransactionResult.TransactionID,
 	})
-
 	if err != nil {
 		t.reverseTransaction(ctx, *transfer, err)
 		return transfer, err

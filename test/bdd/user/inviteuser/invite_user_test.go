@@ -68,19 +68,21 @@ func (u *inviteuserbyphone) theMerchantIsRegisteredWithTheFollowingInformation(m
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
 	u.merchant.ID = uuid.New()
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           u.merchant,
 	})
-
 	if err != nil {
 		u.Instance.Logger.Named("Create user invite Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

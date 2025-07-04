@@ -209,6 +209,7 @@ func Initiate() {
 
 	ctx, cancel := context.WithTimeout(context.Background(), viper.GetDuration("server.timeout"))
 	defer cancel()
+
 	log.Info(ctx, "shutting down server")
 
 	err = srv.Shutdown(ctx)

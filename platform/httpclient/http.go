@@ -222,6 +222,7 @@ func (c *client) handleResponse(
 
 	// Capture response body
 	var responseBodyBuffer bytes.Buffer
+
 	teeReader := io.TeeReader(resp.Body, &responseBodyBuffer)
 
 	respBody, err := io.ReadAll(teeReader)

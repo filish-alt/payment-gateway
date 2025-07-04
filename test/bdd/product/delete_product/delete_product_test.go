@@ -71,6 +71,7 @@ func (d *deleteProduct) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -158,15 +159,16 @@ func (d *deleteProduct,
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
 		Data:           &d.customer,
 	})
-
 	if err != nil {
 		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -177,15 +179,16 @@ func (d *deleteProduct,
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           d.currency,
 	})
-
 	if err != nil {
 		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -217,6 +220,7 @@ func (d *deleteProduct,
 		if err != nil {
 			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -228,6 +232,7 @@ func (d *deleteProduct,
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -238,10 +243,10 @@ func (d *deleteProduct,
 			"logo":  d.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -253,6 +258,7 @@ func (d *deleteProduct,
 			Status:       constant.StatusActive,
 			ThirdPartyID: uuid.NewString(),
 		})
+
 		err = d.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscriptions",
 			PrimaryKeyName: "id",
@@ -266,7 +272,6 @@ func (d *deleteProduct,
 				"return_url":     d.merchant.ReturnURL,
 			},
 		})
-
 		if err != nil {
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			d.Instance.Logger.Named("Create User Subscription Mandate Test").Error(
@@ -282,6 +287,7 @@ func (d *deleteProduct,
 				PaymentMethodID:    d.paymentMethod.ID,
 				Status:             constant.StatusActive,
 			})
+
 		err = d.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscription_payment_methods",
 			PrimaryKeyName: "id",
@@ -292,10 +298,10 @@ func (d *deleteProduct,
 				"status":               d.userSubscriptionPaymentMethod[i].Status,
 			},
 		})
-
 		if err != nil {
 			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
+
 			return err
 		}
 
@@ -304,6 +310,7 @@ func (d *deleteProduct,
 			PaymentMethodID: d.userSubscriptionPaymentMethod[i].ID,
 			Status:          constant.StatusActive,
 		})
+
 		err = d.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_mandate",
 			PrimaryKeyName: "id",
@@ -313,10 +320,10 @@ func (d *deleteProduct,
 				"status":            d.usermandate[i].Status,
 			},
 		})
-
 		if err != nil {
 			d.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
+
 			return err
 		}
 	}

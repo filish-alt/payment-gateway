@@ -127,6 +127,7 @@ func (s *userSubscription) processSubscription(
 	if err != nil {
 		logger.Error(ctx, "Failed to parse grace period", zap.Error(err),
 			zap.String("grace_period", subscription.Price.GracePeriod))
+
 		return err
 	}
 
@@ -551,6 +552,7 @@ func (s *userSubscription) cancelMandate(ctx context.Context,
 	}
 
 	var providerErr error
+
 	switch c := config.(type) {
 	case *state.TLConfig:
 		providerErr = s.telebirrCancelUserSubscription(ctx, &dto.UserSubscriptionPaymentMethod{

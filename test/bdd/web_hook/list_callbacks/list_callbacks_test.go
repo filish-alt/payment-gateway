@@ -83,6 +83,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -155,10 +156,10 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		PrimaryKeyName: "id",
 		Data:           merchantKey,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -184,6 +185,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -209,6 +211,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test payment method", zap.Error(err))
+
 		return err
 	}
 
@@ -236,6 +239,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -257,6 +261,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -276,6 +281,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -300,6 +306,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		CreatedAt:              time.Now(),
 		UpdatedAt:              time.Now(),
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -318,10 +325,10 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 			"immediate_cancel_require": price.ImmediateCancelRequire,
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 
@@ -335,6 +342,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		CallBackURL:  s.merchant.CallbackURL,
 		ReturnURL:    s.merchant.ReturnURL,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -348,7 +356,6 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 			"return_url":     userSubscription.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		s.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -377,6 +384,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -552,6 +560,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Ta
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test callbacks", zap.Error(err))
+
 			return err
 		}
 	}

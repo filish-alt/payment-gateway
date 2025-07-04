@@ -358,7 +358,6 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		s.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -392,7 +391,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
-
 		if err != nil {
 			return nil, err
 		}
@@ -430,7 +428,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		ProviderTransID: sc.UniqueRefNo,
 		PaymentMethodID: uspm.PaymentMethodID,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -487,7 +484,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		ID:     sc.Payment.ID,
 		Status: constant.StatusAccountingTransactionPending,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -599,7 +595,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		TransTime:       sc.TransTime,
 		Status:          constant.StatusAccountingTransactionPending,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -754,7 +749,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		},
 		Ledgers: ledgers,
 	})
-
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
 		s.logger.Error(ctx, "unable to make transaction on accounting system", zap.Error(err))
@@ -767,7 +761,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Status:           constant.StatusSucceeded,
 		AccTransactionID: accTransaction.Data.Transaction.ID,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -776,7 +769,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		ID:     paymentIntent.ID,
 		Status: constant.StatusSucceeded,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -879,8 +871,8 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	}
 
 	us.Status = constant.StatusFailed
-	err := s.WsMessage(ctx, us)
 
+	err := s.WsMessage(ctx, us)
 	if err != nil {
 		s.logger.Warn(ctx, "error Sending websocket message",
 			zap.String("subscription-id", us.ID.String()))

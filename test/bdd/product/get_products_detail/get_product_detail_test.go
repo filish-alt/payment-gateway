@@ -71,6 +71,7 @@ func (s *getProductDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *g
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -120,6 +121,7 @@ func (s *getProductDetailTest) thereAreAListOfRegisteredProducts(products *godog
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test products", zap.Error(err))
+
 			return err
 		}
 	}

@@ -167,10 +167,10 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 			"return_url":     s.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -187,6 +187,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
 
 	userSubscriptionPaymentMethods.ID = uuid.New()
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -197,10 +198,10 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 			"status":               constant.StatusProcessing,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -216,7 +217,6 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 			ErrorCode:        "0",
 			ErrorDescription: "success",
 		})
-
 	if err != nil {
 		return err
 	}
@@ -233,11 +233,11 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 
 func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
 	time.Sleep(s.sleep)
+
 	cbdb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
 		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
 		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
 	})
-
 	if err != nil {
 		return err
 	}
@@ -280,16 +280,17 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 			"return_url":     s.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
 	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
 
 	userSubscriptionPaymentMethods.ID = uuid.New()
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -300,10 +301,10 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 			"status":               constant.StatusProcessing,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -319,7 +320,6 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 			ErrorCode:        "0",
 			ErrorDescription: "success",
 		})
-
 	if err != nil {
 		return err
 	}
@@ -340,7 +340,6 @@ func (s *sendWebHookTest) theMerchantServiceIsDown() error {
 	_, err := s.instance.Conn.Exec(
 		context.Background(),
 		"update payment_intents set callback_url = $1 where id = $2", c, s.paymentID)
-
 	if err != nil {
 		return err
 	}
@@ -355,7 +354,6 @@ func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescriptio
 		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
 		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
 	})
-
 	if err != nil {
 		return err
 	}
@@ -438,10 +436,10 @@ func (s *sendWebHookTest) thereIsUserSubscriptionWith(userSubStatus string) erro
 			"status":         userSubStatus,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -611,10 +609,10 @@ func (s *sendWebHookTest) Seed() error {
 		PrimaryKeyName: "id",
 		Data:           merchant,
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -672,10 +670,10 @@ func (s *sendWebHookTest) Seed() error {
 		PrimaryKeyName: "id",
 		Data:           merchantKey,
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -701,6 +699,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -726,6 +725,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test payment method", zap.Error(err))
+
 		return err
 	}
 
@@ -753,6 +753,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -774,6 +775,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -793,6 +795,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -817,6 +820,7 @@ func (s *sendWebHookTest) Seed() error {
 		CreatedAt:              time.Now(),
 		UpdatedAt:              time.Now(),
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -835,10 +839,10 @@ func (s *sendWebHookTest) Seed() error {
 			"immediate_cancel_require": price.ImmediateCancelRequire,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 

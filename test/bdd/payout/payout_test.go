@@ -95,7 +95,7 @@ func (p *payout) theMerchantHasAnActiveAccountAndABalance(account *godog.Table) 
 	}
 
 	p.merchantBankAccounts.ID = uuid.New()
-	p.merchantBankAccounts.Merchant = dto.Merchant{ID: p.merchant.ID}
+	p.merchantBankAccounts.Merchant = &dto.Merchant{ID: p.merchant.ID}
 	p.merchantBankAccounts.DefaultAccount = constant.StatusBoolYes
 	p.merchantBankAccounts.BankID = p.paymentMethod.ID
 
@@ -122,6 +122,7 @@ func (p *payout) theFollowingRegisteredMerchants(merchant *godog.Table) error {
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 

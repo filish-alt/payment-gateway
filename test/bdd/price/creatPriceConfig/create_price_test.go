@@ -90,6 +90,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -106,15 +107,16 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -125,6 +127,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		Description: "Sewasew music stream",
 		MerchantID:  c.merchant.ID,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -136,10 +139,10 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -149,15 +152,16 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
