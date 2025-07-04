@@ -664,10 +664,12 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 	if err != nil {
 		return nil, err
 	}
+
 	automaticDiscount, err := p.ValidateAutomaticWebDiscount(ctx, *pi)
 	if err != nil {
 		return nil, err
 	}
+
 	return &dto.PaymentIntentDetail{
 		PaymentIntent:         *pi,
 		AllowedPaymentMethods: AllowedPaymentMethods(pm, *pi),
@@ -734,9 +736,11 @@ func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
 	if err != nil {
 		return decimal.Zero, err
 	}
+
 	if !ok {
 		return decimal.Zero, nil
 	}
+
 	exist, err := p.paymentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
 		ID:         pi.ID,
 		DiscountID: autoDiscount.ID,
@@ -745,6 +749,7 @@ func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
 	if err != nil {
 		return decimal.Zero, err
 	}
+
 	if !exist {
 		return decimal.Zero, nil
 	}
@@ -760,6 +765,7 @@ func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
 	if autoDiscount.DiscountType == constant.AmountTypePercentage {
 		return pi.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100))), nil
 	}
+
 	return autoDiscount.Amount, nil
 }
 
@@ -771,6 +777,7 @@ func (p *paymentIntent) ValidateAutomaticWebDiscount(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	if !eligible {
 		return &dto.DiscountApplicationDetail{
 			Applied: constant.StatusBoolNO,
@@ -780,17 +787,20 @@ func (p *paymentIntent) ValidateAutomaticWebDiscount(ctx context.Context,
 	// Check if discount is valid for the current payment method
 	if len(pi.PaymentMethodList) > 0 && len(autoDiscount.PaymentMethodIDs) > 0 {
 		validPaymentMethodIDs := make([]uuid.UUID, 0)
+
 		for _, pm := range autoDiscount.PaymentMethodIDs {
 			if utils.Contains(pm, pi.PaymentMethodList) {
 				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
 			}
 		}
+
 		if len(validPaymentMethodIDs) == 0 {
 			return &dto.DiscountApplicationDetail{
 				Applied: constant.StatusBoolNO,
 				Message: "This discount is not valid for the selected payment method.",
 			}, nil
 		}
+
 		autoDiscount.PaymentMethodIDs = validPaymentMethodIDs
 	}
 

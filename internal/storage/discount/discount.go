@@ -606,8 +606,10 @@ func (d *discount) CreateAutomaticDiscount(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create automatic merchant discount")
 		d.logger.Error(ctx, "unable to create automatic merchant discount", zap.Error(err),
 			zap.String("merchant_id", merchantID.String()), zap.Bool("is_automatic", param.IsAutomatic))
+
 		return nil, err
 	}
+
 	return discount, nil
 }
 
@@ -625,14 +627,18 @@ func (d *discount) GetActiveAutomaticOneTimeDiscount(ctx context.Context,
 				zap.Error(err),
 				zap.String("merchant-id", param.MerchantID.String()),
 			)
+
 			return nil, false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get automatic onetime discount")
 		d.logger.Error(ctx, "unable to get automatic onetime discount",
 			zap.Error(err),
 			zap.String("merchant-id", param.MerchantID.String()))
+
 		return nil, false, err
 	}
+
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:          discount.DiscountCodesID,
@@ -677,16 +683,20 @@ func (d *discount) GetActiveAutomaticRecurringDiscount(ctx context.Context,
 				zap.String("merchant-id", param.MerchantID.String()),
 				zap.String("price-id", param.PriceID.String()),
 			)
+
 			return nil, false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get automatic recurring discount")
 		d.logger.Error(ctx, "unable to get automatic recurring discount",
 			zap.Error(err),
 			zap.String("merchant-id", param.MerchantID.String()),
 			zap.String("price-id", param.PriceID.String()),
 		)
+
 		return nil, false, err
 	}
+
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:          discount.DiscountCodesID,

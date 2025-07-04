@@ -126,6 +126,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 				Amount:  decimal.NewFromFloat(5),
 			},
 		}
+
 		if d.IsAutomatic {
 			if err := v.createAutomaticDiscount(d, i); err != nil {
 				return err
@@ -454,25 +455,31 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDi
 	if err != nil {
 		return err
 	}
+
 	sub, err := v.Persistence.UserSubscription.GetUserSubscriptionDetailByID(context.Background(),
 		v.userSubscription.ID)
 	if err != nil {
 		return err
 	}
+
 	discountDetail, err := v.Module.UserSubscription.ValidateAutomaticSubscriptionDiscount(
 		context.Background(), *sub)
 	if err != nil {
 		return err
 	}
+
 	v.discountDetail = *discountDetail
+
 	return nil
 }
 func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDiscountCodeForOnetime() error {
 	v.paymentID = uuid.New()
+
 	wallet, err := v.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), v.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -496,6 +503,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDi
 	if err != nil {
 		return err
 	}
+
 	_, err = v.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: v.automaticDiscountCreated[1].ID,
 		Status: db.NullStatus{
@@ -506,16 +514,20 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveAutomaticDi
 	if err != nil {
 		return err
 	}
+
 	payment, err := v.Persistence.PaymentIntent.GetPaymentIntentDetail(context.Background(),
 		v.paymentID, uuid.Nil)
 	if err != nil {
 		return err
 	}
+
 	discountDetail, err := v.Module.PaymentIntent.ValidateAutomaticWebDiscount(context.Background(), *payment)
 	if err != nil {
 		return err
 	}
+
 	v.discountDetail = *discountDetail
+
 	return nil
 }
 func (v *validateDiscount) theSystemShouldReturnDiscountApplicationDetailsAfterApplyingTheDiscount() error {
@@ -695,6 +707,7 @@ func (v *validateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		v.price = nil
 		v.discountDetail = dto.DiscountApplicationDetail{}
 		v.userSubscription = dto.UserSubscription{}
+
 		return ctx, nil
 	})
 }
@@ -721,6 +734,7 @@ func (v *validateDiscount) createAutomaticDiscount(discount dto.CreateDiscountPa
 	if err != nil {
 		return err
 	}
+
 	if err := v.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 		dto.CreatePlanDiscount{
 			DiscountID: autodiscountCreated.ID,
@@ -728,7 +742,9 @@ func (v *validateDiscount) createAutomaticDiscount(discount dto.CreateDiscountPa
 		}); err != nil {
 		return err
 	}
+
 	v.automaticDiscountCreated = append(v.automaticDiscountCreated, autodiscountCreated)
+
 	return nil
 }
 
@@ -761,6 +777,8 @@ func (v *validateDiscount) createManualDiscount(discount dto.CreateDiscountParam
 		}); err != nil {
 		return err
 	}
+
 	v.discountCreated = append(v.discountCreated, discountCreated)
+
 	return nil
 }

@@ -141,10 +141,12 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 	if err != nil {
 		return nil, err
 	}
+
 	automaticDiscount, err := s.ValidateAutomaticSubscriptionDiscount(ctx, *us)
 	if err != nil {
 		return nil, err
 	}
+
 	return &dto.UserSubscriptionResponse{
 		UserSubscriptionDetail: *us,
 		AllowedPaymentMethod:   AllowedPayemntMethods(pm, *us),
@@ -923,6 +925,7 @@ func (s *userSubscription) ValidateAutomaticSubscriptionDiscount(ctx context.Con
 	if err != nil {
 		return nil, err
 	}
+
 	if !eligible {
 		return &dto.DiscountApplicationDetail{
 			Applied: constant.StatusBoolNO,
@@ -932,17 +935,20 @@ func (s *userSubscription) ValidateAutomaticSubscriptionDiscount(ctx context.Con
 	// Check if discount is valid for the current payment method
 	if len(sub.PaymentMethodList) > 0 && len(autoDiscount.PaymentMethodIDs) > 0 {
 		validPaymentMethodIDs := make([]uuid.UUID, 0)
+
 		for _, pm := range autoDiscount.PaymentMethodIDs {
 			if utils.Contains(pm, sub.PaymentMethodList) {
 				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
 			}
 		}
+
 		if len(validPaymentMethodIDs) == 0 {
 			return &dto.DiscountApplicationDetail{
 				Applied: constant.StatusBoolNO,
 				Message: "This discount is not valid for the selected payment method.",
 			}, nil
 		}
+
 		autoDiscount.PaymentMethodIDs = validPaymentMethodIDs
 	}
 

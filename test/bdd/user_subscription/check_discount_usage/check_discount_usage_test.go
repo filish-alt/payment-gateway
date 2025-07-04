@@ -249,6 +249,7 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 				Amount:  decimal.NewFromFloat(20),
 			},
 		}
+
 		if d.IsAutomatic {
 			if err := c.createAutomaticDiscount(d, i); err != nil {
 				return err
@@ -372,16 +373,19 @@ func (c *checkDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToTheSubscrip
 func (c *checkDiscountUsage) theCustomerSubscribesToUsingAutomaticDiscount(customer, plan string) error {
 	var customerID, priceID, discountID uuid.UUID
 	discountID = c.automaticDiscountCreated[0].ID
+
 	for i, v := range c.customers {
 		if v.FullName == customer {
 			customerID = c.customers[i].ID
 		}
 	}
+
 	for i, v := range c.price {
 		if v.Name == plan {
 			priceID = c.price[i].ID
 		}
 	}
+
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: discountID,
 		Status: db.NullStatus{
@@ -392,6 +396,7 @@ func (c *checkDiscountUsage) theCustomerSubscribesToUsingAutomaticDiscount(custo
 	if err != nil {
 		return err
 	}
+
 	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
 		DiscountID: discountID,
 		CustomerID: customerID,
@@ -400,7 +405,9 @@ func (c *checkDiscountUsage) theCustomerSubscribesToUsingAutomaticDiscount(custo
 	if err != nil {
 		return err
 	}
+
 	c.result = exist
+
 	return nil
 }
 
@@ -548,6 +555,7 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDisco
 
 func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithAutomaticDiscount(arg1 int) error {
 	c.discountID = c.automaticDiscountCreated[0].ID
+
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
 		Status: db.NullStatus{
@@ -558,6 +566,7 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithAutom
 	if err != nil {
 		return err
 	}
+
 	for i := 0; i < arg1; i++ {
 		c.userSubscription = append(c.userSubscription, dto.UserSubscription{
 			ID:           uuid.New(),
@@ -586,9 +595,11 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithAutom
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"unable to create user subscription", zap.Error(er))
+
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -689,6 +700,7 @@ func (c *checkDiscountUsage) createAutomaticDiscount(discount dto.CreateDiscount
 	if err != nil {
 		return err
 	}
+
 	if err := c.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 		dto.CreatePlanDiscount{
 			DiscountID: autodiscountCreated.ID,
@@ -696,7 +708,9 @@ func (c *checkDiscountUsage) createAutomaticDiscount(discount dto.CreateDiscount
 		}); err != nil {
 		return err
 	}
+
 	c.automaticDiscountCreated = append(c.automaticDiscountCreated, autodiscountCreated)
+
 	return nil
 }
 
@@ -729,6 +743,8 @@ func (c *checkDiscountUsage) createManualDiscount(discount dto.CreateDiscountPar
 		}); err != nil {
 		return err
 	}
+
 	c.discountCreated = append(c.discountCreated, discountCreated)
+
 	return nil
 }

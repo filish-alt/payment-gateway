@@ -439,6 +439,7 @@ func (c *CreateDiscount) theMerchantNeedsToCreateAutomaticDiscountWithTheFollowi
 	if err != nil {
 		return err
 	}
+
 	if currency != "" {
 		c.Discount.CurrencyID = c.currency.ID
 	} else {
@@ -449,16 +450,20 @@ func (c *CreateDiscount) theMerchantNeedsToCreateAutomaticDiscountWithTheFollowi
 		if i == 1 {
 			continue
 		}
+
 		c.Discount.PriceAmount = append(c.Discount.PriceAmount, dto.PriceAmount{
 			PriceID: v.ID,
 			Amount:  decimal.NewFromFloat(10.00),
 		})
 	}
+
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(reqbody)
+
 	return nil
 }
 func (c *CreateDiscount) creatingDiscountFailsWithErrorMessage(message string) error {

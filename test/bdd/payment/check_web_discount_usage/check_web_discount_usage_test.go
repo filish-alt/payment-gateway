@@ -180,6 +180,7 @@ func (c *checkWebDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(d
 			if err != nil {
 				return err
 			}
+
 			c.automaticDiscountCreated = append(c.automaticDiscountCreated, autodiscountCreated)
 		} else {
 			discountCreated, err := c.PersistDB.CreateMerchantDiscountnew(context.Background(),
@@ -202,6 +203,7 @@ func (c *checkWebDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(d
 			if err != nil {
 				return err
 			}
+
 			c.discountCreated = append(c.discountCreated, discountCreated)
 		}
 	}
@@ -350,6 +352,7 @@ func (c *checkWebDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToThePayme
 func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDiscount(customer string) error {
 	var customerID, discountID uuid.UUID
 	discountID = c.automaticDiscountCreated[0].ID
+
 	for i, v := range c.customers {
 		if v.FullName == customer {
 			customerID = c.customers[i].ID
@@ -391,6 +394,7 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDi
 	if err != nil {
 		return err
 	}
+
 	_, err = c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: discountID,
 		Status: db.NullStatus{
@@ -412,7 +416,9 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDi
 	if err != nil {
 		return err
 	}
+
 	c.result = exist
+
 	return nil
 }
 
@@ -600,6 +606,7 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingTheDiscou
 
 func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingAutomaticDiscount(arg1 int) error {
 	c.discountID = c.automaticDiscountCreated[0].ID
+
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
 		Status: db.NullStatus{
@@ -610,6 +617,7 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingAutomatic
 	if err != nil {
 		return err
 	}
+
 	for i := 0; i < arg1; i++ {
 		paymentIntent := dto.PaymentIntent{
 			ID:                  uuid.New(),
@@ -649,6 +657,7 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingAutomatic
 			return err
 		}
 	}
+
 	return nil
 }
 

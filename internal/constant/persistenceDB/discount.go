@@ -280,11 +280,13 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	defer func() {
 		if p := recover(); p != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
 				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
 			}
+
 			panic(p) // re-throw panic after Rollback
 		} else if err != nil {
 			if rbErr := tx.Rollback(ctx); rbErr != nil {
@@ -294,6 +296,7 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 	}()
 
 	tQ := q.WithTx(tx)
+
 	discount, err := tQ.CreateMerchantAutomaticDiscount(ctx,
 		db.CreateMerchantAutomaticDiscountParams{
 			MerchantID:           merchantID,
@@ -313,6 +316,7 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	for _, p := range param.PriceAmount {
 		err := tQ.CreatePlanDiscount(ctx,
 			db.CreatePlanDiscountParams{
@@ -324,6 +328,7 @@ func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 			return nil, err
 		}
 	}
+
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err
 	}

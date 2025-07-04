@@ -45,8 +45,10 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("merchant-id", mID))
+
 		return nil, err
 	}
+
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
@@ -54,6 +56,7 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 
 		return nil, err
 	}
+
 	priceIDs := []uuid.UUID{}
 	for _, p := range req.PriceAmount {
 		priceIDs = append(priceIDs, p.PriceID)
@@ -69,9 +72,11 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 			return nil, err
 		}
 	}
+
 	if req.IsAutomatic {
 		return d.discountPersistence.CreateAutomaticDiscount(ctx, merchantID, req)
 	}
+
 	return d.discountPersistence.CreateDiscounts(ctx, req, merchantID)
 }
 

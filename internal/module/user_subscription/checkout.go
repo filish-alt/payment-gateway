@@ -256,9 +256,11 @@ func (s *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Conte
 	if err != nil {
 		return decimal.Zero, err
 	}
+
 	if !ok {
 		return decimal.Zero, nil
 	}
+
 	exist, err := s.userSubscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
 		DiscountID: autoDiscount.ID,
 		CustomerID: sub.Customer.ID,
@@ -267,6 +269,7 @@ func (s *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Conte
 	if err != nil {
 		return decimal.Zero, err
 	}
+
 	if !exist {
 		return decimal.Zero, nil
 	}
@@ -282,5 +285,6 @@ func (s *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Conte
 	if autoDiscount.DiscountType == constant.AmountTypePercentage {
 		return sub.Price.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100))), nil
 	}
+
 	return autoDiscount.Amount, nil
 }
