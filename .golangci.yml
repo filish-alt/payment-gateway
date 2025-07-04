@@ -18,7 +18,7 @@ linters:
     - revive
     - tagliatelle
     - unparam
-    - wsl_v5           
+    - wsl      
     - whitespace    
     - noctx         
     - errname       
