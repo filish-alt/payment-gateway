@@ -12,6 +12,7 @@ type Permissions string
 const (
 	ListCustomers                Permissions = "list-customers"
 	ViewCustomerMetrics          Permissions = "view-customer-metrics"
+	ViewActiveSubscribersMetrics Permissions = "view-active-subscribers-metrics"
 	CreateMerchant               Permissions = "create-merchant-account"
 	GetMerchantDetail            Permissions = "get-merchant-detail"
 	GetMerchantDetailByTinNumber Permissions = "get-merchant-detail-by-tin-number"
@@ -117,6 +118,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 			},
 		},
 
+		ViewActiveSubscribersMetrics: {
+			{
+				Name:        "View Active Subscribers Metrics",
+				Description: "Allows viewing active subscriber metrics for a merchant",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:customers:active-subscribers:metrics:view",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
 		CreateMerchant: {
 			{
 				Name:        "Create Merchant Account",
@@ -395,6 +411,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 				Domains: []string{
 					authDomains.Merchant.ID,
+					authDomains.System.ID,
 				},
 			},
 		},

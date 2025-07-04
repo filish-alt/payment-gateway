@@ -188,17 +188,6 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authorize(),
 			},
 		},
-		{
-			Method:  http.MethodGet,
-			Handler: handler.GetDiscountByID,
-			Path:    "merchants/merchant_id/discount/:id",
-			Domain: []state.Domain{
-				authDomains.Internal,
-			},
-			Middlewares: []gin.HandlerFunc{
-				authMiddleware.AuthenticateMerchant(),
-			},
-		},
 	}
 
 	routing.RegisterRoute(grp, discountRoutes, zapLogger, authDomains)

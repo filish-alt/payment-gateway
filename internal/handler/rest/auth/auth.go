@@ -42,7 +42,6 @@ func Init(logger logit.Logger, authModule module.Auth, contextTimeout time.Durat
 //	@Router			/auth/token [post]
 //	@Router			/merchants/{merchant_id}/auth/token [post]
 //	@Router			/system/auth/token [post]
-//	@Router			/internal/auth/token [post]
 func (a *auth) Token(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()

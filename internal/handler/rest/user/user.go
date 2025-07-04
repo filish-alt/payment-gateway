@@ -45,7 +45,7 @@ func Init(logger logit.Logger, userModule module.User, contextTimeout time.Durat
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/system/users/:id/roles [post]
+//	@Router			/system/users/{id}/roles [post]
 //	@Router			/merchants/{merchant_id}/users/{id}/roles [post]
 //	@security		BearerAuth
 func (u *user) AssignRole(c *gin.Context) {
@@ -91,7 +91,7 @@ func (u *user) AssignRole(c *gin.Context) {
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/system/users/:id/roles [patch]
+//	@Router			/system/users/{id}/roles [patch]
 //	@Router			/merchants/{merchant_id}/users/{id}/roles [patch]
 //	@security		BearerAuth
 func (u *user) RevokeRole(c *gin.Context) {
@@ -136,7 +136,7 @@ func (u *user) RevokeRole(c *gin.Context) {
 //	@Failure		400				{object}	response.ErrorResponse	"required field error"
 //	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403				{object}	response.ErrorResponse	"access denied"
-//	@Router			/users [get]
+//	@Router			/merchants/{merchant_id}/users [get]
 //	@Router			/system/users [get]
 //	@security		BearerAuth
 func (u *user) GetUsers(c *gin.Context) {
@@ -187,7 +187,7 @@ func (u *user) GetUsers(c *gin.Context) {
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
 //	@Router			/system/users/phone/{phone} [get]
-//	@Router			/users/phone/{phone} [get]
+//	@Router			/merchants/{merchant_id}/users/phone/{phone} [get]
 //	@security		BearerAuth
 func (u *user) GetUserByPhone(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
@@ -216,7 +216,7 @@ func (u *user) GetUserByPhone(c *gin.Context) {
 //	@Failure		400			{object}	response.ErrorResponse	"Invalid phone number or invalid invitation type"
 //	@Failure		401			{object}	response.ErrorResponse	"Unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"Access denied"
-//	@Router			/users/invite-users [post]
+//	@Router			/merchants/{merchant_id}/users/invite-users [post]
 //	@security		BearerAuth
 func (u *user) InviteUser(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)

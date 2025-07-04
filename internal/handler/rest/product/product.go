@@ -3,7 +3,6 @@ package product
 import (
 	"context"
 	"net/http"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -60,7 +59,17 @@ func (p *product) CreateProduct(c *gin.Context) {
 		return
 	}
 
-	result, err := p.productModule.CreateProduct(ctx, c.Param("merchant_id"), product)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	result, err := p.productModule.CreateProduct(ctx, mID, product)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -108,12 +117,17 @@ func (p *product) GetAllProducts(c *gin.Context) {
 		return
 	}
 
-	if domain == string(constant.Merchant) {
-		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-		} else {
-			param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
-		}
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+		})
+	if err != nil {
+		p.log.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
 	result, metadata, err := p.productModule.GetAllProducts(ctx, param)
@@ -143,7 +157,17 @@ func (p *product) GetProductByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	result, err := p.productModule.GetProductByID(ctx, c.Param("id"), c.Param("merchant_id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	result, err := p.productModule.GetProductByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -165,6 +189,7 @@ func (p *product) GetProductByID(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Price,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
 //	@Router			/internal/products/{id}/prices [get]
+//	@Router			/system/products/{id}/prices [get]
 //	@Router			/merchants/{merchant_id}/products/{id}/prices [get]
 //	@security		BearerAuth
 func (p *product) GetProductPricesList(c *gin.Context) {
@@ -244,7 +269,17 @@ func (p *product) UpdateProduct(c *gin.Context) {
 		return
 	}
 
-	result, err := p.productModule.UpdateProduct(ctx, c.Param("merchant_id"), c.Param("id"), product)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	result, err := p.productModule.UpdateProduct(ctx, mID, c.Param("id"), product)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -270,7 +305,17 @@ func (p *product) DeleteProduct(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	result, err := p.productModule.DeleteProduct(ctx, c.Param("merchant_id"), c.Param("id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.log.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	result, err := p.productModule.DeleteProduct(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
