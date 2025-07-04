@@ -49,18 +49,22 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
 	if err != nil {
 		a.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	res, err := a.module.GetAccountDetail(ctx, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, res, nil)
 }
 
@@ -82,30 +86,41 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 func (a *account) GetTransactionsList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, a.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.BindQuery(&param)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		a.logger.Info(c, "unable to bind program data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, a.contextTimeout)
 	if err != nil {
 		a.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
-	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"merchant_id\":\"`+
-			mID+`\"}"`)
-	} else {
-		param.Filter = pagewave.CreateFilter("detail", "@>", `{\"merchant_id\":\"`+
-			mID+`\"}`)
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			System:   true,
+		})
+	if err != nil {
+		a.logger.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
 	data, er := a.module.ListAllTransactions(ctx, param)

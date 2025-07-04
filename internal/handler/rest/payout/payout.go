@@ -35,6 +35,7 @@ func Init(
 func (p *payOut) PayoutCallBack(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	query := &telebirr.DDMInitTransactionResponse{}
 	if err := c.ShouldBindXML(&query); err != nil {
 		c.XML(http.StatusBadRequest, nil)
@@ -54,6 +55,7 @@ func (p *payOut) PayoutCallBack(c *gin.Context) {
 				resp.TransactionID.String(),
 			),
 		)
+
 		return
 	}
 

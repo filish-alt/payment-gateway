@@ -65,10 +65,12 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &a.merchant)
 	if err != nil {
 		return err
 	}
+
 	a.merchant.ID = uuid.New()
 
 	err = a.pgxSeeder.Feed(test.PgxSeederTable{
@@ -79,6 +81,7 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 	if err != nil {
 		return err
 	}
+
 	_, err = a.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              a.merchant.ID,
 		AssetAccountID:          "10001",
@@ -116,6 +119,7 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = a.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -129,6 +133,7 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -141,12 +146,14 @@ func (a *addpaymentProviderConfig) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := a.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	a.acc, err = sso.GetAccessTokenFor(user, &a.Platform.SSO)
+
 	return err
 }
 
@@ -155,8 +162,10 @@ func (a *addpaymentProviderConfig) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+
 	_, err := a.AssignRole(user, a.merchant.ID.String(), "mod",
 		[]permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -220,17 +229,20 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			NotifyURL:      "localhost:8000/v1/telebirr",
 		},
 	}
+
 	body, err := json.Marshal(providerConfig)
 	if err != nil {
 		return err
 	}
+
 	a.apiTest.Body = string(body)
-	a.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment_methods/%v/config",
+	a.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/payment_methods/%v/config",
 		a.merchant.ID.String(), a.paymentMethod.ID)
 	a.apiTest.Method = http.MethodPost
 	a.apiTest.SetHeader("Authorization", "Bearer "+a.acc)
 	a.apiTest.SetHeader("Content-Type", "application/json")
 	a.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -238,6 +250,7 @@ func (a *addpaymentProviderConfig) theRequestShouldBeSuccessful() error {
 	if err := a.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
+
 	return a.apiTest.AssertBodyColumnsMatch()
 }
 
@@ -259,6 +272,7 @@ func (a *addpaymentProviderConfig) InitializeScenario(ctx *godog.ScenarioContext
 			a.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }
@@ -267,5 +281,6 @@ func generateRSAKeyPair(bits int) (*rsa.PrivateKey, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return privateKey, nil
 }

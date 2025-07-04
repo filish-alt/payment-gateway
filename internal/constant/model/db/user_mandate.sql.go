@@ -50,6 +50,79 @@ func (q *Queries) CreateUserMandate(ctx context.Context, arg CreateUserMandatePa
 	return i, err
 }
 
+const getExpiredMandates = `-- name: GetExpiredMandates :many
+SELECT 
+us.status as user_subscription_status,
+uspm.status as user_subscription_payment_method_status,
+uspm.payment_method_id as provider_id,
+uspm.id as user_subscription_payment_method_id,
+um.id, um.payment_method_id, um.payer_ref_id, um.status, um.payment_provider_mandate_id, um.created_at, um.updated_at, um.deleted_at,
+customers.merchant_id,
+customers.phone_number
+FROM user_mandate um
+JOIN user_subscription_payment_methods uspm on um.payment_method_id = uspm.id
+JOIN user_subscriptions us ON uspm.user_subscription_id = us.id
+JOIN customers ON us.customer_id = customers.id
+WHERE um.deleted_at IS NULL
+AND uspm.deleted_at IS NULL
+AND us.deleted_at IS NULL
+AND customers.deleted_at IS NULL
+AND us.status = 'EXPIRED'
+AND um.status = 'ACTIVE'
+`
+
+type GetExpiredMandatesRow struct {
+	UserSubscriptionStatus              SubscriptionStatus
+	UserSubscriptionPaymentMethodStatus SubscriptionStatus
+	ProviderID                          uuid.UUID
+	UserSubscriptionPaymentMethodID     uuid.UUID
+	ID                                  uuid.UUID
+	PaymentMethodID                     uuid.UUID
+	PayerRefID                          uuid.UUID
+	Status                              SubscriptionStatus
+	PaymentProviderMandateID            sql.NullString
+	CreatedAt                           time.Time
+	UpdatedAt                           time.Time
+	DeletedAt                           sql.NullTime
+	MerchantID                          uuid.UUID
+	PhoneNumber                         string
+}
+
+func (q *Queries) GetExpiredMandates(ctx context.Context) ([]GetExpiredMandatesRow, error) {
+	rows, err := q.db.Query(ctx, getExpiredMandates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetExpiredMandatesRow
+	for rows.Next() {
+		var i GetExpiredMandatesRow
+		if err := rows.Scan(
+			&i.UserSubscriptionStatus,
+			&i.UserSubscriptionPaymentMethodStatus,
+			&i.ProviderID,
+			&i.UserSubscriptionPaymentMethodID,
+			&i.ID,
+			&i.PaymentMethodID,
+			&i.PayerRefID,
+			&i.Status,
+			&i.PaymentProviderMandateID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.MerchantID,
+			&i.PhoneNumber,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUSerMandateBySubscriptionPaymentMethodID = `-- name: GetUSerMandateBySubscriptionPaymentMethodID :one
 select 
     um.id,
@@ -60,8 +133,7 @@ select
     um.created_at,
     um.updated_at
 from user_mandate um 
-join user_subscription_payment_methods uspm on um.payment_method_id=uspm.id 
-where uspm.id=$1 AND um.deleted_at is NULL
+where um.payment_method_id=$1 AND um.deleted_at is NULL
 `
 
 type GetUSerMandateBySubscriptionPaymentMethodIDRow struct {
@@ -74,8 +146,8 @@ type GetUSerMandateBySubscriptionPaymentMethodIDRow struct {
 	UpdatedAt                time.Time
 }
 
-func (q *Queries) GetUSerMandateBySubscriptionPaymentMethodID(ctx context.Context, id uuid.UUID) (GetUSerMandateBySubscriptionPaymentMethodIDRow, error) {
-	row := q.db.QueryRow(ctx, getUSerMandateBySubscriptionPaymentMethodID, id)
+func (q *Queries) GetUSerMandateBySubscriptionPaymentMethodID(ctx context.Context, paymentMethodID uuid.UUID) (GetUSerMandateBySubscriptionPaymentMethodIDRow, error) {
+	row := q.db.QueryRow(ctx, getUSerMandateBySubscriptionPaymentMethodID, paymentMethodID)
 	var i GetUSerMandateBySubscriptionPaymentMethodIDRow
 	err := row.Scan(
 		&i.ID,
@@ -119,7 +191,7 @@ func (q *Queries) GetuserMandateByID(ctx context.Context, id uuid.UUID) (Getuser
 	return i, err
 }
 
-const updateUserMandateStatus = `-- name: UpdateUserMandateStatus :one
+const updateUserMandate = `-- name: UpdateUserMandate :one
 UPDATE "user_mandate"
 SET
 "status" = COALESCE($2, status),
@@ -129,13 +201,13 @@ WHERE "id" = $1 AND "deleted_at" IS NULL
 RETURNING "id","payment_method_id","payer_ref_id","status","payment_provider_mandate_id","created_at","updated_at"
 `
 
-type UpdateUserMandateStatusParams struct {
+type UpdateUserMandateParams struct {
 	ID                       uuid.UUID
 	Status                   NullSubscriptionStatus
 	PaymentProviderMandateID sql.NullString
 }
 
-type UpdateUserMandateStatusRow struct {
+type UpdateUserMandateRow struct {
 	ID                       uuid.UUID
 	PaymentMethodID          uuid.UUID
 	PayerRefID               uuid.UUID
@@ -145,9 +217,9 @@ type UpdateUserMandateStatusRow struct {
 	UpdatedAt                time.Time
 }
 
-func (q *Queries) UpdateUserMandateStatus(ctx context.Context, arg UpdateUserMandateStatusParams) (UpdateUserMandateStatusRow, error) {
-	row := q.db.QueryRow(ctx, updateUserMandateStatus, arg.ID, arg.Status, arg.PaymentProviderMandateID)
-	var i UpdateUserMandateStatusRow
+func (q *Queries) UpdateUserMandate(ctx context.Context, arg UpdateUserMandateParams) (UpdateUserMandateRow, error) {
+	row := q.db.QueryRow(ctx, updateUserMandate, arg.ID, arg.Status, arg.PaymentProviderMandateID)
+	var i UpdateUserMandateRow
 	err := row.Scan(
 		&i.ID,
 		&i.PaymentMethodID,

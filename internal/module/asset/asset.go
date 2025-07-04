@@ -36,10 +36,12 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		a.log.Error(ctx, "invalid input for upload asset", zap.Error(err))
+
 		return "", err
 	}
 
 	var fileType *state.FileType
+
 	for i := 0; i < len(a.options.FileTypes); i++ {
 		if param.Type == a.options.FileTypes[i].Name { // if it is one of the specified types
 			fileType = &a.options.FileTypes[i]
@@ -47,9 +49,11 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 			break
 		}
 	}
+
 	if fileType == nil {
 		err := errors.ErrInvalidUserInput.New(fmt.Sprintf("type %s does not exist", param.Type))
 		a.log.Error(ctx, "invalid upload with non-existing upload type", zap.String("type", param.Type))
+
 		return "", err
 	}
 
@@ -57,6 +61,7 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "couldn't open asset")
 		a.log.Error(ctx, "invalid file input for uploading asset", zap.Error(err))
+
 		return "", err
 	}
 
@@ -65,6 +70,7 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 			fmt.Sprintf("%s size must be less than %dMB",
 				fileType.Name, fileType.MaxSize/1024/1024))
 		a.log.Error(ctx, "asset upload greater than allowed size", zap.Error(err))
+
 		return "", err
 	}
 
@@ -72,6 +78,7 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 	if len(temp) < 2 {
 		err := errors.ErrInvalidUserInput.New("asset has no file type")
 		a.log.Error(ctx, "asset upload with no extension", zap.Error(err))
+
 		return "", err
 	}
 
@@ -80,6 +87,7 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 		err := errors.ErrInvalidUserInput.New(
 			fmt.Sprintf("%s must be one of types (%s)", fileType.Name, strings.Join(fileType.Types, ",")))
 		a.log.Error(ctx, "asset upload with invalid file type", zap.Error(err))
+
 		return "", err
 	}
 
@@ -98,6 +106,7 @@ func (a *asset) UploadAsset(ctx context.Context, param dto.UploadAssetRequest) (
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "unable to save asset")
 		a.log.Error(ctx, "error while saving asset file", zap.Error(err))
+
 		return "", err
 	}
 

@@ -63,10 +63,12 @@ func (p *processQrCodeTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) e
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -120,6 +122,7 @@ func (p *processQrCodeTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) e
 
 func (p *processQrCodeTest) theMerchantHasAnExistingWallet(req *godog.Table) error {
 	var err error
+
 	p.wallet, err = p.apiTest.ReadRowToMapString(req)
 	if err != nil {
 		return err
@@ -191,12 +194,14 @@ func (p *processQrCodeTest) iScanTheQRCode() error {
 	if !ok {
 		return fmt.Errorf("invalid qr-code id")
 	}
+
 	qrSign := url.QueryEscape(utils.GenerateHMAC(qrCodeID, p.State.QRCode.Secret))
 
 	p.apiTest.Method = http.MethodGet
-	p.apiTest.URL = fmt.Sprintf("/v2/checkout/qr-codes/qr_%v_%s/process", p.qrCode["id"], qrSign)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/checkout/qr-codes/qr_%v_%s/process", p.qrCode["id"], qrSign)
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
+
 	return nil
 }
 

@@ -39,11 +39,14 @@ func (s *sso) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dt
 		tokenRequest, &response, func(req *http.Request) error {
 			req.SetBasicAuth(s.SSOConfig.ClientID, s.SSOConfig.ClientSecret)
 			req.Header.Add("Content-Type", "application/json")
+
 			return nil
 		})
 	if err != nil {
 		s.log.Error(ctx, "error while sending request for sso token request")
+
 		err := errors.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso token request")
+
 		return nil, err
 	}
 
@@ -52,7 +55,9 @@ func (s *sso) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dt
 			"sso returned non-ok status for access token request",
 			zap.Any("token-request", tokenRequest),
 			zap.Int("status-code", res.StatusCode))
+
 		err := errors.ErrSSOAuthenticationFailed.New("invalid access token request response status")
+
 		return nil, err
 	}
 
@@ -68,11 +73,14 @@ func (s *sso) UserInfo(ctx context.Context, accessToken string) (*dto.UserInfo, 
 	res, err := DoRequest(ctx, http.MethodGet, s.SSOConfig.UserInfoURL, nil, &response, func(req *http.Request) error {
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization", "Bearer "+accessToken)
+
 		return nil
 	})
 	if err != nil {
 		s.log.Error(ctx, "error while sending request for sso user-info request")
+
 		err := errors.ErrSSOAuthenticationFailed.Wrap(err, "failed to send sso user-info request")
+
 		return nil, err
 	}
 
@@ -81,7 +89,9 @@ func (s *sso) UserInfo(ctx context.Context, accessToken string) (*dto.UserInfo, 
 			"sso returned non-ok status for user-info request",
 			zap.Any("access-token", accessToken),
 			zap.Int("status-code", res.StatusCode))
+
 		err := errors.ErrSSOAuthenticationFailed.New("invalid user-info request response status")
+
 		return nil, err
 	}
 
@@ -97,14 +107,17 @@ func (s *sso) GetUserByID(ctx context.Context, userID uuid.UUID) (*dto.UserInfo,
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization",
 			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
+
 		query := req.URL.Query()
 		query.Add("id", userID.String())
 		req.URL.RawQuery = query.Encode()
+
 		return nil
 	})
 	if err != nil {
 		err := errors.ErrSSOError.Wrap(err, "failed user by user id data request to sso")
 		s.log.Error(ctx, "error while sending user by user id data request to sso", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -112,6 +125,7 @@ func (s *sso) GetUserByID(ctx context.Context, userID uuid.UUID) (*dto.UserInfo,
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrNoRecordFound.New("user not found")
 			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("user-id", userID))
+
 			return nil, err
 		}
 
@@ -122,6 +136,7 @@ func (s *sso) GetUserByID(ctx context.Context, userID uuid.UUID) (*dto.UserInfo,
 			zap.Any("user-id", userID),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
@@ -131,19 +146,23 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 	response := struct {
 		Data dto.UserInfo `json:"data"`
 	}{}
+
 	res, err := DoRequest(ctx, http.MethodGet, s.SSOConfig.UserByPhoneURL, nil, &response,
 		func(req *http.Request) error {
 			req.Header.Add("Content-Type", "application/json")
 			req.Header.Add("Authorization",
 				"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
+
 			query := req.URL.Query()
 			query.Add("phone", phone)
 			req.URL.RawQuery = query.Encode()
+
 			return nil
 		})
 	if err != nil {
 		err := errors.ErrSSOError.Wrap(err, "failed user by phone data request to sso")
 		s.log.Error(ctx, "error while sending user by phone data request to sso", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -151,6 +170,7 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrNoRecordFound.New("user not found")
 			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("phone", phone))
+
 			return nil, err
 		}
 
@@ -161,6 +181,7 @@ func (s *sso) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, 
 			zap.Any("phone", phone),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
@@ -179,11 +200,13 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization",
 			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
+
 		return nil
 	})
 	if err != nil {
 		err := errors.ErrSSOError.Wrap(err, "failed users by user id data request to sso")
 		s.log.Error(ctx, "error while sending users by user id data request to sso", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -191,6 +214,7 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrNoRecordFound.New("user not found")
 			s.log.Error(ctx, "user not found", zap.Error(err), zap.Any("ids", ids))
+
 			return nil, err
 		}
 
@@ -201,6 +225,7 @@ func (s *sso) GetUsersByID(ctx context.Context, ids []uuid.UUID) ([]dto.UserInfo
 			zap.Any("ids", ids),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
@@ -219,11 +244,13 @@ func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserI
 		req.Header.Add("Content-Type", "application/json")
 		req.Header.Add("Authorization",
 			"Basic "+base64.StdEncoding.EncodeToString([]byte(s.SSOConfig.RsID+":"+s.SSOConfig.RsSecret)))
+
 		return nil
 	})
 	if err != nil {
 		err := errors.ErrSSOError.Wrap(err, "failed users by phone data request to sso")
 		s.log.Error(ctx, "error while sending users by phone data request to sso", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -231,6 +258,7 @@ func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserI
 		if res.StatusCode == http.StatusNotFound {
 			err := errors.ErrNoRecordFound.New("users not found")
 			s.log.Error(ctx, "users not found", zap.Error(err), zap.Any("phones", phones))
+
 			return nil, err
 		}
 
@@ -241,6 +269,7 @@ func (s *sso) GetUsersByPhone(ctx context.Context, phones []string) ([]dto.UserI
 			zap.Any("phones", phones),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
@@ -256,6 +285,7 @@ func DoRequest(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
+
 		requestBody = bytes.NewBuffer([]byte(bodyJSON))
 	}
 
@@ -272,6 +302,7 @@ func DoRequest(ctx context.Context,
 	}
 
 	client := http.Client{}
+
 	res, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -287,5 +318,6 @@ func DoRequest(ctx context.Context,
 	}
 
 	err = json.Unmarshal(resData, &response)
+
 	return res, err
 }

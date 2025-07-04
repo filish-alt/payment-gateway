@@ -62,13 +62,13 @@ func TestGetProducts(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.merchant)
 	if err != nil {
 		s.Logger.Error(context.Background(),
@@ -104,7 +104,6 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 
 	//seed payment methods
 	for i, v := range s.products {
-
 		v.ID = uuid.New()
 		s.products[i].ID = v.ID
 		v.MerchantID = s.merchant.ID
@@ -138,6 +137,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test currency data", zap.Error(err))
@@ -169,10 +169,11 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 	return nil
 }
 func (s *getProductsTest) theUserSendsGetProductsRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products", s.merchant.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/products", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -182,12 +183,14 @@ func (s *getProductsTest) theUserShouldGetTheListOfProducts() error {
 	}
 
 	products := []dto.Product{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &products)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal payment method response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
+
 		return err
 	}
 
@@ -202,6 +205,7 @@ func (s *getProductsTest) theUserShouldGetTheListOfProducts() error {
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
@@ -219,12 +223,14 @@ func (s *getProductsTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
 	return err
 }
 
@@ -236,12 +242,14 @@ func (s *getProductsTest) iHaveThePermission(perm string) error {
 
 	tenant := s.merchant.ID.String()
 	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^a merchant has been registered in the system$`, s.aMerchantHasBeenRegisteredInTheSystem)
@@ -258,6 +266,7 @@ func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

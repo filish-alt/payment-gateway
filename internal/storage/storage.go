@@ -27,12 +27,14 @@ type UserSubscription interface {
 		*dto.UserSubscriptionPaymentMethod, error)
 	GetUserSubscriptionMethodByUserSubIDandStatus(ctx context.Context, req dto.GetusersubscriptionMethodsParams) (
 		*dto.UserSubscriptionPaymentMethod, error)
-	UpdateUserMandateStatus(ctx context.Context, req dto.UpdateUserMandateStatusParams) (*dto.Mandate, error)
+	UpdateUserMandate(ctx context.Context, req dto.UpdateUserMandateParams) (*dto.Mandate, error)
 	CreateUserMandate(ctx context.Context, param dto.Mandate) (*dto.Mandate, error)
+	GetExpiredMandates(ctx context.Context) ([]dto.ExpiredMandate, error)
 	GetUserMandateByID(ctx context.Context, mandateID uuid.UUID) (*dto.Mandate, error)
 	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
 		*dto.Mandate, error)
 	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
+	GetActiveUserSubscriptionsWithMaxRetries(ctx context.Context, maxRetryAttempts int32) ([]dto.UserSubscription, error)
 	GetListOfUserSubscriptions(
 		ctx context.Context,
 		param pagewave.FilterParams,
@@ -77,6 +79,8 @@ type Customer interface {
 		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 	GetCustomerByPhoneNum(ctx context.Context,
 		phone string, merchantID uuid.UUID) (*dto.Customer, error)
+	GetActiveSubscribersMetrics(ctx context.Context,
+		arg dto.GetActiveSubscribersMetricsParams) (*dto.GetActiveSubscribersMetrics, error)
 }
 
 type Merchant interface {
@@ -104,6 +108,7 @@ type Merchant interface {
 	UpdateIsApproved(ctx context.Context, isApproved constant.StatusBool, id uuid.UUID) error
 	GetPartnershipByIDAndPartnerID(
 		ctx context.Context, id, partnerID uuid.UUID) (*dto.PartnerMerchant, error)
+	GetPartnerMerchantByPartnerAndParent(ctx context.Context, partnerID, parentID uuid.UUID) (*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context,
 		req dto.CreateMerchantKeyParams) error
 	GetMerchantByTinNumber(ctx context.Context,
@@ -289,6 +294,8 @@ type Wallet interface {
 	ValidateDiscountRedemption(ctx context.Context,
 		req dto.ValidateDiscountRedemption,
 		discountID, merchantID uuid.UUID) (bool, error)
+	TransferBalance(ctx context.Context, fromMerchantID uuid.UUID, param dto.WalletTransfer) (*dto.WalletTransfer, error)
+	UpdateWalletTransfer(ctx context.Context, param dto.WalletTransfer) (*dto.WalletTransfer, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

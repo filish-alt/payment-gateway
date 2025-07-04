@@ -218,6 +218,7 @@ JOIN user_subscription_payment_methods uspm ON uspm.user_subscription_id = us.id
 WHERE us.deleted_at IS NULL
   AND us.status in ( 'ACTIVE' ,'PASSDUE') AND us.cancel_at_period_end='NO'
   AND us.next_payment_expected < NOW()
+  AND (uspm.failed_attempts IS NULL OR uspm.failed_attempts < @max_retry_attempts::int)
   AND NOT EXISTS (
     SELECT 1
     FROM payment_intents pi_processing

@@ -60,13 +60,13 @@ func TestGetProductDetail(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *getProductDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.merchant)
 	if err != nil {
 		s.Logger.Error(context.Background(),
@@ -123,19 +123,21 @@ func (s *getProductDetailTest) thereAreAListOfRegisteredProducts(products *godog
 			return err
 		}
 	}
+
 	return nil
 }
 func (s *getProductDetailTest) theUserSendsGetProductDetailRequest(product string) error {
-
 	for _, v := range s.products {
 		if v.Name == product {
 			s.productID = v.ID.String()
 		}
 	}
-	s.apiTest.URL = "/v2/merchants/" + s.merchant.ID.String() + "/products/" + s.productID
+
+	s.apiTest.URL = "/api/v2/merchants/" + s.merchant.ID.String() + "/products/" + s.productID
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -145,12 +147,14 @@ func (s *getProductDetailTest) theUserShouldGetTheProductDetail() error {
 	}
 
 	product := dto.Product{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &product)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal payment method response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
+
 		return err
 	}
 
@@ -180,12 +184,14 @@ func (s *getProductDetailTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
 	return err
 }
 
@@ -197,12 +203,14 @@ func (s *getProductDetailTest) iHaveThePermission(perm string) error {
 
 	tenant := s.merchant.ID.String()
 	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (s *getProductDetailTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^a merchant has been registered in the system$`, s.aMerchantHasBeenRegisteredInTheSystem)
@@ -219,6 +227,7 @@ func (s *getProductDetailTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

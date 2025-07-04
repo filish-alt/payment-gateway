@@ -63,7 +63,7 @@ func Init(transferStorage storage.Transfer,
 	}
 }
 
-func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error) {
+func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer, mID, domain string) (*dto.Transfer, error) {
 	paymentmethods, _, err := t.paymentMethodStorage.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -73,45 +73,26 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.T
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		t.log.Error(ctx,
 			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
+
+		return nil, err
+	}
+
+	merchant, err := t.merchantPersistence.GetMerchantByID(ctx, merchantID)
+	if err != nil {
 		return nil, err
 	}
 
 	transferSource := constant.TransferSourceExternal
-	var merchant *dto.Merchant
-
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok := ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Error(err))
-				return nil, err
-			}
-			merchantID, err := uuid.Parse(mID)
-			if err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-				return nil, err
-			}
-
-			merchant, err = t.merchantPersistence.GetMerchantByID(ctx, merchantID)
-			if err != nil {
-				return nil, err
-			}
-
-			transferSource = constant.TransferSourceInternal
-
-		case string(constant.User):
-			m, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant ")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant", ctx.Value("x-merchant")), zap.Error(err))
-				return nil, err
-			}
-
-			merchant = &m
-		}
+	if domain == string(constant.Merchant) {
+		transferSource = constant.TransferSourceInternal
 	}
 
 	if param.CallBackURL == "" {
@@ -125,46 +106,26 @@ func (t *transfer) Create(ctx context.Context, param dto.CreateTransfer) (*dto.T
 	return t.transferStorage.Create(ctx, merchant.ID, param, transferSource)
 }
 
-func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, error) {
+func (t *transfer) Confirm(ctx context.Context, param string, mID string) (*dto.Transfer, error) {
 	requestID, err := uuid.Parse(param)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid transfer request id")
 		t.log.Error(ctx, "invalid transfer request id", zap.Any("transfer-request-id", param), zap.Error(err))
+
 		return nil, err
 	}
 
-	var merchant *dto.Merchant
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok := ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Error(err))
-				return nil, err
-			}
-			merchantID, err := uuid.Parse(mID)
-			if err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-				return nil, err
-			}
-			merchant, err = t.merchantPersistence.GetMerchantByID(ctx, merchantID)
-			if err != nil {
-				return nil, err
-			}
+		return nil, err
+	}
 
-		case string(constant.User):
-			m, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant ")
-				t.log.Error(ctx, "invalid merchant id", zap.Any("merchant", ctx.Value("x-merchant")), zap.Error(err))
-				return nil, err
-			}
-
-			merchant = &m
-		}
+	merchant, err := t.merchantPersistence.GetMerchantByID(ctx, merchantID)
+	if err != nil {
+		return nil, err
 	}
 
 	request, err := t.transferStorage.GetTransferRequest(ctx, requestID, merchant.ID)
@@ -176,6 +137,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		err := errors.ErrBadRequest.New("your request is being processed")
 		t.log.Error(ctx, "transfer is on process",
 			zap.Any("transfer-request-id", request.ID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -183,6 +145,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		err := errors.ErrBadRequest.New("request exists")
 		t.log.Error(ctx, "request exists",
 			zap.Any("transfer-request-id", request.ID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -190,6 +153,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid bank identifier")
 		t.log.Error(ctx, "invalid bank identifier", zap.Any("bank-id", request.BankIdentifier), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -202,6 +166,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		err := errors.ErrBadRequest.New("payout is not supported with the chosen payment method")
 		t.log.Error(ctx,
 			"payout is supported with the chosen payment method", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -210,6 +175,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 		t.log.Error(ctx,
 			"the payment method is not active", zap.String("method status",
 				string(paymentMethod.Status)), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -229,6 +195,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 			"unsupported payment method provided",
 			zap.String("payment-method", string(paymentMethod.Name)),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -240,6 +207,7 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 	}
 
 	account := ""
+
 	switch paymentMethod.Name {
 	case constant.Telebirr:
 		account = t.accountingParams.TelebirrCashOutAccount
@@ -299,11 +267,13 @@ func (t *transfer) Confirm(ctx context.Context, param string) (*dto.Transfer, er
 				zap.Error(err),
 				zap.String("transfer-id", request.ID.String()),
 			)
+
 			return nil, err
 		}
 
 		err = errors.ErrAccountingClientError.Wrap(err, err.Error())
 		t.log.Error(ctx, "error occurred processing payout in accounting", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -333,6 +303,7 @@ func (t *transfer) processTelebirrPayout(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	var config *state.TLConfig
 	if Ok {
 		config, Ok = providerConfig.Config.(*state.TLConfig)
@@ -345,9 +316,11 @@ func (t *transfer) processTelebirrPayout(ctx context.Context,
 				zap.String("merchant_id", trans.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return err
 		}
 	}
+
 	if _, err := t.telebirrPlatform.PayOut(ctx, telebirr.PayOut{
 		ID:              trans.ID,
 		ReceiverParty:   phonenumber.Parse(trans.RecipientAccount, "ET"),
@@ -386,9 +359,11 @@ func (t *transfer) processEnatBankPayout(
 				zap.String("merchant_id", transfer.MerchantID.String()),
 				zap.Error(err),
 			)
+
 			return err
 		}
 	}
+
 	resp, err := t.enatBankPlatform.Payout(ctx, enatbank.PayOut{
 		ID:            transfer.ID,
 		ReceiverParty: transfer.RecipientAccount,
@@ -413,12 +388,12 @@ func (t *transfer) processEnatBankPayout(
 }
 
 func (t *transfer) reverseTransaction(ctx context.Context, transfer dto.Transfer, err error) {
-
 	// reverting transaction
 	tx, er := t.acc.Reverse(ctx, transfer.TransactionID)
 	if er != nil {
 		err := errors.ErrAccountingClientError.Wrap(er, er.Error())
 		t.log.Error(ctx, "error occurred reverting cash out in accounting", zap.Error(err))
+
 		return
 	}
 
@@ -445,6 +420,7 @@ func (t *transfer) PayOutCallBack(ctx context.Context,
 		err = errors.ErrInvalidUserInput.Wrap(err, "error parsing Originator ConversationID")
 		t.log.Error(ctx, "error parsing Originator ConversationID", zap.Any("OriginatorConversation_id",
 			req.Header.OriginatorConversationID), zap.Error(err))
+
 		return &dto.Transfer{ID: uuid.Nil, TransactionID: uuid.Nil}, err
 	}
 
@@ -456,6 +432,7 @@ func (t *transfer) PayOutCallBack(ctx context.Context,
 	if transfer.ProviderTransID != "" && transfer.ProviderTransID == req.Body.TransactionResult.TransactionID {
 		err := errors.ErrTelebirrError.New("provider transaction id already exist")
 		t.log.Error(ctx, "provider exists", zap.Error(err))
+
 		return transfer, nil
 	}
 
@@ -468,6 +445,7 @@ func (t *transfer) PayOutCallBack(ctx context.Context,
 
 		err = errors.ErrBadRequest.New(req.Body.ResultDesc)
 		t.log.Error(ctx, req.Body.ResultDesc, zap.Error(err))
+
 		return transfer, nil
 	}
 

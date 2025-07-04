@@ -27,7 +27,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPost,
 			Path:    "/subscriptions",
 			Handler: handler.CreateUserSubscription,
-			Domain:  []state.Domain{authDomains.User},
+			Domain:  []state.Domain{authDomains.Internal},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
@@ -36,7 +36,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/:id/checkout",
 			Handler: handler.CheckoutSubscription,
-			Domain:  []state.Domain{authDomains.User},
+			Domain:  []state.Domain{authDomains.Internal},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
@@ -51,20 +51,20 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/create",
 			Handler: handler.TeleDDMCreateCallback,
-			Domain:  []state.Domain{authDomains.User},
+			Domain:  []state.Domain{authDomains.User}, //Todo: update to Internal when ready
 		},
 		{
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/init",
 			Handler: handler.TeleDDMInitTransCallback,
-			Domain:  []state.Domain{authDomains.User},
+			Domain:  []state.Domain{authDomains.User}, //Todo: update to Internal when ready
 		},
 		{
 			Method:  http.MethodPatch,
 			Path:    "/subscriptions/:id/cancel",
 			Handler: handler.CancelUserSubscription,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -84,7 +84,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/cancel",
 			Handler: handler.TeleDDMCancelSubscriptionCallback,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: update to Internal when ready
 			},
 		},
 		{
@@ -97,7 +97,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodGet,
 			Path:    "/subscriptions/:id",
 			Handler: handler.GetUserSubscription,
-			Domain:  []state.Domain{authDomains.User},
+			Domain:  []state.Domain{authDomains.Internal},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},
@@ -123,7 +123,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/enatbank/confirm",
 			Handler: handler.EnatbankCallBackNotification,
-			Domain:  []state.Domain{authDomains.User},
+			Domain:  []state.Domain{authDomains.User}, //Todo: update to Internal when ready
 		},
 		{
 			Method:  http.MethodGet,
@@ -140,7 +140,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/subscriptions",
 			Handler: handler.GetListOfUserSubscriptions,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -151,10 +151,9 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/airtime/confirm",
 			Handler: handler.AirtimeSubscription,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: update to Internal when ready
 			},
 		},
 	}
 	routing.RegisterRoute(grp, userSubscriptionRoutes, zapLogger, authDomains)
-
 }

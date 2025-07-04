@@ -33,6 +33,7 @@ func RegisterRoute(
 	for _, route := range routes {
 		for _, domain := range route.Domain {
 			var handler []gin.HandlerFunc
+
 			exist := false
 
 			var endpoint string
@@ -46,6 +47,8 @@ func RegisterRoute(
 				endpoint = route.Path
 			case authDomains.CheckOut.Name:
 				endpoint = path.Join("checkout", route.Path)
+			case authDomains.Internal.Name:
+				endpoint = path.Join("internal", route.Path)
 
 			default:
 				zapLogger.Fatal(context.Background(), fmt.Sprintf("Invalid Domain %s Registered on Route", domain))
@@ -57,8 +60,10 @@ func RegisterRoute(
 						err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 						zapLogger.Fatal(context.Background(), "invalid input", zap.Error(err), zap.Any("permission",
 							permission))
+
 						return
 					}
+
 					if utils.Contains(permission.Domains, string(domain.ID)) {
 						exist = true
 
@@ -76,6 +81,7 @@ func RegisterRoute(
 						" method "+
 						route.Method)
 			}
+
 			handler = append(handler, middleware.AddDomainAndTenantInfo(domain))
 			handler = append(handler, route.Middlewares...)
 			handler = append(handler, route.Handler)

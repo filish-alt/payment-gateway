@@ -23,6 +23,7 @@ const (
 	User     Domain = "user"
 	System   Domain = "system"
 	CheckOut Domain = "checkout"
+	Internal Domain = "internal"
 )
 
 // Subscription constant
@@ -59,6 +60,7 @@ const (
 	StatusAccountingTransactionPending Status = "ACC_TX_PENDING"
 	StatusWebHookPending               Status = "WEBHOOK_PENDING"
 	StatusArchieved                    Status = "ARCHIVED"
+	StatusCompleted                    Status = "COMPLETED"
 )
 
 type Frequency string

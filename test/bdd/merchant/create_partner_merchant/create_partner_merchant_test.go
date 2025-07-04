@@ -60,7 +60,6 @@ func TestCreatePartnerMerchant(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -70,10 +69,12 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
@@ -84,12 +85,14 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 	if err != nil {
 		return err
 	}
+
 	c.merchant = m
 
 	token, tokenID, err := c.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := c.Platform.Token.GenerateRandomKey()
 
 	c.merchantKey = map[string]any{
@@ -104,11 +107,13 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           c.merchantKey,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	c.token = token
 
 	// seed branch and currency
@@ -130,6 +135,7 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -147,6 +153,7 @@ func (c *createPartnerMerchant) aMerchantIsRegisteredInTheSystem(merchant *godog
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -163,6 +170,7 @@ func (c *createPartnerMerchant) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -171,12 +179,14 @@ func (c *createPartnerMerchant) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -187,14 +197,15 @@ func (c *createPartnerMerchant) iHaveThePermission(perm string) error {
 	}
 
 	tenant := c.merchant.ID.String()
+
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (c *createPartnerMerchant) iCreateAPartnerMerchantWithTheFollowingDetails(pm *godog.Table) error {
-
 	res, err := c.apiTest.ReadRow(pm, []src.Type{
 		{
 			Column: "amount",
@@ -204,13 +215,15 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantWithTheFollowingDetails(p
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = res
 	c.apiTest.Method = http.MethodPost
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
@@ -233,6 +246,7 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -241,6 +255,7 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
 	if err != nil {
 		return err
 	}
+
 	res, err := c.apiTest.ReadRow(pm, []src.Type{
 		{
 			Column: "amount",
@@ -250,23 +265,29 @@ func (c *createPartnerMerchant) iCreateAPartnerMerchantFromExistingMerchant(
 	if err != nil {
 		return err
 	}
+
 	cpm := dto.CreatePartnerMerchantParams{}
+
 	err = json.Unmarshal([]byte(res), &cpm)
 	if err != nil {
 		return err
 	}
+
 	cpm.PartnerID = m.ID
+
 	body, err := json.Marshal(cpm)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(body)
 	c.apiTest.Method = http.MethodPost
 
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/create_partner_merchant", c.merchant.ID)
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *createPartnerMerchant) theSystemShouldDisplayError(errMsg string) error {
@@ -278,12 +299,14 @@ func (c *createPartnerMerchant) iShouldSeeASuccessMessage() error {
 		return fmt.Errorf("expected status code %d but got %d",
 			http.StatusCreated, c.apiTest.Response.Code)
 	}
+
 	return c.apiTest.AssertBodyColumnsMatch()
 }
 func (c *createPartnerMerchant) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		c.apiTest.Method = http.MethodPost
 		c.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^A merchant is registered in the system$`,
@@ -314,6 +337,7 @@ func (c *createPartnerMerchant) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

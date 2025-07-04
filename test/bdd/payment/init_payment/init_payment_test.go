@@ -62,7 +62,6 @@ func TestInitPayment(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -72,10 +71,12 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
@@ -86,12 +87,14 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 	if err != nil {
 		return err
 	}
+
 	p.merchant = m
 
 	token, tokenID, err := p.Platform.Token.CreatePasetoToken(m.ID, uuid.New(), time.Hour*24)
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := p.Platform.Token.GenerateRandomKey()
 
 	p.merchantKey = map[string]any{
@@ -106,11 +109,13 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		PrimaryKeyName: "id",
 		Data:           p.merchantKey,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	p.token = token
 
 	// seed branch and currency
@@ -132,6 +137,7 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -149,6 +155,7 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -203,25 +210,28 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 			"error unable to marshal payment", zap.Error(err))
 		return err
 	}
+
 	p.apiTest.Body = string(data)
 
 	return nil
 }
 
 func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
-	p.apiTest.URL = "/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
+	p.apiTest.URL = "/api/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
+
 	return nil
 }
 
 func (p *initPaymentTest) iSendRequestToInitializePayment() error {
-	p.apiTest.URL = "/v2/payment-intents"
+	p.apiTest.URL = "/api/v2/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
 
 	p.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -245,12 +255,14 @@ func (p *initPaymentTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := p.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	p.acc, err = sso.GetAccessTokenFor(user, &p.Platform.SSO)
+
 	return err
 }
 
@@ -262,6 +274,7 @@ func (p *initPaymentTest) iHaveThePermission(perm string) error {
 
 	tenant := p.merchant.ID.String()
 	_, err := p.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -269,6 +282,7 @@ func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^A merchant is registered in the system$`, p.aMerchantIsRegisteredInTheSystem)
@@ -295,6 +309,7 @@ func (p *initPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

@@ -63,6 +63,7 @@ func (u *inviteuserbyphone) theMerchantIsRegisteredWithTheFollowingInformation(m
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &u.merchant)
 	if err != nil {
 		u.Logger.Error(context.Background(),
@@ -98,12 +99,14 @@ func (u *inviteuserbyphone) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := u.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	u.acc, err = sso.GetAccessTokenFor(user, &u.Platform.SSO)
+
 	return err
 }
 
@@ -114,17 +117,19 @@ func (u *inviteuserbyphone) iHaveThePermission(perm string) error {
 	}
 
 	_, err := u.AssignRole(user, u.merchant.ID.String(), "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
 func (u *inviteuserbyphone) iRequestInvitationToUserWithAndInvitationType(phone string, invitationType string) error {
-	u.apiTest.URL = "/v2/merchants/" + u.merchant.ID.String() + "/users/invite-users"
+	u.apiTest.URL = "/api/v2/merchants/" + u.merchant.ID.String() + "/users/invite-users"
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.Body = fmt.Sprintf(`{"phone_number": "%s", "invitation_type": "%s"}`, phone, invitationType)
 	u.apiTest.Method = http.MethodPost
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()
 	fmt.Println("Response Status:", u.apiTest.Response.Code)
+
 	return nil
 }
 
@@ -137,6 +142,7 @@ func (u *inviteuserbyphone) theRequestShouldFailWithMessage(message string) erro
 	if err != nil {
 		return err
 	}
+
 	err = u.apiTest.AssertStringValueOnPathInResponse("error.message", message)
 	if err != nil {
 		err := u.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
@@ -167,6 +173,7 @@ func (u *inviteuserbyphone) InitializeScenario(ctx *godog.ScenarioContext) {
 			PrimaryKeyName: "id",
 			Data:           u.user,
 		})
+
 		return ctx, err
 	})
 }

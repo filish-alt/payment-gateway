@@ -70,10 +70,12 @@ func (c *createQrCodeTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) er
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -157,6 +159,7 @@ func (c *createQrCodeTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) er
 
 func (c *createQrCodeTest) theMerchantHasAnExistingWallet(req *godog.Table) error {
 	var err error
+
 	c.wallet, err = c.apiTest.ReadRowToMapString(req)
 	if err != nil {
 		return err
@@ -204,6 +207,7 @@ func (c *createQrCodeTest) iAmLoggedInAsAMerchantUserWithPermissions(perm string
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -225,6 +229,7 @@ func (c *createQrCodeTest) iHaveTheCreateQRCodePermission(perm string) error {
 
 	tenant := c.merchant.ID.String()
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -240,21 +245,24 @@ func (c *createQrCodeTest) iProvideTheDetails(walletDetails *godog.Table) error 
 	}
 
 	qrCodeData["wallet_id"] = c.wallet["id"]
+
 	mergedBody, err := json.Marshal(qrCodeData)
 	if err != nil {
 		return err
 	}
 
 	c.apiTest.Body = (string(mergedBody))
+
 	return nil
 }
 
 func (c *createQrCodeTest) iSubmitTheQRCodeCreationRequest() error {
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/wallets/" + c.wallet["id"] + "/qr-codes"
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/wallets/" + c.wallet["id"] + "/qr-codes"
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
+
 	return nil
 }
 

@@ -71,7 +71,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/merchant_detail",
 			Handler: handler.GetMerchant,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -95,7 +95,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/merchants/tin_number/:tin_number",
 			Handler: handler.GetMerchantByTinNumber,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -178,7 +178,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -298,5 +298,4 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
-
 }

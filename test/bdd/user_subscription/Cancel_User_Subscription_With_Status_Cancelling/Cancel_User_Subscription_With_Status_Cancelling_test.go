@@ -59,7 +59,6 @@ func TestCancelSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := c.apiTest.ReadRows(plans, []src.Type{
@@ -143,6 +142,7 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -167,6 +167,7 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 			"merchant_id": c.product.MerchantID,
 		},
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -206,6 +207,7 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -261,11 +263,13 @@ func (c *CancelSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *god
 			"logo":  c.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -277,6 +281,7 @@ func (c *CancelSubscription) cronStartsToCancelSubscriptionWithStatusCancelling(
 
 func (c *CancelSubscription) subscriptonsUnderTheFirstPlanCouldBeCancelledSuccessfully() error {
 	time.Sleep(5 * time.Second)
+
 	userSub, err := c.PersistDB.GetUserSubscriptionByID(context.Background(),
 		db.GetUserSubscriptionByIDParams{
 			ID: c.userSubscription.ID,
@@ -313,6 +318,7 @@ func (c *CancelSubscription,
 		Status:       constant.StatusCancelling,
 		ThirdPartyID: "d976989c-cb23-4b1c-abf2-c4d677cb1394",
 	}
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -330,8 +336,10 @@ func (c *CancelSubscription,
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		c.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
+
 		return err
 	}
+
 	c.userSubscriptionPaymentMethod = dto.UserSubscriptionPaymentMethod{
 		ID:                 uuid.New(),
 		UserSubscriptionID: c.userSubscription.ID,
@@ -348,11 +356,13 @@ func (c *CancelSubscription,
 			"status":               c.userSubscriptionPaymentMethod.Status,
 		},
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	c.usermandate = dto.Mandate{
 		ID:                       uuid.New(),
 		PaymentMethodID:          c.userSubscriptionPaymentMethod.ID,
@@ -369,11 +379,13 @@ func (c *CancelSubscription,
 			"payment_provider_mandate_id": c.usermandate.PaymentProviderMandateID,
 		},
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -394,6 +406,7 @@ func (c *CancelSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

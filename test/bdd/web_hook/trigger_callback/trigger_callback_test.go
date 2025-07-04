@@ -95,7 +95,6 @@ func TestWebhookEvent(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request) {
@@ -107,12 +106,14 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		s.log.Error(context.Background(), "error reading request body", zap.Error(err))
 		w.WriteHeader(http.StatusBadRequest)
+
 		return
 	}
 
 	if len(tH) < 2 {
 		s.log.Error(context.Background(), "invalid timestamp header", zap.Error(err))
 		w.WriteHeader(http.StatusBadRequest)
+
 		return
 	}
 
@@ -120,6 +121,7 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		s.log.Error(context.Background(), "error parsing int", zap.Error(err))
 		w.WriteHeader(http.StatusBadRequest)
+
 		return
 	}
 
@@ -136,12 +138,14 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		s.log.Error(context.Background(), "invalid signature detected")
 		w.WriteHeader(http.StatusBadRequest)
+
 		return
 	}
 
 	if !hmac.Equal(gS, sig) {
 		s.log.Error(context.Background(), "invalid signature detected")
 		w.WriteHeader(http.StatusBadRequest)
+
 		return
 	}
 
@@ -154,6 +158,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.merchant)
 	if err != nil {
 		s.instance.Logger.Error(context.Background(),
@@ -163,6 +168,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 
 	s.merchant.ID = uuid.New()
 	s.merchant.CallbackURL = fmt.Sprintf("%s/%s", s.callBackURL, "v1/callbacks")
+
 	if err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
@@ -251,6 +257,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
@@ -275,6 +282,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		PayoutSupport:            constant.StatusBoolYes,
 		RequireAccount:           constant.StatusBoolYes,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -294,6 +302,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		Description: "Sewasew music stream",
 		MerchantID:  s.merchant.ID,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -340,6 +349,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
@@ -414,12 +424,14 @@ func (s *sendWebHookTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.instance.Platform.SSO)
+
 	return err
 }
 
@@ -431,10 +443,10 @@ func (s *sendWebHookTest) iHaveThePermission(perm string) error {
 
 	tenant := s.merchant.ID.String()
 	_, err := s.instance.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
-
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
@@ -461,6 +473,7 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 			"unable to seed user subscription data", zap.Error(err))
 		return err
 	}
+
 	config, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -497,6 +510,7 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 	if err != nil {
 		return err
 	}
+
 	s.paymentIntent = &dto.PaymentIntent{
 		ID:                  uuid.New(),
 		MerchantID:          s.merchant.ID,
@@ -517,6 +531,7 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 		ProviderCut:         decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut),
 		WalletID:            wallet.ID,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -603,14 +618,17 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 
 func (s *sendWebHookTest) iSendARequestToManuallyTriggerTheCallback() error {
 	var err error
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
+
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
+
 	s.sleep, err = time.ParseDuration("4s")
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (s *sendWebHookTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error {
@@ -661,6 +679,7 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 			"unable to seed user subscription data", zap.Error(err))
 		return err
 	}
+
 	config, err := s.instance.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -697,6 +716,7 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 	if err != nil {
 		return err
 	}
+
 	s.paymentIntent = &dto.PaymentIntent{
 		ID:                  uuid.New(),
 		MerchantID:          s.merchant.ID,
@@ -717,6 +737,7 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 		ProviderCut:         decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut),
 		WalletID:            wallet.ID,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -805,6 +826,7 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 
 func (s *sendWebHookTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded() error {
 	time.Sleep(s.sleep)
+
 	if err := s.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
@@ -816,6 +838,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 
@@ -845,6 +868,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.instance.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		s.paymentID = uuid.Nil
 		s.transactionID = uuid.Nil
 		s.paymentIntent = nil

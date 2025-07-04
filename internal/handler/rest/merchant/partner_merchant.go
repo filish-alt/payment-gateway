@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/platform/utils"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -19,51 +20,45 @@ import (
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
+//	@param			merchant_id	path		string							false	"merchant id"
 //	@param			merchant	body		dto.CreatePartnerMerchantParams	true	"merchant detail"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.PartnerMerchant,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/create_partner_merchant [post]
+//	@Router			/internal/create_partner_merchant [post]
 //	@security		BearerAuth
 func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
 	pMerchant := dto.CreatePartnerMerchantParams{}
+
 	err := c.ShouldBind(&pMerchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "unable to bind merchant data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
-	mID := ""
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok = ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New(
-					"invalid merchant id, it should be type of string")
-				_ = c.Error(err)
-				return
-			}
-		case string(constant.User):
-			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
-				_ = c.Error(err)
-				return
-			}
 
-			mID = merchant.ID.String()
-		}
+	mID, domain, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
-	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
+
+	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID, constant.Domain(domain))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusCreated, res, nil)
 }
 
@@ -87,10 +82,21 @@ func (m *merchant) ApprovePartnership(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	err := m.module.ApprovePartnership(ctx, c.Param("partnership_id"), c.Param("merchant_id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	err = m.module.ApprovePartnership(ctx, c.Param("partnership_id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }

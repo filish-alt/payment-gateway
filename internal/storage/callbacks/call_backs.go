@@ -57,6 +57,7 @@ func (c *callbacks) AddCallBack(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create call back")
 		c.logger.Error(ctx,
 			"unable to create call back", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -105,12 +106,14 @@ func (c *callbacks) UpdateCallBack(ctx context.Context, param dto.CallBack) (dto
 				zap.Error(err),
 				zap.String("call_back_id", param.ID.String()),
 			)
+
 			return dto.CallBack{}, err
 		}
 
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update call back")
 		c.logger.Error(ctx,
 			"unable to update call back", zap.Error(err))
+
 		return dto.CallBack{}, err
 	}
 
@@ -152,6 +155,7 @@ func (c *callbacks) GetCallBack(ctx context.Context, cb dto.CallBack) (dto.CallB
 				zap.Error(err),
 				zap.String("call_back_id", cb.ID.String()),
 			)
+
 			return dto.CallBack{}, err
 		}
 
@@ -247,6 +251,7 @@ func (c *callbacks) AddCallbackHistory(ctx context.Context, param dto.CallbackHi
 			"unable to create callback history",
 			zap.Error(err),
 			zap.String("callback-id", param.CallbackID.String()))
+
 		return nil, err
 	}
 
@@ -267,9 +272,10 @@ func (c *callbacks) GetLastCallbackHistory(ctx context.Context, callbackID uuid.
 	cbHistory, err := c.persistenceQueries.GetLastCallbackHistory(ctx, callbackID)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get last callback history")
-		c.logger.Error(ctx,
+		c.logger.Warn(ctx,
 			"unable to get last callback history",
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -292,6 +298,7 @@ func (c *callbacks) GetCallbackList(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get callbacks")
 		c.logger.Error(ctx, "unable to get callbacks", zap.Error(err))
+
 		return nil, nil, err
 	}
 
@@ -330,10 +337,12 @@ func (c *callbacks) GetCallbackHistoryList(ctx context.Context,
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get callback histories")
 		c.logger.Error(ctx, "unable to get callback histories", zap.Error(err))
+
 		return nil, nil, err
 	}
 
 	res := []dto.CallbackHistory{}
+
 	for _, ch := range callbackHistories {
 		callback := dto.CallBack{}
 		if ch.Callback.Bytes != nil {
@@ -342,6 +351,7 @@ func (c *callbacks) GetCallbackHistoryList(ctx context.Context,
 				c.logger.Error(ctx,
 					"unable to unmarshal callback fields", zap.Error(err),
 					zap.String("callback", string(ch.Callback.Bytes)))
+
 				return nil, nil, err
 			}
 		}

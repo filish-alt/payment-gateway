@@ -42,7 +42,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 
@@ -59,7 +59,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "payment-intents/:id/confirm",
 			Handler: handler.ConfirmPaymentIntent,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -84,7 +84,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "payment-intents/:id",
 			Handler: handler.GetPaymentIntentDetailByID,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -117,7 +117,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "payment-intents",
 			Handler: handler.GetPaymentList,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -128,7 +128,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "payment-intents/:id/validate-customer",
 			Handler: handler.ValidateCustomer,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.CheckOut,
 			},
 		},
 		{
@@ -136,7 +136,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/telebirr/web/callBack/:payment_intent_id",
 			Handler: handler.TelebirrWebPaymentNotification,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: Update to Internal when ready
 			},
 		},
 		{
@@ -144,7 +144,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/telebirr/web/payment/callback",
 			Handler: handler.TelebirrWebPaymentNotification,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: Update to Internal when ready
 			},
 		},
 
@@ -153,7 +153,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "mpesa/validation",
 			Handler: handler.MpesaValidate,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: Update to Internal when ready
 			},
 		},
 		{
@@ -161,7 +161,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "mpesa/confirmation",
 			Handler: handler.MpesaConfirm,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: Update to Internal when ready
 			},
 		},
 		{
@@ -169,7 +169,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "mpesa/callback/:payment_id",
 			Handler: handler.MpesaCallback,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: Update to Internal when ready
 			},
 		},
 		{
@@ -177,10 +177,9 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "payment-intents/enatbank/confirm",
 			Handler: handler.EnatbankCallBackNotification,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //Todo: Update to Internal when ready
 			},
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
-
 }

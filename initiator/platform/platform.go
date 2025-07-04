@@ -6,7 +6,6 @@ import (
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
 	"paymentgateway/platform/asset"
-	"paymentgateway/platform/httpclient"
 	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 	"paymentgateway/platform/utils"
@@ -55,7 +54,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 		ZemenBank:  InitZemenBank(httpClient, state.Zemen, log.Named("zemen-bank")),
 		Acc:        InitAccounting(),
 		Token:      InitToken(state.TokenConfig, log.Named("token"), tokenPublicKey),
-		HTTPClient: httpclient.Init(state.HTTPConfig, log.Named("httpclient")),
+		HTTPClient: httpClient,
 		SSO:        InitSSO(log.Named("sso"), state.SSOConfig),
 		Opa:        opa.Init(state.OpaConfig.ServiceID, state.OpaConfig.Password, state.OpaConfig.Host),
 		Asset: asset.InitDigitalOceanAsset(log.Named("asset-platform"),

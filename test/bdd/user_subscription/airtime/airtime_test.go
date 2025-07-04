@@ -61,7 +61,6 @@ func TestCreateAirtimeSubscription(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *godog.Table) error {
 	body, err := t.apiTest.ReadRows(plans, []src.Type{
@@ -131,6 +130,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := t.Platform.Token.GenerateRandomKey()
 
 	t.merchantKey = map[string]any{
@@ -145,6 +145,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		PrimaryKeyName: "id",
 		Data:           t.merchantKey,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant key", zap.Error(err))
@@ -204,6 +205,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -228,6 +230,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -246,6 +249,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -256,6 +260,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		if i == 0 {
 			t.price[i].ServiceID = "0011002000001100"
 		}
+
 		t.price[i].CurrencyID = t.currency.ID
 		t.price[i].ProductID = t.product.ID
 		t.price[i].ID = uuid.New()
@@ -281,6 +286,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 				"surcharge_merchant":       t.price[i].SurchargeMerchant,
 			},
 		})
+
 		if err != nil {
 			t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
@@ -305,6 +311,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
@@ -320,18 +327,20 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 	}); err != nil {
 		return err
 	}
+
 	return nil
 }
 
 func (t *TestAirtimeSubscription) mASentsSubscriptionDataSync() error {
 	t.apiTest.Body = string(bdd.DataSync)
 
-	t.apiTest.URL = "/v2/airtime/confirm"
+	t.apiTest.URL = "/api/v2/airtime/confirm"
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
 	// send the request
 	t.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -343,18 +352,20 @@ func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
 	if err != nil {
 		return err
 	}
+
 	us, err := t.PersistDB.GetUserSubscriptionByToCancelled(context.Background(),
 		db.GetUserSubscriptionByToCancelledParams{
 			CustomerID: cus.ID,
 			PriceID:    t.price[0].ID,
 		})
 	if err != nil {
-
 		return err
 	}
+
 	if us.Status != db.SubscriptionStatusACTIVE {
 		return fmt.Errorf("user subscription status should be active")
 	}
+
 	_, err = t.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: us.ID,
@@ -363,6 +374,7 @@ func (t *TestAirtimeSubscription) paymentIntentStatusShouldBeSucceeded() error {
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (t *TestAirtimeSubscription) cronInitiateAirtimeFirstTimeSubscriptionWithStatusPending() error {
@@ -382,6 +394,7 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscript
 	if err != nil {
 		return err
 	}
+
 	us, err := t.PersistDB.CreateUserSubscription(context.Background(),
 		db.CreateUserSubscriptionParams{
 			CustomerID:   cus.ID,
@@ -394,12 +407,14 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscript
 	if err != nil {
 		return err
 	}
+
 	_, err = t.PersistDB.CreateUserSubscriptionMethods(context.Background(),
 		db.CreateUserSubscriptionMethodsParams{
 			Status:             db.SubscriptionStatus(constant.StatusFailed),
 			UserSubscriptionID: us.ID,
 			PaymentMethodID:    t.paymentMethod.ID,
 		})
+
 	return err
 }
 func (t *TestAirtimeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -423,8 +438,9 @@ func (t *TestAirtimeSubscription) InitializeScenario(ctx *godog.ScenarioContext)
 			t.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		t.price = nil
+
 		return ctx, nil
 	})
-
 }

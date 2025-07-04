@@ -57,8 +57,10 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant discount")
 		d.logger.Error(ctx, "unable to create merchant discount", zap.Error(err),
 			zap.String("merchant_id", merchantID.String()), zap.String("discount_code", req.DiscountCode))
+
 		return nil, err
 	}
+
 	if err := d.CreatePriceDiscountAmounts(ctx, dto.CreatePlanDiscount{
 		PlanAmount: req.PriceAmount,
 		DiscountID: discount.ID,
@@ -101,8 +103,10 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx, "unable to get discount", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	discountlist := []dto.Discount{}
 	for _, discount := range discounts {
 		discountlist = append(discountlist, dto.Discount{
@@ -132,6 +136,7 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 			},
 		})
 	}
+
 	return discountlist, metadate, nil
 }
 
@@ -141,8 +146,10 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.Filt
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount_codes")
 		d.logger.Error(ctx, "unable to get discount_codes", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	discountlist := []dto.MerchantDiscount{}
 	for _, discount := range discounts {
 		discountlist = append(discountlist, dto.MerchantDiscount{
@@ -154,6 +161,7 @@ func (d *discount) GetDiscountCodesList(ctx context.Context, param pagewave.Filt
 			UpdatedAt:  discount.MerchantDiscountUpdatedAt,
 		})
 	}
+
 	return discountlist, metadate, nil
 }
 
@@ -174,15 +182,19 @@ func (d *discount) GetActiveSubscriptionDiscount(ctx context.Context, req dto.Fe
 				"discount not found",
 				zap.String("discount-code", req.DiscountCode),
 			)
+
 			return nil, false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx,
 			"unable to get the discount",
 			zap.String("discount-code", req.DiscountCode),
 			zap.Error(err))
+
 		return nil, false, err
 	}
+
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
@@ -233,13 +245,16 @@ func (d *discount) GetActivePaymentDiscount(ctx context.Context, req dto.FetchAc
 				"discount not found",
 				zap.String("discount-code", req.DiscountCode),
 			)
+
 			return nil, false, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx,
 			"unable to get the discount",
 			zap.String("discount-code", req.DiscountCode),
 			zap.Error(err))
+
 		return nil, false, err
 	}
 	// ToDO: use amount for one time payment
@@ -281,19 +296,24 @@ func (d *discount) GetDiscountByID(ctx context.Context, merchantID,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+
 			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx,
 			"unable to get the discount",
 			zap.String("discount-id", discountID.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
@@ -333,19 +353,24 @@ func (d *discount) GetDiscountByPriceID(ctx context.Context, merchantID,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+
 			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx,
 			"unable to get the discount",
 			zap.String("discount-id", discountID.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Discount{
 		MerchantDiscount: dto.MerchantDiscount{
 			ID:         discount.DiscountCodesID,
@@ -401,17 +426,22 @@ func (d *discount) UpdateDiscount(ctx context.Context, req dto.UpdateDiscountPar
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+
 			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")
 		d.logger.Error(ctx,
 			"unable to update discount", zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Discount{
 		ID:                   discount.ID,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
@@ -438,17 +468,22 @@ func (d *discount) UpdateDiscountStatus(ctx context.Context,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+
 			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")
 		d.logger.Error(ctx,
 			"unable to update discount", zap.Error(err))
+
 		return nil, err
 	}
+
 	return discount, nil
 }
 
@@ -463,11 +498,14 @@ func (d *discount) DiscountCodeExists(ctx context.Context, code string,
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			return constant.StatusBoolNO, nil
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount code")
 		d.logger.Error(ctx, "unable to get discount code", zap.Error(err),
 			zap.String("discount_code", code))
+
 		return constant.StatusBoolNO, err
 	}
+
 	return constant.StatusBoolYes, nil
 }
 
@@ -484,9 +522,11 @@ func (d *discount) CreatePriceDiscountAmounts(ctx context.Context,
 		if err != nil {
 			err = errors.ErrUnableToCreate.Wrap(err, "unable to create price discount amounts")
 			d.logger.Error(ctx, "unable to create price discount amounts", zap.Error(err))
+
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -497,19 +537,24 @@ func (d *discount) GetPerPlanDiscountByDiscountID(ctx context.Context,
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "discount not found")
+
 			d.logger.Error(ctx,
 				"discount not found",
 				zap.String("discount-id", discountID.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get discount")
 		d.logger.Error(ctx,
 			"unable to get the discount",
 			zap.String("discount-id", discountID.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
+
 	discountlist := []dto.PlanDiscount{}
 	for _, discount := range discounts {
 		discountlist = append(discountlist, dto.PlanDiscount{
@@ -521,6 +566,7 @@ func (d *discount) GetPerPlanDiscountByDiscountID(ctx context.Context,
 			UpdatedAt:  discount.UpdatedAt,
 		})
 	}
+
 	return discountlist, nil
 }
 
@@ -535,17 +581,21 @@ func (d *discount) DeactivateDiscounts(ctx context.Context, discountID uuid.UUID
 					zap.Error(err),
 					zap.String("discount-id", discountID.String()),
 				)
+
 				return err
 			}
+
 			err = errors.ErrUnableToUpdate.Wrap(err, "unable to update discount")
 			d.logger.Error(ctx,
 				"unable to update discount",
 				zap.Error(err),
 				zap.String("discount-id", discountID.String()),
 			)
+
 			return err
 		}
 	}
+
 	return nil
 }
 

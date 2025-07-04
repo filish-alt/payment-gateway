@@ -61,10 +61,12 @@ func (r *revokeRole) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) err
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	r.merchant = seed.Seed{
@@ -97,6 +99,7 @@ func (r *revokeRole) aRoleExistsWithPermission(role, perm string) error {
 			Fields:   []string{"*"},
 		},
 	}
+
 	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -106,6 +109,7 @@ func (r *revokeRole) aRoleExistsWithPermission(role, perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	registeredPermission, err := r.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 		Tenant: merchant.ID.String(),
 	}, p)
@@ -132,12 +136,14 @@ func (r *revokeRole) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := r.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	r.acc, err = sso.GetAccessTokenFor(user, &r.Platform.SSO)
+
 	return err
 }
 
@@ -156,8 +162,10 @@ func (r *revokeRole) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := r.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -176,16 +184,18 @@ func (r *revokeRole) iRevokeTheRoleFromUser(_, _ string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 
 	r.apiTest.SetBodyMap(map[string]interface{}{
 		"role_id": r.role.ID,
 	})
 
-	r.apiTest.URL = "/v2/merchants/" + tenant + "/users/" + user + "/roles"
+	r.apiTest.URL = "/api/v2/merchants/" + tenant + "/users/" + user + "/roles"
 	r.apiTest.Method = http.MethodPatch
 	r.apiTest.SetHeader("Authorization", "Bearer "+r.acc)
 	r.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -207,6 +217,7 @@ func (r *revokeRole) userHasRole(_, _ string) error {
 	if err := r.u.Feed(); err != nil {
 		return err
 	}
+
 	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -216,6 +227,7 @@ func (r *revokeRole) userHasRole(_, _ string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	err := r.Platform.Opa.AssignRole(context.Background(), opa.Request{
 		Tenant: merchant.ID.String(),
 	},
@@ -232,6 +244,7 @@ func (r *revokeRole) userShouldNotBeAbleTo(_, _ string) error {
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+
 	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -241,6 +254,7 @@ func (r *revokeRole) userShouldNotBeAbleTo(_, _ string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	authorized, err := r.Platform.Opa.Authorize(context.Background(), opa.Request{
 		Tenant:   merchant.ID.String(),
 		Subject:  user,
@@ -263,6 +277,7 @@ func (r *revokeRole) userShouldNotHaveTheRole(_, _ string) error {
 	if err := r.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	pgxData, ok := r.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -272,6 +287,7 @@ func (r *revokeRole) userShouldNotHaveTheRole(_, _ string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	userRoles, err := r.Platform.Opa.GetUsersRolesWithinTenant(context.Background(), opa.Request{
 		Tenant: merchant.ID.String(),
 	}, "")
@@ -280,22 +296,25 @@ func (r *revokeRole) userShouldNotHaveTheRole(_, _ string) error {
 	}
 
 	exits := false
-	for _, ur := range userRoles.Data {
 
+	for _, ur := range userRoles.Data {
 		for _, role := range ur.Roles {
 			user, ok := r.u.Data.(test.PgxSeederTable).Data.(map[string]interface{})["sso_id"].(string)
 			if !ok {
 				return fmt.Errorf("invalid user id")
 			}
+
 			if role.RoleName == r.role.Name && ur.UserID.String() == user {
 				exits = true
 				break
 			}
 		}
+
 		if exits {
 			break
 		}
 	}
+
 	if exits {
 		return fmt.Errorf("user should not have the role")
 	}
@@ -319,6 +338,7 @@ func (r *revokeRole) InitializeScenario(ctx *godog.ScenarioContext) {
 		); err != nil {
 			return ctx, err
 		}
+
 		return ctx, seed.StarveSeeds([]seed.Seed{
 			r.merchant,
 			r.u,

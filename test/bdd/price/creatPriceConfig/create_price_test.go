@@ -59,7 +59,6 @@ func TestCreateSubscriptionPriceConfig(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 	var err error
@@ -112,6 +111,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -136,6 +136,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -153,6 +154,7 @@ func (c *createSubscriptionPriceConfig) thereIsAMerchantInTheSystem() error {
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
+
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -187,26 +189,32 @@ func (c *createSubscriptionPriceConfig) aMerchantNeedsToCreateProductPriceConfig
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(priceconfg), &c.price)
 	if err != nil {
 		return err
 	}
+
 	c.price.CurrencyID = c.currency.ID
 	c.price.GracePeriod = "2h"
 	c.Logger.Info(context.Background(), "body sending price", zap.Any("price", c.price))
+
 	body, err := json.Marshal(c.price)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(body)
+
 	return nil
 }
 func (c *createSubscriptionPriceConfig) userFillsInTheDataAndHitsSubmit() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/products/" + c.product.ID.String() + "/prices"
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/products/" + c.product.ID.String() + "/prices"
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *createSubscriptionPriceConfig) priceconfigShouldBeCreatedWithStatusActive() error {
@@ -214,16 +222,16 @@ func (c *createSubscriptionPriceConfig) priceconfigShouldBeCreatedWithStatusActi
 	if err = c.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
+
 	if err = c.apiTest.AssertBodyColumnsMatch(); err != nil {
 		return err
 	}
-	return c.apiTest.AssertStringValueOnPathInResponse("data.status", "ACTIVE")
 
+	return c.apiTest.AssertStringValueOnPathInResponse("data.status", "ACTIVE")
 }
 
 func (c *createSubscriptionPriceConfig) priceconfigShouldNotBeCreated() error {
 	return c.apiTest.AssertStatusCode(http.StatusBadRequest)
-
 }
 
 func (c *createSubscriptionPriceConfig) iAmLoggedInAsAMerchantUser() error {
@@ -235,12 +243,14 @@ func (c *createSubscriptionPriceConfig) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 
@@ -252,6 +262,7 @@ func (c *createSubscriptionPriceConfig) iHaveThePermission(perm string) error {
 
 	tenant := c.merchant.ID.String()
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -272,6 +283,7 @@ func (c *createSubscriptionPriceConfig) InitializeScenario(ctx *godog.ScenarioCo
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

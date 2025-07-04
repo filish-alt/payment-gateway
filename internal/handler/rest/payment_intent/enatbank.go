@@ -27,17 +27,21 @@ func (p *paymentIntent) EnatbankCallBackNotification(c *gin.Context) {
 	defer cancel()
 
 	confirmPayment := enatbank.WebPayConfirmation{}
+
 	err := c.ShouldBindJSON(&confirmPayment)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "Error while binding enat bank callback request body")
 		p.logger.Error(ctx, "Error while binding enat bank callback request body", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
+
 	confirm, err := p.module.EnatbankCallBackNotification(ctx, confirmPayment)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, confirm, nil)
 }

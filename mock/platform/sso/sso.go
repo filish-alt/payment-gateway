@@ -73,7 +73,9 @@ func (s *mockSSO) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) 
 				}, nil
 			}
 		}
+
 		s.log.Error(ctx, "invalid authorization code", zap.Any("token-request", tokenRequest))
+
 		return nil, errors.ErrSSOAuthenticationFailed.New("invalid authorization code")
 	case "refresh_token":
 		for _, v := range s.validUsers {
@@ -85,10 +87,14 @@ func (s *mockSSO) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) 
 				}, nil
 			}
 		}
+
 		s.log.Error(ctx, "invalid refresh token", zap.Any("token-request", tokenRequest))
+
 		return nil, errors.ErrSSOAuthenticationFailed.New("invalid refresh token")
 	}
+
 	s.log.Error(ctx, "invalid grant type", zap.Any("token-request", tokenRequest))
+
 	return nil, errors.ErrSSOAuthenticationFailed.New("invalid grant type")
 }
 
@@ -98,7 +104,9 @@ func (s *mockSSO) UserInfo(ctx context.Context, accessToken string) (*dto.UserIn
 			return &v.UserInfo, nil
 		}
 	}
+
 	s.log.Error(ctx, "access token not found", zap.String("access-token", accessToken))
+
 	return nil, errors.ErrSSOAuthenticationFailed.New("access token not found")
 }
 
@@ -199,6 +207,7 @@ func (s *mockSSO) GetUserByPhone(_ context.Context, phone string) (*dto.UserInfo
 }
 func (s *mockSSO) GetUsersByID(_ context.Context, ids []uuid.UUID) ([]dto.UserInfo, error) {
 	var users []dto.UserInfo
+
 	for _, v := range ids {
 		for _, y := range s.validUsers {
 			if y.UserInfo.Sub == v.String() || y.UserInfo.ID == v.String() {
@@ -210,10 +219,12 @@ func (s *mockSSO) GetUsersByID(_ context.Context, ids []uuid.UUID) ([]dto.UserIn
 	if len(users) == 0 {
 		return nil, fmt.Errorf("users not found")
 	}
+
 	return users, nil
 }
 func (s *mockSSO) GetUsersByPhone(_ context.Context, phones []string) ([]dto.UserInfo, error) {
 	var users []dto.UserInfo
+
 	for _, v := range phones {
 		for _, y := range s.validUsers {
 			if y.UserInfo.Phone == v {
@@ -225,5 +236,6 @@ func (s *mockSSO) GetUsersByPhone(_ context.Context, phones []string) ([]dto.Use
 	if len(users) == 0 {
 		return nil, fmt.Errorf("users not found")
 	}
+
 	return users, nil
 }

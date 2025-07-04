@@ -62,7 +62,6 @@ func TestValidateCustomerConsent(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -72,10 +71,12 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
@@ -86,6 +87,7 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		return err
 	}
+
 	p.merchant = m
 
 	if _, err := p.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
@@ -116,6 +118,7 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -133,11 +136,13 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -194,10 +199,12 @@ func (p *validateCustomerTest) iHavePendingPaymentRequest(priceDetail *godog.Tab
 
 	pID := uuid.New()
 	p.paymentID = pID
+
 	wallet, err := p.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), p.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -256,6 +263,7 @@ func (p *validateCustomerTest) iHaveSelectPaymentMethodAndBank(param *godog.Tabl
 			},
 		})
 	}
+
 	if err != nil {
 		return err
 	}
@@ -270,24 +278,29 @@ func (p *validateCustomerTest) iHaveEnterMyConsentToPay(consent *godog.Table) er
 	}
 
 	customerConsent := dto.ValidateCustomerConsent{}
+
 	err = json.Unmarshal([]byte(body), &customerConsent)
 	if err != nil {
 		return err
 	}
+
 	customerConsent.PaymentMethodID = p.paymentMethod.ID
 
 	b, err := json.Marshal(customerConsent)
 	if err != nil {
 		return err
 	}
+
 	p.apiTest.Body = string(b)
+
 	return nil
 }
 
 func (p *validateCustomerTest) iSendRequestToVAlidateMyConsent() error {
-	p.apiTest.URL = "/v2/payment-intents/" + p.paymentID.String() + "/validate-customer"
+	p.apiTest.URL = "/api/v2/checkout/payment-intents/" + p.paymentID.String() + "/validate-customer"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -307,6 +320,7 @@ func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^A merchant is registered in the system$`, p.aMerchantIsRegisteredInTheSystem)
@@ -326,6 +340,7 @@ func (p *validateCustomerTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

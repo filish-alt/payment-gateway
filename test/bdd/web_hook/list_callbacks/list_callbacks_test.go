@@ -72,13 +72,13 @@ func TestGetProducts(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.merchant)
 	if err != nil {
 		s.Logger.Error(context.Background(),
@@ -175,6 +175,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
@@ -199,6 +200,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		PayoutSupport:            constant.StatusBoolYes,
 		RequireAccount:           constant.StatusBoolYes,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -218,6 +220,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		Description: "Sewasew music stream",
 		MerchantID:  s.merchant.ID,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -264,6 +267,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
@@ -349,14 +353,17 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		s.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
+
 		return err
 	}
+
 	userSubscriptionPaymentMethod := dto.UserSubscriptionPaymentMethod{
 		ID:                 uuid.New(),
 		UserSubscriptionID: userSubscription.ID,
 		PaymentMethodID:    method.ID,
 		Status:             constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -390,10 +397,12 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		PaymentType:         constant.PaymentTypeOneTime,
 		ThirdPartyPaymentID: uuid.NewString(),
 	}
+
 	wallet, err := s.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), s.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -467,12 +476,14 @@ func (s *getProductsTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
 	return err
 }
 
@@ -484,6 +495,7 @@ func (s *getProductsTest) iHaveThePermission(perm string) error {
 
 	tenant := s.merchant.ID.String()
 	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -509,7 +521,6 @@ func (s *getProductsTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Ta
 
 	//seed callbacks
 	for i, v := range s.callbacks {
-
 		v.ID = uuid.New()
 		s.callbacks[i].ID = v.ID
 		v.MerchantID = s.merchant.ID
@@ -548,10 +559,11 @@ func (s *getProductsTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Ta
 	return nil
 }
 func (s *getProductsTest) theMerchantSendsGetCallbacksRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callbacks", s.merchant.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callbacks", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -561,12 +573,14 @@ func (s *getProductsTest) theMerchantShouldGetTheListOfCallbacks() error {
 	}
 
 	callbacks := []dto.CallBack{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &callbacks)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal callback listresponse")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal callback list response", zap.Error(er))
+
 		return err
 	}
 
@@ -588,6 +602,7 @@ func (s *getProductsTest) theMerchantShouldGetTheListOfCallbacks() error {
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
@@ -600,6 +615,7 @@ func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^a merchant has been registered in the system$`, s.aMerchantHasBeenRegisteredInTheSystem)
@@ -618,6 +634,7 @@ func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

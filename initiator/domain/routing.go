@@ -76,7 +76,8 @@ func InitRouter(
 
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
-	docs.SwaggerInfo.BasePath = "/v2"
+	docs.SwaggerInfo.BasePath = "/api/v2"
+
 	group.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	usersubscription.InitRoute(
@@ -135,7 +136,7 @@ func InitRouter(
 	paymentintent.InitRoute(group, handler.paymentintent,
 		log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware, permissions)
 
-	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains)
+	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains, permissions)
 	paymentprovider.InitRoute(group, handler.paymentProvider,
 		log.Named("paymentProvider-config-routing"), state.AuthDomains, permissions)
 	transfer.InitRoute(group,
@@ -164,9 +165,11 @@ func InitRouter(
 	for _, v := range permissions {
 		x = append(x, v...)
 	}
+
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
+
 	activitylog.InitRoute(group, handler.activityLog, log.Named("activity-log"),
 		state.AuthDomains, permissions, authMiddleware)
 }

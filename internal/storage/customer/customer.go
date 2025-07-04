@@ -46,6 +46,7 @@ func (c *customerPersistence) CreateCustomer(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create customer")
 		c.logger.Error(ctx,
 			"unable to create customer", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -68,11 +69,13 @@ func (c *customerPersistence) GetCustomerByID(ctx context.Context,
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
 			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get customer")
 		c.logger.Error(ctx, "unable to find customer due to db error", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -97,11 +100,13 @@ func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
 			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get customer")
 		c.logger.Error(ctx, "unable to find customer due to db error", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -118,13 +123,13 @@ func (c *customerPersistence) GetCustomerByPhoneNum(ctx context.Context,
 }
 func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error) {
-
 	customers, metadata, err := c.persistenceQueries.GetAllCustomers(ctx, param)
 
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of customers")
 		c.logger.Error(ctx,
 			"error unable to get the list of customers", zap.Error(err))
+
 		return nil, nil, err
 	}
 
@@ -143,5 +148,35 @@ func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 	}
 
 	return result, metadata, nil
+}
 
+func (c *customerPersistence) GetActiveSubscribersMetrics(ctx context.Context,
+	arg dto.GetActiveSubscribersMetricsParams) (*dto.GetActiveSubscribersMetrics, error) {
+	ic, err := c.persistenceQueries.GetActiveSubscribersMetrics(ctx, db.GetActiveSubscribersMetricsParams{
+		MerchantID:  arg.MerchantID,
+		CreatedAt:   arg.CurrWindowStart,
+		CreatedAt_2: arg.CurrWindowEnd,
+		CreatedAt_3: arg.PrevWindowStart,
+		CreatedAt_4: arg.PrevWindowEnd,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "active subscribers metrics not found")
+			c.logger.Error(ctx, "active subscribers metrics not found", zap.Error(err))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get active subscribers metrics")
+		c.logger.Error(ctx, "unable to find active subscribers metrics", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.GetActiveSubscribersMetrics{
+		CountCurrent:  ic.CountCurrent,
+		CountPrevious: ic.CountPrevious,
+		Diff:          ic.Diff,
+		PctDiff:       ic.PctDiff,
+	}, nil
 }

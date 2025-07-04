@@ -61,7 +61,6 @@ func TestDeletePriceConfig(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (d *deletePriceConfig) thereIsAMerchantInTheSystem() error {
@@ -89,6 +88,7 @@ func (d *deletePriceConfig) thereIsAMerchantInTheSystem() error {
 		PrimaryKeyName: "id",
 		Data:           d.merchant,
 	})
+
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -122,6 +122,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		PrimaryKeyName: "id",
 		Data:           d.branch,
 	})
+
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -147,6 +148,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			"description": d.product.Description,
 		},
 	})
+
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -174,6 +176,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(priceconfg), &d.price)
 	if err != nil {
 		return err
@@ -190,6 +193,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		PrimaryKeyName: "id",
 		Data:           d.currency,
 	})
+
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -197,6 +201,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	}
 
 	d.price.ID = uuid.New()
+
 	return d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -215,10 +220,11 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	})
 }
 func (d *deletePriceConfig) whenTheUserSendsDeletePriceConfigRequest() error {
-	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
+	d.apiTest.URL = "/api/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -231,12 +237,14 @@ func (d *deletePriceConfig) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := d.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	d.acc, err = sso.GetAccessTokenFor(user, &d.Platform.SSO)
+
 	return err
 }
 
@@ -248,6 +256,7 @@ func (d *deletePriceConfig) iHaveThePermission(perm string) error {
 
 	tenant := d.merchant.ID.String()
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
@@ -259,8 +268,11 @@ func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 	//check if the price is deleted successful
 
 	row := d.Conn.QueryRow(context.Background(), "SELECT * FROM prices where id = $1", d.price.ID.String())
+
 	var i db.Price
+
 	GracePeriod := pgtype.Interval{}
+
 	err = row.Scan(
 		&i.ID,
 		&i.Name,
@@ -317,6 +329,7 @@ func (d *deletePriceConfig) InitializeScenario(ctx *godog.ScenarioContext) {
 			d.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

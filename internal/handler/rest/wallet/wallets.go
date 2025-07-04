@@ -44,6 +44,7 @@ func NewWallet(logger logit.Logger,
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/gig-wallets [post]
+//	@Router			/internal/gig-wallets [post]
 //	@security		BearerAuth
 func (w *wallet) CreateGigWallet(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
@@ -53,8 +54,10 @@ func (w *wallet) CreateGigWallet(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&wallet); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -80,16 +83,20 @@ func (w *wallet) CreateGigWallet(c *gin.Context) {
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/wallets/{id} [get]
 //	@Router			/system/merchants/{merchant_id}/wallets/{id} [get]
+//	@Router			/checkout/wallets/{id} [get]
+//	@Router			/internal/wallets/{id} [get]
 //	@security		BearerAuth
 func (w *wallet) GetWallet(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -114,25 +121,31 @@ func (w *wallet) GetWallet(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Wallet,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/wallets [get]
+//	@Router			/system/merchants/{merchant_id}/wallets [get]
+//	@Router			/internal/wallets [get]
 //	@security		BearerAuth
 func (w *wallet) GetMerchantWallets(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		w.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -167,8 +180,10 @@ func (w *wallet) UpdateWallet(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&wallet); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -193,16 +208,19 @@ func (w *wallet) UpdateWallet(c *gin.Context) {
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/wallets/{id} [delete]
+//	@Router			/internal/wallets/{id} [delete]
 //	@security		BearerAuth
 func (w *wallet) DeleteMerchantWallets(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), w.contextTimeout)
 	defer cancel()
 
-	mID, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
 	if err != nil {
 		w.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -215,6 +233,18 @@ func (w *wallet) DeleteMerchantWallets(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }
 
+// ValidateDiscountRedemption
+//
+//	@Summary		validate Discount redemption
+//	@Description	this is used to validate discount redemption for qr code.
+//	@Tags			wallets
+//	@Accept			json
+//	@Produce		json
+//	@param			qr_data		path		string	true	"qr data"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.ValidateDiscountRedemption,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/checkout/qr-codes/{qr_data}/discounts/validate [post]
+//	@security		BearerAuth
 func (w *wallet) ValidateDiscountRedemption(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()
@@ -223,12 +253,62 @@ func (w *wallet) ValidateDiscountRedemption(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&wallet); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
 		w.logger.Error(ctx, "error binding request")
 		_ = c.Error(er)
+
 		return
 	}
 
 	data, err := w.module.ValidateDiscountRedemption(ctx, c.Param("qr_data"), wallet)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// TransferBalance
+//
+//	@Summary		Transfer Balance
+//	@Description	Transfer balance between merchant wallets.
+//	@Tags			wallets
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string						false	"merchant id"
+//	@param			transfer	body		dto.CreateWalletTransfer	true	"wallet transfer details"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.WalletTransfer,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/wallets/transfer [post]
+//	@Router			/internal/wallets/transfer [post]
+//	@security		BearerAuth
+func (w *wallet) TransferBalance(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
+	defer cancel()
+
+	transferRequest := dto.CreateWalletTransfer{}
+
+	if err := c.ShouldBindJSON(&transferRequest); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
+		w.logger.Error(ctx, "error binding request")
+		_ = c.Error(er)
+
+		return
+	}
+
+	mID, _, err := utils.GetMerchantIDFromContext(c, w.contextTimeout)
+	if err != nil {
+		w.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := w.module.TransferBalance(ctx, mID, transferRequest)
 	if err != nil {
 		_ = c.Error(err)
 		return

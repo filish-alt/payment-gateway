@@ -82,10 +82,12 @@ func (l *listRole) aRegisteredPermission(prms *godog.Table) error {
 	}
 
 	permissions := []opa.RegisterTenantPermission{}
+
 	err = json.Unmarshal([]byte(body), &permissions)
 	if err != nil {
 		return err
 	}
+
 	pgxData, ok := l.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -95,6 +97,7 @@ func (l *listRole) aRegisteredPermission(prms *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	for i := range permissions {
 		p, err := l.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 			Tenant: merchant.ID.String(),
@@ -102,6 +105,7 @@ func (l *listRole) aRegisteredPermission(prms *godog.Table) error {
 		if err != nil {
 			return err
 		}
+
 		l.permissions = append(l.permissions, *p)
 	}
 
@@ -123,6 +127,7 @@ func (l *listRole) aRoleWithTheAbovePermission(role *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 
 	permissions := []string{}
@@ -149,12 +154,14 @@ func (l *listRole) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := l.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	l.acc, err = sso.GetAccessTokenFor(user, &l.Platform.SSO)
+
 	return err
 }
 
@@ -173,8 +180,10 @@ func (l *listRole) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := l.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -196,6 +205,7 @@ func (l *listRole) iShouldSeeTheRolesRegisteredFor(_ string) error {
 			})
 		}
 	}
+
 	return nil
 }
 
@@ -206,10 +216,12 @@ func (l *listRole) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	l.merchant = seed.Seed{
@@ -242,11 +254,13 @@ func (l *listRole) iRequestTheRolesFor(_ string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
-	l.apiTest.URL = "/v2/merchants/" + tenant + "/roles"
+	l.apiTest.URL = "/api/v2/merchants/" + tenant + "/roles"
 	l.apiTest.Method = http.MethodGet
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)
 	l.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -256,6 +270,7 @@ func (l *listRole) InitializeScenario(ctx *godog.ScenarioContext) {
 			l.Logger.Error(ctx, "error after scenario", zap.Error(err))
 			return ctx, nil
 		}
+
 		return ctx, seed.StarveSeeds([]seed.Seed{
 			l.merchant, {
 				Name: "users",

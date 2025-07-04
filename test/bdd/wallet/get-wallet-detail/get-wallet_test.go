@@ -71,10 +71,12 @@ func (g *getWalletTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) error
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -215,6 +217,7 @@ func (g *getWalletTest) iAmLoggedInAsAMerchantUserWithPermissions(perm string) e
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -236,6 +239,7 @@ func (g *getWalletTest) iHaveTheGetWalletPermission(perm string) error {
 
 	tenant := g.merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -276,19 +280,20 @@ func (g *getWalletTest) theMerchantHasAnExistingWallet(wallet *godog.Table) erro
 	}
 
 	g.wallets = append(g.wallets, walletSeed)
+
 	return nil
 }
 
 func (g *getWalletTest) iRequestTheWalletDetailsForWallet(walletID string) error {
 	g.apiTest.Method = http.MethodGet
-	g.apiTest.URL = "/v2/merchants/" + g.merchant.ID.String() + "/wallets/" + walletID
+	g.apiTest.URL = "/api/v2/merchants/" + g.merchant.ID.String() + "/wallets/" + walletID
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
 func (g *getWalletTest) theResponseShouldContainTheWalletInformation(details *godog.Table) error {
-
 	if err := g.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -305,6 +310,7 @@ func (g *getWalletTest) theResponseShouldContainTheWalletInformation(details *go
 	for _, row := range expectedValues {
 		field := row["field"]
 		expectedValue := row["expected_value"]
+
 		switch field {
 		case "type":
 			if g.response.Type != constant.WalletType(expectedValue) {

@@ -18,19 +18,26 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	ID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
+
 	pID, err := uuid.Parse(paymentMethodID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid payment method id")
+
 		m.logger.Error(ctx, "invalid payment method id", zap.String("payment-method-id", merchantID))
+
 		return nil, err
 	}
+
 	merchant, err := m.merchantPersistence.GetMerchantByID(ctx, ID)
 	if err != nil {
 		return nil, err
 	}
+
 	clientID := m.pasetoToken.GenerateRandomKey()
 	// generate secret key
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID,
@@ -38,6 +45,7 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	account, err := m.account.GetAccount(ctx, merchant.ID)
 	if err != nil {
 		return nil, err
@@ -48,10 +56,12 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
+
 		if _, err := m.account.UpdateAccount(ctx, *updateAccount); err != nil {
 			return nil, err
 		}
 	}
+
 	merchantPaymentKey, err := m.merchantPersistence.CreateMerchantPaymentKey(ctx,
 		dto.CreateMerchantPaymentKeyParams{
 			TokenID:         tokenID,
@@ -62,9 +72,11 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	merchant.SecretToken = secretToken
 	merchantPaymentKey.Merchant = *merchant
 	merchantPaymentKey.SecretKey = secretToken
+
 	return merchantPaymentKey, nil
 }
 func updateAccount(ctx context.Context,
@@ -74,12 +86,14 @@ func updateAccount(ctx context.Context,
 	updateParam := &dto.UpdateAccountsParams{
 		ID: account.ID,
 	}
+
 	in, err := acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
 		ParentID: account.BankIn, AccountHolder: merchant.ID.String(),
 		Name: fmt.Sprintf("%v_%v_cash_in", merchant.Name, paymentMethodName), Balance: decimal.Zero})
 	if err != nil {
 		return nil, err
 	}
+
 	out, err := acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
 		ParentID: account.BankOut, AccountHolder: merchant.ID.String(),
 		Name: fmt.Sprintf("%v_%v_cash_out", merchant.Name, paymentMethodName), Balance: decimal.Zero})
@@ -108,5 +122,6 @@ func updateAccount(ctx context.Context,
 	case constant.CBEMobile:
 		updateParam.CbeAccountCbeMobileCashIn = in.Data.ID
 	}
+
 	return updateParam, nil
 }

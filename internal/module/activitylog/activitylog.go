@@ -109,6 +109,7 @@ func (a *activity) GetActivityLogList(ctx context.Context,
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		a.log.Info(ctx, "invalid filter params provided", zap.Error(err))
+
 		return nil, nil, err
 	}
 

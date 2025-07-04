@@ -62,7 +62,6 @@ func TestGetDomainPermissionDetail(t *testing.T) {
 			}
 		})
 	})
-
 }
 
 func (g *getDomainPermissionList) aRegisteredPermission(prms *godog.Table) error {
@@ -91,10 +90,12 @@ func (g *getDomainPermissionList) aRegisteredPermission(prms *godog.Table) error
 	}
 
 	permissions := []opa.RegisterTenantPermission{}
+
 	err = json.Unmarshal([]byte(body), &permissions)
 	if err != nil {
 		return err
 	}
+
 	pgxData, ok := g.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -104,6 +105,7 @@ func (g *getDomainPermissionList) aRegisteredPermission(prms *godog.Table) error
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	for i := range permissions {
 		q, err := g.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 			Tenant: merchant.ID.String(),
@@ -111,6 +113,7 @@ func (g *getDomainPermissionList) aRegisteredPermission(prms *godog.Table) error
 		if err != nil {
 			return err
 		}
+
 		g.permissions = append(g.permissions, *q)
 	}
 
@@ -132,6 +135,7 @@ func (g *getDomainPermissionList) aRoleWithTheAbovePermission(role *godog.Table)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 
 	permissions := []string{}
@@ -158,12 +162,14 @@ func (g *getDomainPermissionList) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+
 	return err
 }
 
@@ -182,8 +188,10 @@ func (g *getDomainPermissionList) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -194,10 +202,12 @@ func (g *getDomainPermissionList) aMerchantIsRegisteredInTheSystem(merchant *god
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	g.merchant = seed.Seed{
@@ -221,11 +231,12 @@ func (g *getDomainPermissionList) aMerchantIsRegisteredInTheSystem(merchant *god
 }
 
 func (g *getDomainPermissionList) iSendRequestToGetSpecificUserCorporateAndThePermissionsList() error {
-	g.apiTest.URL = "/v2/users/permissions"
+	g.apiTest.URL = "/api/v2/users/permissions"
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -243,7 +254,6 @@ func (g *getDomainPermissionList) iShouldSuccessfullyGetListOfPermissionsWithThe
 	}
 
 	for _, value := range g.incomingPermission.Data {
-
 		pgxData, ok := g.merchant.Data.(test.PgxSeederTable)
 		if !ok {
 			return fmt.Errorf("invalid merchant data")
@@ -253,12 +263,14 @@ func (g *getDomainPermissionList) iShouldSuccessfullyGetListOfPermissionsWithThe
 		if !ok {
 			return fmt.Errorf("invalid merchant data")
 		}
+
 		tenant := merchant.ID.String()
 
 		if err := g.apiTest.AssertEqual(value.Merchant.ID.String(), (tenant)); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -271,9 +283,11 @@ func (g *getDomainPermissionList) InitializeScenario(ctx *godog.ScenarioContext)
 		}); err != nil {
 			return nil, err
 		}
+
 		err := seed.StarveSeeds([]seed.Seed{
 			g.merchant,
 		})
+
 		return ctx, err
 	})
 	ctx.Step(`^A registered permission$`, g.aRegisteredPermission)

@@ -16,8 +16,11 @@ func (a *airtime) AirtimeChargeRequest(ctx context.Context,
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")
 		a.log.Error(ctx, "All fields are required", zap.Error(err))
+
 		return nil, err
 	}
+
 	res := &airtimedto.ChargeResponse{}
+
 	return res, nil
 }

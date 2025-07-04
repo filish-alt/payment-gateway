@@ -17,7 +17,6 @@ import (
 
 func (p *paymentIntentPersistence) CreateTransaction(ctx context.Context,
 	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
-
 	transaction, err := p.persistenceQueries.CreateTransaction(ctx, db.CreateTransactionParams{
 		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
 		Amount:          param.Amount,
@@ -31,6 +30,7 @@ func (p *paymentIntentPersistence) CreateTransaction(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
 		p.logger.Error(ctx,
 			"unable to create transaction", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -50,12 +50,12 @@ func (p *paymentIntentPersistence) CreateTransaction(ctx context.Context,
 
 func (p *paymentIntentPersistence) GetTransactionByID(ctx context.Context,
 	id uuid.UUID) (*dto.Transaction, error) {
-
 	transaction, err := p.persistenceQueries.GetTransactionByID(ctx, id)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
 		p.logger.Error(ctx,
 			"unable to create transaction", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -65,6 +65,7 @@ func (p *paymentIntentPersistence) GetTransactionByID(ctx context.Context,
 		p.logger.Error(ctx,
 			"unable to unmarshal payment fields", zap.Error(err),
 			zap.String("extra", string(transaction.Payment.Bytes)))
+
 		return nil, err
 	}
 
@@ -74,6 +75,7 @@ func (p *paymentIntentPersistence) GetTransactionByID(ctx context.Context,
 		p.logger.Error(ctx,
 			"unable to unmarshal customer fields", zap.Error(err),
 			zap.String("extra", string(transaction.Customer.Bytes)))
+
 		return nil, err
 	}
 
@@ -83,8 +85,10 @@ func (p *paymentIntentPersistence) GetTransactionByID(ctx context.Context,
 		p.logger.Error(ctx,
 			"unable to unmarshal payment method fields", zap.Error(err),
 			zap.String("extra", string(transaction.PaymentMethod.Bytes)))
+
 		return nil, err
 	}
+
 	return &dto.Transaction{
 		ID:               transaction.ID,
 		ProviderTransID:  transaction.ProviderTransID.String,
@@ -101,7 +105,6 @@ func (p *paymentIntentPersistence) GetTransactionByID(ctx context.Context,
 }
 func (p *paymentIntentPersistence) UpdateTransaction(ctx context.Context,
 	param dto.CreateTransaction) (*dto.CreateTransaction, error) {
-
 	transaction, err := p.persistenceQueries.UpdateTransaction(ctx, db.UpdateTransactionParams{
 		ID:               param.ID,
 		ProviderTransID:  sql.StringOrNull(param.ProviderTransID),
@@ -116,6 +119,7 @@ func (p *paymentIntentPersistence) UpdateTransaction(ctx context.Context,
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create transaction")
 		p.logger.Error(ctx,
 			"unable to create transaction", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -136,7 +140,6 @@ func (p *paymentIntentPersistence) UpdateTransaction(ctx context.Context,
 
 func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
 	param dto.CreateTransaction) (bool, error) {
-
 	exists, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
 		ProviderTransID: sql.StringOrNull(param.ProviderTransID),
 		PaymentMethod:   param.PaymentMethodID,
@@ -145,6 +148,7 @@ func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check provider transaction status")
 		p.logger.Error(ctx,
 			"unable to check provider transaction status", zap.Error(err))
+
 		return false, err
 	}
 
@@ -153,7 +157,6 @@ func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
 
 func (p *paymentIntentPersistence) GetTransactionByProviderTransID(ctx context.Context,
 	id string) (*dto.CreateTransaction, error) {
-
 	trX, err := p.persistenceQueries.GetTransactionByProviderTransID(ctx, sql.StringOrNull(id))
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -163,11 +166,14 @@ func (p *paymentIntentPersistence) GetTransactionByProviderTransID(ctx context.C
 				zap.Error(err),
 				zap.String("provider trans id", id),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "err unable to get transaction")
 		p.logger.Error(ctx,
 			"err unable to get transaction", zap.String("transaction-provider-transID", id), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -189,10 +195,12 @@ func (p *paymentIntentPersistence) GetTransactionsByPaymentID(ctx context.Contex
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to get transactions by payment id")
 		p.logger.Error(ctx,
 			"unable to get list of transaction by payment intent id", zap.Error(err))
+
 		return nil, err
 	}
 
 	transactionResp := []dto.Transaction{}
+
 	for _, v := range transactions {
 		paymentMethod := dto.PaymentMethod{}
 		if err := json.Unmarshal(v.PaymentMethod.Bytes, &paymentMethod); err != nil {
@@ -200,6 +208,7 @@ func (p *paymentIntentPersistence) GetTransactionsByPaymentID(ctx context.Contex
 			p.logger.Error(ctx,
 				"unable to unmarshal payment method fields", zap.Error(err),
 				zap.String("extra", string(v.PaymentMethod.Bytes)))
+
 			return nil, err
 		}
 

@@ -3,6 +3,7 @@ package permission
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -11,6 +12,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 type permission struct {
@@ -100,7 +102,28 @@ func (p *permission) GetUserPermissionsWithinTenant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	permissions, err := p.permissionModule.GetUserPermissionsWithinTenant(ctx)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	userID, ok := ctx.Value("x-user-id").(string)
+	if userID == "" || !ok {
+		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
+		p.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
+			zap.Any("user-id", userID))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	permissions, err := p.permissionModule.GetUserPermissionsWithinTenant(ctx, userID, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

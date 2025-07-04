@@ -64,7 +64,6 @@ func TestConfirmPayment(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) error {
@@ -74,10 +73,12 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 	m.CallbackURL = "http://localhost:8080/callback"
 
@@ -106,6 +107,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := p.Platform.Token.GenerateRandomKey()
 	merchantKey := map[string]any{
 		"id":             uuid.New(),
@@ -114,6 +116,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		"merchant_id":    p.merchant.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
@@ -124,6 +127,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	_, err = p.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
 		MerchantID:              p.merchant.ID,
 		AssetAccountID:          "10001",
@@ -165,6 +169,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -182,11 +187,13 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	if p.config, err = p.PersistDB.AddConfig(context.Background(), db.AddConfigParams{
 		MinPayout:  decimal.NewFromInt(10),
 		MaxPayout:  decimal.NewFromInt(1000000),
@@ -196,6 +203,7 @@ func (p *confirmPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Ta
 	}); err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -253,10 +261,12 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 
 	pID := uuid.New()
 	p.paymentID = pID
+
 	wallet, err := p.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), p.merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -288,9 +298,10 @@ func (p *confirmPaymentTest) iHaveFilledPaymentRequestForm(priceDetail *godog.Ta
 
 func (p *confirmPaymentTest) iSendRequestToConfirmPayment() error {
 	p.apiTest.Method = http.MethodPost
-	p.apiTest.URL = "/v2/checkout/payment-intents/" + p.paymentID.String() + "/confirm"
+	p.apiTest.URL = "/api/v2/checkout/payment-intents/" + p.paymentID.String() + "/confirm"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -304,6 +315,7 @@ func (p *confirmPaymentTest) thePaymentStatusShouldBeChangedTo(status string) er
 	if err != nil {
 		return err
 	}
+
 	var statusCode string
 	for payment.Next() {
 		err = payment.Scan(&statusCode)
@@ -322,6 +334,7 @@ func (p *confirmPaymentTest) iHaveSelectPaymentMethodAndBank(param *godog.Table)
 	}
 
 	selectedMethod := selectedMethod{}
+
 	err = json.Unmarshal([]byte(body), &selectedMethod)
 	if err != nil {
 		return err
@@ -346,9 +359,11 @@ func (p *confirmPaymentTest) iHaveSelectPaymentMethodAndBank(param *godog.Table)
 			},
 		})
 	}
+
 	if err != nil {
 		return err
 	}
+
 	payload := dto.ConfirmPaymentIntent{
 		PaymentPlatform: selectedMethod.PaymentPlatform,
 		PaymentMethod:   pID,
@@ -360,7 +375,9 @@ func (p *confirmPaymentTest) iHaveSelectPaymentMethodAndBank(param *godog.Table)
 	if err != nil {
 		return err
 	}
+
 	p.apiTest.Body = string(b)
+
 	return nil
 }
 
@@ -376,6 +393,7 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		p.apiTest.Method = http.MethodPost
 		p.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^A merchant is registered in the system$`, p.aMerchantIsRegisteredInTheSystem)
@@ -395,6 +413,7 @@ func (p *confirmPaymentTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

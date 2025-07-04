@@ -167,9 +167,11 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 				if !ok {
 					return fmt.Errorf("currency id must be uuid")
 				}
+
 				if currencyID == uuid.Nil {
 					return fmt.Errorf("currency id must be valid uuid")
 				}
+
 				return nil
 			},
 			),
@@ -183,6 +185,7 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid customer details")
 			}
+
 			if customer.PhoneNumber == "" {
 				return fmt.Errorf("phone number is required")
 			}
@@ -195,7 +198,6 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			}
 
 			return ValidatePhone(customer.PhoneNumber)
-
 		})),
 		validation.Field(&c.Description, validation.When(c.Description != "",
 			validation.Match(regexp.MustCompile("^[a-zA-Z0-9 ]+$")).
@@ -212,11 +214,13 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid payment method list")
 			}
+
 			if v != nil {
 				if !VerifyPaymentMethod(pm, v) {
 					return fmt.Errorf("invalid payment method")
 				}
 			}
+
 			return nil
 		})),
 		validation.Field(&c.SplitPaymentRules, validation.Each(validation.By(func(value interface{}) error {
@@ -224,6 +228,7 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			if !ok {
 				return fmt.Errorf("invalid split payment config")
 			}
+
 			return sc.Validate()
 		}))),
 	)
@@ -253,6 +258,7 @@ func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
 					return fmt.Errorf("payment method cannot be null")
 				}
+
 				return nil
 			}),
 		),

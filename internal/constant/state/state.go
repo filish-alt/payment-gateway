@@ -10,6 +10,7 @@ type AuthDomains struct {
 	System   Domain
 	User     Domain
 	CheckOut Domain
+	Internal Domain
 }
 
 // OpaConfigs represents the configuration structure for an Open Policy Agent (OPA) service.
@@ -183,6 +184,7 @@ func (f *FileType) SetValues(values map[string]any) {
 	if ok {
 		f.Name = name
 	}
+
 	types, ok := values["types"].([]any)
 	if ok {
 		for _, v := range types {
@@ -237,4 +239,16 @@ type ActivityLogConfig struct {
 	ConfidentialFields, SkipPaths, SkipRegexPaths, SkipMethods []string
 	AsyncSave                                                  bool
 	MaxRequestBodySize, MaxResponseBodySize                    int64
+}
+
+type PartnerMerchantConfigs struct {
+	MessageTemplate    string
+	AdminInvitationURL string
+}
+
+func (pm PartnerMerchantConfigs) Validate() error {
+	return validation.ValidateStruct(&pm,
+		validation.Field(&pm.MessageTemplate, validation.Required),
+		validation.Field(&pm.AdminInvitationURL, validation.Required),
+	)
 }

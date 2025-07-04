@@ -46,7 +46,7 @@ func Init(logger logit.Logger,
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse													"bad request"
 //	@Router			/merchants/{merchant_id}/payment-intents [post]
-//	@Router			/payment-intents [post]
+//	@Router			/internal/payment-intents [post]
 //	@security		BearerAuth
 func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
@@ -60,14 +60,17 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -83,12 +86,15 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 func (p *paymentIntent) EnatBankWebPaymentNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	enatResponse := &enatbank.WebPayConfirmation{}
+
 	err := c.ShouldBindJSON(enatResponse)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "EnatBankWebPaymentNotification Invalid Binding Error")
 		p.logger.Error(ctx, "error reading enat bank request body", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -113,7 +119,8 @@ func (p *paymentIntent) EnatBankWebPaymentNotification(c *gin.Context) {
 //	@param			id						path		string						false	"payment intent id"
 //	@Success		200						{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
 //	@Failure		400,401,500,404			{object}	doc.ErrorResponse	"bad request"
-//	@Router			/payment-intents/{id}/confirm [post]
+//	@Router			/checkout/payment-intents/{id}/confirm [post]
+//	@Router			/internal/payment-intents/{id}/confirm [post]
 func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
@@ -126,11 +133,12 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
+
 	paymentConfirmation, err := p.module.ConfirmPaymentIntent(ctx, c.Param("id"), confirmPayment)
 	if err != nil {
-
 		_ = c.Error(err)
 		return
 	}
@@ -152,24 +160,30 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse													"bad request"
 //	@Router			/merchants/{merchant_id}/payment-intents/{id} [get]
-//	@Router			/payment-intents/{id} [get]
 //	@Router			/system/payment-intents/{id} [get]
+//	@Router			/internal/payment-intents/{id} [get]
+//	@Router			/checkout/payment-intents/{id} [get]
 //	@security		BearerAuth
 func (p *paymentIntent) GetPaymentIntentDetailByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
-	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	payment, err := p.module.GetPaymentIntentDetailByID(ctx, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, payment, nil)
 }
 
@@ -184,32 +198,47 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(c *gin.Context) {
 //	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentIntent,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
-//	@Router			/merchants/{merchant_id}/payment-intents  [get]
-//	@Router			/system/payment-intents  [get]
+//	@Router			/merchants/{merchant_id}/payment-intents [get]
+//	@Router			/system/payment-intents [get]
+//	@Router			/internal/payment-intents [get]
 //	@security		BearerAuth
 func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind payment filter param data")
 		p.logger.Error(ctx, "unable to bind payment filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
-	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-	} else {
-		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		p.logger.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
 	data, metadata, err := p.module.GetPaymentList(ctx, param)
@@ -217,6 +246,7 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
@@ -231,7 +261,7 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 //	@param			id							path	string						false	"payment intent id"
 //	@Success		200
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse
-//	@Router			/payment-intents/{id}/validate-customer [post]
+//	@Router			/checkout/payment-intents/{id}/validate-customer [post]
 func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
@@ -244,6 +274,7 @@ func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 

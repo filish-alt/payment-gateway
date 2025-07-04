@@ -70,10 +70,12 @@ func (w *walletDeleteTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) er
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -135,6 +137,7 @@ func (w *walletDeleteTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) er
 
 func (w *walletDeleteTest) theMerchantHasAnExistingWallet(req *godog.Table) error {
 	var err error
+
 	w.wallets, err = w.apiTest.ReadRowsToMapString(req)
 	if err != nil {
 		return err
@@ -152,6 +155,7 @@ func (w *walletDeleteTest) theMerchantHasAnExistingWallet(req *godog.Table) erro
 		if err != nil {
 			return err
 		}
+
 		wallet["wallet_id"] = account.Data.ID
 		wallet["merchant_id"] = w.merchant.ID.String()
 		wallet["id"] = uuid.New().String()
@@ -169,6 +173,7 @@ func (w *walletDeleteTest) theMerchantHasAnExistingWallet(req *godog.Table) erro
 		if err := walletSeed.Feed(); err != nil {
 			return err
 		}
+
 		if wallet["type"] == string(constant.WalletTypeGig) {
 			w.gigWallet = wallet
 		}
@@ -180,7 +185,7 @@ func (w *walletDeleteTest) theMerchantHasAnExistingWallet(req *godog.Table) erro
 func (w *walletDeleteTest) iSendADeleteRequestForTheGIGWallet() error {
 	w.apiTest.Method = http.MethodDelete
 
-	w.apiTest.URL = fmt.Sprintf("/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", w.gigWallet["id"])
+	w.apiTest.URL = fmt.Sprintf("/api/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", w.gigWallet["id"])
 	w.apiTest.SetHeader("Content-Type", "application/json")
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.acc)
 
@@ -211,7 +216,8 @@ func (w *walletDeleteTest) iSendADeleteRequestForTheMainWallet() error {
 	if err != nil {
 		return err
 	}
-	w.apiTest.URL = fmt.Sprintf("/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", wallet.ID)
+
+	w.apiTest.URL = fmt.Sprintf("/api/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", wallet.ID)
 	w.apiTest.SetHeader("Content-Type", "application/json")
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.acc)
 
@@ -229,6 +235,7 @@ func (w *walletDeleteTest) iAmLoggedInAsAMerchantUserWithPermissions(perm string
 	if err != nil {
 		return err
 	}
+
 	user, ok := w.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -250,6 +257,7 @@ func (w *walletDeleteTest) iHaveTheCreateWalletPermission(perm string) error {
 
 	tenant := w.merchant.ID.String()
 	_, err := w.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 

@@ -41,7 +41,11 @@ func Init(logger logit.Logger,
 //	@param			filter_param	query		doc.PgnFltQueryParams													false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentMethod,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
+//	@Router			/merchants/{merchant_id}/payment-methods [get]
 //	@Router			/payment-methods [get]
+//	@Router			/internal/payment-methods [get]
+//	@Router			/checkout/payment-methods [get]
+//	@Router			/system/payment-methods [get]
 func (p *paymentMethod) GetAllPaymentMethods(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
@@ -54,6 +58,7 @@ func (p *paymentMethod) GetAllPaymentMethods(c *gin.Context) {
 		p.logger.Error(ctx, "unable to bind filter params", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -62,6 +67,6 @@ func (p *paymentMethod) GetAllPaymentMethods(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }

@@ -56,11 +56,11 @@ func TestGetProductPricesList(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table) error {
 	var err error
+
 	body, err := p.apiTest.ReadRows(plans, []src.Type{
 		{
 			Column: "amount",
@@ -118,6 +118,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 	if err != nil {
 		return err
 	}
+
 	webHookSecret := p.Platform.Token.GenerateRandomKey()
 
 	p.merchantKey = map[string]any{
@@ -132,11 +133,13 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		PrimaryKeyName: "id",
 		Data:           p.merchantKey,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	p.token = token
 
 	//seed test branch data
@@ -157,6 +160,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -181,6 +185,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -198,11 +203,13 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
+
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	for i := range p.price {
 		p.price[i].CurrencyID = p.currency.ID
 		p.price[i].ProductID = p.product.ID
@@ -211,10 +218,12 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		p.price[i].Extra = map[string]interface{}{
 			"extra": "extra info",
 		}
+
 		ext, err := json.Marshal(p.price[i].Extra)
 		if err != nil {
 			return err
 		}
+
 		err = p.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
 			PrimaryKeyName: "id",
@@ -238,6 +247,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
+
 		if _, err = p.PersistDB.UpdatePriceConfig(context.Background(), db.UpdatePriceConfigParams{
 			ID:    p.price[i].ID,
 			Extra: sql.MapJSONOrNull(ext),
@@ -245,15 +255,17 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 			return err
 		}
 	}
+
 	return nil
 }
 
 func (p *GetPricesList) merchantNeedsToGetThePriceList() error {
-	p.apiTest.URL = "/v2/products/" + p.product.ID.String() + "/prices"
+	p.apiTest.URL = "/api/v2/internal/products/" + p.product.ID.String() + "/prices"
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
 	p.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -262,13 +274,16 @@ func (p *GetPricesList) theSystemShouldRespondAllPriceLists() error {
 	if err = p.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	pricesList := &[]dto.Price{}
 	if err := p.apiTest.UnmarshalJSONAt(p.apiTest.ResponseBody, "data", pricesList); err != nil {
 		return err
 	}
+
 	if len(p.price) != len(*pricesList) {
 		return fmt.Errorf("some price data is missing")
 	}
+
 	return nil
 }
 
@@ -283,6 +298,7 @@ func (p *GetPricesList) InitializeScenario(ctx *godog.ScenarioContext) {
 			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

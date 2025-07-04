@@ -42,18 +42,29 @@ func NewCallback(logger logit.Logger,
 //	@param			callback_id														path		string													true	"Unique identifier of the callback to trigger"
 //	@Success		200																{object}	doc.SuccessResponse{data=nil,meta_data=doc.MetaData}	//nolint:lll
 //	@Failure		400,401,500														{object}	doc.ErrorResponse
-//	@Router			/merchant/{merchant_id}/callbacks/{callback_id}/trigger [post]										"bad request"
+//	@Router			/merchant/{merchant_id}/callbacks/{callback_id}/trigger [post]																																"bad request"
 //	@Router			/system/callbacks/{callback_id}/trigger [post]
 //	@security		BearerAuth
 func (cb *callback) TriggerCallback(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cb.contextTimeout)
 	defer cancel()
 
-	err := cb.module.TiggerCallbackByID(ctx, c.Param("callback_id"))
+	_, domain, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	if err != nil {
+		cb.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	err = cb.module.TiggerCallbackByID(ctx, c.Param("callback_id"), domain)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
 
@@ -70,30 +81,45 @@ func (cb *callback) TriggerCallback(c *gin.Context) {
 //	@Failure		400,401,500		{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/{merchant_id}/callbacks  [get]
 //	@Router			/system/callbacks [get]
+//	@Router			/internal/callbacks [get]
 //	@security		BearerAuth
 func (cb *callback) GetCallbackList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cb.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind callback filter param data")
 		cb.logger.Error(ctx, "unable to bind callback filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
 	if err != nil {
 		cb.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
-	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-	} else {
-		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		cb.logger.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
 	data, metadata, err := cb.module.GetCallbackList(ctx, param)
@@ -101,6 +127,7 @@ func (cb *callback) GetCallbackList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
@@ -117,30 +144,45 @@ func (cb *callback) GetCallbackList(c *gin.Context) {
 //	@Failure		400,401,500		{object}	doc.ErrorResponse														"bad request"
 //	@Router			/merchants/{merchant_id}/callback-histories  [get]
 //	@Router			/system/callback-histories [get]
+//	@Router			/internal/callback-histories [get]
 //	@security		BearerAuth
 func (cb *callback) GetCallbackHistoryList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cb.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind callback filter param data")
 		cb.logger.Error(ctx, "unable to bind callback filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, cb.contextTimeout)
 	if err != nil {
 		cb.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
-	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-	} else {
-		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		cb.logger.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
 	data, metadata, err := cb.module.GetCallbackHistoryList(ctx, param)
@@ -148,5 +190,6 @@ func (cb *callback) GetCallbackHistoryList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }

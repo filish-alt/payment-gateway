@@ -49,7 +49,6 @@ func TestGetPaymentMethods(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (s *getPaymentMethodsTest) thereAreAListOfPaymentMethods(methods *godog.Table) error {
@@ -79,12 +78,14 @@ func (s *getPaymentMethodsTest) thereAreAListOfPaymentMethods(methods *godog.Tab
 			return err
 		}
 	}
+
 	return nil
 }
 func (s *getPaymentMethodsTest) theUserSendsGetPaymentMethodsRequest() error {
-	s.apiTest.URL = "/v2/payment-methods"
+	s.apiTest.URL = "/api/v2/payment-methods"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -94,12 +95,14 @@ func (s *getPaymentMethodsTest) theUserShouldGetTheListOfPaymentMethods() error 
 	}
 
 	methods := []dto.PaymentMethod{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &methods)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal payment method response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
+
 		return err
 	}
 
@@ -119,6 +122,7 @@ func (s *getPaymentMethodsTest) theUserShouldGetTheListOfPaymentMethods() error 
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
@@ -130,6 +134,7 @@ func (s *getPaymentMethodsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^there are a list of payment methods:$`,
@@ -143,6 +148,7 @@ func (s *getPaymentMethodsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

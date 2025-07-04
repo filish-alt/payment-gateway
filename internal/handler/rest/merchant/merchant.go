@@ -3,6 +3,7 @@ package merchant
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -52,22 +53,34 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 	defer cancel()
 
 	merchant := dto.Merchant{}
+
 	err := c.ShouldBind(&merchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "unable to bind merchant data", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
 
-	data, err := m.module.CreateMerchant(ctx, merchant, false)
+	_, domain, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := m.module.CreateMerchant(ctx, merchant, constant.Domain(domain))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
 
 // UpdateMerchantDetails
@@ -81,26 +94,31 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 //	@param			merchant		body		dto.UpdateMerchantParams	true	"merchant detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchants/{merchant_id} [patch]
 //	@Router			/system/merchants/{merchant_id} [patch]
+//	@Router			/merchants/{merchant_id} [patch]
 //	@security		BearerAuth
 func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	merchant := dto.UpdateMerchantParams{}
+
 	err := c.ShouldBindBodyWith(&merchant, binding.JSON)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "unable to bind Update merchant params", zap.Error(err))
 
 		_ = c.Error(er)
+
 		return
 	}
+
 	data, err := m.module.UpdateMerchantDetails(ctx, c.Param("merchant_id"), merchant)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
@@ -111,21 +129,24 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
-//	@param			id				path		string															true	"merchant id"
+//	@param			merchant_id		path		string															true	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
 //	@Router			/system/merchants/{merchant_id} [get]
 //	@Router			/merchants/{merchant_id} [get]
-//	@Router			/merchant_detail/ [get]
+//	@Router			/internal/merchant_detail [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
-	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -134,6 +155,7 @@ func (m merchant) GetMerchant(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
@@ -144,29 +166,35 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
-//	@param			id				path		string															true	"merchant id"
+//	@param			merchant_id		path		string															true	"merchant id"
 //	@param			tin_number		path		string															true	"partner tin number"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/{merchant_id}/tin_number/{tin_number} [get]
-//	@Router			/merchants/tin_number/{tin_number} [get]
+//	@Router			/internal/merchants/tin_number/{tin_number} [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
+
 	var err error
-	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
 		m.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
+
 		_ = c.Error(err)
+
 		return
 	}
+
 	data, err := m.module.GetMerchantByTinNumber(ctx, c.Param("tin_number"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
@@ -188,11 +216,13 @@ func (m merchant) GetListOfMerchants(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		m.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -201,8 +231,8 @@ func (m merchant) GetListOfMerchants(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
 // AddMerchantBankAccountAccount
@@ -223,15 +253,27 @@ func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 	defer cancel()
 
 	payment := dto.CreateBankAccount{}
+
 	err := c.ShouldBind(&payment)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment confirmation body")
 		m.logger.Error(ctx, "invalid payment confirmation body", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 
-	account, err := m.module.AddMerchantBankAccount(ctx, payment)
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	account, err := m.module.AddMerchantBankAccount(ctx, payment, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -259,15 +301,27 @@ func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
 	defer cancel()
 
 	body := dto.UpdateMerchantBankAccount{}
+
 	err := c.ShouldBind(&body)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to account data")
 		m.logger.Error(ctx, "unable to account data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
-	data, err := m.module.UpdateMerchantBankAccount(ctx, c.Param("id"), body)
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := m.module.UpdateMerchantBankAccount(ctx, c.Param("id"), body, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -293,12 +347,24 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 	defer cancel()
 
 	merchant := dto.MerchantSelfRegister{}
+
 	err := c.ShouldBind(&merchant)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		m.logger.Error(ctx, "unable to bind merchant data", zap.Error(err))
 
 		_ = c.Error(er)
+
+		return
+	}
+
+	_, domain, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
 		return
 	}
 
@@ -309,11 +375,12 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 		Address:      merchant.Address,
 		MerchantName: merchant.MerchantName,
 		TINNumber:    merchant.TINNumber,
-	}, false)
+	}, constant.Domain(domain))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
 
@@ -333,7 +400,9 @@ func (m *merchant) MerchantSelfRegister(c *gin.Context) {
 func (m *merchant) AssignAdminRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, m.contextTimeout)
 	defer cancel()
+
 	role := opa.RoleBody{}
+
 	err := c.ShouldBind(&role)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
@@ -342,10 +411,21 @@ func (m *merchant) AssignAdminRole(c *gin.Context) {
 
 		return
 	}
+
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
 	err = m.module.AssignAdminRole(ctx, opa.TenantUsersRole{
 		RoleTenant: opa.RoleTenant{
 			RoleName:   role.Role,
-			TenantName: c.Param("merchant_id"),
+			TenantName: mID,
 		},
 		UserID: c.Param("user_id"),
 	})
@@ -379,6 +459,7 @@ func (m *merchant) GenerateMerchantKey(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
@@ -393,20 +474,43 @@ func (m *merchant) GenerateMerchantKey(c *gin.Context) {
 //	@param			payment_method_id	path		string	true	"payment method id"
 //	@Success		201					{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
 //	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchants/{merchant_id}//payment-methods/:payment_method_id/generate_key [post]
+//	@Router			/merchants/{merchant_id}/payment-methods/{payment_method_id}/generate_key [post]
 //	@security		BearerAuth
 func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	data, err := m.module.GenerateMerchantPaymentKey(ctx, c.Param("merchant_id"), c.Param("payment_method_id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := m.module.GenerateMerchantPaymentKey(ctx, mID, c.Param("payment_method_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
+// RevokeMerchantKey
+//
+//	@Summary		revoke merchant key
+//	@Description	Revoke merchant key
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@Success		201			{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/revoke-key [delete]
+//	@security		BearerAuth
 func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
@@ -417,6 +521,7 @@ func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
 
@@ -436,11 +541,13 @@ func (m *merchant) GetMerchantKeysList(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		m.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -449,8 +556,8 @@ func (m *merchant) GetMerchantKeysList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
 // GetListOfMerchantPaymentKeys
@@ -469,11 +576,13 @@ func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := c.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		m.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
@@ -482,8 +591,8 @@ func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
 // DeleteMerchantKey
@@ -501,7 +610,18 @@ func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
-	status, err := m.module.DeleteMerchantKey(ctx, c.Param("merchant_id"), c.Param("id"))
+
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	status, err := m.module.DeleteMerchantKey(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -525,7 +645,18 @@ func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 func (m *merchant) DeleteMerchantPaymentKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
-	status, err := m.module.DeleteMerchantPaymentKey(ctx, c.Param("merchant_id"), c.Param("id"))
+
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	status, err := m.module.DeleteMerchantPaymentKey(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

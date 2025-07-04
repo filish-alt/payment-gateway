@@ -27,5 +27,6 @@ func CreateProducts(db *pgxpool.Pool, param *dto.Product) error {
 		param.Description,
 		param.Status,
 	)
+
 	return err
 }

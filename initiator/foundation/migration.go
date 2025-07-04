@@ -14,10 +14,12 @@ import (
 
 func InitiateMigration(path, conn string, log logit.Logger) *migrate.Migrate {
 	conn = fmt.Sprintf("cockroach://%s", strings.Split(conn, "://")[1])
+
 	m, err := migrate.New(fmt.Sprintf("file://%s", path), conn)
 	if err != nil {
 		log.Fatal(context.Background(), "could not create migrator", zap.Error(err))
 	}
+
 	return m
 }
 

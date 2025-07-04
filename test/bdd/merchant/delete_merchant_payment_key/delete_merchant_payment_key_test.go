@@ -66,6 +66,7 @@ func (d *deleteMerchantPaymentKey) aMerchantHasBeenRegisteredInTheSystem(merchan
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &d.merchant)
 	if err != nil {
 		d.Logger.Error(context.Background(),
@@ -81,6 +82,7 @@ func (d *deleteMerchantPaymentKey) aMerchantHasBeenRegisteredInTheSystem(merchan
 	}); err != nil {
 		return err
 	}
+
 	return d.Platform.Opa.CreateTenant(context.Background(),
 		opa.CreateTenant{
 			TenantName: d.merchant.ID.String(),
@@ -115,6 +117,7 @@ func (d *deleteMerchantPaymentKey) thereAreAListOfPaymentMethods(methods *godog.
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -145,10 +148,12 @@ func (d *deleteMerchantPaymentKey) iHaveThePermission(perm string) error {
 	}
 
 	tenant := d.merchant.ID.String()
+
 	_, err := d.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -183,15 +188,17 @@ func (d *deleteMerchantPaymentKey) iHaveMerchantPaymentKeyWithTheFollowingDetail
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
 func (d *deleteMerchantPaymentKey) iSendARequestToDeleteTheMerchantPaymentKey() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_payment_keys/%v", d.merchant.ID, d.merchantPaymentKey.ID)
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_payment_keys/%v", d.merchant.ID, d.merchantPaymentKey.ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SetHeader("Content-Type", "application/json")
 	d.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -206,6 +213,7 @@ func (d *deleteMerchantPaymentKey) theMerchantPaymentKeyShouldBeDeletedSuccessfu
 			"unable to unmarshal merchant payment key delete response")
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal merchant payment key delete response", zap.Error(er))
+
 		return err
 	}
 
@@ -214,6 +222,7 @@ func (d *deleteMerchantPaymentKey) theMerchantPaymentKeyShouldBeDeletedSuccessfu
 	}
 
 	var deletedAt time.Time
+
 	query := "SELECT deleted_at FROM merchant_payment_keys WHERE id = $1"
 	if err := d.Conn.QueryRow(context.Background(), query, d.merchantPaymentKey.ID).Scan(&deletedAt); err != nil {
 		d.Logger.Error(context.Background(),
@@ -224,6 +233,7 @@ func (d *deleteMerchantPaymentKey) theMerchantPaymentKeyShouldBeDeletedSuccessfu
 	if deletedAt.IsZero() {
 		return fmt.Errorf("expected to get deleted_at is not null, but got null")
 	}
+
 	return nil
 }
 

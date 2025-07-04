@@ -57,13 +57,13 @@ func TestGetCustomers(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *getCustomersTest) iAmLoggedInAsAMerchantUser() error {
 	s.user = map[string]any{
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -72,12 +72,14 @@ func (s *getCustomersTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
 	return err
 }
 
@@ -88,10 +90,12 @@ func (s *getCustomersTest) iHaveThePermission(perm string) error {
 	}
 
 	tenant := s.merchant.ID.String()
+
 	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.Table) error {
@@ -128,11 +132,13 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	if err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: s.merchant.ID.String(),
 		DomainID:   s.State.AuthDomains.Merchant.ID,
@@ -141,9 +147,9 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 	}
 	//seed payment methods
 	for _, v := range s.customers {
-
 		v.MerchantID = s.merchant.ID
 		v.ID = uuid.New()
+
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
@@ -155,14 +161,16 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 			return err
 		}
 	}
+
 	return nil
 }
 func (s *getCustomersTest) theUserSendsGetCustomersListRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers", s.merchant.ID.String())
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -172,12 +180,14 @@ func (s *getCustomersTest) theUserShouldGetTheListOfCustomers() error {
 	}
 
 	customers := []dto.Customer{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &customers)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal customers list response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal customers list response", zap.Error(er))
+
 		return err
 	}
 
@@ -194,6 +204,7 @@ func (s *getCustomersTest) theUserShouldGetTheListOfCustomers() error {
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
@@ -221,7 +232,9 @@ func (s *getCustomersTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		s.user = nil
+
 		return ctx, nil
 	})
 }

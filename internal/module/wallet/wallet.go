@@ -91,13 +91,16 @@ func (w *wallet) CreateGigWallet(ctx context.Context,
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid wallet data")
 		w.logger.Error(ctx, "invalid wallet data", zap.Error(err))
+
 		return nil, err
 	}
 
 	parsedMerchantID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
 
@@ -116,6 +119,7 @@ func (w *wallet) CreateGigWallet(ctx context.Context,
 		err = errors.ErrAccountingError.Wrap(err, "unable to create account")
 		w.logger.Error(context.Background(),
 			"Error Account Module, unable to create account", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -133,13 +137,18 @@ func (w *wallet) GetWallet(ctx context.Context, id string, merchantID string) (*
 	walletID, err := uuid.Parse(id)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid wallet id")
+
 		w.logger.Error(ctx, "invalid wallet id", zap.String("wallet-id", id))
+
 		return nil, err
 	}
+
 	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
 
@@ -185,17 +194,21 @@ func (w *wallet) GetWallet(ctx context.Context, id string, merchantID string) (*
 func (w *wallet) UpdateWallet(ctx context.Context,
 	walletID, merchantID string,
 	param dto.UpdateWallet) (*dto.Wallet, error) {
-
 	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
+
 	walletIDParsed, err := uuid.Parse(walletID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid wallet id")
+
 		w.logger.Error(ctx, "invalid wallet id", zap.String("wallet-id", walletID))
+
 		return nil, err
 	}
 
@@ -208,6 +221,7 @@ func (w *wallet) UpdateWallet(ctx context.Context,
 		err := errors.ErrBadRequest.New("Not authorized to update the merchants primary wallet")
 		w.logger.Error(ctx, "You can not update the merchants primary wallet detail",
 			zap.String("wallet-id", walletID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -219,6 +233,7 @@ func (w *wallet) UpdateWallet(ctx context.Context,
 	if err := param.Validate(pm); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid wallet data")
 		w.logger.Error(ctx, "invalid wallet data", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -226,6 +241,7 @@ func (w *wallet) UpdateWallet(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	wallet.PaymentChannels = pm
 
 	return wallet, nil
@@ -237,7 +253,9 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, nil, err
 	}
 
@@ -293,6 +311,7 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid filter params")
 		w.logger.Error(ctx, "invalid filter params", zap.Error(err))
+
 		return nil, nil, err
 	}
 
@@ -300,6 +319,7 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 	if err != nil {
 		return nil, nil, err
 	}
+
 	for i, wallet := range wallets {
 		account, err := w.acc.GetAccount(ctx, wallet.WalletID)
 		if err != nil {
@@ -340,14 +360,18 @@ func (w *wallet) DeleteWallet(ctx context.Context, merchantID, walletID string) 
 	walletIDParsed, err := uuid.Parse(walletID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid wallet id")
+
 		w.logger.Error(ctx, "invalid wallet id", zap.String("wallet-id", walletID))
+
 		return nil, err
 	}
 
 	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
 
@@ -359,6 +383,7 @@ func (w *wallet) DeleteWallet(ctx context.Context, merchantID, walletID string) 
 	if wallet.Type == constant.WalletTypeMain {
 		err := errors.ErrBadRequest.New("cannot delete main wallet")
 		w.logger.Error(ctx, "not authorized to delete the main wallet", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -369,20 +394,25 @@ func (w *wallet) GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID,
 	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid qr code data")
 		w.logger.Error(ctx, "invalid qr code data", zap.Error(err))
+
 		return nil, err
 	}
 
 	walletIDParsed, err := uuid.Parse(qrID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid wallet id")
+
 		w.logger.Error(ctx, "invalid wallet id", zap.String("wallet-id", qrID))
+
 		return nil, err
 	}
 
 	merchantIDParsed, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+
 		return nil, err
 	}
 
@@ -416,6 +446,7 @@ func (w *wallet) ProcessQrCode(ctx context.Context, qrData string) (string, erro
 	if !utils.VerifyHMAC(qrID.String(), receivedMAC, w.qRCodeConfig.Secret) {
 		err := errors.ErrInternalServerError.New("invalid signature")
 		w.logger.Error(ctx, "invalid signature", zap.String("signature", receivedMAC), zap.Error(err))
+
 		return "", err
 	}
 
@@ -441,6 +472,7 @@ func (w *wallet) ValidatePaymentToken(ctx context.Context, token string) (uuid.U
 	if len(parts) != 3 {
 		err := errors.ErrBadRequest.New("invalid token format")
 		w.logger.Error(ctx, "invalid token format", zap.String("token", token), zap.Error(err))
+
 		return uuid.Nil, err
 	}
 
@@ -451,6 +483,7 @@ func (w *wallet) ValidatePaymentToken(ctx context.Context, token string) (uuid.U
 	if err != nil || time.Now().Unix() > expTime {
 		err := errors.ErrBadRequest.New("token expired")
 		w.logger.Error(ctx, "token expired", zap.String("exp", exp), zap.Error(err))
+
 		return uuid.Nil, err
 	}
 
@@ -463,6 +496,7 @@ func (w *wallet) ValidatePaymentToken(ctx context.Context, token string) (uuid.U
 	if !hmac.Equal([]byte(signature), []byte(expectedSig)) {
 		err := errors.ErrBadRequest.New("invalid signature")
 		w.logger.Error(ctx, "invalid signature", zap.String("signature", signature), zap.Error(err))
+
 		return uuid.Nil, err
 	}
 
@@ -471,6 +505,7 @@ func (w *wallet) ValidatePaymentToken(ctx context.Context, token string) (uuid.U
 	if err != nil {
 		err := errors.ErrBadRequest.New("invalid UUID format")
 		w.logger.Error(ctx, "invalid UUID format", zap.String("qrID", qrID), zap.Error(err))
+
 		return uuid.Nil, err
 	}
 
@@ -491,23 +526,35 @@ func (w *wallet) generateQRWithLogo(ctx context.Context, q *dto.QrCode) error {
 			zap.String("qr_id", q.ID.String()),
 			zap.Error(err),
 		)
+
 		return err
 	}
 
 	qrImg := qr.Image(256)
 
-	resp, err := http.Get(w.qRCodeConfig.Logo)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, w.qRCodeConfig.Logo, nil)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "Failed to prepare logo image request")
+		w.logger.Error(ctx, "Failed to prepare logo image request", zap.Error(err))
+
+		return err
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "Failed to fetch logo image")
 		w.logger.Error(ctx, "Failed to fetch logo image", zap.Error(err))
+
 		return err
 	}
+
 	defer resp.Body.Close()
 
 	logoImg, _, err := image.Decode(resp.Body)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "Failed to decode logo image")
 		w.logger.Error(ctx, "Failed to decode logo image", zap.Error(err))
+
 		return err
 	}
 
@@ -530,6 +577,7 @@ func (w *wallet) generateQRWithLogo(ctx context.Context, q *dto.QrCode) error {
 			zap.String("qr_id", q.ID.String()),
 			zap.Error(err),
 		)
+
 		return err
 	}
 
@@ -553,6 +601,7 @@ func (w *wallet) ParseQRData(ctx context.Context, qrData string) (uuid.UUID, str
 			zap.String("qrData", qrData),
 			zap.Error(err),
 		)
+
 		return uuid.Nil, "", err
 	}
 
@@ -567,6 +616,7 @@ func (w *wallet) ParseQRData(ctx context.Context, qrData string) (uuid.UUID, str
 			zap.Int("parts", len(parts)),
 			zap.Error(err),
 		)
+
 		return uuid.Nil, "", err
 	}
 
@@ -580,11 +630,13 @@ func (w *wallet) ParseQRData(ctx context.Context, qrData string) (uuid.UUID, str
 			zap.String("uuidPart", parts[1]),
 			zap.Error(err),
 		)
+
 		return uuid.Nil, "", err
 	}
 
 	// Validate secret
 	secret := parts[2]
+
 	secretLen := utf8.RuneCountInString(secret)
 	if secretLen < minSecretLen {
 		err := errors.ErrBadRequest.New(
@@ -595,8 +647,10 @@ func (w *wallet) ParseQRData(ctx context.Context, qrData string) (uuid.UUID, str
 			zap.Int("minLength", minSecretLen),
 			zap.Error(err),
 		)
+
 		return uuid.Nil, "", err
 	}
+
 	if secretLen > maxSecretLen {
 		err := errors.ErrBadRequest.New(
 			fmt.Sprintf("invalid secret: too long (max %d chars)", maxSecretLen),
@@ -606,6 +660,7 @@ func (w *wallet) ParseQRData(ctx context.Context, qrData string) (uuid.UUID, str
 			zap.Int("maxLength", maxSecretLen),
 			zap.Error(err),
 		)
+
 		return uuid.Nil, "", err
 	}
 
@@ -627,6 +682,7 @@ func (w *wallet) GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode
 	if !qrCode.ExpiresAt.IsZero() && time.Now().Unix() > qrCode.ExpiresAt.Unix() {
 		err := errors.ErrBadRequest.New("QR code expired")
 		w.logger.Error(ctx, "QR code expired", zap.String("exp", qrCode.ExpiresAt.String()), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -641,19 +697,21 @@ func (w *wallet) GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode
 			zap.String("required_status", string(constant.StatusActive)),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
+
 	pm, _, err := w.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
 	}
 
 	qrCode.Wallet.PaymentChannels = AllowedPaymentMethods(pm, *qrCode.Wallet)
+
 	return qrCode, nil
 }
 
 func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error) {
-
 	qrID, err := w.ValidatePaymentToken(ctx, token)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid token")
@@ -668,12 +726,14 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 	if err := param.Validate(qr); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid payment data")
 		w.logger.Error(ctx, "invalid payment data", zap.Error(err))
+
 		return nil, err
 	}
 
 	if !qr.ExpiresAt.IsZero() && time.Now().Unix() > qr.ExpiresAt.Unix() {
 		err := errors.ErrBadRequest.New("QR code expired")
 		w.logger.Error(ctx, "QR code expired", zap.String("exp", qr.ExpiresAt.String()), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -688,6 +748,7 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 			zap.String("required_status", string(constant.StatusActive)),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
@@ -702,6 +763,7 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 			zap.String("required_status", string(constant.StatusActive)),
 			zap.Error(err),
 		)
+
 		return nil, err
 	}
 
@@ -767,14 +829,18 @@ func (w *wallet) DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) 
 	qrCodeIDParsed, err := uuid.Parse(qrCodeID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid wallet id")
+
 		w.logger.Error(ctx, "invalid wallet id", zap.String("qr-code-id", qrCodeID))
+
 		return nil, err
 	}
 
 	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
 
@@ -791,7 +857,9 @@ func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 
 	if param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET"); param.PhoneNumber == "" {
 		err := errors.ErrInvalidUserInput.New("invalid phone number")
+
 		w.logger.Error(ctx, "invalid phone number", zap.String("phone-number", param.PhoneNumber))
+
 		return nil, err
 	}
 
@@ -822,14 +890,236 @@ func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 	return discount, nil
 }
 
+func (w *wallet) TransferBalance(ctx context.Context,
+	fromMerchantID string,
+	param dto.CreateWalletTransfer) (*dto.WalletTransfer, error) {
+	// Parse fromMerchantID
+	fromMerchantUUID, err := uuid.Parse(fromMerchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid from merchant id")
+
+		w.logger.Error(ctx, "invalid from merchant id", zap.String("merchant-id", fromMerchantID))
+
+		return nil, err
+	}
+
+	// Validate that the to merchant ID is different from from merchant ID
+	if fromMerchantUUID == param.ToMerchantID {
+		err := errors.ErrBadRequest.New("cannot transfer to the same merchant")
+
+		w.logger.Error(ctx, "cannot transfer to the same merchant",
+			zap.String("from_merchant_id", fromMerchantID),
+			zap.String("to_merchant_id", param.ToMerchantID.String()))
+
+		return nil, err
+	}
+
+	payment, err := w.paymentIntentPersistence.GetPaymentIntentDetail(ctx, param.PaymentIntentID, fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	if payment.Status != constant.StatusSucceeded {
+		err = errors.ErrBadRequest.New("payment is not completed")
+		w.logger.Error(ctx, "payment is not completed", zap.Error(err))
+
+		return nil, err
+	}
+
+	partnership, err := w.merchantPersistence.GetPartnerMerchantByPartnerAndParent(
+		ctx,
+		param.ToMerchantID,
+		fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Check if partnership is approved
+	if partnership.IsApproved != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("partnership is not approved")
+
+		w.logger.Error(ctx, "partnership not approved",
+			zap.String("partnership_id", partnership.ID.String()),
+			zap.String("approval_status", string(partnership.IsApproved)))
+
+		return nil, err
+	}
+
+	// Use partnership defaults if amount or amount_type not provided
+	if param.Amount.IsZero() {
+		param.Amount = partnership.Amount
+	}
+
+	if param.AmountType == "" {
+		param.AmountType = partnership.AmountType
+	}
+
+	// Validate the transfer parameters
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid transfer parameters")
+		w.logger.Error(ctx, "invalid transfer parameters", zap.Error(err))
+
+		return nil, err
+	}
+
+	// Get source merchant to validate existence
+	sourceMerchant, err := w.merchantPersistence.GetMerchantByID(ctx, fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get destination merchant to validate existence
+	destinationMerchant, err := w.merchantPersistence.GetMerchantByID(ctx, param.ToMerchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get source wallet
+	fromWallet, err := w.walletPersistence.GetPrimaryWalletByMerchantID(ctx, fromMerchantUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get destination wallet
+	toWallet, err := w.walletPersistence.GetPrimaryWalletByMerchantID(ctx, param.ToMerchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Check wallet statuses
+	if fromWallet.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("source wallet is not active")
+
+		w.logger.Error(ctx, "source wallet is not active",
+			zap.String("wallet_id", fromWallet.ID.String()),
+			zap.String("status", string(fromWallet.Status)))
+
+		return nil, err
+	}
+
+	if toWallet.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("destination wallet is not active")
+
+		w.logger.Error(ctx, "destination wallet is not active",
+			zap.String("wallet_id", toWallet.ID.String()),
+			zap.String("status", string(toWallet.Status)))
+
+		return nil, err
+	}
+
+	// Get source account balance
+	fromAccount, err := w.acc.GetAccount(ctx, fromWallet.WalletID)
+	if err != nil {
+		err = errors.ErrAccountingError.Wrap(err, "unable to get source account")
+		w.logger.Error(ctx, "unable to get source account", zap.Error(err))
+
+		return nil, err
+	}
+	// Calculate actual transfer amount based on amount type
+	var actualTransferAmount decimal.Decimal
+	if param.AmountType == constant.AmountTypePercentage {
+		// Calculate percentage of balance
+		actualTransferAmount = payment.Amount.Mul(param.Amount).Div(decimal.NewFromInt(100))
+	} else {
+		// Use flat amount
+		actualTransferAmount = param.Amount
+	}
+
+	// Validate minimum transfer amount
+	if actualTransferAmount.LessThan(decimal.NewFromFloat(0.01)) {
+		err := errors.ErrBadRequest.New("transfer amount too small")
+
+		w.logger.Error(ctx, "transfer amount too small",
+			zap.String("transfer_amount", actualTransferAmount.String()))
+
+		return nil, err
+	}
+
+	// Check if source account has sufficient balance
+	if fromAccount.Data.Balance.LessThan(actualTransferAmount) {
+		err := errors.ErrBadRequest.New("insufficient balance")
+
+		w.logger.Error(ctx, "insufficient balance",
+			zap.String("current_balance", fromAccount.Data.Balance.String()),
+			zap.String("transfer_amount", actualTransferAmount.String()))
+
+		return nil, err
+	}
+
+	transfer, err := w.walletPersistence.TransferBalance(ctx, fromMerchantUUID, dto.WalletTransfer{
+		ToMerchantID:         param.ToMerchantID,
+		Amount:               param.Amount,
+		AmountType:           param.AmountType,
+		Description:          param.Description,
+		ActualTransferAmount: actualTransferAmount,
+		ReferenceKey:         param.ReferenceKey,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	trn, err := w.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            fromWallet.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               actualTransferAmount,
+			},
+			{
+				AccountID:            toWallet.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               actualTransferAmount,
+			},
+		},
+		Transaction: accounting_client.Transaction{
+			ProductPaymentID: transfer.ID.String(),
+			Note:             param.Description,
+			Type:             accounting_client.TransactionTypeTransfer,
+			Detail: map[string]interface{}{
+				"beneficiary_merchant_id":    destinationMerchant.ID,
+				"beneficiary_merchant_name":  destinationMerchant.Name,
+				"beneficiary_merchant_phone": phonenumber.Parse(destinationMerchant.PhoneNumber, "ET"),
+				"beneficiary_merchant_email": destinationMerchant.Email,
+				"merchant_id":                sourceMerchant.ID,
+				"merchant_name":              sourceMerchant.Name,
+				"merchant_phone":             phonenumber.Parse(sourceMerchant.PhoneNumber, "ET"),
+				"merchant_email":             sourceMerchant.Email,
+				"amount":                     actualTransferAmount.String(),
+				"amount_type":                param.AmountType,
+				"reference":                  param.Description,
+				"type":                       constant.TransactionTypeTransfer,
+			},
+		},
+	})
+	if err != nil {
+		if _, err := w.walletPersistence.UpdateWalletTransfer(ctx, dto.WalletTransfer{
+			ID:     transfer.ID,
+			Status: constant.StatusFailed,
+		}); err != nil {
+			return nil, err
+		}
+
+		err = errors.ErrAccountingError.Wrap(err, "unable to process transfer")
+		w.logger.Error(ctx, "unable to process transfer", zap.Error(err))
+
+		return nil, err
+	}
+
+	return w.walletPersistence.UpdateWalletTransfer(ctx, dto.WalletTransfer{
+		ID:            transfer.ID,
+		TransactionID: trn.Data.Transaction.ID,
+		Status:        constant.StatusCompleted,
+	})
+}
+
 func AllowedPaymentMethods(pm []dto.PaymentMethod,
 	wallet dto.Wallet) []dto.PaymentMethod {
-
 	if len(wallet.PaymentChannels) > 0 {
 		pc := []uuid.UUID{}
 		for _, p := range wallet.PaymentChannels {
 			pc = append(pc, p.ID)
 		}
+
 		return FilterPaymentMethods(pm, pc)
 	} else if len(wallet.Merchant.PaymentMethodList) > 0 {
 		return FilterPaymentMethods(pm, wallet.Merchant.PaymentMethodList)
@@ -840,6 +1130,7 @@ func AllowedPaymentMethods(pm []dto.PaymentMethod,
 
 func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentMethod {
 	res := []dto.PaymentMethod{}
+
 	for _, p := range pm {
 		for _, i := range id {
 			if p.ID == i {
@@ -848,5 +1139,6 @@ func FilterPaymentMethods(pm []dto.PaymentMethod, id []uuid.UUID) []dto.PaymentM
 			}
 		}
 	}
+
 	return res
 }

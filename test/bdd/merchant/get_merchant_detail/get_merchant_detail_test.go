@@ -60,7 +60,6 @@ func TestGetMerchantDetail(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (s *getMerchantDetailTest) iAmLoggedInAsAMerchantUser() error {
@@ -68,6 +67,7 @@ func (s *getMerchantDetailTest) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -76,12 +76,14 @@ func (s *getMerchantDetailTest) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
 	return err
 }
 
@@ -92,10 +94,12 @@ func (s *getMerchantDetailTest) iHaveThePermission(perm string) error {
 	}
 
 	tenant := s.merchant.ID.String()
+
 	_, err := s.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
@@ -103,6 +107,7 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.merchant)
 	if err != nil {
 		s.Logger.Error(context.Background(),
@@ -118,6 +123,7 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	}); err != nil {
 		return err
 	}
+
 	return s.Platform.Opa.CreateTenant(context.Background(),
 		opa.CreateTenant{
 			TenantName: s.merchant.ID.String(),
@@ -125,12 +131,12 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 		})
 }
 func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest() error {
-
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s", s.merchant.ID.String())
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -140,12 +146,14 @@ func (s *getMerchantDetailTest) theUserShouldGetTheMerchantDetailInformation() e
 	}
 
 	merchant := dto.Merchant{}
+
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &merchant)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant detail method response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal test user subscription response", zap.Error(er))
+
 		return err
 	}
 
@@ -180,6 +188,7 @@ func (s *getMerchantDetailTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

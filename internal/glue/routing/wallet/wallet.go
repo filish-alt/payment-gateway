@@ -41,7 +41,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.CreateGigWallet,
 			Path:    "gig-wallets",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -86,7 +86,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GetWallet,
 			Path:    "wallets/:id",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -139,7 +139,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -163,7 +163,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -187,7 +187,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -211,7 +211,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -244,6 +244,30 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/qr-codes/:qr_data/discounts/validate",
 			Domain: []state.Domain{
 				authDomains.CheckOut,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.TransferBalance,
+			Path:    "/wallets/transfer",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.WalletTransfer],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.TransferBalance,
+			Path:    "/wallets/transfer",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+			Domain: []state.Domain{
+				authDomains.Internal,
 			},
 		},
 	}

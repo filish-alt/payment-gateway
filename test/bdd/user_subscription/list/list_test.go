@@ -55,7 +55,6 @@ func TestListUserSubscriptionsList(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(subscriptions *godog.Table) error {
 	body, err := s.apiTest.ReadRows(subscriptions, []src.Type{
@@ -128,6 +127,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.customer)
 	if err != nil {
 		return err
@@ -156,6 +156,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -179,6 +180,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			"logo":  s.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		s.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
@@ -202,6 +204,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		PrimaryKeyName: "id",
 		Data:           s.branch,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
@@ -226,6 +229,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			"merchant_id": s.product.MerchantID,
 		},
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -244,6 +248,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
+
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -290,7 +295,6 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 				"error unable to seed test prices", zap.Error(err))
 			return err
 		}
-
 	}
 
 	for i, v := range s.userSubscription {
@@ -315,8 +319,10 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			s.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 				"unable to create user subscription", zap.Error(er))
+
 			return err
 		}
+
 		s.userSubscriptionPaymentMethod = append(s.userSubscriptionPaymentMethod, dto.UserSubscriptionPaymentMethod{
 			ID:                 uuid.New(),
 			UserSubscriptionID: userSubID,
@@ -333,12 +339,14 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 				"status":               s.userSubscriptionPaymentMethod[i].Status,
 			},
 		})
+
 		if err != nil {
 			s.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -347,6 +355,7 @@ func (s *listUserSubscriptionsTest) theSystemShouldReturnUserSubscriptionsList()
 	if err = s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	response := []dto.UserSubscriptionDetail{}
 	if err = s.apiTest.UnmarshalResponseBodyPath("data", &response); err != nil {
 		return err
@@ -363,10 +372,12 @@ func (s *listUserSubscriptionsTest) theSystemShouldReturnUserSubscriptionsList()
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
 	}
+
 	return s.apiTest.AssertEqual(len(response), len(s.userSubscription))
 }
 func (s *listUserSubscriptionsTest) theResponseStatusCodeShouldBe(arg1 int) error {
@@ -374,11 +385,12 @@ func (s *listUserSubscriptionsTest) theResponseStatusCodeShouldBe(arg1 int) erro
 }
 
 func (s *listUserSubscriptionsTest) theUserSendGetListOfUserSubscriptionsRequest() error {
-	s.apiTest.URL = "/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
+	s.apiTest.URL = "/api/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
 	s.apiTest.SendRequest()
+
 	return nil
 }
 func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -394,6 +406,7 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

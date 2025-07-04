@@ -73,10 +73,12 @@ func (u *updateGigWalletTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	merchant := seed.Seed{
@@ -217,6 +219,7 @@ func (u *updateGigWalletTest) iAmLoggedInAsAMerchantUserWithPermissions(perm str
 	if err != nil {
 		return err
 	}
+
 	user, ok := u.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -238,6 +241,7 @@ func (u *updateGigWalletTest) iHaveTheUpdateWalletPermission(perm string) error 
 
 	tenant := u.merchant.ID.String()
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -252,6 +256,7 @@ func (u *updateGigWalletTest) theMerchantHasAnExistingGIGWallet(wallet *godog.Ta
 	if err != nil {
 		return err
 	}
+
 	name, ok := body["name"].(string)
 	if !ok {
 		return fmt.Errorf("error casting name")
@@ -297,19 +302,21 @@ func (u *updateGigWalletTest) theMerchantHasAnExistingGIGWallet(wallet *godog.Ta
 	if !ok {
 		return fmt.Errorf("error casting wallet id")
 	}
+
 	walletID, err := uuid.Parse(wID)
 	if err != nil {
 		return err
 	}
 
 	paymentChannels := []uuid.UUID{}
+
 	for _, i := range u.paymentMethods {
 		for _, v := range wPC {
-
 			name, ok := v.(string)
 			if !ok {
 				return fmt.Errorf("error casting payment channel")
 			}
+
 			if i.Name == constant.PaymentProvider(name) {
 				paymentChannels = append(paymentChannels, i.ID)
 			}
@@ -325,11 +332,11 @@ func (u *updateGigWalletTest) theMerchantHasAnExistingGIGWallet(wallet *godog.Ta
 
 	u.wallets = append(u.wallets, walletSeed)
 	u.walletID = walletID.String()
+
 	return nil
 }
 
 func (u *updateGigWalletTest) iUpdateTheWalletsPaymentChannels(channels *godog.Table) error {
-
 	body, err := u.apiTest.ReadCell(channels, "payment_channels", &src.Type{
 		Kind:      src.Array,
 		Column:    "payment_channels",
@@ -340,7 +347,6 @@ func (u *updateGigWalletTest) iUpdateTheWalletsPaymentChannels(channels *godog.T
 	}
 
 	for _, i := range u.paymentMethods {
-
 		bo, ok := body.([]string)
 		if !ok {
 			return fmt.Errorf("error casting payment method name")
@@ -363,34 +369,38 @@ func (u *updateGigWalletTest) iUpdateTheWalletsPaymentChannels(channels *godog.T
 	}
 
 	u.apiTest.Method = http.MethodPatch
-	u.apiTest.URL = "/v2/merchants/" + u.merchant.ID.String() + "/wallets/" + u.walletID
+	u.apiTest.URL = "/api/v2/merchants/" + u.merchant.ID.String() + "/wallets/" + u.walletID
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.Body = string(mergedBody)
 	u.apiTest.SendRequest()
+
 	return nil
 }
 
 func (u *updateGigWalletTest) theUpdatedChannelsShouldMatchTheProvidedValues() error {
 	ok := false
+
 	for _, g := range u.paymentChannels {
 		for _, n := range u.response.PaymentChannels {
 			if n.ID == g {
 				ok = true
 			}
 		}
+
 		if !ok {
 			return fmt.Errorf("the updated channels do not match")
 		}
 	}
+
 	return nil
 }
 
 func (u *updateGigWalletTest) theWalletShouldHaveExactlyPaymentChannels(count int) error {
-
 	if err := u.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	if err := u.apiTest.UnmarshalResponseBodyPath("data", &u.response); err != nil {
 		return err
 	}
@@ -398,6 +408,7 @@ func (u *updateGigWalletTest) theWalletShouldHaveExactlyPaymentChannels(count in
 	if len(u.response.PaymentChannels) != count {
 		return fmt.Errorf("expected %d payment channels, got %d", count, len(u.response.PaymentChannels))
 	}
+
 	return nil
 }
 

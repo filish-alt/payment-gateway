@@ -19,27 +19,33 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 	if providerConfig == nil {
 		providerConfig = &e.paymentConfig
 	}
+
 	param.MerchantCode = providerConfig.MerchantCode
 	param.ConversationID = utils.GenerateConversationID()
+
 	facilitationFee, err := decimal.NewFromString(providerConfig.FacilitationFee)
 	if err != nil || !facilitationFee.IsPositive() {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid facilitation fee")
 		e.log.Error(ctx, "invalid facilitation fee", zap.Error(err))
+
 		return nil, err
 	}
 
 	if err := param.Validate(); err != nil {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid input")
 		e.log.Error(ctx, "Invalid Input", zap.Any("param", param), zap.Error(err))
+
 		return nil, err
 	}
 
 	// add merchant Code tp payload
 	param.MerchantCode = providerConfig.MerchantCode
+
 	payload, err := json.Marshal(param)
 	if err != nil {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid json marshal input")
 		e.log.Error(ctx, "invalid json marshal input", zap.Any("param", param), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -61,6 +67,7 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 	if err != nil {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid input")
 		e.log.Error(ctx, "Response Error", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -74,6 +81,7 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 	if webPayres.ErrorCode != 0 {
 		err := errors.ErrEnatBankError.New(webPayres.ErrorDescription)
 		e.log.Error(ctx, webPayres.ErrorDescription, zap.Error(err))
+
 		return nil, err
 	}
 

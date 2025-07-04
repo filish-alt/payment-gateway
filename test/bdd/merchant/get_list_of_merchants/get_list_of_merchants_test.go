@@ -57,7 +57,6 @@ func TestGetListOfMerchants(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (s *getListOfMerchantsTest) iAmLoggedInAsASystemUser() error {
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
@@ -68,17 +67,18 @@ func (s *getListOfMerchantsTest) iAmLoggedInAsASystemUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
 	return err
 }
 
 func (s *getListOfMerchantsTest) iHaveThePermission(perm string) error {
-
 	err := s.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: "system",
 		DomainID:   s.State.AuthDomains.System.ID,
@@ -93,6 +93,7 @@ func (s *getListOfMerchantsTest) iHaveThePermission(perm string) error {
 	}
 
 	_, err = s.AssignRole(user, "system", "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -101,6 +102,7 @@ func (s *getListOfMerchantsTest) thereAreRegisteredMerchantsInTheSystem(merchant
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.merchants)
 	if err != nil {
 		s.Logger.Error(context.Background(),
@@ -114,19 +116,18 @@ func (s *getListOfMerchantsTest) thereAreRegisteredMerchantsInTheSystem(merchant
 			PrimaryKeyName: "id",
 			Data:           v,
 		})
-
 	}
-	return nil
 
+	return nil
 }
 func (s *getListOfMerchantsTest) theUserSendsARequestToRetrieveTheListOfMerchants() error {
-
-	s.apiTest.URL = "/v2/system/merchants"
+	s.apiTest.URL = "/api/v2/system/merchants"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -140,6 +141,7 @@ func (s *getListOfMerchantsTest,
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &s.merchants)
 	if err != nil {
 		s.Logger.Error(context.Background(),
@@ -148,12 +150,14 @@ func (s *getListOfMerchantsTest,
 	}
 
 	merchantsList := []dto.Merchant{}
+
 	err = s.apiTest.UnmarshalResponseBodyPath("data", &merchantsList)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant list response")
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal merchant list response", zap.Error(er))
+
 		return err
 	}
 
@@ -175,12 +179,13 @@ func (s *getListOfMerchantsTest,
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
 	}
-	return nil
 
+	return nil
 }
 func (s *getListOfMerchantsTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
@@ -203,6 +208,7 @@ func (s *getListOfMerchantsTest) InitializeScenario(ctx *godog.ScenarioContext) 
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

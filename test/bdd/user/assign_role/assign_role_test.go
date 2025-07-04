@@ -63,10 +63,12 @@ func (a *assignRole) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) err
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	a.merchant = seed.Seed{
@@ -118,6 +120,7 @@ func (a *assignRole) aRegisteredPermissionIsAvailable(perm *godog.Table) error {
 	if err := a.apiTest.UnmarshalJSON([]byte(body), &p); err != nil {
 		return err
 	}
+
 	pgxData, ok := a.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -127,6 +130,7 @@ func (a *assignRole) aRegisteredPermissionIsAvailable(perm *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	a.permission, err = a.Platform.Opa.CreateTenantPermission(context.Background(), opa.Request{
 		Tenant: merchant.ID.String(),
 	}, p)
@@ -136,6 +140,7 @@ func (a *assignRole) aRegisteredPermissionIsAvailable(perm *godog.Table) error {
 
 func (a *assignRole) aRoleWithPermissionExists(role, _ string) error {
 	var err error
+
 	pgxData, ok := a.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -145,6 +150,7 @@ func (a *assignRole) aRoleWithPermissionExists(role, _ string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	a.role, err = a.Platform.Opa.CreateRole(context.Background(), opa.Request{
 		Tenant: merchant.ID.String(),
 	}, opa.CreateRole{
@@ -164,12 +170,14 @@ func (a *assignRole) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := a.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	a.acc, err = sso.GetAccessTokenFor(user, &a.Platform.SSO)
+
 	return err
 }
 
@@ -185,18 +193,21 @@ func (a *assignRole) iAssignTheRoleToUser(_, _ string) error {
 	}
 
 	tenant := merchant.ID.String()
+
 	user, ok := a.u.Data.(test.PgxSeederTable).Data.(map[string]interface{})["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
+
 	a.apiTest.SetBodyMap(map[string]interface{}{
 		"role": a.role.ID,
 	})
 
-	a.apiTest.URL = "/v2/merchants/" + tenant + "/users/" + user + "/roles"
+	a.apiTest.URL = "/api/v2/merchants/" + tenant + "/users/" + user + "/roles"
 	a.apiTest.Method = http.MethodPost
 	a.apiTest.SetHeader("Authorization", "Bearer "+a.acc)
 	a.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -218,11 +229,11 @@ func (a *assignRole) iHaveThePermission(perm string) error {
 
 	tenant := merchant.ID.String()
 	_, err := a.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
 func (a *assignRole) theFollowingUsersAreRegistered(_ *godog.Table) error {
-
 	a.u = seed.Seed{
 		Name: "users",
 		DB:   a.pgxSeeder,
@@ -243,6 +254,7 @@ func (a *assignRole) userShouldHaveTheRole(_, _ string) error {
 	if err := a.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	pgxData, ok := a.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -261,22 +273,25 @@ func (a *assignRole) userShouldHaveTheRole(_, _ string) error {
 	}
 
 	exits := false
+
 	for _, ur := range userRoles.Data {
 		user, ok := a.u.Data.(test.PgxSeederTable).Data.(map[string]interface{})["sso_id"].(string)
 		if !ok {
 			return fmt.Errorf("invalid user id")
 		}
-		for _, role := range ur.Roles {
 
+		for _, role := range ur.Roles {
 			if role.RoleName == a.role.Name && ur.UserID.String() == user {
 				exits = true
 				break
 			}
 		}
+
 		if exits {
 			break
 		}
 	}
+
 	if !exits {
 		return fmt.Errorf("user should have the role")
 	}

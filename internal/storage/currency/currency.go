@@ -40,13 +40,17 @@ func (c *currenciesPersistence) GetCurrenciesByID(ctx context.Context, id uuid.U
 				zap.Error(err),
 				zap.String("currency-id", id.String()),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
 		c.logger.Error(ctx,
 			"unable to get currency", zap.Any("currency-id", id), zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Currency{
 		ID:        currecy.ID,
 		Name:      currecy.Name,
@@ -63,8 +67,10 @@ func (c *currenciesPersistence) GetAllCurrencies(ctx context.Context, param page
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency list")
 		c.logger.Error(ctx,
 			"unable to get list of currency", zap.Error(err))
+
 		return nil, nil, err
 	}
+
 	res := []dto.Currency{}
 	for _, c := range cr {
 		res = append(res, dto.Currency{
@@ -76,6 +82,7 @@ func (c *currenciesPersistence) GetAllCurrencies(ctx context.Context, param page
 			UpdatedAt: c.UpdatedAt,
 		})
 	}
+
 	return &res, metadata, nil
 }
 func (c *currenciesPersistence) GetCurrenciesByCode(ctx context.Context,
@@ -89,13 +96,17 @@ func (c *currenciesPersistence) GetCurrenciesByCode(ctx context.Context,
 				zap.Error(err),
 				zap.String("currency-code", string(code)),
 			)
+
 			return nil, err
 		}
+
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get currency")
 		c.logger.Error(ctx,
 			"unable to get currency", zap.Any("currency-code", code), zap.Error(err))
+
 		return nil, err
 	}
+
 	return &dto.Currency{
 		ID:        currecy.ID,
 		Name:      currecy.Name,

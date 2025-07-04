@@ -66,6 +66,7 @@ type ZemenBank interface {
 }
 type Customer interface {
 	GetAllCustomers(ctx *gin.Context)
+	GetActiveSubscribersMetrics(c *gin.Context)
 }
 type Currency interface {
 	GetAllCurrencies(ctx *gin.Context)
@@ -157,6 +158,7 @@ type Wallet interface {
 	QRPayment(c *gin.Context)
 	DeleteQRCode(c *gin.Context)
 	ValidateDiscountRedemption(c *gin.Context)
+	TransferBalance(c *gin.Context)
 }
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)

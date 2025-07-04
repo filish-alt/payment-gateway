@@ -9,7 +9,6 @@ import (
 )
 
 func InitEtSwitch(httpClient platform.HTTPClient, log logit.Logger, config state.EtSwitchConfig) platform.EtSwitch {
-
 	return etswitch.Init(
 		httpClient,
 		log.Named("et-switch-platform"),

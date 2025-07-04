@@ -67,12 +67,13 @@ func TestUpdateDiscount(t *testing.T) {
 		})
 }
 func (u *updateDiscount) merchantSendUpdateDiscountRequest() error {
-	u.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts/%v", u.merchant.ID, u.discountCreated.ID)
+	u.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discounts/%v", u.merchant.ID, u.discountCreated.ID)
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	// send the request
 	u.apiTest.SendRequest()
+
 	return nil
 }
 func (u *updateDiscount) iHaveThePermission(perm string) error {
@@ -83,6 +84,7 @@ func (u *updateDiscount) iHaveThePermission(perm string) error {
 
 	tenant := u.merchant.ID.String()
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (u *updateDiscount) iAmLoggedInAsAMerchantUser() error {
@@ -90,6 +92,7 @@ func (u *updateDiscount) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -98,18 +101,21 @@ func (u *updateDiscount) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := u.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	u.acc, err = sso.GetAccessTokenFor(user, &u.Platform.SSO)
+
 	return err
 }
 func (u *updateDiscount) theDiscountMustBeUpdatedSuccessfully() error {
 	if err := u.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	return u.apiTest.AssertBodyColumnsMatch()
 }
 
@@ -160,6 +166,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 	if err != nil {
 		return err
 	}
+
 	u.Discount.CurrencyID = u.currency.ID
 	u.Discount.PriceAmount = []dto.PriceAmount{
 		{
@@ -183,11 +190,13 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			CurrencyID:           u.Discount.CurrencyID,
 			PaymentType:          string(constant.PaymentTypeRecurring),
 		})
+
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed discount_codes", zap.Error(err))
 		return err
 	}
+
 	if err := u.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 		dto.CreatePlanDiscount{
 			DiscountID: u.discountCreated.ID,
@@ -214,11 +223,13 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 			"logo":  u.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		u.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	u.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		Price:        dto.Price{ID: u.price[0].ID},
@@ -244,8 +255,10 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		u.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
 			"unable to create user subscription", zap.Error(er))
+
 		return err
 	}
+
 	return nil
 }
 
@@ -296,11 +309,13 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		PrimaryKeyName: "id",
 		Data:           u.merchant,
 	})
+
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
 		return err
 	}
+
 	err = u.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: u.merchant.ID.String(),
 		DomainID:   u.State.AuthDomains.Merchant.ID,
@@ -326,6 +341,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			"description": "Sewasew music stream",
 		},
 	})
+
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -346,6 +362,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		PrimaryKeyName: "id",
 		Data:           &u.customer,
 	})
+
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
@@ -364,6 +381,7 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		PrimaryKeyName: "id",
 		Data:           u.currency,
 	})
+
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -372,7 +390,6 @@ func (u *updateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 
 	//add test  prices
 	for i := 0; i < len(u.price); i++ {
-
 		u.price[i].CurrencyID = u.currency.ID
 		u.price[i].ProductID = u.product.ID
 		u.price[i].ID = uuid.New()
@@ -433,15 +450,19 @@ func (u *updateDiscount) theMerchantNeedsToUpdateDiscountWithTheFollowingDetails
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &u.UpdateDiscountparam)
 	if err != nil {
 		return err
 	}
+
 	reqbody, err := json.Marshal(u.UpdateDiscountparam)
 	if err != nil {
 		return err
 	}
+
 	u.apiTest.Body = string(reqbody)
+
 	return nil
 }
 func (u *updateDiscount) theDiscountFailedToUpdateWithErrorMessage(message string) error {
@@ -449,10 +470,12 @@ func (u *updateDiscount) theDiscountFailedToUpdateWithErrorMessage(message strin
 	if err != nil {
 		return err
 	}
+
 	err = u.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", message)
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -480,9 +503,11 @@ func (u *updateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 			u.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		u.UpdateDiscountparam.PaymentMethodIDs = nil
 		u.price = nil
 		u.Discount = dto.CreateDiscountParams{}
+
 		return ctx, nil
 	})
 }

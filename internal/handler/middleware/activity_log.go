@@ -34,7 +34,6 @@ func (w *responseWriter) Write(b []byte) (int, error) {
 func ActivityLogMiddleware(log logit.Logger,
 	activityModule module.ActivityLog,
 	config state.ActivityLogConfig) gin.HandlerFunc {
-
 	bufferPool := sync.Pool{
 		New: func() interface{} {
 			return &responseWriter{
@@ -44,6 +43,7 @@ func ActivityLogMiddleware(log logit.Logger,
 	}
 	// Precompile regex patterns once
 	var regexList []*regexp.Regexp
+
 	for _, pattern := range config.SkipRegexPaths {
 		if compiled, err := regexp.Compile(pattern); err == nil {
 			regexList = append(regexList, compiled)
@@ -125,6 +125,7 @@ func shouldSkipLogging(ctx *gin.Context, config state.ActivityLogConfig, regexLi
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -133,11 +134,11 @@ func getClientIPWithDefault(ctx *gin.Context) string {
 	if ip, err := netip.ParseAddr(ipStr); err == nil {
 		return ip.String()
 	}
+
 	return "127.0.0.1" // Default fallback IP
 }
 
 func initActivityLog(ctx *gin.Context) dto.ActivityLog {
-
 	return dto.ActivityLog{
 		ID:        uuid.New(),
 		Action:    ctx.Request.Method,
@@ -245,6 +246,7 @@ func parseResponse(writer *responseWriter) map[string]interface{} {
 	}
 
 	bodyBytes := writer.body.Bytes()
+
 	var response interface{}
 
 	if err := json.Unmarshal(bodyBytes, &response); err != nil {
@@ -265,11 +267,11 @@ func parseResponse(writer *responseWriter) map[string]interface{} {
 func saveActivityLog(originalGinCtx *gin.Context,
 	activity dto.ActivityLog,
 	activityModule module.ActivityLog, log logit.Logger) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(originalGinCtx), 5*time.Second)
 	defer cancel()
 
 	if originalCtx := originalGinCtx.Request.Context(); originalCtx != nil {
-		for _, key := range []string{"x-user-id", "x-tenant", "x-domain"} {
+		for _, key := range []string{"x-user-id", "x-tenant", "x-domain", "x-request-id", "request-start-time"} {
 			if val, ok := originalCtx.Value(key).(string); ok {
 				ctx = context.WithValue(ctx, constant.ContextKey(key), val)
 			}

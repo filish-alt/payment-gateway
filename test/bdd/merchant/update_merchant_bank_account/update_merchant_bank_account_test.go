@@ -66,10 +66,12 @@ func (u *updateMerchantBankAccount) aMerchantIsRegisteredInTheSystem(merchant *g
 	}
 
 	m := dto.Merchant{}
+
 	err = json.Unmarshal([]byte(body), &m)
 	if err != nil {
 		return err
 	}
+
 	m.ID = uuid.New()
 
 	u.merchant = seed.Seed{
@@ -101,12 +103,14 @@ func (u *updateMerchantBankAccount) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := u.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	u.acc, err = sso.GetAccessTokenFor(user, &u.Platform.SSO)
+
 	return err
 }
 
@@ -125,8 +129,10 @@ func (u *updateMerchantBankAccount) iHaveThePermission(perm string) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 
@@ -140,12 +146,14 @@ func (u *updateMerchantBankAccount) iSendARequestToUpdateTheAccount() error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	tenant := merchant.ID.String()
-	u.apiTest.URL = "/v2/merchants/" + tenant + "/accounts/" + u.accountID.String()
+	u.apiTest.URL = "/api/v2/merchants/" + tenant + "/accounts/" + u.accountID.String()
 	u.apiTest.Method = http.MethodPatch
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -163,7 +171,9 @@ func (u *updateMerchantBankAccount) iAddedANewAccount(arg1 *godog.Table) error {
 	if err := json.Unmarshal([]byte(body), &newBank); err != nil {
 		return err
 	}
+
 	ID := uuid.Nil
+
 	for _, b := range u.banks {
 		bank, ok := b.Data.(test.PgxSeederTable).Data.(dto.PaymentMethod)
 		if !ok {
@@ -176,6 +186,7 @@ func (u *updateMerchantBankAccount) iAddedANewAccount(arg1 *godog.Table) error {
 	}
 
 	u.accountID = uuid.New()
+
 	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -185,6 +196,7 @@ func (u *updateMerchantBankAccount) iAddedANewAccount(arg1 *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	u.merchantBank2 = test.PgxSeederTable{
 		TableName:      "merchant_bank_accounts",
 		PrimaryKeyName: "id",
@@ -200,13 +212,13 @@ func (u *updateMerchantBankAccount) iAddedANewAccount(arg1 *godog.Table) error {
 }
 
 func (u *updateMerchantBankAccount) iWantToUpdateTheAccountDetails(arg1 *godog.Table) error {
-
 	body, err := u.apiTest.ReadRow(arg1, nil, true)
 	if err != nil {
 		return err
 	}
 
 	u.apiTest.Body = body
+
 	return nil
 }
 
@@ -228,6 +240,7 @@ func (u *updateMerchantBankAccount) theMerchantAddedABankAccountNumber(arg1 *god
 	}
 
 	ID := uuid.New()
+
 	for _, b := range u.banks {
 		bank, ok := b.Data.(test.PgxSeederTable).Data.(dto.PaymentMethod)
 		if !ok {
@@ -238,6 +251,7 @@ func (u *updateMerchantBankAccount) theMerchantAddedABankAccountNumber(arg1 *god
 			ID = bank.ID
 		}
 	}
+
 	pgxData, ok := u.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -247,6 +261,7 @@ func (u *updateMerchantBankAccount) theMerchantAddedABankAccountNumber(arg1 *god
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
 	}
+
 	u.accountID = uuid.New()
 	u.merchantBank1 = test.PgxSeederTable{
 		TableName:      "merchant_bank_accounts",
@@ -269,6 +284,7 @@ func (u *updateMerchantBankAccount) theOtherAccountsShouldBeInactive() error {
 	if !ok {
 		return fmt.Errorf("invalid account_number")
 	}
+
 	merchantAccountBankID, ok := u.merchantBank1.Data.(map[string]interface{})["bank_id"].(uuid.UUID)
 	if !ok {
 		return fmt.Errorf("invalid bank_id")
@@ -281,6 +297,7 @@ func (u *updateMerchantBankAccount) theOtherAccountsShouldBeInactive() error {
 	if err != nil {
 		return err
 	}
+
 	return u.apiTest.AssertEqual(account.DefaultAccount, db.StatusBool(constant.StatusBoolNO))
 }
 

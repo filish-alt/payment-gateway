@@ -55,13 +55,13 @@ func TestPayout(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (p *payout) theMerchantHasAnActiveAccountAndABalance(account *godog.Table) error {
 	body, err := p.apiTest.ReadRow(account, nil, true)
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &p.merchantBankAccounts)
 	if err != nil {
 		return err
@@ -117,6 +117,7 @@ func (p *payout) theFollowingRegisteredMerchants(merchant *godog.Table) error {
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &p.merchant)
 	if err != nil {
 		p.Logger.Error(context.Background(),
@@ -132,6 +133,7 @@ func (p *payout) theFollowingRegisteredMerchants(merchant *godog.Table) error {
 	}); err != nil {
 		return err
 	}
+
 	p.merchantAccount, err = p.Platform.Acc.CreateAccount(
 		context.Background(), accounting_client.CreateAccountRequest{
 			ParentID:      p.State.AccountingParams.MerchantsAccountParentID,
@@ -184,7 +186,6 @@ from payouts`)
 		&p.payout.CreatedAt,
 		&p.payout.UpdatedAt,
 	)
-
 }
 
 func (p *payout) thePayoutIsSuccessful() error {
@@ -210,7 +211,7 @@ func (p *payout) thePayoutIsSuccessfullyProcessedByThePaymentProvider() error {
 		"telebirr.PayoutResult", "0", "Process service request successfully.")
 	p.apiTest.Body = payoutRes
 
-	p.apiTest.URL = fmt.Sprintf("/v2/payout/callbacks/%s", p.payout.ID)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/payout/callbacks/%s", p.payout.ID)
 	p.apiTest.Method = http.MethodPost
 	p.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -234,7 +235,7 @@ func (p *payout) thePayoutIsFailedToBeProcessedByThePaymentProvider() error {
 		"telebirr.PayoutResult", "1", "Service request failed.")
 	p.apiTest.Body = payoutRes
 
-	p.apiTest.URL = fmt.Sprintf("/v2/payout/callbacks/%s", p.payout.ID)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/payout/callbacks/%s", p.payout.ID)
 	p.apiTest.Method = http.MethodPost
 	p.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -271,6 +272,7 @@ func (p *payout) InitializeScenario(ctx *godog.ScenarioContext) {
 			p.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

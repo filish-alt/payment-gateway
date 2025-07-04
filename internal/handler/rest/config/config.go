@@ -47,11 +47,13 @@ func (c *config) AddConfig(ctx *gin.Context) {
 	defer cancel()
 
 	var param dto.CreateConfig
+
 	err := ctx.ShouldBindJSON(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind data")
 		c.log.Error(ctx, "unable to bind data", zap.Error(err))
 		_ = ctx.Error(er)
+
 		return
 	}
 
@@ -59,6 +61,7 @@ func (c *config) AddConfig(ctx *gin.Context) {
 	if err != nil {
 		c.log.Error(ctx, "unable to create config", zap.Error(err))
 		_ = ctx.Error(err)
+
 		return
 	}
 
@@ -82,11 +85,13 @@ func (c *config) GetConfigs(ctx *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
 	err := ctx.ShouldBindQuery(&param)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		c.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = ctx.Error(er)
+
 		return
 	}
 

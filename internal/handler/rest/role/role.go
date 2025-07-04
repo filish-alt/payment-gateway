@@ -89,12 +89,14 @@ func (r *role) CreateRole(c *gin.Context) {
 func (r *role) ListRoles(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
 	defer cancel()
+
 	result, err := r.roleModule.List(ctx, utils.GetAuthParameters(c.Request.Context()), c.Request.URL.Query().Encode())
 	if err != nil {
 		_ = c.Error(err)
 
 		return
 	}
+
 	response.SendSuccessResponse(c,
 		http.StatusOK,
 		result.Data,
@@ -147,9 +149,26 @@ func (r *role) UpdateRole(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
 
+// GetRole
+//
+//	@Summary		get a role.
+//	@Description	this function is used to get a role.
+//	@Tags			roles
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path	string	false	"merchant id"
+//	@param			id			path	string	true	"role id"
+//	@Success		200			"successfully fetches the role"
+//	@Failure		400			{object}	response.ErrorResponse	"required field error"
+//	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
+//	@Failure		403			{object}	response.ErrorResponse	"access denied"
+//	@Router			/system/roles/{id} [get]
+//	@Router			/merchants/{merchant_id}/roles/{id} [get]
+//	@security		BearerAuth
 func (r *role) GetRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, r.contextTimeout)
 	defer cancel()
+
 	role, err := r.roleModule.GetRole(ctx, utils.GetAuthParameters(c.Request.Context()), c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
@@ -168,13 +187,13 @@ func (r *role) GetRole(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			merchant_id	path	string	false	"merchant id"
-//	@param			role_id		path	string	true	"role id"
+//	@param			id			path	string	true	"role id"
 //	@Success		200			"successfully deletes the role"
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/system/roles/{role_id} [delete]
-//	@Router			/merchants/{merchant_id}/roles/{role_id} [delete]
+//	@Router			/system/roles/{id} [delete]
+//	@Router			/merchants/{merchant_id}/roles/{id} [delete]
 //	@security		BearerAuth
 func (r *role) DeleteRole(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), r.contextTimeout)

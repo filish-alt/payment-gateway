@@ -56,7 +56,6 @@ func TestMerchantRegistration(t *testing.T) {
 				}
 			})
 		})
-
 }
 
 func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchant *godog.Table) error {
@@ -64,21 +63,25 @@ func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchan
 	if err != nil {
 		return err
 	}
+
 	m.apiTest.Body = body
 	err = json.Unmarshal([]byte(body), &m.merchant)
+
 	if err != nil {
 		m.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
 func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() error {
-	m.apiTest.URL = "/v2/merchants"
+	m.apiTest.URL = "/api/v2/merchants"
 	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -86,32 +89,38 @@ func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvided
 	if err := m.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
 		return err
 	}
+
 	merchant := &dto.Merchant{}
 	if err := m.apiTest.UnmarshalJSONAt(m.apiTest.ResponseBody, "data", &merchant); err != nil {
 		return err
 	}
+
 	merchantKey, err := m.PersistDB.GetMerchantKeyByMerchantID(context.Background(), merchant.ID)
 	if err != nil {
 		return err
 	}
+
 	if merchantKey.TokenID == uuid.Nil {
 		return fmt.Errorf("Token Id should not be nil")
 	}
+
 	if merchantKey.WebhookSecret == "" {
 		return fmt.Errorf("Webhook Secret should not be nil")
 	}
+
 	return nil
 }
 
 func (m *merchantRegistrationTest) theRegisteredMerchantInformationShouldBeTheSameAsTheGivenInformation() error {
-
 	merchant := dto.Merchant{}
+
 	err := m.apiTest.UnmarshalResponseBodyPath("data", &merchant)
 	if err != nil {
 		er := errors.ErrInternalServerError.Wrap(err,
 			"unable to unmarshal merchant registration response")
 		m.Logger.Error(context.Background(),
 			"unmarshal response error", zap.Error(er))
+
 		return err
 	}
 
@@ -133,12 +142,14 @@ func (m *merchantRegistrationTest) iAmLoggedInAsAUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := m.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	m.acc, err = sso.GetAccessTokenFor(user, &m.Platform.SSO)
+
 	return err
 }
 
@@ -146,10 +157,10 @@ func (m *merchantRegistrationTest) theSystemShouldDisplayError(errMsg string) er
 	return m.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext) {
-
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		m.apiTest.Method = http.MethodPost
 		m.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	ctx.Step(`^the registered merchant information should be the same as the given information$`,
@@ -168,6 +179,7 @@ func (m *merchantRegistrationTest) InitializeScenario(ctx *godog.ScenarioContext
 			m.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

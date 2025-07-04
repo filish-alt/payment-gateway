@@ -71,6 +71,7 @@ func (c *CheckDiscountCode) iHaveThePermission(perm string) error {
 
 	tenant := c.merchant[0].ID.String()
 	_, err := c.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (c *CheckDiscountCode) iAmLoggedInAsAMerchantUser() error {
@@ -78,6 +79,7 @@ func (c *CheckDiscountCode) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -86,21 +88,24 @@ func (c *CheckDiscountCode) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := c.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	c.acc, err = sso.GetAccessTokenFor(user, &c.Platform.SSO)
+
 	return err
 }
 func (c *CheckDiscountCode) theMerchantSendsARequestToCheckIfDiscountCodeExists() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/discounts/exists/%v",
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/discounts/exists/%v",
 		c.merchant[0].ID, c.Discount.DiscountCode)
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
+
 	return nil
 }
 func (c *CheckDiscountCode) theSystemShouldReturnYes() error {
@@ -108,6 +113,7 @@ func (c *CheckDiscountCode) theSystemShouldReturnYes() error {
 	if err != nil {
 		return err
 	}
+
 	return c.apiTest.AssertStringValueOnPathInResponse("data.exists", string(constant.StatusBoolYes))
 }
 
@@ -134,6 +140,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 	if err != nil {
 		return err
 	}
+
 	merchant2 := dto.Merchant{
 		ID:              uuid.New(),
 		Name:            "1Twof Capital",
@@ -181,6 +188,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 			return err
 		}
 	}
+
 	err = c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: c.merchant[0].ID.String(),
 		DomainID:   c.State.AuthDomains.Merchant.ID,
@@ -188,6 +196,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 	if err != nil {
 		return err
 	}
+
 	product2 := dto.Product{
 		ID:          uuid.New(),
 		Name:        "sewasew multi midea",
@@ -213,6 +222,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 			},
 		})
 	}
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
@@ -230,6 +240,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
@@ -241,6 +252,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		if i >= 2 {
 			n = 0
 		}
+
 		c.price[i].CurrencyID = c.currency.ID
 		c.price[i].ProductID = c.product[n].ID
 		c.price[i].ID = uuid.New()
@@ -288,11 +300,13 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 			"logo":  c.paymentMethod.Logo,
 		},
 	})
+
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
 		return err
 	}
+
 	return nil
 }
 
@@ -339,15 +353,18 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 	if err != nil {
 		return err
 	}
+
 	currency, err := readCurrency(body)
 	if err != nil {
 		return err
 	}
+
 	if currency != "" {
 		c.Discount.CurrencyID = c.currency.ID
 	} else {
 		c.Discount.CurrencyID = uuid.Nil
 	}
+
 	c.Discount.PriceAmount = []dto.PriceAmount{
 		{
 			PriceID: c.price[0].ID,
@@ -358,6 +375,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
+
 	_, err = c.PersistDB.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
 		Code:                 sql.StringOrNull(c.Discount.DiscountCode),
 		MerchantID:           c.merchant[0].ID,
@@ -376,11 +394,14 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 	if err != nil {
 		return err
 	}
+
 	reqbody, err := json.Marshal(c.Discount)
 	if err != nil {
 		return err
 	}
+
 	c.apiTest.Body = string(reqbody)
+
 	return nil
 }
 func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -403,13 +424,14 @@ func (c *CheckDiscountCode) InitializeScenario(ctx *godog.ScenarioContext) {
 			c.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		c.permissions = nil
+
 		return ctx, nil
 	})
 }
 
 func readCurrency(jsonString string) (string, error) {
-
 	var data map[string]interface{}
 
 	err := json.Unmarshal([]byte(jsonString), &data)
@@ -421,5 +443,6 @@ func readCurrency(jsonString string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("currency not found or not a string")
 	}
+
 	return currency, nil
 }

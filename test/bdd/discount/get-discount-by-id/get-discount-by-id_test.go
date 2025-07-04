@@ -69,6 +69,7 @@ func (g *GetDiscountByID) iHaveThePermission(perm string) error {
 
 	tenant := g.merchant.ID.String()
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
+
 	return err
 }
 func (g *GetDiscountByID) iAmLoggedInAsAMerchantUser() error {
@@ -76,6 +77,7 @@ func (g *GetDiscountByID) iAmLoggedInAsAMerchantUser() error {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}
+
 	err := g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -84,12 +86,14 @@ func (g *GetDiscountByID) iAmLoggedInAsAMerchantUser() error {
 	if err != nil {
 		return err
 	}
+
 	user, ok := g.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
 	}
 
 	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+
 	return err
 }
 func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discount *godog.Table) error {
@@ -135,6 +139,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 	if err != nil {
 		return err
 	}
+
 	g.Discount.CurrencyID = g.currency.ID
 	g.Discount.PriceAmount = []dto.PriceAmount{
 		{
@@ -142,6 +147,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			Amount:  decimal.NewFromFloat(10),
 		},
 	}
+
 	g.discountCreated, err = g.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
 			Code:                 sql.StringOrNull(g.Discount.DiscountCode),
@@ -161,6 +167,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 	if err != nil {
 		return err
 	}
+
 	if err := g.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
 		dto.CreatePlanDiscount{
 			DiscountID: g.discountCreated.ID,
@@ -168,6 +175,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		}); err != nil {
 		return err
 	}
+
 	g.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
@@ -175,6 +183,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -215,6 +224,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	g.merchant = dto.Merchant{
 		ID:              uuid.New(),
 		Name:            "Twof Capital",
@@ -242,6 +252,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	err = g.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
 		TenantName: g.merchant.ID.String(),
 		DomainID:   g.State.AuthDomains.Merchant.ID,
@@ -249,12 +260,14 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	g.product = dto.Product{
 		ID:          uuid.New(),
 		Name:        "1sewasew multi midea",
 		Description: "1Sewasew music stream",
 		MerchantID:  g.merchant.ID,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -268,12 +281,14 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	g.currency = dto.Currency{
 		ID:     uuid.New(),
 		Name:   "ETB",
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
@@ -282,6 +297,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	for i := range g.price {
 		g.price[i].CurrencyID = g.currency.ID
 		g.price[i].ProductID = g.product.ID
@@ -309,6 +325,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			return err
 		}
 	}
+
 	g.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "telebirrWallet",
@@ -316,6 +333,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -329,26 +347,29 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
 func (g *GetDiscountByID) theMerchantRequestsADiscountInformationWithUnknownID() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discount/%v",
 		g.merchant.ID, uuid.New())
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
 func (g *GetDiscountByID) theMerchantSendsGetDiscountRequest() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discount/%v",
 		g.merchant.ID, g.discountCreated.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -358,46 +379,58 @@ func (g *GetDiscountByID) theMerchantShouldGetTheDiscountInformation() error {
 	}
 
 	res := &dto.DiscountList{}
+
 	err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", res)
 	if err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(res.Discount.MaxBudget, g.discountCreated.MaxBudget.Int64); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(res.Discount.MaxRedemption, g.discountCreated.MaxRedemption.Int64); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(res.Discount.MaxRedemptionPerUser,
 		g.discountCreated.MaxRedemptionPerUser); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(db.DurationEnum(res.Discount.Duration),
 		g.discountCreated.Duration); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(db.AmountType(res.Discount.DiscountType),
 		g.discountCreated.DiscountType); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(res.Discount.CurrencyID.String(),
 		g.discountCreated.CurrencyID.String()); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(db.Status(res.Discount.Status),
 		g.discountCreated.Status); err != nil {
 		return err
 	}
+
 	if err := g.apiTest.AssertEqual(res.Discount.NumberOfCycles,
 		g.discountCreated.NumberOfCycles.Int64); err != nil {
 		return err
 	}
+
 	if !res.Discount.EffectiveFrom.Equal(g.discountCreated.EffectiveFrom) {
 		return fmt.Errorf("mismatch effective from value")
 	}
+
 	if !res.Discount.EffectiveTo.Equal(g.discountCreated.EffectiveTo) {
 		return fmt.Errorf("mismatch effective from value")
 	}
+
 	return nil
 }
 
@@ -430,7 +463,9 @@ func (g *GetDiscountByID) InitializeScenario(ctx *godog.ScenarioContext) {
 			g.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		g.price = nil
+
 		return ctx, nil
 	})
 }

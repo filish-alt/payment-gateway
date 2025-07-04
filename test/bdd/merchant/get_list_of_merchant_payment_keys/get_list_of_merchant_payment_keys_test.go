@@ -66,6 +66,7 @@ func (g *getListOfMerchantPaymentKeysTest) aMerchantHasBeenRegisteredInTheSystem
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &g.merchant)
 	if err != nil {
 		g.Logger.Error(context.Background(),
@@ -116,6 +117,7 @@ func (g *getListOfMerchantPaymentKeysTest) thereAreAListOfPaymentMethods(methods
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -146,10 +148,12 @@ func (g *getListOfMerchantPaymentKeysTest) iHaveThePermission(perm string) error
 	}
 
 	tenant := g.merchant.ID.String()
+
 	_, err := g.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -187,15 +191,17 @@ func (g *getListOfMerchantPaymentKeysTest) aMerchantHasTheFollowingRegisteredMer
 			return err
 		}
 	}
+
 	return nil
 }
 
 func (g *getListOfMerchantPaymentKeysTest) iSendRequestToRetrieveTheListOfMerchantPaymentKeys() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_payment_keys", g.merchant.ID)
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_payment_keys", g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -210,6 +216,7 @@ func (g *getListOfMerchantPaymentKeysTest) iShouldReceiveAListOfMerchantPaymentK
 			"unable to unmarshal merchant payment key list response")
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal merchant payment key list response", zap.Error(er))
+
 		return err
 	}
 
@@ -219,6 +226,7 @@ func (g *getListOfMerchantPaymentKeysTest) iShouldReceiveAListOfMerchantPaymentK
 
 	// assert merchant payment key information
 	var err error
+
 	for _, v := range paymentKeysResponse {
 		for _, k := range g.merchantPaymentKeys {
 			err = utils.StructEqual(v, k, []string{
@@ -232,10 +240,12 @@ func (g *getListOfMerchantPaymentKeysTest) iShouldReceiveAListOfMerchantPaymentK
 				break
 			}
 		}
+
 		if err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
