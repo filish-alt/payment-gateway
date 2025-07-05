@@ -128,7 +128,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "payment-intents/:id/validate-customer",
 			Handler: handler.ValidateCustomer,
 			Domain: []state.Domain{
-				authDomains.User, //Todo: Update to Internal when ready
+				authDomains.CheckOut,
 			},
 		},
 		{

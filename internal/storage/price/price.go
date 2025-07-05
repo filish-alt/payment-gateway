@@ -269,7 +269,6 @@ func (p *pricePersistence) UpdatePriceConfig(ctx context.Context,
 		},
 		ServiceID: sql.StringOrNull(price.ServiceID),
 	})
-
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "price not found")

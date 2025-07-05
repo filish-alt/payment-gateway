@@ -79,6 +79,7 @@ func (wp *workerPool) executeRoutine(ctx context.Context, routine Routine, log l
 	case wp.sem <- struct{}{}: // Acquire semaphore slot
 		go func() {
 			defer func() { <-wp.sem }() // Release slot when done
+
 			newRoutineRunnerFunc(ctx, routine, log)()
 		}()
 	case <-ctx.Done():
@@ -101,6 +102,7 @@ func newRoutineRunnerFunc(parentCtx context.Context, routine Routine, log logit.
 
 			timer := time.NewTimer(timeout)
 			defer timer.Stop()
+
 			timeoutCh = timer.C
 		}
 
@@ -199,6 +201,7 @@ func handleRoutineTermination(ctx context.Context, routine Routine, log logit.Lo
 						zap.Any("panic", r))
 				}
 			}()
+
 			routine.OnCancelled(cleanupCtx, log)
 		}()
 

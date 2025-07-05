@@ -94,8 +94,8 @@ func (m merchant) CreateMerchant(c *gin.Context) {
 //	@param			merchant		body		dto.UpdateMerchantParams	true	"merchant detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/ [patch]
 //	@Router			/system/merchants/{merchant_id} [patch]
+//	@Router			/merchants/{merchant_id} [patch]
 //	@security		BearerAuth
 func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -133,7 +133,7 @@ func (m *merchant) UpdateMerchantDetails(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
 //	@Router			/system/merchants/{merchant_id} [get]
-//	@Router			/ [get]
+//	@Router			/merchants/{merchant_id} [get]
 //	@Router			/internal/merchant_detail [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchant(c *gin.Context) {
@@ -170,7 +170,7 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@param			tin_number		path		string															true	"partner tin number"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse												"bad request"
-//	@Router			/tin_number/{tin_number} [get]
+//	@Router			/merchants/{merchant_id}/tin_number/{tin_number} [get]
 //	@Router			/internal/merchants/tin_number/{tin_number} [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchantByTinNumber(c *gin.Context) {
@@ -246,7 +246,7 @@ func (m merchant) GetListOfMerchants(c *gin.Context) {
 //	@param			account		body		dto.CreateBankAccount	true	"account detail"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.MerchantBankAccount,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/accounts [post]
+//	@Router			/merchants/{merchant_id}/accounts [post]
 //	@security		BearerAuth
 func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -294,7 +294,7 @@ func (m *merchant) AddMerchantBankAccountAccount(c *gin.Context) {
 //	@param			account		body		dto.UpdateMerchantBankAccount	true	"account detail"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.MerchantBankAccount,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/accounts/{id} [patch]
+//	@Router			/merchants/{merchant_id}/accounts/{id} [patch]
 //	@security		BearerAuth
 func (m *merchant) UpdateMerchantBankAccount(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -412,10 +412,20 @@ func (m *merchant) AssignAdminRole(c *gin.Context) {
 		return
 	}
 
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
 	err = m.module.AssignAdminRole(ctx, opa.TenantUsersRole{
 		RoleTenant: opa.RoleTenant{
 			RoleName:   role.Role,
-			TenantName: c.Param("merchant_id"),
+			TenantName: mID,
 		},
 		UserID: c.Param("user_id"),
 	})
@@ -438,7 +448,7 @@ func (m *merchant) AssignAdminRole(c *gin.Context) {
 //	@param			merchant_id	path		string	true	"merchant id"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/generate_key [post]
+//	@Router			/merchants/{merchant_id}/generate_key [post]
 //	@security		BearerAuth
 func (m *merchant) GenerateMerchantKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -464,13 +474,23 @@ func (m *merchant) GenerateMerchantKey(c *gin.Context) {
 //	@param			payment_method_id	path		string	true	"payment method id"
 //	@Success		201					{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}
 //	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
-//	@Router			/payment-methods/{payment_method_id}/generate_key [post]
+//	@Router			/merchants/{merchant_id}/payment-methods/{payment_method_id}/generate_key [post]
 //	@security		BearerAuth
 func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	data, err := m.module.GenerateMerchantPaymentKey(ctx, c.Param("merchant_id"), c.Param("payment_method_id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := m.module.GenerateMerchantPaymentKey(ctx, mID, c.Param("payment_method_id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -479,12 +499,23 @@ func (m *merchant) GenerateMerchantPaymentKey(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
+// RevokeMerchantKey
+//
+//	@Summary		revoke merchant key
+//	@Description	Revoke merchant key
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@Success		201			{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/revoke-key [delete]
+//	@security		BearerAuth
 func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
 	err := m.module.RevokeMerchantKey(ctx, c.Param("merchant_id"))
-
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -502,7 +533,7 @@ func (m *merchant) RevokeMerchantKey(c *gin.Context) {
 //	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantKey,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchant_keys [get]
+//	@Router			/merchants/{merchant_id}/merchant_keys [get]
 //	@security		BearerAuth
 func (m *merchant) GetMerchantKeysList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -537,7 +568,7 @@ func (m *merchant) GetMerchantKeysList(c *gin.Context) {
 //	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.MerchantPaymentKey,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchant_payment_keys [get]
+//	@Router			/merchants/{merchant_id}/merchant_payment_keys [get]
 //	@security		BearerAuth
 func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -573,13 +604,23 @@ func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 //	@param			id			path		string	true	"merchant key id"
 //	@Success		200			{object}	doc.SuccessResponse{data=string,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchant_keys/{id} [delete]
+//	@Router			/merchants/{merchant_id}/merchant_keys/{id} [delete]
 //	@security		BearerAuth
 func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	status, err := m.module.DeleteMerchantKey(ctx, c.Param("merchant_id"), c.Param("id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	status, err := m.module.DeleteMerchantKey(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -598,13 +639,23 @@ func (m *merchant) DeleteMerchantKey(c *gin.Context) {
 //	@param			id			path		string	true	"merchant payment key id"
 //	@Success		200			{object}	doc.SuccessResponse{data=string,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/merchant_payment_keys/{id} [delete]
+//	@Router			/merchants/{merchant_id}/merchant_payment_keys/{id} [delete]
 //	@security		BearerAuth
 func (m *merchant) DeleteMerchantPaymentKey(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	status, err := m.module.DeleteMerchantPaymentKey(ctx, c.Param("merchant_id"), c.Param("id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	status, err := m.module.DeleteMerchantPaymentKey(ctx, mID, c.Param("id"))
 	if err != nil {
 		_ = c.Error(err)
 		return

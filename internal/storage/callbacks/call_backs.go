@@ -52,7 +52,6 @@ func (c *callbacks) AddCallBack(ctx context.Context,
 		CreatedAt:          time.Now(),
 		Locked:             db.StatusBool(param.Locked),
 	})
-
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create call back")
 		c.logger.Error(ctx,
@@ -97,7 +96,6 @@ func (c *callbacks) UpdateCallBack(ctx context.Context, param dto.CallBack) (dto
 		},
 		TriggerCount: sql.PositiveInt64OrNull(param.TriggerCount),
 	})
-
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "call back not found")
@@ -244,7 +242,6 @@ func (c *callbacks) AddCallbackHistory(ctx context.Context, param dto.CallbackHi
 		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
 		NextRetryAt:  sql.TimeOrNull(param.NextRetryAt),
 	})
-
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create callback history")
 		c.logger.Error(ctx,

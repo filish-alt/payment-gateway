@@ -233,7 +233,6 @@ func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
 		},
 		Ledgers: ledgers,
 	})
-
 	if err != nil {
 		p.logger.Error(ctx,
 			"unable to make transaction on accounting system",

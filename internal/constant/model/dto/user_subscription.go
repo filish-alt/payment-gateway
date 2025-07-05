@@ -12,7 +12,8 @@ import (
 
 type UserSubscriptionResponse struct {
 	UserSubscriptionDetail
-	AllowedPaymentMethod []PaymentMethod `json:"allowed_payment_method,omitempty"`
+	AllowedPaymentMethod []PaymentMethod           `json:"allowed_payment_method,omitempty"`
+	AutomaticDiscount    DiscountApplicationDetail `json:"automatic_discount,omitempty"`
 }
 type GetUserSubscriptionByCustomerIDandProductIDParams struct {
 	CustomerID uuid.UUID

@@ -169,15 +169,16 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           d.branch,
 	})
-
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -189,6 +190,7 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Description: "Sewasew music stream",
 		MerchantID:  tenant,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -200,10 +202,10 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			"description": d.product.Description,
 		},
 	})
-
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//seed test merchant data
@@ -244,15 +246,16 @@ func (d *updatePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           d.currency,
 	})
-
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -297,7 +300,6 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWith(plan *godog.Tabl
 			Kind:   src.Any,
 		},
 	}, true)
-
 	if err != nil {
 		return err
 	}
@@ -343,7 +345,6 @@ func (d *updatePriceConfig) iWantToUpdatePriceConfigurationWithWrongInput(plan *
 			Kind:   src.Any,
 		},
 	}, true)
-
 	if err != nil {
 		return err
 	}

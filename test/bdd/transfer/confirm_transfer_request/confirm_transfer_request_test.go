@@ -142,6 +142,7 @@ func (c *confirmTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *godo
 	if err = c.merchantKey.Feed(); err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

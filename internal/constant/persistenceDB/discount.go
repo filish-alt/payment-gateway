@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	sqlcustom "dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -254,6 +255,93 @@ func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
 	}
 
 	return &dto.Discount{
+		ID:                   discount.ID,
+		PaymentMethodIDs:     discount.PaymentMethodIds,
+		MaxBudget:            discount.MaxBudget.Int64,
+		MaxRedemption:        discount.MaxRedemption.Int64,
+		MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+		EffectiveTo:          discount.EffectiveTo,
+		EffectiveFrom:        discount.EffectiveFrom,
+		Duration:             constant.Duration(discount.Duration),
+		NumberOfCycles:       discount.NumberOfCycles.Int64,
+		DiscountType:         constant.AmountType(discount.DiscountType),
+		CurrencyID:           discount.CurrencyID,
+		Status:               constant.Status(discount.Status),
+		PaymentType:          constant.PaymentType(discount.PaymentType),
+		Amount:               discount.Amount,
+		CreatedAt:            discount.CreatedAt,
+		UpdatedAt:            discount.UpdatedAt,
+	}, nil
+}
+
+func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
+	merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error) {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+
+	discount, err := tQ.CreateMerchantAutomaticDiscount(ctx,
+		db.CreateMerchantAutomaticDiscountParams{
+			MerchantID:           merchantID,
+			PaymentMethodIds:     param.PaymentMethodIDs,
+			MaxBudget:            sqlcustom.Int64OrNull(param.MaxBudget),
+			MaxRedemption:        sqlcustom.Int64OrNull(param.MaxRedemption),
+			MaxRedemptionPerUser: param.MaxRedemptionPerUser,
+			EffectiveTo:          param.EffectiveTo,
+			EffectiveFrom:        param.EffectiveFrom,
+			Duration:             db.DurationEnum(param.Duration),
+			NumberOfCycles:       sqlcustom.Int64OrNull(param.NumberOfCycles),
+			DiscountType:         db.AmountType(param.DiscountType),
+			Amount:               param.Amount,
+			PaymentType:          string(param.PaymentType),
+			CurrencyID:           param.CurrencyID,
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	for _, p := range param.PriceAmount {
+		err := tQ.CreatePlanDiscount(ctx,
+			db.CreatePlanDiscountParams{
+				PriceID:    p.PriceID,
+				Amount:     p.Amount,
+				DiscountID: discount.ID,
+			})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	return &dto.Discount{
+		MerchantDiscount: dto.MerchantDiscount{
+			ID:          discount.DiscountCodesID,
+			IsAutomatic: constant.StatusBool(discount.DiscountCodeAutomatic),
+			MerchantID:  discount.MerchantID,
+			Status:      constant.Status(discount.MerchantDiscountStatus),
+			CreatedAt:   discount.MerchantDiscountCreatedAt,
+			UpdatedAt:   discount.MerchantDiscountUpdatedAt,
+		},
 		ID:                   discount.ID,
 		PaymentMethodIDs:     discount.PaymentMethodIds,
 		MaxBudget:            discount.MaxBudget.Int64,

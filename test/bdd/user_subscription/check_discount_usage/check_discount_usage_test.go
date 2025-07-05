@@ -22,21 +22,22 @@ import (
 
 type checkDiscountUsage struct {
 	test.Instance
-	apiTest          src.ApiTest
-	pgxSeeder        seed.DB
-	merchant         dto.Merchant
-	product          dto.Product
-	customers        []dto.Customer
-	price            []dto.Price
-	currency         dto.Currency
-	paymentMethod    dto.PaymentMethod
-	userSubscription []dto.UserSubscription
-	discountCreated  []db.CreateMerchantDiscountnewRow
-	Discount         []dto.CreateDiscountParams
-	planName         string
-	customerID       uuid.UUID
-	discountID       uuid.UUID
-	result           bool
+	apiTest                  src.ApiTest
+	pgxSeeder                seed.DB
+	merchant                 dto.Merchant
+	product                  dto.Product
+	customers                []dto.Customer
+	price                    []dto.Price
+	currency                 dto.Currency
+	paymentMethod            dto.PaymentMethod
+	userSubscription         []dto.UserSubscription
+	discountCreated          []db.CreateMerchantDiscountnewRow
+	automaticDiscountCreated []db.CreateMerchantAutomaticDiscountRow
+	Discount                 []dto.CreateDiscountParams
+	planName                 string
+	customerID               uuid.UUID
+	discountID               uuid.UUID
+	result                   bool
 }
 
 func TestCheckDiscountUsage(t *testing.T) {
@@ -199,6 +200,10 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 			Kind:   src.String,
 		},
 		{
+			Column: "is_automatic",
+			Kind:   src.Bool,
+		},
+		{
 			Column: "currency",
 			Kind:   src.String,
 		},
@@ -245,35 +250,15 @@ func (c *checkDiscountUsage) theMerchantHasDiscountsWithTheFollowingDetails(disc
 			},
 		}
 
-		discountCreated, err := c.PersistDB.CreateMerchantDiscountnew(context.Background(),
-			db.CreateMerchantDiscountnewParams{
-				Code:                 d.DiscountCode,
-				MerchantID:           c.merchant.ID,
-				PaymentMethodIds:     nil,
-				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
-				MaxRedemption:        sql.Int64OrNull(d.MaxRedemption),
-				MaxRedemptionPerUser: d.MaxRedemptionPerUser,
-				EffectiveTo:          time.Now().Add(48 * time.Hour),
-				EffectiveFrom:        time.Now().Add(-2 * time.Hour),
-				Duration:             db.DurationEnum(d.Duration),
-				DiscountType:         db.AmountType(d.DiscountType),
-				Amount:               decimal.Zero,
-				CurrencyID:           d.CurrencyID,
-				PaymentType:          string(d.PaymentType),
-			})
-		if err != nil {
-			return err
+		if d.IsAutomatic {
+			if err := c.createAutomaticDiscount(d, i); err != nil {
+				return err
+			}
+		} else {
+			if err := c.createManualDiscount(d, i); err != nil {
+				return err
+			}
 		}
-
-		if err := c.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
-			dto.CreatePlanDiscount{
-				DiscountID: discountCreated.ID,
-				PlanAmount: c.Discount[i].PriceAmount,
-			}); err != nil {
-			return err
-		}
-
-		c.discountCreated = append(c.discountCreated, discountCreated)
 	}
 
 	//test payment method data
@@ -328,6 +313,7 @@ func (c *checkDiscountUsage) thereAreAListOfRegisteredCustomers(customers *godog
 		if err != nil {
 			c.Logger.Error(context.Background(),
 				"error unable to seed test customers", zap.Error(err))
+
 			return err
 		}
 	}
@@ -351,7 +337,7 @@ func (c *checkDiscountUsage) theCustomerSubscribesToUsingDiscountCode(customer, 
 	}
 
 	for i, v := range c.discountCreated {
-		if v.MerchantDiscountCode == code {
+		if v.MerchantDiscountCode.String == code {
 			discountID = c.discountCreated[i].ID
 		}
 	}
@@ -385,9 +371,50 @@ func (c *checkDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToTheSubscrip
 	return c.apiTest.AssertEqual(c.result, true)
 }
 
+func (c *checkDiscountUsage) theCustomerSubscribesToUsingAutomaticDiscount(customer, plan string) error {
+	var customerID, priceID, discountID uuid.UUID
+	discountID = c.automaticDiscountCreated[0].ID
+
+	for i, v := range c.customers {
+		if v.FullName == customer {
+			customerID = c.customers[i].ID
+		}
+	}
+
+	for i, v := range c.price {
+		if v.Name == plan {
+			priceID = c.price[i].ID
+		}
+	}
+
+	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: discountID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	exist, err := c.Persistence.UserSubscription.CheckDiscountUsage(context.Background(), dto.CheckDiscountUsageParams{
+		DiscountID: discountID,
+		CustomerID: customerID,
+		PriceID:    priceID,
+	})
+	if err != nil {
+		return err
+	}
+
+	c.result = exist
+
+	return nil
+}
+
 func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, code, plan string) error {
 	for i, v := range c.discountCreated {
-		if v.MerchantDiscountCode == code {
+		if v.MerchantDiscountCode.String == code {
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
@@ -424,6 +451,7 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 	}
 
 	c.userSubscription = append(c.userSubscription, userSubscription)
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -438,7 +466,6 @@ func (c *checkDiscountUsage) theCustomerHasAlreadyUsedDiscountCodeFor(customer, 
 			"discount_id":    userSubscription.DiscountID,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -475,10 +502,60 @@ func (c *checkDiscountUsage) theDiscountCanNotApplyOnTheSubscription() error {
 
 func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithDiscountCode(arg1 int, code string) error {
 	for i, v := range c.discountCreated {
-		if v.MerchantDiscountCode == code {
+		if v.MerchantDiscountCode.String == code {
 			c.discountID = c.discountCreated[i].ID
 		}
 	}
+
+	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
+		ID: c.discountID,
+		Status: db.NullStatus{
+			Status: db.StatusACTIVE,
+			Valid:  true,
+		},
+	})
+	if err != nil {
+		return err
+	}
+
+	for i := 0; i < arg1; i++ {
+		c.userSubscription = append(c.userSubscription, dto.UserSubscription{
+			ID:           uuid.New(),
+			Price:        dto.Price{ID: c.price[i].ID},
+			Customer:     dto.Customer{ID: c.customers[i].ID},
+			Status:       constant.StatusActive,
+			ThirdPartyID: uuid.NewString(),
+			DiscountID:   c.discountID,
+		})
+
+		err := c.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "user_subscriptions",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"id":             c.userSubscription[i].ID,
+				"customer_id":    c.userSubscription[i].Customer.ID,
+				"price_id":       c.userSubscription[i].Price.ID,
+				"status":         c.userSubscription[i].Status,
+				"third_party_id": c.userSubscription[i].ThirdPartyID,
+				"call_back_url":  c.merchant.CallbackURL,
+				"return_url":     c.merchant.ReturnURL,
+				"discount_id":    c.userSubscription[i].DiscountID,
+			},
+		})
+		if err != nil {
+			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
+			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
+				"unable to create user subscription", zap.Error(er))
+
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithAutomaticDiscount(arg1 int) error {
+	c.discountID = c.automaticDiscountCreated[0].ID
 
 	_, err := c.PersistDB.UpdateDiscount(context.Background(), db.UpdateDiscountParams{
 		ID: c.discountID,
@@ -567,6 +644,8 @@ func (c *checkDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.theCustomerSubscribesToUsingDiscountCode)
 	ctx.Step(`^the discount should be successfully applied to the subscription$`,
 		c.theDiscountShouldBeSuccessfullyAppliedToTheSubscription)
+	ctx.Step(`^the customer "([^"]*)" subscribes to "([^"]*)" using automatic discount$`,
+		c.theCustomerSubscribesToUsingAutomaticDiscount)
 	ctx.Step(`^the customer "([^"]*)" has already used discount code "([^"]*)" for "([^"]*)"$`,
 		c.theCustomerHasAlreadyUsedDiscountCodeFor)
 	ctx.Step(`^the customer attempts to subscribe to "([^"]*)" using the same discount code$`,
@@ -575,6 +654,8 @@ func (c *checkDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.theDiscountCanNotApplyOnTheSubscription)
 	ctx.Step(`^(\d+) subscribers subscribe from the above given plans with discount code "([^"]*)"$`,
 		c.subscribersSubscribeFromTheAboveGivenPlansWithDiscountCode)
+	ctx.Step(`^(\d+) subscribers subscribe from the above given plans with automatic discount$`,
+		c.subscribersSubscribeFromTheAboveGivenPlansWithAutomaticDiscount)
 	ctx.Step(`^the customer "([^"]*)" tries to subscribe to "([^"]*)" using the same discount code$`,
 		c.theCustomerTriesToSubscribeToUsingTheSameDiscountCode)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -593,8 +674,78 @@ func (c *checkDiscountUsage) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.planName = ""
 		c.customerID = uuid.Nil
 		c.discountID = uuid.Nil
+		c.automaticDiscountCreated = nil
 		c.result = false
 
 		return ctx, nil
 	})
+}
+
+func (c *checkDiscountUsage) createAutomaticDiscount(discount dto.CreateDiscountParams, i int) error {
+	autodiscountCreated, err := c.PersistDB.CreateMerchantAutomaticDiscount(context.Background(),
+		db.CreateMerchantAutomaticDiscountParams{
+			MerchantID:           c.merchant.ID,
+			PaymentMethodIds:     nil,
+			MaxBudget:            sql.Int64OrNull(discount.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(discount.MaxRedemption),
+			MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+			EffectiveTo:          time.Now().Add(48 * time.Hour),
+			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+			Duration:             db.DurationEnum(discount.Duration),
+			NumberOfCycles:       sql.Int64OrNull(discount.NumberOfCycles),
+			DiscountType:         db.AmountType(discount.DiscountType),
+			Amount:               c.Discount[0].PriceAmount[0].Amount,
+			CurrencyID:           discount.CurrencyID,
+			PaymentType:          string(discount.PaymentType),
+		})
+	if err != nil {
+		return err
+	}
+
+	if err := c.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+		dto.CreatePlanDiscount{
+			DiscountID: autodiscountCreated.ID,
+			PlanAmount: c.Discount[i].PriceAmount,
+		}); err != nil {
+		return err
+	}
+
+	c.automaticDiscountCreated = append(c.automaticDiscountCreated, autodiscountCreated)
+
+	return nil
+}
+
+func (c *checkDiscountUsage) createManualDiscount(discount dto.CreateDiscountParams, i int) error {
+	discountCreated, err := c.PersistDB.CreateMerchantDiscountnew(context.Background(),
+		db.CreateMerchantDiscountnewParams{
+			Code:                 sql.StringOrNull(discount.DiscountCode),
+			MerchantID:           c.merchant.ID,
+			PaymentMethodIds:     nil,
+			MaxBudget:            sql.Int64OrNull(discount.MaxBudget),
+			MaxRedemption:        sql.Int64OrNull(discount.MaxRedemption),
+			MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+			EffectiveTo:          time.Now().Add(48 * time.Hour),
+			EffectiveFrom:        time.Now().Add(-2 * time.Hour),
+			Duration:             db.DurationEnum(discount.Duration),
+			NumberOfCycles:       sql.Int64OrNull(discount.NumberOfCycles),
+			DiscountType:         db.AmountType(discount.DiscountType),
+			Amount:               c.Discount[0].PriceAmount[0].Amount,
+			CurrencyID:           discount.CurrencyID,
+			PaymentType:          string(discount.PaymentType),
+		})
+	if err != nil {
+		return err
+	}
+
+	if err := c.Persistence.Discount.CreatePriceDiscountAmounts(context.Background(),
+		dto.CreatePlanDiscount{
+			DiscountID: discountCreated.ID,
+			PlanAmount: c.Discount[i].PriceAmount,
+		}); err != nil {
+		return err
+	}
+
+	c.discountCreated = append(c.discountCreated, discountCreated)
+
+	return nil
 }

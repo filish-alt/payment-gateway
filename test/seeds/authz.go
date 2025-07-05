@@ -57,6 +57,7 @@ name
 	)
 
 	var id uuid.UUID
+
 	err := row.Scan(&id)
 
 	return id, err
@@ -89,6 +90,7 @@ func CreatePermission(
 	)
 
 	var id uuid.UUID
+
 	err := row.Scan(&id)
 
 	return id, err
@@ -111,6 +113,7 @@ func CreateTenent(ctx context.Context, db *pgxpool.Pool,
 	row := db.QueryRow(ctx, createTenent, arg.TenantName, arg.ServiceID)
 
 	var id uuid.UUID
+
 	err := row.Scan(&id)
 
 	return id, err
@@ -148,6 +151,7 @@ func CreateRole(ctx context.Context, db *pgxpool.Pool, arg CreateRoleParams) (uu
 	)
 
 	var i uuid.UUID
+
 	err := row.Scan(
 		&i,
 	)

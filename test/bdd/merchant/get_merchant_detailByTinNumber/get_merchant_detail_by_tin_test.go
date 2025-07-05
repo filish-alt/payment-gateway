@@ -73,6 +73,7 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -131,6 +132,7 @@ func (s *getMerchantDetailTest) apartnerMerchantHasBeenRegisteredInTheSystem(mer
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 

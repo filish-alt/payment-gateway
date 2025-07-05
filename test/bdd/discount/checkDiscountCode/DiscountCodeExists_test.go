@@ -226,6 +226,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -235,15 +236,16 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//add test  prices
@@ -278,6 +280,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		if err != nil {
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -290,6 +293,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -300,10 +304,10 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 			"logo":  c.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -377,7 +381,7 @@ func (c *CheckDiscountCode) theMerchantNeedsToCreateDiscountWithTheFollowingDeta
 	}
 
 	_, err = c.PersistDB.CreateMerchantDiscountnew(context.Background(), db.CreateMerchantDiscountnewParams{
-		Code:                 c.Discount.DiscountCode,
+		Code:                 sql.StringOrNull(c.Discount.DiscountCode),
 		MerchantID:           c.merchant[0].ID,
 		PaymentType:          string(c.Discount.PaymentType),
 		PaymentMethodIds:     c.Discount.PaymentMethodIDs,

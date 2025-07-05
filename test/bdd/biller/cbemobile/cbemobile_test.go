@@ -116,15 +116,16 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 		"merchant_id":    c.merchant.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
 		Data:           c.merchantKey,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -174,15 +175,16 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -192,15 +194,16 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

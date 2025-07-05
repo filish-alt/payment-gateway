@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -41,8 +42,8 @@ func Init(customerModule module.Customer, log logit.Logger, timeout time.Duratio
 //	@param			merchant_id		path		string					false	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.CustomerList,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/customers [get]
 //	@Router			/system/customers [get]
+//	@Router			/internal/customers [get]
 //	@Router			/merchants/{merchant_id}/customers [get]
 //	@security		BearerAuth
 func (cu *customer) GetAllCustomers(c *gin.Context) {
@@ -60,7 +61,7 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		return
 	}
 
-	mID, _, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, cu.contextTimeout)
 	if err != nil {
 		cu.log.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -70,10 +71,18 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 		return
 	}
 
-	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-	} else {
-		param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		cu.log.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
 	result, metadata, err := cu.customerModule.GetAllCustomers(ctx, param)
@@ -83,4 +92,86 @@ func (cu *customer) GetAllCustomers(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}
+
+// GetActiveSubscribersMetrics
+//
+//	@Summary		Get Active Subscribers Metrics
+//	@Description	Compute current and previous window metrics for active subscribers.
+//	@Tags			Customers
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id			path		string	true	"merchant id"
+//	@Param			interval			query		int		true	"Days between start/end"
+//	@Param			curr_window_start	query		string	true	"Current window start (RFC3339)"
+//	@Param			curr_window_end		query		string	true	"Current window end (RFC3339)"
+//	@Param			prev_window_start	query		string	true	"Previous window start (RFC3339)"
+//	@Param			prev_window_end		query		string	true	"Previous window end (RFC3339)"
+//	@Success		200					{object}	doc.SuccessResponse{data=dto.GetActiveSubscribersMetricsResponse,meta_data=interface{}}
+//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/customers/active-subscribers-metrics [get]
+//	@Security		BearerAuth
+func (cu *customer) GetActiveSubscribersMetrics(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
+	defer cancel()
+
+	merchantID := c.Param("merchant_id")
+
+	var q dto.ActiveSubscribersMetricsQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind missing query parameters")
+		cu.log.Error(ctx, "query binding failed", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := cu.customerModule.GetActiveSubscribersMetrics(ctx, merchantID, q.ToRequest())
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// GetIncomingCustomerMetrics
+//
+//	@Summary		Get Incoming Customer Metrics
+//	@Description	Compute current and previous window metrics for new customers.
+//	@Tags			Customers
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id			path		string	true	"merchant id"
+//	@Param			interval			query		int		true	"Days between start/end"
+//	@Param			curr_window_start	query		string	true	"Current window start (RFC3339)"
+//	@Param			curr_window_end		query		string	true	"Current window end (RFC3339)"
+//	@Param			prev_window_start	query		string	true	"Previous window start (RFC3339)"
+//	@Param			prev_window_end		query		string	true	"Previous window end (RFC3339)"
+//	@Success		200					{object}	doc.SuccessResponse{data=dto.GetIncomingCustomerMetricsResponse,meta_data=interface{}}
+//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/customers/incoming-metrics [get]
+//	@Security		BearerAuth
+func (cu *customer) GetIncomingCustomerMetrics(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
+	defer cancel()
+
+	merchantID := c.Param("merchant_id")
+
+	var q dto.IncomingCustomerMetricsQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind missing query parameters")
+		cu.log.Error(ctx, "query binding failed", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := cu.customerModule.GetIncomingCustomerMetrics(ctx, merchantID, q.ToRequest())
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }

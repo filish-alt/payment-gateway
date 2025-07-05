@@ -62,6 +62,7 @@ func (c *createProduct) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 

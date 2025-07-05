@@ -104,6 +104,7 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 	}
 
 	zPres := zb.PaymentResponse{}
+
 	res, err := z.client.DoRequest(
 		ctx, http.MethodPost,
 		z.config.BaseURL+z.config.ValidateCustomerPath,
@@ -112,7 +113,6 @@ func (z *zemenBank) MakeTransaction(ctx context.Context,
 		bytes.NewBuffer(p),
 		&zPres,
 	)
-
 	if err != nil {
 		err := errors.ErrZemenBankError.Wrap(err,
 			"error occurred while making web payment with zemen bank")

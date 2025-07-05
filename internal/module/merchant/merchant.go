@@ -127,7 +127,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 
 	//tenant creation via opaClient
-	promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[any]{
 		Name: fmt.Sprintf("create-merchant-tenant-%v", merchant.ID),
@@ -159,7 +159,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			return nil, err
 		}
 
-		promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+		promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,
 		}), promise.Job[any]{
 			Name: fmt.Sprintf("assign-merchant-admin-%v", merchant.ID),
@@ -608,7 +608,6 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -762,7 +761,6 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -820,7 +818,6 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))

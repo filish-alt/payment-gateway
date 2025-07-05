@@ -30,7 +30,7 @@ type CreateDiscount struct {
 	price         []dto.Price
 	currency      dto.Currency
 	paymentMethod dto.PaymentMethod
-	Discount      dto.CreateDiscountParams
+	Discount      *dto.CreateDiscountParams
 	user          map[string]any
 	acc           string
 }
@@ -187,6 +187,7 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -196,15 +197,16 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//add test  prices
@@ -239,6 +241,7 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		if err != nil {
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -251,6 +254,7 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -261,10 +265,10 @@ func (c *CreateDiscount) theMerchantHasTheFollowingSubscriptionPlans(plans *godo
 			"logo":  c.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -329,6 +333,85 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 		{
 			Column: "discount_code",
 			Kind:   src.String,
+		},
+		{
+			Column: "currency",
+			Kind:   src.String,
+		},
+		{
+			Column: "effective_to",
+			Kind:   src.Any,
+		},
+		{
+			Column: "effective_from",
+			Kind:   src.Any,
+		},
+		{
+			Column: "max_budget",
+			Kind:   src.Number,
+		},
+		{
+			Column: "is_automatic",
+			Kind:   src.Bool,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &c.Discount)
+	if err != nil {
+		return err
+	}
+
+	currency, err := readCurrency(body)
+	if err != nil {
+		return err
+	}
+
+	if currency != "" {
+		c.Discount.CurrencyID = c.currency.ID
+	} else {
+		c.Discount.CurrencyID = uuid.Nil
+	}
+
+	for i, v := range c.price {
+		if i == 1 {
+			continue
+		}
+
+		c.Discount.PriceAmount = append(c.Discount.PriceAmount, dto.PriceAmount{
+			PriceID: v.ID,
+			Amount:  decimal.NewFromFloat(10.00),
+		})
+	}
+
+	reqbody, err := json.Marshal(c.Discount)
+	if err != nil {
+		return err
+	}
+
+	c.apiTest.Body = string(reqbody)
+
+	return nil
+}
+func (c *CreateDiscount) theMerchantNeedsToCreateAutomaticDiscountWithTheFollowingDetails(discount *godog.Table) error {
+	body, err := c.apiTest.ReadRow(discount, []src.Type{
+		{
+			Column: "is_automatic",
+			Kind:   src.Bool,
+		},
+		{
+			Column: "max_redemption",
+			Kind:   src.Number,
+		},
+		{
+			Column: "max_redemption_per_user",
+			Kind:   src.Number,
+		},
+		{
+			Column: "number_of_cycles",
+			Kind:   src.Number,
 		},
 		{
 			Column: "currency",
@@ -439,6 +522,8 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,
 		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
+	ctx.Step(`^the merchant needs to create automatic discount with the following details:$`,
+		c.theMerchantNeedsToCreateAutomaticDiscountWithTheFollowingDetails)
 	ctx.Step(`^creating discount fails with error message "([^"]*)"$`, c.creatingDiscountFailsWithErrorMessage)
 	ctx.Step(`^the merchant adds subscription plans of other merchant$`, c.theMerchantAddsSubscriptionPlansOfOtherMerchant)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -454,6 +539,7 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.merchant = nil
 		c.product = nil
 		c.Discount.PriceAmount = nil
+		c.Discount = nil
 		c.user = nil
 
 		return ctx, nil

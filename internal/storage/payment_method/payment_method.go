@@ -195,7 +195,6 @@ func (p *paymentMethodPersistence) UpdatePaymentMethod(ctx context.Context,
 func (p *paymentMethodPersistence) GetAllPaymentMethods(ctx context.Context,
 	param pagewave.FilterParams) ([]dto.PaymentMethod, *response.MetaData, error) {
 	paymentMethod, metadata, err := p.persistenceQueries.GetAllPaymentMethods(ctx, param)
-
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of payment methods")
 		p.logger.Error(ctx,

@@ -51,6 +51,8 @@ type UserSubscription interface {
 	CleanUpExpiredMandates(ctx context.Context)
 	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
 	AirtimeRecurringFirstPayment(ctx context.Context)
+	ValidateAutomaticSubscriptionDiscount(ctx context.Context,
+		sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
@@ -125,6 +127,16 @@ type ZemenBank interface {
 type Customer interface {
 	GetAllCustomers(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
+	GetActiveSubscribersMetrics(
+		ctx context.Context,
+		merchantID string,
+		req dto.GetActiveSubscribersMetricsRequest,
+	) (*dto.GetActiveSubscribersMetricsResponse, error)
+	GetIncomingCustomerMetrics(
+		ctx context.Context,
+		merchantID string,
+		req dto.GetIncomingCustomerMetricsRequest,
+	) (*dto.GetIncomingCustomerMetricsResponse, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
@@ -197,6 +209,8 @@ type PaymentIntent interface {
 		status constant.Status,
 		startTime, endTime time.Time,
 		merchantID string) ([]dto.TransactionSummaryRow, error)
+	ValidateAutomaticWebDiscount(ctx context.Context,
+		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
 }
 
 type Asset interface {

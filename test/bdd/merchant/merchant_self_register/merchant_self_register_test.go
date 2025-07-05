@@ -65,11 +65,12 @@ func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchan
 	}
 
 	m.apiTest.Body = body
-	err = json.Unmarshal([]byte(body), &m.merchant)
 
+	err = json.Unmarshal([]byte(body), &m.merchant)
 	if err != nil {
 		m.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
