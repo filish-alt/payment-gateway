@@ -361,7 +361,7 @@ func VerifyHMAC(data, receivedMAC, secret string) bool {
 	return hmac.Equal([]byte(expectedMAC), []byte(receivedMAC))
 }
 
-func ConvertNumericToDecimal(n interface{}) (decimal.Decimal, error) {
+func ConvertNumericToDecimal(n any) (decimal.Decimal, error) {
 	switch v := n.(type) {
 	case decimal.Decimal:
 		return v, nil
