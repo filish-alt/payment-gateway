@@ -119,9 +119,11 @@ func (q TopSpendingCustomersQueryParams) Validate() error {
 				if !ok {
 					return fmt.Errorf("invalid end_time value")
 				}
+
 				if !endTime.After(q.StartTime) {
 					return fmt.Errorf("end_time must be after start_time")
 				}
+
 				return nil
 			}),
 		),

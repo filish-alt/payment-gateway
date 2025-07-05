@@ -24,7 +24,7 @@ Feature: Top Spending Customers
     Given I create customers in the time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z"
       | count | payment_type |
       | 15    |              |
-    When I request top spending customers for merchant "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
+    When I request top spending customers for "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
       | parameter | value |
       | page      | 2     |
       | per_page  | 5     |
@@ -38,7 +38,7 @@ Feature: Top Spending Customers
       | count | payment_type |
       | 5     | ONETIME      |
       | 5     | RECURRING    |
-    When I request top spending customers for merchant "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
+    When I request top spending customers for "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
       | parameter    | value   |
       | payment_type | ONETIME |
     Then the response should contain 5 customers
@@ -49,7 +49,7 @@ Feature: Top Spending Customers
       | count | payment_type |
       | 5     | ONETIME      |
       | 5     | RECURRING    |
-    When I request top spending customers for merchant "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
+    When I request top spending customers for "merchant_id" with time window "2024-01-01T00:00:00Z" to "2024-12-31T23:59:59Z" and parameters:
       | parameter    | value     |
       | payment_type | RECURRING |
     Then the response should contain 5 customers

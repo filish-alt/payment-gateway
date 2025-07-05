@@ -114,12 +114,13 @@ func (q *PersistenceDB) GetTopSpendingCustomers(
 	merchantID uuid.UUID,
 	param dto.TopSpendingCustomersQueryParams,
 ) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
-
 	whereClauses := []string{}
 	args := []any{merchantID} // $1
 
 	// Time window
-	whereClauses = append(whereClauses, fmt.Sprintf("(pi.created_at >= $%d AND pi.created_at < $%d)", len(args)+1, len(args)+2))
+	whereClauses = append(whereClauses, fmt.Sprintf("(pi.created_at >= $%d AND pi.created_at < $%d)",
+		len(args)+1, len(args)+2))
+
 	args = append(args, param.StartTime, param.EndTime) // $2, $3
 
 	// Payment type filter if provided
@@ -237,5 +238,4 @@ OFFSET $%d
 		Total: count,
 		Extra: param,
 	}, nil
-
 }

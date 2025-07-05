@@ -134,7 +134,9 @@ func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+
 		return nil, nil, err
 	}
 
@@ -156,6 +158,7 @@ func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
 	if param.Page <= 0 {
 		param.Page = 0
 	}
+
 	if param.PerPage <= 0 {
 		param.PerPage = 10
 	}

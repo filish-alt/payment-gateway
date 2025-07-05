@@ -113,18 +113,21 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 		er := errors.ErrBadRequest.Wrap(err, "invalid query parameters")
 		cu.log.Error(ctx, "invalid query parameters", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
 	merchantID := c.Param("merchant_id")
 
 	result, metadata, err := cu.customerModule.GetTopSpendingCustomers(ctx, merchantID, param)
+
 	fmt.Println("##############################################################")
 	fmt.Println("##############################################################")
 	fmt.Println("##############################################################")
 	fmt.Println("err: ", err, "result: ", result)
 	fmt.Println("##############################################################")
 	fmt.Println("request: ", param)
+
 	if err != nil {
 		_ = c.Error(err)
 		return
