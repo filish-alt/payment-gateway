@@ -317,7 +317,7 @@ func (t *TransactionComparisonSummaryRequest) Validate() error {
 		),
 		validation.Field(&t.EndDate1,
 			validation.Required.Error("end_date_1 is required"),
-			validation.By(func(value interface{}) error {
+			validation.By(func(value any) error {
 				if t.StartDate1.After(t.EndDate1) {
 					return fmt.Errorf("start_date_1 cannot be after end_date_1")
 				}
@@ -330,7 +330,7 @@ func (t *TransactionComparisonSummaryRequest) Validate() error {
 		),
 		validation.Field(&t.EndDate2,
 			validation.Required.Error("end_date_2 is required"),
-			validation.By(func(value interface{}) error {
+			validation.By(func(value any) error {
 				if t.StartDate2.After(t.EndDate2) {
 					return fmt.Errorf("start_date_2 cannot be after end_date_2")
 				}
