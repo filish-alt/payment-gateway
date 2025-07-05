@@ -50,6 +50,8 @@ type UserSubscription interface {
 	CleanUpExpiredMandates(ctx context.Context)
 	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
 	AirtimeRecurringFirstPayment(ctx context.Context)
+	ValidateAutomaticSubscriptionDiscount(ctx context.Context,
+		sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
@@ -202,6 +204,8 @@ type PaymentIntent interface {
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
+	ValidateAutomaticWebDiscount(ctx context.Context,
+		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
 }
 
 type Asset interface {

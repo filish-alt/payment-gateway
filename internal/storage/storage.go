@@ -242,9 +242,13 @@ type Discount interface {
 	GetPerPlanDiscountByDiscountID(ctx context.Context,
 		discountID uuid.UUID) ([]dto.PlanDiscount, error)
 	DeactivateDiscounts(ctx context.Context, discountID uuid.UUID) error
-	UpdateDiscountStatus(ctx context.Context,
-		discountID uuid.UUID,
-	) (*dto.Discount, error)
+	UpdateDiscountStatus(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error)
+	CreateAutomaticDiscount(ctx context.Context,
+		merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error)
+	GetActiveAutomaticOneTimeDiscount(ctx context.Context,
+		param dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
+	GetActiveAutomaticRecurringDiscount(ctx context.Context,
+		param dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 }
 
 type Transfer interface {

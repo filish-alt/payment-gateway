@@ -802,13 +802,14 @@ type Discount struct {
 }
 
 type DiscountCode struct {
-	ID         uuid.UUID
-	Code       string
-	MerchantID uuid.UUID
-	Status     Status
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	DeletedAt  sql.NullTime
+	ID          uuid.UUID
+	Code        sql.NullString
+	MerchantID  uuid.UUID
+	Status      Status
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   sql.NullTime
+	IsAutomatic StatusBool
 }
 
 type Merchant struct {

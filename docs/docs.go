@@ -14250,6 +14250,10 @@ const docTemplate = `{
                     "description": "EffectiveTo is the time the discount ends to be applied",
                     "type": "string"
                 },
+                "is_automatic": {
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "type": "boolean"
+                },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
                     "type": "integer"
@@ -14894,6 +14898,9 @@ const docTemplate = `{
                     "description": "ID is unique identifier for the Discount",
                     "type": "string"
                 },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
                     "type": "integer"
@@ -15014,6 +15021,9 @@ const docTemplate = `{
                 "id": {
                     "description": "ID is unique identifier for the Discount",
                     "type": "string"
+                },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -15405,6 +15415,9 @@ const docTemplate = `{
                 "id": {
                     "description": "ID is unique identifier for the merchant discount",
                     "type": "string"
+                },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
                 },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",
