@@ -317,8 +317,8 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 	}
 	var resp struct {
 		Data struct {
-			Period1 []dto.TransactionSummaryRow `json:"period1"`
-			Period2 []dto.TransactionSummaryRow `json:"period2"`
+			period1 []dto.TransactionSummaryRow `json:"period1"`
+			period2 []dto.TransactionSummaryRow `json:"period2"`
 		} `json:"data"`
 	}
 	err := json.Unmarshal(g.apiTest.ResponseBody, &resp)
@@ -326,7 +326,7 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 		return fmt.Errorf("failed to parse response: %w", err)
 	}
 
-	if len(resp.Data.Period1) == 0 && len(resp.Data.Period2) == 0 {
+	if len(resp.Data.period1) == 0 && len(resp.Data.period2) == 0 {
 		return fmt.Errorf("both period summaries are empty")
 	}
 
