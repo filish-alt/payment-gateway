@@ -118,7 +118,6 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -127,6 +126,110 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 	}
 
 	return c.customerStorage.GetAllCustomers(ctx, filter)
+}
+
+func (c *customer) GetActiveSubscribersMetrics(
+	ctx context.Context,
+	merchantID string,
+	req dto.GetActiveSubscribersMetricsRequest,
+) (*dto.GetActiveSubscribersMetricsResponse, error) {
+	if err := req.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		c.log.Error(ctx, "invalid active subscribers metrics request",
+			zap.Error(err),
+			zap.Int("interval", req.Interval),
+			zap.Time("curr_window_start", req.Current.Start),
+			zap.Time("curr_window_end", req.Current.End),
+			zap.Time("prev_window_start", req.Previous.Start),
+			zap.Time("prev_window_end", req.Previous.End),
+		)
+
+		return nil, err
+	}
+
+	ID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
+		return nil, err
+	}
+
+	params := dto.GetActiveSubscribersMetricsParams{
+		MerchantID:      ID,
+		CurrWindowStart: req.Current.Start,
+		CurrWindowEnd:   req.Current.End,
+		PrevWindowStart: req.Previous.Start,
+		PrevWindowEnd:   req.Previous.End,
+	}
+
+	row, err := c.customerStorage.GetActiveSubscribersMetrics(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.GetActiveSubscribersMetricsResponse{
+		CountCurrent:  row.CountCurrent,
+		CountPrevious: row.CountPrevious,
+		Diff:          int64(row.Diff),
+		PctDiff:       row.PctDiff,
+		Interval:      req.Interval,
+		Current:       req.Current,
+		Previous:      req.Previous,
+	}, nil
+}
+
+func (c *customer) GetIncomingCustomerMetrics(
+	ctx context.Context,
+	merchantID string,
+	req dto.GetIncomingCustomerMetricsRequest,
+) (*dto.GetIncomingCustomerMetricsResponse, error) {
+	if err := req.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		c.log.Error(ctx, "invalid incoming customer metrics request",
+			zap.Error(err),
+			zap.Int("interval", req.Interval),
+			zap.Time("curr_window_start", req.Current.Start),
+			zap.Time("curr_window_end", req.Current.End),
+			zap.Time("prev_window_start", req.Previous.Start),
+			zap.Time("prev_window_end", req.Previous.End),
+		)
+
+		return nil, err
+	}
+
+	ID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
+		return nil, err
+	}
+
+	params := dto.GetIncomingCustomerMetricsParams{
+		MerchantID:      ID,
+		CurrWindowStart: req.Current.Start,
+		CurrWindowEnd:   req.Current.End,
+		PrevWindowStart: req.Previous.Start,
+		PrevWindowEnd:   req.Previous.End,
+	}
+
+	row, err := c.customerStorage.GetIncomingCustomerMetrics(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.GetIncomingCustomerMetricsResponse{
+		CountCurrent:  row.CountCurrent,
+		CountPrevious: row.CountPrevious,
+		Diff:          int64(row.Diff),
+		PctDiff:       row.PctDiff,
+		Interval:      req.Interval,
+		Current:       req.Current,
+		Previous:      req.Previous,
+	}, nil
 }
 
 func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,

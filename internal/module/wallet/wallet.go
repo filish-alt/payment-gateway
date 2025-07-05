@@ -781,7 +781,6 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 		FullName:    param.FullName,
 		Email:       param.Email,
 	})
-
 	if err != nil {
 		return nil, err
 	}

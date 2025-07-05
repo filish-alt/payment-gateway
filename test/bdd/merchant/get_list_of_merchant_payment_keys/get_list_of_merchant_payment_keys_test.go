@@ -71,6 +71,7 @@ func (g *getListOfMerchantPaymentKeysTest) aMerchantHasBeenRegisteredInTheSystem
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -114,6 +115,7 @@ func (g *getListOfMerchantPaymentKeysTest) thereAreAListOfPaymentMethods(methods
 		if err != nil {
 			g.Logger.Error(context.Background(),
 				"error unable to seed test payment methods", zap.Error(err))
+
 			return err
 		}
 	}
@@ -167,6 +169,7 @@ func (g *getListOfMerchantPaymentKeysTest) aMerchantHasTheFollowingRegisteredMer
 	if err := json.Unmarshal([]byte(data), &g.merchantPaymentKeys); err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal merchant payment key list feature file", zap.Error(err))
+
 		return err
 	}
 
@@ -196,7 +199,7 @@ func (g *getListOfMerchantPaymentKeysTest) aMerchantHasTheFollowingRegisteredMer
 }
 
 func (g *getListOfMerchantPaymentKeysTest) iSendRequestToRetrieveTheListOfMerchantPaymentKeys() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_payment_keys", g.merchant.ID)
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_payment_keys", g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SetHeader("Content-Type", "application/json")

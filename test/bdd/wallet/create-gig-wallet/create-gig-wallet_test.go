@@ -149,6 +149,7 @@ func (g *createGigWalletTest) aMerchantIsRegisteredInTheSystem(req *godog.Table)
 	if err = g.merchantKey.Feed(); err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -295,7 +296,7 @@ func (g *createGigWalletTest) iSelectAvailablePaymentChannels(channels *godog.Ta
 
 func (g *createGigWalletTest) iSubmitTheWalletCreationRequest() error {
 	g.apiTest.Method = http.MethodPost
-	g.apiTest.URL = "/v2/merchants/" + g.merchant.ID.String() + "/gig-wallets"
+	g.apiTest.URL = "/api/v2/merchants/" + g.merchant.ID.String() + "/gig-wallets"
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()

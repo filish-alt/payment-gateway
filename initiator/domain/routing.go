@@ -76,7 +76,7 @@ func InitRouter(
 
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
-	docs.SwaggerInfo.BasePath = "/v2"
+	docs.SwaggerInfo.BasePath = "/api/v2"
 
 	group.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
@@ -136,7 +136,7 @@ func InitRouter(
 	paymentintent.InitRoute(group, handler.paymentintent,
 		log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware, permissions)
 
-	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains)
+	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains, permissions)
 	paymentprovider.InitRoute(group, handler.paymentProvider,
 		log.Named("paymentProvider-config-routing"), state.AuthDomains, permissions)
 	transfer.InitRoute(group,

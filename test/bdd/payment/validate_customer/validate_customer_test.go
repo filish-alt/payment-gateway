@@ -113,15 +113,16 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -131,15 +132,16 @@ func (p *validateCustomerTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -297,7 +299,7 @@ func (p *validateCustomerTest) iHaveEnterMyConsentToPay(consent *godog.Table) er
 }
 
 func (p *validateCustomerTest) iSendRequestToVAlidateMyConsent() error {
-	p.apiTest.URL = "/v2/payment-intents/" + p.paymentID.String() + "/validate-customer"
+	p.apiTest.URL = "/api/v2/checkout/payment-intents/" + p.paymentID.String() + "/validate-customer"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
 

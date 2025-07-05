@@ -142,6 +142,7 @@ func (c *confirmTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *godo
 	if err = c.merchantKey.Feed(); err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -303,14 +304,14 @@ func (c *confirmTransferRequest) iWantedToConfirmTheTransferRequest(method strin
 		}
 	}
 
-	c.apiTest.URL = "/v2/transfers/" + c.id.String()
+	c.apiTest.URL = "/api/v2/internal/transfers/" + c.id.String()
 
 	return nil
 }
 
 func (c *confirmTransferRequest) theRequestShouldBeSuccessful() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
-		return err
+		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
 	}
 
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
@@ -384,6 +385,10 @@ func (c *confirmTransferRequest) thereAreMultipleBankOptionsAvailable(arg1 *godo
 }
 
 func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentProvider() error {
+	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
+	}
+
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -413,7 +418,7 @@ func (c *confirmTransferRequest) theTransferIsSuccessfullyProcessedByThePaymentP
 		"telebirr.PayoutResult", "0", "Process service request successfully.")
 	c.apiTest.Body = payoutRes
 
-	c.apiTest.URL = fmt.Sprintf("/v2/transfers/callbacks/%s", c.id.String())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/transfers/callbacks/%s", c.id.String())
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -449,6 +454,10 @@ func (c *confirmTransferRequest) theRequestShouldBeFailAsWell() error {
 }
 
 func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentProvider() error {
+	if err := c.apiTest.AssertStatusCode(http.StatusOK); err != nil {
+		return fmt.Errorf("expected status code 201, got %d", c.apiTest.Response.Code)
+	}
+
 	pgxData, ok := c.merchant.Data.(test.PgxSeederTable)
 	if !ok {
 		return fmt.Errorf("invalid merchant data")
@@ -478,7 +487,7 @@ func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentPro
 		"telebirr.PayoutResult", "1", "Service request failed.")
 	c.apiTest.Body = payoutRes
 
-	c.apiTest.URL = fmt.Sprintf("/v2/transfers/callbacks/%s", c.id.String())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/transfers/callbacks/%s", c.id.String())
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "text/xml")
 

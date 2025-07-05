@@ -90,7 +90,6 @@ func (c *config) GetConfigs(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))

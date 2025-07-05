@@ -111,6 +111,7 @@ func (i *initiateTransferRequest) aMerchantIsRegisteredInTheSystem(merchant *god
 	if err = i.merchantKey.Feed(); err != nil {
 		i.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -147,7 +148,7 @@ func (i *initiateTransferRequest) iAmLoggedInAsAMerchantUser() error {
 }
 
 func (i *initiateTransferRequest) iClickOnSubmitTransfer() error {
-	i.apiTest.URL = "/v2/transfers"
+	i.apiTest.URL = "/api/v2/internal/transfers"
 	i.apiTest.Method = http.MethodPost
 	i.apiTest.SetHeader("Content-Type", "application/json")
 	i.apiTest.SetHeader("Authorization", "Bearer "+i.token)
@@ -168,7 +169,7 @@ func (i *initiateTransferRequest) iSubmitMyTransferRequest() error {
 	}
 
 	tenant := merchant.ID.String()
-	i.apiTest.URL = "/v2/merchants/" + tenant + "/transfers"
+	i.apiTest.URL = "/api/v2/merchants/" + tenant + "/transfers"
 	i.apiTest.Method = http.MethodPost
 	i.apiTest.SetHeader("Content-Type", "application/json")
 	i.apiTest.SetHeader("Authorization", "Bearer "+i.acc)

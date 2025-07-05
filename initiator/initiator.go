@@ -171,8 +171,9 @@ func Initiate() {
 
 	log.Info(context.Background(), "initializing router")
 
+	g1 := server.Group("/api")
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform, wsManager)
+	domain.InitRouter(g1.Group("/v2"), handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
@@ -208,6 +209,7 @@ func Initiate() {
 
 	ctx, cancel := context.WithTimeout(context.Background(), viper.GetDuration("server.timeout"))
 	defer cancel()
+
 	log.Info(ctx, "shutting down server")
 
 	err = srv.Shutdown(ctx)

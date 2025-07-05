@@ -99,7 +99,7 @@ func (g *GetDiscountList) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 func (g *GetDiscountList) merchantNeedsToGetTheDiscountList() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discounts/%v",
 		g.merchant.ID, g.Discount[0].DiscountCode)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
@@ -197,6 +197,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		if err != nil {
 			g.Logger.Error(context.Background(),
 				"error unable to seed discount_codes", zap.Error(err))
+
 			return err
 		}
 
@@ -218,6 +219,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -228,10 +230,10 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 			"logo":  g.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -289,6 +291,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -306,6 +309,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		Description: "1Sewasew music stream",
 		MerchantID:  g.merchant.ID,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -316,10 +320,10 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			"merchant_id": g.product.MerchantID,
 		},
 	})
-
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -329,15 +333,16 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           g.currency,
 	})
-
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -367,6 +372,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		if err != nil {
 			g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -378,6 +384,7 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 		Logo:                     "tele",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -388,10 +395,10 @@ func (g *GetDiscountList) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 			"logo":  g.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -440,7 +447,7 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountcodesOfTheMerchant() 
 }
 
 func (g *GetDiscountList) merchantNeedsToGetTheDiscountcodesList() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discounts",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discounts",
 		g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")

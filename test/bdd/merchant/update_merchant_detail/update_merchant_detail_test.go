@@ -103,11 +103,12 @@ func (m *merchantUpdateTest) theUserWantsToUpdateTheMerchantDetailsWithTheFollow
 	}
 
 	m.apiTest.Body = body
-	err = json.Unmarshal([]byte(body), &m.updateMerchantparams)
 
+	err = json.Unmarshal([]byte(body), &m.updateMerchantparams)
 	if err != nil {
 		m.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -115,7 +116,7 @@ func (m *merchantUpdateTest) theUserWantsToUpdateTheMerchantDetailsWithTheFollow
 }
 
 func (m *merchantUpdateTest) theUserRequestsToUpdateTheMerchantDetails() error {
-	m.apiTest.URL = "/v2/merchants/" + m.merchant.ID.String()
+	m.apiTest.URL = "/api/v2/merchants/" + m.merchant.ID.String()
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.Method = http.MethodPatch
 	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)
@@ -142,19 +143,21 @@ func (m *merchantUpdateTest) theMerchantRegistersWithTheFollowingInformation(mer
 	if err != nil {
 		m.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
 	m.merchant.ID = uuid.New()
+
 	err = m.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           m.merchant,
 	})
-
 	if err != nil {
 		m.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 

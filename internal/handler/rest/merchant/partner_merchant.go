@@ -3,6 +3,7 @@ package merchant
 import (
 	"context"
 	"net/http"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
@@ -19,11 +20,12 @@ import (
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
+//	@param			merchant_id	path		string							false	"merchant id"
 //	@param			merchant	body		dto.CreatePartnerMerchantParams	true	"merchant detail"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.PartnerMerchant,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/create_partner_merchant [post]
-//	@Router			/create_partner_merchant [post]
+//	@Router			/internal/create_partner_merchant [post]
 //	@security		BearerAuth
 func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
@@ -41,16 +43,17 @@ func (m merchant) CreatePartnerMerchant(c *gin.Context) {
 		return
 	}
 
-	mID, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
 	if err != nil {
-		m.logger.Error(ctx, "unable to get merchant id from context", zap.Error(err))
-		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		_ = c.Error(er)
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
 
 		return
 	}
 
-	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID)
+	res, err := m.module.CreatePartnerMerchant(ctx, pMerchant, mID, constant.Domain(domain))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -79,7 +82,17 @@ func (m *merchant) ApprovePartnership(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
 	defer cancel()
 
-	err := m.module.ApprovePartnership(ctx, c.Param("partnership_id"), c.Param("merchant_id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, m.contextTimeout)
+	if err != nil {
+		m.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	err = m.module.ApprovePartnership(ctx, c.Param("partnership_id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return

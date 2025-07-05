@@ -179,6 +179,7 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 		Status:       constant.StatusPending,
 		ThirdPartyID: uuid.NewString(),
 	}
+
 	err = v.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -192,7 +193,6 @@ func (v *validateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discou
 			"return_url":     v.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 	}
@@ -379,7 +379,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatIsNotCurrentlyActive
 	}
 
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/checkout/discounts/validate"
+	v.apiTest.URL = "/api/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -412,7 +412,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 	}
 
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/checkout/discounts/validate"
+	v.apiTest.URL = "/api/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -478,7 +478,7 @@ func (v *validateDiscount) theMerchantSendsADiscountCodeThatWithSubscriptionPlan
 	}
 
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/checkout/discounts/validate"
+	v.apiTest.URL = "/api/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -511,7 +511,7 @@ func (v *validateDiscount,
 	}
 
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/checkout/discounts/validate"
+	v.apiTest.URL = "/api/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request
@@ -575,7 +575,7 @@ func (v *validateDiscount) theMerchantSendsARequestToValidateAnActiveDiscountCod
 	}
 
 	v.apiTest.Body = string(reqbody)
-	v.apiTest.URL = "/v2/checkout/discounts/validate"
+	v.apiTest.URL = "/api/v2/checkout/discounts/validate"
 	v.apiTest.Method = http.MethodPatch
 	v.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request

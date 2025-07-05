@@ -114,15 +114,16 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//seed test branch data
@@ -138,15 +139,16 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           s.branch,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -157,6 +159,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Description: "Sewasew music stream",
 		MerchantID:  s.merchant.ID,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -168,10 +171,10 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -184,15 +187,16 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Email:       "kebede@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
 		Data:           &s.customer,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 	//seed test payment method data
@@ -208,15 +212,16 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		PayoutSupport:            constant.StatusBoolYes,
 		RequireAccount:           constant.StatusBoolYes,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
 		Data:           &s.method,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -227,15 +232,16 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -268,6 +274,7 @@ func (s *enatbankSubscriptionTest) theProductHasTheFollowingSubscriptionPlans(pl
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -299,6 +306,7 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 			if err != nil {
 				s.Logger.Error(context.Background(),
 					"error unable to seed user subscription prices", zap.Error(err))
+
 				return err
 			}
 		}
@@ -323,7 +331,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	}
 
 	s.apiTest.Body = string(body)
-	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
+	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/api/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 
@@ -483,7 +491,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 	}
 
 	s.apiTest.Body = string(body)
-	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
+	s.apiTest.URL = fmt.Sprintf("%s/%s/%s", "/api/v2/checkout/subscriptions", s.subscription.ID.String(), "checkout")
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 

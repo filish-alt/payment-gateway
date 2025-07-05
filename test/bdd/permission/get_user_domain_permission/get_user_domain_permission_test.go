@@ -231,7 +231,7 @@ func (g *getDomainPermissionList) aMerchantIsRegisteredInTheSystem(merchant *god
 }
 
 func (g *getDomainPermissionList) iSendRequestToGetSpecificUserCorporateAndThePermissionsList() error {
-	g.apiTest.URL = "/v2/users/permissions"
+	g.apiTest.URL = "/api/v2/users/permissions"
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.Method = http.MethodGet

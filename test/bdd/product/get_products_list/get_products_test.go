@@ -73,6 +73,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -122,6 +123,7 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test products", zap.Error(err))
+
 			return err
 		}
 	}
@@ -132,15 +134,16 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test currency data", zap.Error(err))
+
 		return err
 	}
 
@@ -163,13 +166,14 @@ func (s *getProductsTest) thereAreAListOfRegisteredProducts(products *godog.Tabl
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 
 	return nil
 }
 func (s *getProductsTest) theUserSendsGetProductsRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/products", s.merchant.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/products", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()

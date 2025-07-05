@@ -151,15 +151,16 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//test paymentMethod data
@@ -170,6 +171,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -180,10 +182,10 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			"logo":  s.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		s.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 	//seed test branch data
@@ -199,15 +201,16 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           s.branch,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -218,6 +221,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		Description: "Sewasew music stream",
 		MerchantID:  s.merchant.ID,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -229,10 +233,10 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			"merchant_id": s.product.MerchantID,
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -243,15 +247,16 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           s.currency,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//seed test currency data
@@ -270,6 +275,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test customer", zap.Error(err))
+
 			return err
 		}
 
@@ -293,6 +299,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -301,6 +308,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		s.userSubscription[i].ReturnURL = s.merchant.ReturnURL
 		s.userSubscription[i].CallBackURL = s.merchant.CallbackURL
 		userSubID := uuid.New()
+
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscriptions",
 			PrimaryKeyName: "id",
@@ -314,7 +322,6 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 				"return_url":     s.merchant.ReturnURL,
 			},
 		})
-
 		if err != nil {
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			s.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -329,6 +336,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 			PaymentMethodID:    s.paymentMethod.ID,
 			Status:             constant.StatusProcessing,
 		})
+
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscription_payment_methods",
 			PrimaryKeyName: "id",
@@ -339,10 +347,10 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 				"status":               s.userSubscriptionPaymentMethod[i].Status,
 			},
 		})
-
 		if err != nil {
 			s.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
+
 			return err
 		}
 	}
@@ -385,7 +393,7 @@ func (s *listUserSubscriptionsTest) theResponseStatusCodeShouldBe(arg1 int) erro
 }
 
 func (s *listUserSubscriptionsTest) theUserSendGetListOfUserSubscriptionsRequest() error {
-	s.apiTest.URL = "/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
+	s.apiTest.URL = "/api/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	// send the request

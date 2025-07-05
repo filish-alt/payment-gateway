@@ -12,7 +12,8 @@ import (
 )
 
 func (m merchant) CreatePartnerMerchant(ctx context.Context,
-	req dto.CreatePartnerMerchantParams, merchantID string) (
+	req dto.CreatePartnerMerchantParams, merchantID string,
+	domain constant.Domain) (
 	*dto.PartnerMerchant, error) {
 	var err error
 
@@ -80,7 +81,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 			Address:      req.Address,
 			MerchantName: req.MerchantName,
 			TINNumber:    req.TINNumber,
-		}, true)
+		}, domain)
 		if err != nil {
 			return nil, err
 		}

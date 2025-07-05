@@ -70,6 +70,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasBeenRegisteredInTheSystem(mercha
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -134,6 +135,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasTheFollowingRegisteredMerchantKe
 	if err := json.Unmarshal([]byte(data), &g.merchantKeys); err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key list feature file", zap.Error(err))
+
 		return err
 	}
 
@@ -161,7 +163,7 @@ func (g *getListOfMerchantKeysTest) aMerchantHasTheFollowingRegisteredMerchantKe
 }
 
 func (g *getListOfMerchantKeysTest) iSendRequestToRetrieveTheListOfMerchantKeys() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_keys", g.merchant.ID)
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_keys", g.merchant.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SetHeader("Content-Type", "application/json")

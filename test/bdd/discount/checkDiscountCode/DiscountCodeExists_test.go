@@ -99,7 +99,7 @@ func (c *CheckDiscountCode) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 func (c *CheckDiscountCode) theMerchantSendsARequestToCheckIfDiscountCodeExists() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/discounts/exists/%v",
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/discounts/exists/%v",
 		c.merchant[0].ID, c.Discount.DiscountCode)
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")
@@ -226,6 +226,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -235,15 +236,16 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           c.currency,
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//add test  prices
@@ -278,6 +280,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		if err != nil {
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -290,6 +293,7 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 		RequirePaymentInitiation: constant.StatusBoolNO,
 		// Status: constant.StatusBoolYES,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -300,10 +304,10 @@ func (c *CheckDiscountCode) theMerchantHasTheFollowingSubscriptionPlans(plans *g
 			"logo":  c.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 

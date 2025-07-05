@@ -75,6 +75,7 @@ func (s *getPaymentMethodsTest) thereAreAListOfPaymentMethods(methods *godog.Tab
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test payment methods", zap.Error(err))
+
 			return err
 		}
 	}
@@ -82,7 +83,7 @@ func (s *getPaymentMethodsTest) thereAreAListOfPaymentMethods(methods *godog.Tab
 	return nil
 }
 func (s *getPaymentMethodsTest) theUserSendsGetPaymentMethodsRequest() error {
-	s.apiTest.URL = "/v2/payment-methods"
+	s.apiTest.URL = "/api/v2/payment-methods"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 

@@ -86,6 +86,7 @@ func (c *getListofCurrencies) thereAreCurrencyWithTheFollowingDetails(currencies
 		if err != nil {
 			c.Logger.Error(context.Background(),
 				"error unable to seed test merchant", zap.Error(err))
+
 			return err
 		}
 	}
@@ -94,7 +95,7 @@ func (c *getListofCurrencies) thereAreCurrencyWithTheFollowingDetails(currencies
 }
 
 func (c *getListofCurrencies) theUserOrMerchantSendRequestToGetAllCurrencies() error {
-	c.apiTest.URL = "/v2/currencies"
+	c.apiTest.URL = "/api/v2/currencies"
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()

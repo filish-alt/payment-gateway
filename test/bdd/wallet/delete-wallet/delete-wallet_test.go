@@ -185,7 +185,7 @@ func (w *walletDeleteTest) theMerchantHasAnExistingWallet(req *godog.Table) erro
 func (w *walletDeleteTest) iSendADeleteRequestForTheGIGWallet() error {
 	w.apiTest.Method = http.MethodDelete
 
-	w.apiTest.URL = fmt.Sprintf("/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", w.gigWallet["id"])
+	w.apiTest.URL = fmt.Sprintf("/api/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", w.gigWallet["id"])
 	w.apiTest.SetHeader("Content-Type", "application/json")
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.acc)
 
@@ -217,7 +217,7 @@ func (w *walletDeleteTest) iSendADeleteRequestForTheMainWallet() error {
 		return err
 	}
 
-	w.apiTest.URL = fmt.Sprintf("/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", wallet.ID)
+	w.apiTest.URL = fmt.Sprintf("/api/v2/merchants/"+w.merchant.ID.String()+"/wallets/%s", wallet.ID)
 	w.apiTest.SetHeader("Content-Type", "application/json")
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.acc)
 

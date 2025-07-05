@@ -84,6 +84,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -156,10 +157,10 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 		PrimaryKeyName: "id",
 		Data:           merchantKey,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -185,6 +186,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -210,6 +212,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test payment method", zap.Error(err))
+
 		return err
 	}
 
@@ -237,6 +240,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -258,6 +262,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -277,6 +282,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -301,6 +307,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 		CreatedAt:              time.Now(),
 		UpdatedAt:              time.Now(),
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -319,10 +326,10 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 			"immediate_cancel_require": price.ImmediateCancelRequire,
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 
@@ -336,6 +343,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 		CallBackURL:  s.merchant.CallbackURL,
 		ReturnURL:    s.merchant.ReturnURL,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -349,7 +357,6 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 			"return_url":     userSubscription.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		s.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -378,6 +385,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	if err != nil {
 		s.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -548,6 +556,7 @@ func (s *getProductsTest) theFollowingCallbackIsRegistered(callback *godog.Table
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test callbacks", zap.Error(err))
+
 		return err
 	}
 
@@ -572,6 +581,7 @@ func (s *getProductsTest) theFollowingCallbackHistoryRecordsExistForTheAboveCall
 	if err := json.Unmarshal([]byte(body), &s.callbackHistory); err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to callback history model", zap.Error(err))
+
 		return err
 	}
 	//seed callback history
@@ -582,6 +592,7 @@ func (s *getProductsTest) theFollowingCallbackHistoryRecordsExistForTheAboveCall
 		s.callbackHistory[i].CallbackID = v.CallbackID
 		v.NextRetryAt = time.Now().Add(time.Minute * 5)
 		s.callbackHistory[i].NextRetryAt = v.NextRetryAt
+
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "callback_history",
 			PrimaryKeyName: "id",
@@ -595,10 +606,10 @@ func (s *getProductsTest) theFollowingCallbackHistoryRecordsExistForTheAboveCall
 				"next_retry_at": v.NextRetryAt,
 			},
 		})
-
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error while seeding callback history", zap.Error(err))
+
 			return err
 		}
 	}
@@ -606,7 +617,7 @@ func (s *getProductsTest) theFollowingCallbackHistoryRecordsExistForTheAboveCall
 	return nil
 }
 func (s *getProductsTest) theMerchantSendsARequestToRetrieveTheCallbackHistory() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callback-histories", s.merchant.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callback-histories", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()

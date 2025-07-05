@@ -42,7 +42,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -66,7 +66,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{
@@ -74,7 +74,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/transfers/callbacks/:id",
 			Handler: transfer.PayoutCallBack,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.User, //ToDo: this should be internal domain later
 			},
 		},
 	}

@@ -256,7 +256,7 @@ func (l *listRole) iRequestTheRolesFor(_ string) error {
 	}
 
 	tenant := merchant.ID.String()
-	l.apiTest.URL = "/v2/merchants/" + tenant + "/roles"
+	l.apiTest.URL = "/api/v2/merchants/" + tenant + "/roles"
 	l.apiTest.Method = http.MethodGet
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)
 	l.apiTest.SendRequest()
