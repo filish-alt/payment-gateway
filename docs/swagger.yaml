@@ -1534,7 +1534,40 @@ definitions:
         example: Product no longer needed
         type: string
     type: object
-<<<<<<< HEAD
+  dto.GetActiveSubscribersMetricsResponse:
+    properties:
+      count_current:
+        type: integer
+      count_previous:
+        type: integer
+      current:
+        $ref: '#/definitions/dto.Window'
+      diff:
+        type: integer
+      interval:
+        type: integer
+      pct_diff:
+        type: number
+      previous:
+        $ref: '#/definitions/dto.Window'
+    type: object
+  dto.GetIncomingCustomerMetricsResponse:
+    properties:
+      count_current:
+        type: integer
+      count_previous:
+        type: integer
+      current:
+        $ref: '#/definitions/dto.Window'
+      diff:
+        type: integer
+      interval:
+        type: integer
+      pct_diff:
+        type: number
+      previous:
+        $ref: '#/definitions/dto.Window'
+    type: object
   dto.GetTopSpendingCustomersRow:
     properties:
       created_at:
@@ -1583,41 +1616,6 @@ definitions:
         example: "2023-09-12T10:15:00Z"
         format: date-time
         type: string
-=======
-  dto.GetActiveSubscribersMetricsResponse:
-    properties:
-      count_current:
-        type: integer
-      count_previous:
-        type: integer
-      current:
-        $ref: '#/definitions/dto.Window'
-      diff:
-        type: integer
-      interval:
-        type: integer
-      pct_diff:
-        type: number
-      previous:
-        $ref: '#/definitions/dto.Window'
-    type: object
-  dto.GetIncomingCustomerMetricsResponse:
-    properties:
-      count_current:
-        type: integer
-      count_previous:
-        type: integer
-      current:
-        $ref: '#/definitions/dto.Window'
-      diff:
-        type: integer
-      interval:
-        type: integer
-      pct_diff:
-        type: number
-      previous:
-        $ref: '#/definitions/dto.Window'
->>>>>>> main
     type: object
   dto.InitPaymentIntent:
     properties:
@@ -6604,62 +6602,17 @@ paths:
       summary: Get Customers List
       tags:
       - Customers
-<<<<<<< HEAD
-  /merchants/{merchant_id}/customers/top-spenders:
-    get:
-      consumes:
-      - application/json
-      description: Retrieves customers ordered by total spending with pagination support.
-      parameters:
-      - description: Filter holds an array of object of type Filter
-        in: query
-        name: filter
-        type: string
-      - description: LinkOperator is the operator used to link multiple filters
-        in: query
-        name: link_operator
-        type: string
-      - description: Page is the page number to return
-        in: query
-        name: page
-        type: integer
-      - description: PerPage is the number of values per page
-        in: query
-        name: per_page
-        type: integer
-      - description: Search holds a search string
-        in: query
-        name: search
-        type: string
-      - description: Sort holds an object string of type Sort
-        in: query
-        name: sort
-        type: string
-      - default: 1
-        description: Page number
-        in: query
-        name: page
-        type: integer
-      - default: 10
-        description: Items per page
-        in: query
-        name: per_page
-        type: integer
-=======
   /merchants/{merchant_id}/customers/active-subscribers-metrics:
     get:
       consumes:
       - application/json
       description: Compute current and previous window metrics for active subscribers.
       parameters:
->>>>>>> main
       - description: merchant id
         in: path
         name: merchant_id
         required: true
         type: string
-<<<<<<< HEAD
-=======
       - description: Days between start/end
         in: query
         name: interval
@@ -6685,7 +6638,6 @@ paths:
         name: prev_window_end
         required: true
         type: string
->>>>>>> main
       produces:
       - application/json
       responses:
@@ -6696,16 +6648,8 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-<<<<<<< HEAD
-                  items:
-                    $ref: '#/definitions/dto.GetTopSpendingCustomersRow'
-                  type: array
-                meta_data:
-                  $ref: '#/definitions/doc.MetaData'
-=======
                   $ref: '#/definitions/dto.GetActiveSubscribersMetricsResponse'
                 meta_data: {}
->>>>>>> main
               type: object
         "400":
           description: bad request
@@ -6721,9 +6665,6 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-<<<<<<< HEAD
-      summary: Get top spending customers
-=======
       summary: Get Active Subscribers Metrics
       tags:
       - Customers
@@ -6791,7 +6732,74 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Incoming Customer Metrics
->>>>>>> main
+      tags:
+      - Customers
+  /merchants/{merchant_id}/customers/top-spenders:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves customers ordered by total spending with pagination support.
+      parameters:
+      - description: Filter by payment type (ONETIME/RECURRING)
+        in: query
+        name: payment_type
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Start time (RFC3339 format)
+        in: query
+        name: start_time
+        required: true
+        type: string
+      - description: End time (RFC3339 format)
+        in: query
+        name: end_time
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.GetTopSpendingCustomersRow'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get top spending customers
       tags:
       - Customers
   /merchants/{merchant_id}/discount/{id}:

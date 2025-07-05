@@ -5286,22 +5286,14 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
-        "/merchants/{merchant_id}/customers/top-spenders": {
-=======
         "/merchants/{merchant_id}/customers/active-subscribers-metrics": {
->>>>>>> main
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-<<<<<<< HEAD
-                "description": "Retrieves customers ordered by total spending with pagination support.",
-=======
                 "description": "Compute current and previous window metrics for active subscribers.",
->>>>>>> main
                 "consumes": [
                     "application/json"
                 ],
@@ -5311,73 +5303,14 @@ const docTemplate = `{
                 "tags": [
                     "Customers"
                 ],
-<<<<<<< HEAD
-                "summary": "Get top spending customers",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Filter holds an array of object of type Filter",
-                        "name": "filter",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "LinkOperator is the operator used to link multiple filters",
-                        "name": "link_operator",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Page is the page number to return",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "PerPage is the number of values per page",
-                        "name": "per_page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Search holds a search string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Sort holds an object string of type Sort",
-                        "name": "sort",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 1,
-                        "description": "Page number",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "Items per page",
-                        "name": "per_page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-=======
                 "summary": "Get Active Subscribers Metrics",
                 "parameters": [
                     {
                         "type": "string",
->>>>>>> main
                         "description": "merchant id",
                         "name": "merchant_id",
                         "in": "path",
                         "required": true
-<<<<<<< HEAD
-=======
                     },
                     {
                         "type": "integer",
@@ -5413,7 +5346,6 @@ const docTemplate = `{
                         "name": "prev_window_end",
                         "in": "query",
                         "required": true
->>>>>>> main
                     }
                 ],
                 "responses": {
@@ -5428,16 +5360,6 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-<<<<<<< HEAD
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/dto.GetTopSpendingCustomersRow"
-                                            }
-                                        },
-                                        "meta_data": {
-                                            "$ref": "#/definitions/doc.MetaData"
-                                        }
-=======
                                             "$ref": "#/definitions/dto.GetActiveSubscribersMetricsResponse"
                                         },
                                         "meta_data": {}
@@ -5544,7 +5466,113 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.GetIncomingCustomerMetricsResponse"
                                         },
                                         "meta_data": {}
->>>>>>> main
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/customers/top-spenders": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieves customers ordered by total spending with pagination support.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get top spending customers",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter by payment type (ONETIME/RECURRING)",
+                        "name": "payment_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (RFC3339 format)",
+                        "name": "start_time",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (RFC3339 format)",
+                        "name": "end_time",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.GetTopSpendingCustomersRow"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
                                     }
                                 }
                             ]
@@ -15167,7 +15195,58 @@ const docTemplate = `{
                 }
             }
         },
-<<<<<<< HEAD
+        "dto.GetActiveSubscribersMetricsResponse": {
+            "type": "object",
+            "properties": {
+                "count_current": {
+                    "type": "integer"
+                },
+                "count_previous": {
+                    "type": "integer"
+                },
+                "current": {
+                    "$ref": "#/definitions/dto.Window"
+                },
+                "diff": {
+                    "type": "integer"
+                },
+                "interval": {
+                    "type": "integer"
+                },
+                "pct_diff": {
+                    "type": "number"
+                },
+                "previous": {
+                    "$ref": "#/definitions/dto.Window"
+                }
+            }
+        },
+        "dto.GetIncomingCustomerMetricsResponse": {
+            "type": "object",
+            "properties": {
+                "count_current": {
+                    "type": "integer"
+                },
+                "count_previous": {
+                    "type": "integer"
+                },
+                "current": {
+                    "$ref": "#/definitions/dto.Window"
+                },
+                "diff": {
+                    "type": "integer"
+                },
+                "interval": {
+                    "type": "integer"
+                },
+                "pct_diff": {
+                    "type": "number"
+                },
+                "previous": {
+                    "$ref": "#/definitions/dto.Window"
+                }
+            }
+        },
         "dto.GetTopSpendingCustomersRow": {
             "type": "object",
             "properties": {
@@ -15226,57 +15305,6 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
-=======
-        "dto.GetActiveSubscribersMetricsResponse": {
-            "type": "object",
-            "properties": {
-                "count_current": {
-                    "type": "integer"
-                },
-                "count_previous": {
-                    "type": "integer"
-                },
-                "current": {
-                    "$ref": "#/definitions/dto.Window"
-                },
-                "diff": {
-                    "type": "integer"
-                },
-                "interval": {
-                    "type": "integer"
-                },
-                "pct_diff": {
-                    "type": "number"
-                },
-                "previous": {
-                    "$ref": "#/definitions/dto.Window"
-                }
-            }
-        },
-        "dto.GetIncomingCustomerMetricsResponse": {
-            "type": "object",
-            "properties": {
-                "count_current": {
-                    "type": "integer"
-                },
-                "count_previous": {
-                    "type": "integer"
-                },
-                "current": {
-                    "$ref": "#/definitions/dto.Window"
-                },
-                "diff": {
-                    "type": "integer"
-                },
-                "interval": {
-                    "type": "integer"
-                },
-                "pct_diff": {
-                    "type": "number"
-                },
-                "previous": {
-                    "$ref": "#/definitions/dto.Window"
->>>>>>> main
                 }
             }
         },

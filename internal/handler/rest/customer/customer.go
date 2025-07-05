@@ -184,12 +184,12 @@ func (cu *customer) GetIncomingCustomerMetrics(c *gin.Context) {
 //	@Tags			Customers
 //	@Accept			json
 //	@Produce		json
-//	@param			payment_type	query		string					false	"Filter by payment type (ONETIME/RECURRING)"
-//	@param			page			query		int						false	"Page number"		default(1)
-//	@param			per_page		query		int						false	"Items per page"	default(10)
-//	@param			start_time		query		string					true	"Start time (RFC3339 format)"
-//	@param			end_time		query		string					true	"End time (RFC3339 format)"
-//	@param			merchant_id		path		string					true	"merchant id"
+//	@param			payment_type	query		string	false	"Filter by payment type (ONETIME/RECURRING)"
+//	@param			page			query		int		false	"Page number"		default(1)
+//	@param			per_page		query		int		false	"Items per page"	default(10)
+//	@param			start_time		query		string	true	"Start time (RFC3339 format)"
+//	@param			end_time		query		string	true	"End time (RFC3339 format)"
+//	@param			merchant_id		path		string	true	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.GetTopSpendingCustomersRow,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/customers/top-spenders [get]
