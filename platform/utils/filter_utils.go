@@ -1,4 +1,4 @@
-package utils //nolint:all
+package utils
 
 import (
 	"context"

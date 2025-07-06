@@ -258,7 +258,7 @@ func (c *createQrCodeTest) iProvideTheDetails(walletDetails *godog.Table) error 
 
 func (c *createQrCodeTest) iSubmitTheQRCodeCreationRequest() error {
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/wallets/" + c.wallet["id"] + "/qr-codes"
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/qr-codes"
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SendRequest()
