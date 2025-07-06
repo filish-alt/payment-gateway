@@ -2,7 +2,6 @@ package customer
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -210,14 +209,6 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 	merchantID := c.Param("merchant_id")
 
 	result, metadata, err := cu.customerModule.GetTopSpendingCustomers(ctx, merchantID, param)
-
-	fmt.Println("##############################################################")
-	fmt.Println("##############################################################")
-	fmt.Println("##############################################################")
-	fmt.Println("err: ", err, "result: ", result)
-	fmt.Println("##############################################################")
-	fmt.Println("request: ", param)
-
 	if err != nil {
 		_ = c.Error(err)
 		return
