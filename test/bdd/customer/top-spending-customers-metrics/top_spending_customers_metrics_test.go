@@ -362,7 +362,7 @@ func (c *topSpendingTest) iRequestTopSpendingCustomersForWithParameters(
 	}
 
 	// Build URL with parameters
-	url := fmt.Sprintf("/v2/merchants/%s/customers/top-spenders", merchant)
+	url := fmt.Sprintf("/api/v2/merchants/%s/customers/top-spenders", merchant)
 	if paramStr := params.Encode(); paramStr != "" {
 		url += "?" + paramStr
 	}
