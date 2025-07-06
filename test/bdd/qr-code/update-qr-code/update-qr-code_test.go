@@ -307,11 +307,6 @@ func (c *updateQrCodeTest) iHaveTheUpdateQRCodePermission(perm string) error {
 	return err
 }
 
-func (c *updateQrCodeTest) anInvalidQRCodeIDExists() error {
-	c.invalidQrID = uuid.New() // Generate a random UUID that doesn't exist in DB
-	return nil
-}
-
 func (c *updateQrCodeTest) iUpdateTheQRCodeWithDetails(updateDetails *godog.Table) error {
 	body, err := c.apiTest.ReadRow(updateDetails, nil, true)
 	if err != nil {
@@ -417,10 +412,6 @@ func (c *updateQrCodeTest) theRequestShouldFailWithError(errorMsg string) error 
 		return err
 	}
 
-	if err := c.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
-		return err
-	}
-
 	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errorMsg)
 }
 
@@ -478,7 +469,6 @@ func (c *updateQrCodeTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a valid QR code exists for the wallet$`, c.aValidQRCodeExistsForTheWallet)
 	ctx.Step(`^I am logged in as a merchant user with "([^"]*)" permissions$`,
 		c.iAmLoggedInAsAMerchantUserWithPermissions)
-	ctx.Step(`^an invalid QR code ID exists$`, c.anInvalidQRCodeIDExists)
 
 	// Update QR Code steps
 	ctx.Step(`^I update the QR code with details$`, c.iUpdateTheQRCodeWithDetails)

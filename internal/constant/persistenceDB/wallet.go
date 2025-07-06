@@ -324,11 +324,13 @@ func (q *PersistenceDB) UpdateQRCode(
 	tQ := q.WithTx(tx)
 
 	qr, err := tQ.UpdateQRCode(ctx, db.UpdateQRCodeParams{
-		ID:         qrCodeID,
-		MerchantID: merchantID,
-		Amount:     utils.DecimalOrNull(param.Amount),
-		Status:     db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != constant.Status("")},
-		ExpiresAt:  utils.TimeOrNullpntr(param.ExpiresAt),
+		ID:          qrCodeID,
+		MerchantID:  merchantID,
+		Amount:      utils.DecimalOrNull(param.Amount),
+		Status:      db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != constant.Status("")},
+		ExpiresAt:   utils.TimeOrNullpntr(param.ExpiresAt),
+		Name:        utils.StringOrNull(param.Name),
+		Description: utils.StringOrNull(param.Description),
 	})
 	if err != nil {
 		return nil, err

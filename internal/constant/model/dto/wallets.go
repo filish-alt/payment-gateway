@@ -257,7 +257,7 @@ func (u UpdateQrCode) Validate(currentQR *QrCode) error {
 	return validation.ValidateStruct(&u,
 		validation.Field(&u.Amount,
 			validation.When(
-				u.Amount != decimal.Zero && currentQR.Type == constant.QrCodeTypeStatic,
+				!u.Amount.Equal(decimal.Zero) && currentQR.Type == constant.QrCodeTypeStatic,
 				validation.By(
 					ValidateDecimalMin(
 						decimal.NewFromInt(1),
@@ -266,7 +266,7 @@ func (u UpdateQrCode) Validate(currentQR *QrCode) error {
 				),
 			),
 			validation.When(
-				u.Amount != decimal.Zero && currentQR.Type == constant.QrCodeTypeDynamic,
+				!u.Amount.Equal(decimal.Zero) && currentQR.Type == constant.QrCodeTypeDynamic,
 				validation.By(func(value interface{}) error {
 					val, ok := value.(*decimal.Decimal)
 					if !ok {
@@ -293,7 +293,18 @@ func (u UpdateQrCode) Validate(currentQR *QrCode) error {
 		validation.Field(&u.ExpiresAt,
 			validation.When(
 				u.ExpiresAt != nil && !u.ExpiresAt.IsZero(),
-				validation.By(ValidateAfterCurrentTime),
+				validation.By(func(value interface{}) error {
+					val, ok := value.(*time.Time)
+					if !ok {
+						return fmt.Errorf("value must be a time type: %T", value)
+					}
+
+					if !val.After(time.Now()) {
+						return validation.NewError("400", "expires_at must be after current time")
+					}
+
+					return nil
+				}),
 			),
 		),
 	)
