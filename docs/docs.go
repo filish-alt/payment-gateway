@@ -5492,6 +5492,113 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/customers/top-spenders": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieves customers ordered by total spending with pagination support.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get top spending customers",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter by payment type (ONETIME/RECURRING)",
+                        "name": "payment_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (RFC3339 format)",
+                        "name": "start_time",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (RFC3339 format)",
+                        "name": "end_time",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.GetTopSpendingCustomersRow"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/discount/{id}": {
             "get": {
                 "security": [
@@ -15147,6 +15254,67 @@ const docTemplate = `{
                 },
                 "previous": {
                     "$ref": "#/definitions/dto.Window"
+                }
+            }
+        },
+        "dto.GetTopSpendingCustomersRow": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "description": "Timestamp when the customer was created.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "email": {
+                    "description": "Email address of the customer.",
+                    "type": "string",
+                    "example": "john.doe@example.com"
+                },
+                "full_name": {
+                    "description": "Full name of the customer.",
+                    "type": "string",
+                    "example": "John Doe"
+                },
+                "id": {
+                    "description": "Unique identifier for the customer.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "last_purchase": {
+                    "description": "UTC timestamp of most recent successful payment",
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "description": "Unique identifier for the merchant associated with the customer.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440002"
+                },
+                "phone_number": {
+                    "description": "Phone number of the customer.",
+                    "type": "string",
+                    "example": "+1234567890"
+                },
+                "status": {
+                    "description": "Status of the customer.\n* ACTIVE\n* INACTIVE",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ],
+                    "example": "active"
+                },
+                "total_spending": {
+                    "description": "Sum of all successful payments in ETB",
+                    "type": "number"
+                },
+                "updated_at": {
+                    "description": "Timestamp when the customer was last updated.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-12T10:15:00Z"
                 }
             }
         },

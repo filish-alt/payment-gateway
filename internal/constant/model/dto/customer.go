@@ -8,6 +8,7 @@ import (
 	"github.com/dongri/phonenumber"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 // Customer represents a customer entity.
@@ -353,4 +354,54 @@ func (r GetIncomingCustomerMetricsRequest) Validate() error {
 	}
 
 	return nil
+}
+
+// TopSpendingCustomersQueryParams defines the query parameters
+// for fetching the top spending customers.
+//
+// Fields:
+//   - PaymentType: Filter by payment type (optional).
+//   - Page: Page number for pagination (optional).
+//   - PerPage: Number of items per page (optional).
+//   - StartTime: Start of the date range filter (required).
+//   - EndTime: End of the date range filter (required, must be after StartTime).
+type TopSpendingCustomersQueryParams struct {
+	PaymentType string    `form:"payment_type"` // Optional filter for payment type
+	Page        int       `form:"page"`         // Optional page number for pagination
+	PerPage     int       `form:"per_page"`     // Optional number of items per page
+	StartTime   time.Time `form:"start_time"`   // Required: start of the time range
+	EndTime     time.Time `form:"end_time"`     // Required: end of the time range
+}
+
+// Validate checks that the required query parameters are valid.
+func (q TopSpendingCustomersQueryParams) Validate() error {
+	return validation.ValidateStruct(&q,
+		validation.Field(&q.StartTime,
+			validation.Required.Error("start_time is required"),
+		),
+		validation.Field(&q.EndTime,
+			validation.Required.Error("end_time is required"),
+			validation.By(func(value interface{}) error {
+				endTime, ok := value.(time.Time)
+				if !ok {
+					return fmt.Errorf("invalid end_time value")
+				}
+
+				if !endTime.After(q.StartTime) {
+					return fmt.Errorf("end_time must be after start_time")
+				}
+
+				return nil
+			}),
+		),
+	)
+}
+
+// GetTopSpendingCustomersRow represents a customer's spending summary for reporting
+type GetTopSpendingCustomersRow struct {
+	Customer
+	// Sum of all successful payments in ETB
+	TotalSpending decimal.Decimal `json:"total_spending"`
+	// UTC timestamp of most recent successful payment
+	LastPurchase time.Time `json:"last_purchase"`
 }
