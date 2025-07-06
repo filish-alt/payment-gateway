@@ -242,7 +242,7 @@ func (p *processQrCodeTest) iShouldBeRedirectedToThePaymentPageWithTheToken() er
 
 func (p *processQrCodeTest) theTokenShouldBeValidForPayment() error {
 	// Validate the token structure
-	qrID, err := p.Module.Wallet.ValidatePaymentToken(context.Background(), p.paymentToken)
+	qrID, _, err := p.Module.Wallet.ValidatePaymentToken(context.Background(), p.paymentToken)
 	if err != nil {
 		return err
 	}

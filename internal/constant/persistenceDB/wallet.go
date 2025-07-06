@@ -4,12 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	utils "dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 	"go.uber.org/zap"
@@ -234,4 +237,135 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 	}
 
 	return walletList, &response.MetaData{Total: count, FilterParams: param}, nil
+}
+
+func (q *PersistenceDB) InsertQRMetaData(
+	ctx context.Context,
+	param dto.CreateQrCode,
+	walletID uuid.UUID) (*db.QrCode, error) {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+
+	qr, err := tQ.InsertQRMetaData(ctx, db.InsertQRMetaDataParams{
+		WalletID:    walletID,
+		Amount:      utils.DecimalOrNull(param.Amount),
+		Type:        db.QrCodesType(param.Type),
+		ExpiresAt:   utils.TimeOrNull(param.ExpiresAt),
+		Name:        utils.StringOrNull(param.Name),
+		Description: utils.StringOrNull(param.Description),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if err := tQ.InsertQRCodePaymentChannels(ctx, db.InsertQRCodePaymentChannelsParams{
+		QrCodeID:        qr.ID,
+		PaymentChannels: param.PaymentChannels},
+	); err != nil {
+		return nil, err
+	}
+
+	if err := tQ.InsertQRCodeProducts(ctx, db.InsertQRCodeProductsParams{
+		QrCodeID:   qr.ID,
+		ProductIds: param.ProductIDs,
+	}); err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	return &qr, nil
+}
+
+func (q *PersistenceDB) UpdateQRCode(
+	ctx context.Context,
+	qrCodeID,
+	merchantID uuid.UUID,
+	param dto.UpdateQrCode) (*db.QrCode, error) {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+
+	qr, err := tQ.UpdateQRCode(ctx, db.UpdateQRCodeParams{
+		ID:         qrCodeID,
+		MerchantID: merchantID,
+		Amount:     utils.DecimalOrNull(param.Amount),
+		Status:     db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != constant.Status("")},
+		ExpiresAt:  utils.TimeOrNullpntr(param.ExpiresAt),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Update QR code payment channels if provided
+	if len(param.PaymentChannels) > 0 {
+		// Remove existing payment channels
+		if err := tQ.RemoveQRCodePaymentChannels(ctx, qrCodeID); err != nil {
+			return nil, err
+		}
+
+		// Insert new payment channels
+		if err := tQ.InsertQRCodePaymentChannels(ctx, db.InsertQRCodePaymentChannelsParams{
+			QrCodeID:        qrCodeID,
+			PaymentChannels: param.PaymentChannels,
+		}); err != nil {
+			return nil, err
+		}
+	}
+
+	if len(param.ProductIDs) > 0 {
+		if err := tQ.RemoveQRCodeProducts(ctx, qrCodeID); err != nil {
+			return nil, err
+		}
+
+		if err := tQ.InsertQRCodeProducts(ctx, db.InsertQRCodeProductsParams{
+			QrCodeID:   qrCodeID,
+			ProductIds: param.ProductIDs,
+		}); err != nil {
+			return nil, err
+		}
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	return &qr, nil
 }
