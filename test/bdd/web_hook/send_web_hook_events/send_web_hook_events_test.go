@@ -13,7 +13,6 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/test"
 	"strconv"
 	"strings"
@@ -401,7 +400,7 @@ func (s *sendWebHookTest) theCancelWebHookEventProcessingStarts() error {
 		return err
 	}
 
-	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	}); err != nil {
@@ -472,7 +471,7 @@ func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
 		return err
 	}
 
-	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	}); err != nil {
@@ -570,7 +569,7 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 		return err
 	}
 
-	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	}); err != nil {
@@ -856,7 +855,23 @@ func (s *sendWebHookTest) Seed() error {
 
 	return nil
 }
+func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() error {
+	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
+		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
+		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
+	})
+	if err != nil {
+		return err
+	}
 
+	if cb.Trials < 2 {
+		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
+	}
+
+	fmt.Printf("callback trials %v \n", cb.Trials)
+
+	return nil
+}
 func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		err := s.Seed()
@@ -874,6 +889,8 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant service is down$`, s.theMerchantServiceIsDown)
 	ctx.Step(`^the call back with action "([^"]*)" status should be "([^"]*)"$`,
 		s.theCallBackWithActionStatusShouldBe)
+	ctx.Step(`^the number of callback trials should be greater than one$`,
+		s.theNumberOfCallbackTrialsShouldBeGreaterThanOne)
 	ctx.Step(`^the cancel web hook event processing starts$`,
 		s.theCancelWebHookEventProcessingStarts)
 	ctx.Step(`^there is user subscription with "([^"]*)"$`, s.thereIsUserSubscriptionWith)
@@ -898,7 +915,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.paymentIntent = nil
 		s.userSubscriptionID = uuid.Nil
 		s.customer = nil
-		
+
 		return ctx, nil
 	})
 }
