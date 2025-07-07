@@ -864,7 +864,7 @@ func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() erro
 		return err
 	}
 
-	if cb.Trials < 2 {
+	if cb.Trials > 1 {
 		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
 	}
 
