@@ -129,41 +129,41 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel == string(constant.PubSubCallbackNotify) {
-		// Handle key expiration with distributed lock
-		expiredKey := msg.Payload
-		lockKey := fmt.Sprintf("lock:%s", expiredKey)
+	// if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel == string(constant.PubSubCallbackNotify) {
+	// 	// Handle key expiration with distributed lock
+	// 	expiredKey := msg.Payload
+	// 	lockKey := fmt.Sprintf("lock:%s", expiredKey)
 
-		// Attempt to acquire a distributed lock
-		acquired, err := p.client.SetNX(ctx, lockKey, p.serverID.String(), 30*time.Second).Result()
-		if err != nil {
-			p.logger.Error(ctx, "failed to acquire lock",
-				zap.Error(err),
-				zap.String("key", expiredKey),
-				zap.String("channel", msg.Channel),
-			)
+	// 	// Attempt to acquire a distributed lock
+	// 	acquired, err := p.client.SetNX(ctx, lockKey, p.serverID.String(), 30*time.Second).Result()
+	// 	if err != nil {
+	// 		p.logger.Error(ctx, "failed to acquire lock",
+	// 			zap.Error(err),
+	// 			zap.String("key", expiredKey),
+	// 			zap.String("channel", msg.Channel),
+	// 		)
 
-			return
-		}
+	// 		return
+	// 	}
 
-		if !acquired {
-			p.logger.Info(ctx, "lock already acquired by another server, skipping",
-				zap.String("key", expiredKey),
-				zap.String("channel", msg.Channel),
-			)
+	// 	if !acquired {
+	// 		p.logger.Info(ctx, "lock already acquired by another server, skipping",
+	// 			zap.String("key", expiredKey),
+	// 			zap.String("channel", msg.Channel),
+	// 		)
 
-			return
-		}
+	// 		return
+	// 	}
 
-		// Lock acquired, ensure it’s released after processing
-		defer func() {
-			if err := p.client.Del(ctx, lockKey).Err(); err != nil {
-				p.logger.Error(ctx, "failed to release lock",
-					zap.Error(err), zap.String("key", lockKey),
-				)
-			}
-		}()
-	}
+	// 	// Lock acquired, ensure it’s released after processing
+	// 	defer func() {
+	// 		if err := p.client.Del(ctx, lockKey).Err(); err != nil {
+	// 			p.logger.Error(ctx, "failed to release lock",
+	// 				zap.Error(err), zap.String("key", lockKey),
+	// 			)
+	// 		}
+	// 	}()
+	// }
 
 	p.logger.Info(ctx, "processing key expiration",
 		zap.String("key", msg.Payload),
