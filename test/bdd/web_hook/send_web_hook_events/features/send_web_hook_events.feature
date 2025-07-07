@@ -11,7 +11,7 @@ Feature: Send webhook events
         Given there is a successful user subscription event with invalid call back URL
         And the merchant service is down
         Then the call back with action "ADD_SUBSCRIPTION_CONFIRMED" status should be "FAILED"
-        And the number of callback trials should be greater than one 
+         And the number of callback trials should be greater than one 
 
     Scenario: Gateway should send cancellation web hook events to a responsive merchant
         Given there is user subscription with "CANCELED"
