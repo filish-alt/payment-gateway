@@ -112,6 +112,7 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -131,7 +132,7 @@ func (s *getMerchantDetailTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 		})
 }
 func (s *getMerchantDetailTest) theUserSendsGetMerchantDetailRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s", s.merchant.ID.String())
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SetHeader("Content-Type", "application/json")

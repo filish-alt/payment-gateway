@@ -150,7 +150,7 @@ func (g *GetDiscountByID) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 
 	g.discountCreated, err = g.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
-			Code:                 g.Discount.DiscountCode,
+			Code:                 sql.StringOrNull(g.Discount.DiscountCode),
 			MerchantID:           g.merchant.ID,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(g.Discount.MaxBudget),
@@ -352,7 +352,7 @@ func (g *GetDiscountByID) theMerchantHasTheFollowingSubscriptionPlans(plans *god
 }
 
 func (g *GetDiscountByID) theMerchantRequestsADiscountInformationWithUnknownID() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discount/%v",
 		g.merchant.ID, uuid.New())
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
@@ -363,7 +363,7 @@ func (g *GetDiscountByID) theMerchantRequestsADiscountInformationWithUnknownID()
 }
 
 func (g *GetDiscountByID) theMerchantSendsGetDiscountRequest() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/discount/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/discount/%v",
 		g.merchant.ID, g.discountCreated.ID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")

@@ -119,6 +119,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -157,15 +158,16 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -175,15 +177,16 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -331,7 +334,7 @@ func (p *enatbankCallbackTest) theCallbackConfirmationData(callback *godog.Table
 }
 
 func (p *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
-	p.apiTest.URL = "/v2/payment-intents/enatbank/confirm"
+	p.apiTest.URL = "/api/v2/payment-intents/enatbank/confirm"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SendRequest()
 

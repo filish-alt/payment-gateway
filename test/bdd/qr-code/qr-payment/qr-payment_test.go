@@ -211,10 +211,13 @@ func (q *qrPaymentTest) iSubmitAPaymentWithDetails(payment *godog.Table) error {
 		return fmt.Errorf("invalid qr-code id")
 	}
 	// Generate payment token
-	token := q.Module.Wallet.GeneratePaymentToken(uuid.MustParse(qrCodeID))
+	token, err := q.Module.Wallet.GeneratePaymentToken(context.Background(), uuid.MustParse(qrCodeID))
+	if err != nil {
+		return err
+	}
 
 	q.apiTest.Method = http.MethodPost
-	q.apiTest.URL = "/v2/checkout/qr-codes/" + token + "/pay"
+	q.apiTest.URL = "/api/v2/checkout/qr-codes/" + token + "/pay"
 	q.apiTest.SetHeader("Content-Type", "application/json")
 	q.apiTest.Body = body
 	q.apiTest.SendRequest()

@@ -62,6 +62,7 @@ func (c *createProduct) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Ta
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -92,7 +93,7 @@ func (c *createProduct) fillOutTheFollowingDetailsAboutTheProgram(product *godog
 }
 
 func (c *createProduct) iSendARequestToCreateTheProduct() error {
-	c.apiTest.URL = "/v2/merchants/" + c.merchant.ID.String() + "/products"
+	c.apiTest.URL = "/api/v2/merchants/" + c.merchant.ID.String() + "/products"
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "application/json")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)

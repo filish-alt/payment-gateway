@@ -107,6 +107,7 @@ func (s *getListOfMerchantsTest) thereAreRegisteredMerchantsInTheSystem(merchant
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal merchant list feature file", zap.Error(err))
+
 		return err
 	}
 
@@ -121,7 +122,7 @@ func (s *getListOfMerchantsTest) thereAreRegisteredMerchantsInTheSystem(merchant
 	return nil
 }
 func (s *getListOfMerchantsTest) theUserSendsARequestToRetrieveTheListOfMerchants() error {
-	s.apiTest.URL = "/v2/system/merchants"
+	s.apiTest.URL = "/api/v2/system/merchants"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 
@@ -146,6 +147,7 @@ func (s *getListOfMerchantsTest,
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 

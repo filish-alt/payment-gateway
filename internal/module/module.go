@@ -32,7 +32,9 @@ type UserSubscription interface {
 	InitiateRecurringPayment(ctx context.Context)
 	ConfirmCancelDDMCallback(ctx context.Context, req telebirr.Result) error
 	ConfirmQueryDDMCallBack(ctx context.Context, req telebirr.DDMQueryResult) error
-	CancelSubscription(ctx context.Context, req dto.CancelUserSubscriptions,
+	CancelSubscription(ctx context.Context,
+		req dto.CancelUserSubscriptions,
+		mID string,
 		id string) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
@@ -48,6 +50,8 @@ type UserSubscription interface {
 	CleanUpExpiredMandates(ctx context.Context)
 	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
 	AirtimeRecurringFirstPayment(ctx context.Context)
+	ValidateAutomaticSubscriptionDiscount(ctx context.Context,
+		sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
@@ -75,19 +79,20 @@ type PriceConfig interface {
 }
 type Merchant interface {
 	CreateMerchant(ctx context.Context,
-		param dto.Merchant, isPartner bool) (*dto.Merchant, error)
+		param dto.Merchant, domain constant.Domain) (*dto.Merchant, error)
 	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
 	GetMerchantByID(ctx context.Context,
 		mID1 string) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
-	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount) (*dto.MerchantBankAccount, error)
+	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount, mID string) (*dto.MerchantBankAccount, error)
 	UpdateMerchantBankAccount(
 		ctx context.Context,
 		id string,
-		param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error)
+		param dto.UpdateMerchantBankAccount, mID string) (*dto.MerchantBankAccount, error)
 	AssignAdminRole(ctx context.Context, param opa.TenantUsersRole) error
-	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams, merchantID string) (
+	CreatePartnerMerchant(ctx context.Context, req dto.CreatePartnerMerchantParams,
+		merchantID string, domain constant.Domain) (
 		*dto.PartnerMerchant, error)
 	ApprovePartnership(ctx context.Context, partnershipID, merchantID string) error
 	GenerateMerchantKey(ctx context.Context, merchantID string) (*dto.Merchant, error)
@@ -121,6 +126,18 @@ type ZemenBank interface {
 type Customer interface {
 	GetAllCustomers(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CustomerList, *response.MetaData, error)
+	GetActiveSubscribersMetrics(
+		ctx context.Context,
+		merchantID string,
+		req dto.GetActiveSubscribersMetricsRequest,
+	) (*dto.GetActiveSubscribersMetricsResponse, error)
+	GetIncomingCustomerMetrics(
+		ctx context.Context,
+		merchantID string,
+		req dto.GetIncomingCustomerMetricsRequest,
+	) (*dto.GetIncomingCustomerMetricsResponse, error)
+	GetTopSpendingCustomers(ctx context.Context, mID string,
+		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
@@ -165,6 +182,7 @@ type User interface {
 	GetUsers(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
+		mID string,
 	) ([]dto.Users, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
@@ -173,7 +191,7 @@ type User interface {
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 	ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error)
-	GetUserPermissionsWithinTenant(ctx context.Context) ([]opa.Permission, error)
+	GetUserPermissionsWithinTenant(ctx context.Context, userID, tenant string) ([]opa.Permission, error)
 }
 
 type PaymentIntent interface {
@@ -188,6 +206,8 @@ type PaymentIntent interface {
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
+	ValidateAutomaticWebDiscount(ctx context.Context,
+		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
 }
 
 type Asset interface {
@@ -195,8 +215,8 @@ type Asset interface {
 }
 
 type Transfer interface {
-	Create(ctx context.Context, param dto.CreateTransfer) (*dto.Transfer, error)
-	Confirm(ctx context.Context, param string) (*dto.Transfer, error)
+	Create(ctx context.Context, param dto.CreateTransfer, mID, domain string) (*dto.Transfer, error)
+	Confirm(ctx context.Context, param string, mID string) (*dto.Transfer, error)
 	PayOutCallBack(ctx context.Context, req telebirr.InitTransactionResult) (*dto.Transfer, error)
 }
 
@@ -225,7 +245,7 @@ type Callback interface {
 		param pagewave.PgnFltQueryParams) ([]dto.CallBack, *response.MetaData, error)
 	GetCallbackHistoryList(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.CallbackHistory, *response.MetaData, error)
-	TiggerCallbackByID(ctx context.Context, callbackID string) error
+	TiggerCallbackByID(ctx context.Context, callbackID, domain string) error
 }
 type Account interface {
 	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
@@ -241,12 +261,13 @@ type Wallet interface {
 		param pagewave.PgnFltQueryParams,
 		merchantID string) ([]dto.Wallet, *response.MetaData, error)
 	DeleteWallet(ctx context.Context, merchantID, walletID string) (*dto.Wallet, error)
-	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error)
+	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, mID string) (*dto.QrCode, error)
 	ProcessQrCode(ctx context.Context, qrData string) (string, error)
 	GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error)
+	UpdateQRCode(ctx context.Context, qrCodeID, merchantID string, param dto.UpdateQrCode) (*dto.QrCode, error)
 	QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error)
-	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
-	GeneratePaymentToken(qrID uuid.UUID) string
+	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, string, error)
+	GeneratePaymentToken(ctx context.Context, qrID uuid.UUID) (string, error)
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
 	ValidateDiscountRedemption(ctx context.Context,
 		token string,

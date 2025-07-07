@@ -142,9 +142,15 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 		return nil, err
 	}
 
+	automaticDiscount, err := s.ValidateAutomaticSubscriptionDiscount(ctx, *us)
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.UserSubscriptionResponse{
 		UserSubscriptionDetail: *us,
 		AllowedPaymentMethod:   AllowedPayemntMethods(pm, *us),
+		AutomaticDiscount:      *automaticDiscount,
 	}, nil
 }
 
@@ -358,7 +364,6 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		s.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -392,7 +397,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Status:       constant.StatusFailed,
 			ReasonFailed: sc.ReasonFailed,
 		})
-
 		if err != nil {
 			return nil, err
 		}
@@ -430,7 +434,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		ProviderTransID: sc.UniqueRefNo,
 		PaymentMethodID: uspm.PaymentMethodID,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -487,7 +490,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		ID:     sc.Payment.ID,
 		Status: constant.StatusAccountingTransactionPending,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -599,7 +601,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		TransTime:       sc.TransTime,
 		Status:          constant.StatusAccountingTransactionPending,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -754,7 +755,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		},
 		Ledgers: ledgers,
 	})
-
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
 		s.logger.Error(ctx, "unable to make transaction on accounting system", zap.Error(err))
@@ -767,7 +767,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		Status:           constant.StatusSucceeded,
 		AccTransactionID: accTransaction.Data.Transaction.ID,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -776,7 +775,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		ID:     paymentIntent.ID,
 		Status: constant.StatusSucceeded,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -879,8 +877,8 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	}
 
 	us.Status = constant.StatusFailed
-	err := s.WsMessage(ctx, us)
 
+	err := s.WsMessage(ctx, us)
 	if err != nil {
 		s.logger.Warn(ctx, "error Sending websocket message",
 			zap.String("subscription-id", us.ID.String()))
@@ -908,6 +906,57 @@ func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload
 			Type: "checkout:payment_verifier",
 			Data: payload,
 		}, nil, uuid.Nil)
+}
+
+func (s *userSubscription) ValidateAutomaticSubscriptionDiscount(ctx context.Context,
+	sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error) {
+	autoDiscount, eligible, err := s.Discount.GetActiveAutomaticRecurringDiscount(ctx, dto.FetchActiveDiscountParams{
+		MerchantID: sub.Customer.MerchantID,
+		PriceID:    sub.Price.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if !eligible {
+		return &dto.DiscountApplicationDetail{
+			Applied: constant.StatusBoolNO,
+			Message: "Discount cannot be applied. It may be expired or has reached its usage limit.",
+		}, nil
+	}
+	// Check if discount is valid for the current payment method
+	if len(sub.PaymentMethodList) > 0 && len(autoDiscount.PaymentMethodIDs) > 0 {
+		validPaymentMethodIDs := make([]uuid.UUID, 0)
+
+		for _, pm := range autoDiscount.PaymentMethodIDs {
+			if utils.Contains(pm, sub.PaymentMethodList) {
+				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
+			}
+		}
+
+		if len(validPaymentMethodIDs) == 0 {
+			return &dto.DiscountApplicationDetail{
+				Applied: constant.StatusBoolNO,
+				Message: "This discount is not valid for the selected payment method.",
+			}, nil
+		}
+
+		autoDiscount.PaymentMethodIDs = validPaymentMethodIDs
+	}
+
+	discountValue := autoDiscount.Amount
+	if autoDiscount.DiscountType == constant.AmountTypePercentage {
+		discountValue = sub.Price.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100)))
+	}
+
+	return &dto.DiscountApplicationDetail{
+		Applied:   constant.StatusBoolYes,
+		Message:   "Discount applied successfully",
+		Discount:  *autoDiscount,
+		OldAmount: sub.Price.Amount,
+		DiscountedAmount: sub.Price.
+			Amount.Sub(discountValue),
+	}, nil
 }
 
 func AllowedPayemntMethods(pm []dto.PaymentMethod,

@@ -238,7 +238,8 @@ func Initiate(path string) (Instance, func() error) {
 
 	log.Info(context.Background(), "initializing router")
 
-	v2 := server.Group("/v2")
+	g1 := server.Group("/api")
+	v2 := g1.Group("/v2")
 	domain.InitRouter(v2, handler, persistence, log, state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 

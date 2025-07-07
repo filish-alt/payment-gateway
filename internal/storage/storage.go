@@ -79,6 +79,12 @@ type Customer interface {
 		param pagewave.FilterParams) ([]dto.CustomerList, *response.MetaData, error)
 	GetCustomerByPhoneNum(ctx context.Context,
 		phone string, merchantID uuid.UUID) (*dto.Customer, error)
+	GetActiveSubscribersMetrics(ctx context.Context,
+		arg dto.GetActiveSubscribersMetricsParams) (*dto.GetActiveSubscribersMetrics, error)
+	GetIncomingCustomerMetrics(ctx context.Context,
+		arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error)
+	GetTopSpendingCustomers(ctx context.Context, merchantID uuid.UUID,
+		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
 }
 
 type Merchant interface {
@@ -238,9 +244,13 @@ type Discount interface {
 	GetPerPlanDiscountByDiscountID(ctx context.Context,
 		discountID uuid.UUID) ([]dto.PlanDiscount, error)
 	DeactivateDiscounts(ctx context.Context, discountID uuid.UUID) error
-	UpdateDiscountStatus(ctx context.Context,
-		discountID uuid.UUID,
-	) (*dto.Discount, error)
+	UpdateDiscountStatus(ctx context.Context, discountID uuid.UUID) (*dto.Discount, error)
+	CreateAutomaticDiscount(ctx context.Context,
+		merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error)
+	GetActiveAutomaticOneTimeDiscount(ctx context.Context,
+		param dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
+	GetActiveAutomaticRecurringDiscount(ctx context.Context,
+		param dto.FetchActiveDiscountParams) (*dto.Discount, bool, error)
 }
 
 type Transfer interface {
@@ -284,12 +294,18 @@ type Wallet interface {
 	DeleteWallet(ctx context.Context, merchantID, walletID uuid.UUID) (*dto.Wallet, error)
 	InsertQRMetaData(ctx context.Context, param dto.CreateQrCode, walletID uuid.UUID) (*dto.QrCode, error)
 	GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error)
+	UpdateQRCode(ctx context.Context, qrCodeID, merchantID uuid.UUID, param dto.UpdateQrCode) (*dto.QrCode, error)
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUID) (*dto.QrCode, error)
+	GetQRCodePaymentChannels(ctx context.Context, qrCodeID uuid.UUID) ([]dto.PaymentMethod, error)
 	ValidateDiscountRedemption(ctx context.Context,
 		req dto.ValidateDiscountRedemption,
 		discountID, merchantID uuid.UUID) (bool, error)
 	TransferBalance(ctx context.Context, fromMerchantID uuid.UUID, param dto.WalletTransfer) (*dto.WalletTransfer, error)
 	UpdateWalletTransfer(ctx context.Context, param dto.WalletTransfer) (*dto.WalletTransfer, error)
+	// QR Payment Token management
+	CreateQRPaymentToken(ctx context.Context, param dto.CreateQRPaymentToken) (*dto.QrPaymentToken, error)
+	ValidateQRPaymentToken(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
+	MarkQRPaymentTokenAsUsed(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

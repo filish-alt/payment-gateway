@@ -65,11 +65,12 @@ func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchan
 	}
 
 	m.apiTest.Body = body
-	err = json.Unmarshal([]byte(body), &m.merchant)
 
+	err = json.Unmarshal([]byte(body), &m.merchant)
 	if err != nil {
 		m.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -77,7 +78,7 @@ func (m *merchantRegistrationTest) theUserProvideTheFollowingInformation(merchan
 }
 
 func (m *merchantRegistrationTest) theUserSendsTheMerchantRegistrationRequest() error {
-	m.apiTest.URL = "/v2/merchants"
+	m.apiTest.URL = "/api/v2/merchants"
 	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)
 	m.apiTest.SetHeader("Content-Type", "application/json")
 	m.apiTest.SendRequest()

@@ -239,8 +239,8 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 			On:       "pr.currency_id=cu.id",
 		},
 	}, filter)
-	rows, err := q.pool.Query(ctx, sql)
 
+	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -17,6 +17,7 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 	}
 
 	lres := &amharabank.LoginResponse{}
+
 	res, err := a.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -26,7 +27,6 @@ func (a *amharaBank) Authenticate(ctx context.Context) error {
 		lrq,
 		lres,
 	)
-
 	if err != nil {
 		err = errors.ErrAmharaBankClientError.Wrap(err,
 			"unable to send authentication request",

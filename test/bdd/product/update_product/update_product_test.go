@@ -66,6 +66,7 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -87,15 +88,16 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 		ReturnURL:       "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           c.merchant,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -119,15 +121,16 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           c.branch,
 	})
-
 	if err != nil {
 		c.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -154,7 +157,7 @@ func (c *updateProduct) iFillOutTheFollowingDetailsAboutTheProduct(product *godo
 }
 
 func (c *updateProduct) iSendARequestToUpdateTheProduct() error {
-	c.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/products/%s",
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/products/%s",
 		c.merchant.ID.String(), c.product.ID.String())
 	c.apiTest.Method = http.MethodPatch
 	c.apiTest.SetHeader("Content-Type", "application/json")

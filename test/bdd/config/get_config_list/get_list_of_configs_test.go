@@ -156,7 +156,7 @@ func (m *listConfigsTest) thereAreListOfConfigsInTheSystem(configs *godog.Table)
 }
 
 func (m *listConfigsTest) theUserSendsGetConfigsListRequest() error {
-	m.apiTest.URL = "/v2/system/configs"
+	m.apiTest.URL = "/api/v2/system/configs"
 	m.apiTest.Method = http.MethodGet
 	m.apiTest.SetHeader("Authorization", "Bearer "+m.acc)
 

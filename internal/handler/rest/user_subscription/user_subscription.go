@@ -4,11 +4,11 @@ import (
 	"context"
 	"net/http"
 
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
@@ -25,7 +25,7 @@ import (
 //	@param			subscriptions	body		dto.CreateUserSubscription	true	"user subscrption detail"
 //	@Success		201				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions [post]
+//	@Router			/internal/subscriptions [post]
 //	@security		BearerAuth
 func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -59,11 +59,13 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
+//	@param			merchant_id		path		string						false	"merchant id"
 //	@param			id				path		string						false	"subscription id"
 //	@param			subscription	body		dto.CheckoutSubscription	true	"user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions/{id}/checkout [post]
+//	@Router			/internal/subscriptions/{id}/checkout [post]
+//	@Router			/checkout/subscriptions/{id}/checkout [post]
 //	@security		BearerAuth
 func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -120,10 +122,11 @@ func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@param			id			path		string	false	"request id"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.UserSubscriptionDetail,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions/{id} [get]
+//	@Router			/merchants/{merchant_id}/subscriptions/{id} [get]
+//	@Router			/checkout/subscriptions/{id} [get]
+//	@Router			/internal/subscriptions/{id} [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -150,7 +153,7 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 //	@param			subscription	body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/subscriptions/{id}/cancel [patch]
+//	@Router			/internal/subscriptions/{id}/cancel [patch]
 //	@Router			/merchants/{merchant_id}/subscriptions/{id}/cancel [patch]
 //	@security		BearerAuth
 func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
@@ -168,7 +171,17 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 		return
 	}
 
-	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"))
+	mID, _, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
+	if err != nil {
+		s.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"), mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -189,7 +202,7 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/subscriptions [get]
-//	@Router			/subscriptions [get]
+//	@Router			/internal/subscriptions [get]
 //	@Router			/system/subscriptions [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
@@ -207,38 +220,28 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 		return
 	}
 
-	mID := ""
+	mID, domain, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
+	if err != nil {
+		s.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok = ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New(
-					"invalid merchant id, it should be type of string")
-				_ = c.Error(err)
+		_ = c.Error(err)
 
-				return
-			}
-		case string(constant.User):
-			merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id, it should be type of dto.Merchant")
-				_ = c.Error(err)
-
-				return
-			}
-
-			mID = merchant.ID.String()
-		}
+		return
 	}
 
-	if mID != "" {
-		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(param.Filter, "merchant_id", "=", `"`+mID+`"`)
-		} else {
-			param.Filter = pagewave.CreateFilter("merchant_id", "=", mID)
-		}
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		s.logger.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
 	}
 
 	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param)

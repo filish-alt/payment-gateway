@@ -113,6 +113,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -140,15 +141,16 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		"merchant_id":    t.merchant.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
 		Data:           t.merchantKey,
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant key", zap.Error(err))
+
 		return err
 	}
 
@@ -200,15 +202,16 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -219,6 +222,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		Description: "Sewasew music stream",
 		MerchantID:  t.merchant.ID,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -230,10 +234,10 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -244,15 +248,16 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 	//add test  prices
@@ -266,6 +271,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		t.price[i].ID = uuid.New()
 		t.price[i].GracePeriod = "1 day 2 hour"
 		t.price[i].SurchargeMerchant = constant.StatusBoolNO
+
 		err = t.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
 			PrimaryKeyName: "id",
@@ -286,10 +292,10 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 				"surcharge_merchant":       t.price[i].SurchargeMerchant,
 			},
 		})
-
 		if err != nil {
 			t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -301,6 +307,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 		Logo:   "tele",
 		Status: constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -311,10 +318,10 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -334,7 +341,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 func (t *TestAirtimeSubscription) mASentsSubscriptionDataSync() error {
 	t.apiTest.Body = string(bdd.DataSync)
 
-	t.apiTest.URL = "/v2/airtime/confirm"
+	t.apiTest.URL = "/api/v2/airtime/confirm"
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 

@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -57,7 +58,17 @@ func (p *PaymentProvider) CreatePaymentProvider(c *gin.Context) {
 		return
 	}
 
-	data, err := p.module.CreatePaymentProvider(ctx, c.Param("merchant_id"), c.Param("payment_method_id"), body)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := p.module.CreatePaymentProvider(ctx, mID, c.Param("payment_method_id"), body)
 	if err != nil {
 		_ = c.Error(err)
 		return

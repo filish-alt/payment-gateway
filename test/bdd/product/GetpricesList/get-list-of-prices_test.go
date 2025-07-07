@@ -111,6 +111,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -128,15 +129,16 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		"merchant_id":    p.merchant.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
 		Data:           p.merchantKey,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -155,15 +157,16 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -174,6 +177,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		Description: "Sewasew music stream",
 		MerchantID:  p.merchant.ID,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -185,10 +189,10 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -198,15 +202,16 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -245,6 +250,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 		if err != nil {
 			p.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 
@@ -260,7 +266,7 @@ func (p *GetPricesList) aCompanyHaveTheFollowingSubscriptions(plans *godog.Table
 }
 
 func (p *GetPricesList) merchantNeedsToGetThePriceList() error {
-	p.apiTest.URL = "/v2/products/" + p.product.ID.String() + "/prices"
+	p.apiTest.URL = "/api/v2/internal/products/" + p.product.ID.String() + "/prices"
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)

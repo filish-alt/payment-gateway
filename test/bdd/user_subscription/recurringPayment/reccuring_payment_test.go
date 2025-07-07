@@ -235,6 +235,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -296,15 +297,16 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           r.branch,
 	})
-
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -315,6 +317,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		Description: "Sewasew music stream",
 		MerchantID:  r.merchant.ID,
 	}
+
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -326,10 +329,10 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -342,15 +345,16 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
 		Data:           &r.customer,
 	})
-
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -361,15 +365,16 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           r.currency,
 	})
-
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -401,6 +406,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		if err != nil {
 			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -413,6 +419,7 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 		RequirePaymentInitiation: constant.StatusBoolYes,
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -424,10 +431,10 @@ func (r *RecurringSubscription) theProductHasTheFollowingSubscriptionPlans(plans
 			"require_payment_initiation": r.paymentMethod.RequirePaymentInitiation,
 		},
 	})
-
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -494,6 +501,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 			ThirdPartyID:        uuid.NewString(),
 			NextPaymentExpected: time.Now().Add(-96 * time.Hour),
 		})
+
 		err := r.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscriptions",
 			PrimaryKeyName: "id",
@@ -508,7 +516,6 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"return_url":            r.merchant.ReturnURL,
 			},
 		})
-
 		if err != nil {
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
@@ -523,6 +530,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 			PaymentMethodID:    r.paymentMethod.ID,
 			Status:             constant.StatusActive,
 		})
+
 		err = r.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscription_payment_methods",
 			PrimaryKeyName: "id",
@@ -533,10 +541,10 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"status":               r.userSubscriptionPaymentMethod[i].Status,
 			},
 		})
-
 		if err != nil {
 			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
+
 			return err
 		}
 
@@ -545,6 +553,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 			PaymentMethodID: r.userSubscriptionPaymentMethod[i].ID,
 			Status:          constant.StatusActive,
 		})
+
 		err = r.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_mandate",
 			PrimaryKeyName: "id",
@@ -554,10 +563,10 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"status":            r.usermandate[i].Status,
 			},
 		})
-
 		if err != nil {
 			r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
+
 			return err
 		}
 
@@ -577,6 +586,7 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 			SplitBill:                constant.StatusBoolNO,
 			MerchantID:               r.branch.MerchantID,
 		})
+
 		err = r.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
 			PrimaryKeyName: "id",
@@ -597,10 +607,10 @@ func (r *RecurringSubscription) subscribersSubscribeFromTheAboveGivenPlansAndThe
 				"merchant_id":                 r.paymentIntent[i].MerchantID,
 			},
 		})
-
 		if err != nil {
 			r.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
 				"error unable to seed test paymentMethod", zap.Error(err))
+
 			return err
 		}
 	}

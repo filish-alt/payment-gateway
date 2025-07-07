@@ -33,6 +33,7 @@ func (a *activity) GetActivityLogList(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
 	*response.MetaData, error) {
 	var err error
+
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name: "action",
@@ -105,7 +106,6 @@ func (a *activity) GetActivityLogList(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		a.log.Info(ctx, "invalid filter params provided", zap.Error(err))

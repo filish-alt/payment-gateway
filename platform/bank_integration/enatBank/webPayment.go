@@ -50,6 +50,7 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 	}
 
 	webPayres := &enatbank.WebPayResponse{}
+
 	res, err := e.httpclient.DoRequest(
 		ctx,
 		http.MethodPost,
@@ -63,7 +64,6 @@ func (e *enatBank) WebPay(ctx context.Context, param enatbank.WebPay,
 		payload,
 		webPayres,
 	)
-
 	if err != nil {
 		err = errors.ErrEnatBankError.Wrap(err, "invalid input")
 		e.log.Error(ctx, "Response Error", zap.Error(err))

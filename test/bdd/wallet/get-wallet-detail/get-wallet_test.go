@@ -149,6 +149,7 @@ func (g *getWalletTest) aMerchantIsRegisteredInTheSystem(req *godog.Table) error
 	if err = g.merchantKey.Feed(); err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -286,7 +287,7 @@ func (g *getWalletTest) theMerchantHasAnExistingWallet(wallet *godog.Table) erro
 
 func (g *getWalletTest) iRequestTheWalletDetailsForWallet(walletID string) error {
 	g.apiTest.Method = http.MethodGet
-	g.apiTest.URL = "/v2/merchants/" + g.merchant.ID.String() + "/wallets/" + walletID
+	g.apiTest.URL = "/api/v2/merchants/" + g.merchant.ID.String() + "/wallets/" + walletID
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
 
