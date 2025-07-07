@@ -2,6 +2,7 @@ package platform
 
 import (
 	"paymentgateway/internal/constant"
+	mock "paymentgateway/mock/platform/pubsub"
 	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -10,7 +11,15 @@ import (
 )
 
 func InitPubSub(client *redis.Client, log logit.Logger) pubsub.PubSub {
-	return pubsub.NewSubPub(client, log, uuid.New(), []string{
+	return pubsub.NewPubSub(client, log, uuid.New(), []string{
+		string(constant.PubSubPaymentConfirmation),
+		string(constant.PubSubCallbackNotify),
+		string(constant.PubSubRedisKeyExpired),
+	})
+}
+
+func InitPubSubMock(client *redis.Client, log logit.Logger) pubsub.PubSub {
+	return mock.NewPubSubMock(client, log, uuid.New(), []string{
 		string(constant.PubSubPaymentConfirmation),
 		string(constant.PubSubCallbackNotify),
 		string(constant.PubSubRedisKeyExpired),

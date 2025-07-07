@@ -98,7 +98,7 @@ func InitPlatformMock(
 			state.AuthDomains.System.ID,
 		}, state.OpaConfig.Admin),
 		Asset:   asset.Init(log.Named("asset-platform"), "../../../../assets"),
-		Pubsub:  InitPubSub(redisClient, log.Named("pubsub-client")),
+		Pubsub:  InitPubSubMock(redisClient, log.Named("pubsub-client")),
 		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
 	}
