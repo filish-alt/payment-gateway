@@ -245,11 +245,13 @@ func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
 	if string(cbdb.Status) != string(constant.StatusSucceeded) {
 		return fmt.Errorf("call back is invalid state. got %v want %v", cbdb.Status, constant.StatusSucceeded)
 	}
+
 	history, _, err := s.instance.PersistDB.GetCallbackHistoryList(context.Background(),
 		pagewave.FilterParams{})
 	if err != nil {
 		return err
 	}
+
 	if len(history) != 1 {
 		return fmt.Errorf("callback history not expected out of 1")
 	}

@@ -76,6 +76,7 @@ func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error parsing callback id")
 		c.logger.Error(ctx, "error parsing uuid", zap.Error(err))
+
 		return
 	}
 
@@ -90,6 +91,7 @@ func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
 		err = errors.ErrBadRequest.New("callback is currently locked and cannot be triggered")
 		c.logger.Warn(ctx, "callback is currently locked and cannot be triggered",
 			zap.Error(err), zap.String("callback-id", cb.ID.String()))
+
 		return
 	}
 
@@ -97,6 +99,7 @@ func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
 		err = errors.ErrInternalServerError.New("callback is already succeeded")
 		c.logger.Error(ctx, "callback is already succeeded", zap.Error(err),
 			zap.String("callback-status", cb.Status))
+
 		return
 	}
 
@@ -107,6 +110,7 @@ func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error updating callback")
 		c.logger.Error(ctx, "error updating callback ", zap.Error(err))
+
 		return
 	}
 

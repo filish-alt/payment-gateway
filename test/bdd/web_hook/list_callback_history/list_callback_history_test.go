@@ -563,7 +563,8 @@ func (s *callbackHistoryListTest) theFollowingCallbackIsRegistered(callback *god
 	return nil
 }
 
-func (s *callbackHistoryListTest) theFollowingCallbackHistoryRecordsExistForTheAboveCallback(histories *godog.Table) error {
+func (s *callbackHistoryListTest) theFollowingCallbackHistoryRecordsExistForTheAboveCallback(
+	histories *godog.Table) error {
 	body, err := s.apiTest.ReadRows(histories, []src.Type{
 		{
 			Column: "response_code",

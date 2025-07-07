@@ -128,6 +128,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 	// Create fresh context with timeout for each message
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+
 	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel == string(constant.PubSubCallbackNotify) {
 		// Handle key expiration with distributed lock
 		expiredKey := msg.Payload
@@ -141,6 +142,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 				zap.String("key", expiredKey),
 				zap.String("channel", msg.Channel),
 			)
+
 			return
 		}
 
@@ -149,6 +151,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 				zap.String("key", expiredKey),
 				zap.String("channel", msg.Channel),
 			)
+
 			return
 		}
 
@@ -160,7 +163,6 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 				)
 			}
 		}()
-
 	}
 
 	p.logger.Info(ctx, "processing key expiration",
@@ -184,8 +186,10 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 				zap.Error(err),
 				zap.String("channel", msg.Channel),
 			)
+
 			return
 		}
+
 		p.RouteEvent(ctx, event)
 	}
 }
