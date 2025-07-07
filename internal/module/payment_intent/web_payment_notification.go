@@ -6,7 +6,6 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
@@ -514,7 +513,7 @@ func (p *paymentIntent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 	}
 
 	_, err = p.pubsub.SendMessage(ctx,
-		pubsub.Event{
+		dto.PubSubEvent{
 			Type: string(constant.PubSubPaymentConfirmation),
 			Data: data,
 		})
@@ -560,7 +559,7 @@ func (p *paymentIntent) HandleOnetimeCallback(ctx context.Context,
 	}
 
 	// publish callback id
-	_, err = p.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = p.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})

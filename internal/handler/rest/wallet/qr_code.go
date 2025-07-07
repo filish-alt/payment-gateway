@@ -115,10 +115,10 @@ func (w *wallet) GetQRCodeDetail(c *gin.Context) {
 //	@Tags			qr-codes
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id	path		string				true	"Merchant ID"
-//	@param			id			path		string				true	"QR Code ID"
-//	@param			request		body		dto.UpdateQrCode	true	"QR Code update request"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.QrCode,meta_data=interface{}}
+//	@param			merchant_id		path		string				true	"Merchant ID"
+//	@param			id				path		string				true	"QR Code ID"
+//	@param			request			body		dto.UpdateQrCode	true	"QR Code update request"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.QrCode,meta_data=interface{}}
 //	@Failure		400,401,404,500	{object}	doc.ErrorResponse	"Invalid input | Unauthorized | Not found | Server error"
 //	@Router			/merchants/{merchant_id}/qr-codes/{id} [put]
 //	@Router			/internal/qr-codes/{id} [put]

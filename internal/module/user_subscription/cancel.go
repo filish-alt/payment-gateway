@@ -8,7 +8,6 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -387,7 +386,7 @@ func (s *userSubscription) HandleCancelCallback(ctx context.Context,
 	}
 
 	// publish callback id
-	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = s.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})
