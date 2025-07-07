@@ -231,3 +231,40 @@ func (c *customer) GetIncomingCustomerMetrics(
 		Previous:      req.Previous,
 	}, nil
 }
+
+func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
+	param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+
+		return nil, nil, err
+	}
+
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		c.log.Error(ctx, err.Error(),
+			zap.Error(err),
+			zap.String("payment_type", param.PaymentType),
+			zap.Int("page", param.Page),
+			zap.Int("per_page", param.PerPage),
+			zap.Time("start_time", param.StartTime),
+			zap.Time("end_time", param.EndTime),
+		)
+
+		return nil, nil, err
+	}
+
+	// Set default values
+	if param.Page <= 0 {
+		param.Page = 0
+	}
+
+	if param.PerPage <= 0 {
+		param.PerPage = 10
+	}
+
+	return c.customerStorage.GetTopSpendingCustomers(ctx, merchantID, param)
+}

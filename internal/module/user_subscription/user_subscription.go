@@ -142,9 +142,15 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 		return nil, err
 	}
 
+	automaticDiscount, err := s.ValidateAutomaticSubscriptionDiscount(ctx, *us)
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.UserSubscriptionResponse{
 		UserSubscriptionDetail: *us,
 		AllowedPaymentMethod:   AllowedPayemntMethods(pm, *us),
+		AutomaticDiscount:      *automaticDiscount,
 	}, nil
 }
 
@@ -900,6 +906,57 @@ func (s *userSubscription) WritePaymentVerification(ctx context.Context, payload
 			Type: "checkout:payment_verifier",
 			Data: payload,
 		}, nil, uuid.Nil)
+}
+
+func (s *userSubscription) ValidateAutomaticSubscriptionDiscount(ctx context.Context,
+	sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error) {
+	autoDiscount, eligible, err := s.Discount.GetActiveAutomaticRecurringDiscount(ctx, dto.FetchActiveDiscountParams{
+		MerchantID: sub.Customer.MerchantID,
+		PriceID:    sub.Price.ID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if !eligible {
+		return &dto.DiscountApplicationDetail{
+			Applied: constant.StatusBoolNO,
+			Message: "Discount cannot be applied. It may be expired or has reached its usage limit.",
+		}, nil
+	}
+	// Check if discount is valid for the current payment method
+	if len(sub.PaymentMethodList) > 0 && len(autoDiscount.PaymentMethodIDs) > 0 {
+		validPaymentMethodIDs := make([]uuid.UUID, 0)
+
+		for _, pm := range autoDiscount.PaymentMethodIDs {
+			if utils.Contains(pm, sub.PaymentMethodList) {
+				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
+			}
+		}
+
+		if len(validPaymentMethodIDs) == 0 {
+			return &dto.DiscountApplicationDetail{
+				Applied: constant.StatusBoolNO,
+				Message: "This discount is not valid for the selected payment method.",
+			}, nil
+		}
+
+		autoDiscount.PaymentMethodIDs = validPaymentMethodIDs
+	}
+
+	discountValue := autoDiscount.Amount
+	if autoDiscount.DiscountType == constant.AmountTypePercentage {
+		discountValue = sub.Price.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100)))
+	}
+
+	return &dto.DiscountApplicationDetail{
+		Applied:   constant.StatusBoolYes,
+		Message:   "Discount applied successfully",
+		Discount:  *autoDiscount,
+		OldAmount: sub.Price.Amount,
+		DiscountedAmount: sub.Price.
+			Amount.Sub(discountValue),
+	}, nil
 }
 
 func AllowedPayemntMethods(pm []dto.PaymentMethod,

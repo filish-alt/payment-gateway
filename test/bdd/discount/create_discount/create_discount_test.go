@@ -30,7 +30,7 @@ type CreateDiscount struct {
 	price         []dto.Price
 	currency      dto.Currency
 	paymentMethod dto.PaymentMethod
-	Discount      dto.CreateDiscountParams
+	Discount      *dto.CreateDiscountParams
 	user          map[string]any
 	acc           string
 }
@@ -350,6 +350,85 @@ func (c *CreateDiscount) theMerchantNeedsToCreateDiscountWithTheFollowingDetails
 			Column: "max_budget",
 			Kind:   src.Number,
 		},
+		{
+			Column: "is_automatic",
+			Kind:   src.Bool,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal([]byte(body), &c.Discount)
+	if err != nil {
+		return err
+	}
+
+	currency, err := readCurrency(body)
+	if err != nil {
+		return err
+	}
+
+	if currency != "" {
+		c.Discount.CurrencyID = c.currency.ID
+	} else {
+		c.Discount.CurrencyID = uuid.Nil
+	}
+
+	for i, v := range c.price {
+		if i == 1 {
+			continue
+		}
+
+		c.Discount.PriceAmount = append(c.Discount.PriceAmount, dto.PriceAmount{
+			PriceID: v.ID,
+			Amount:  decimal.NewFromFloat(10.00),
+		})
+	}
+
+	reqbody, err := json.Marshal(c.Discount)
+	if err != nil {
+		return err
+	}
+
+	c.apiTest.Body = string(reqbody)
+
+	return nil
+}
+func (c *CreateDiscount) theMerchantNeedsToCreateAutomaticDiscountWithTheFollowingDetails(discount *godog.Table) error {
+	body, err := c.apiTest.ReadRow(discount, []src.Type{
+		{
+			Column: "is_automatic",
+			Kind:   src.Bool,
+		},
+		{
+			Column: "max_redemption",
+			Kind:   src.Number,
+		},
+		{
+			Column: "max_redemption_per_user",
+			Kind:   src.Number,
+		},
+		{
+			Column: "number_of_cycles",
+			Kind:   src.Number,
+		},
+		{
+			Column: "currency",
+			Kind:   src.String,
+		},
+		{
+			Column: "effective_to",
+			Kind:   src.Any,
+		},
+		{
+			Column: "effective_from",
+			Kind:   src.Any,
+		},
+		{
+			Column: "max_budget",
+			Kind:   src.Number,
+		},
 	}, true)
 	if err != nil {
 		return err
@@ -443,6 +522,8 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant has the following subscription plans:$`, c.theMerchantHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^the merchant needs to create discount with the following details:$`,
 		c.theMerchantNeedsToCreateDiscountWithTheFollowingDetails)
+	ctx.Step(`^the merchant needs to create automatic discount with the following details:$`,
+		c.theMerchantNeedsToCreateAutomaticDiscountWithTheFollowingDetails)
 	ctx.Step(`^creating discount fails with error message "([^"]*)"$`, c.creatingDiscountFailsWithErrorMessage)
 	ctx.Step(`^the merchant adds subscription plans of other merchant$`, c.theMerchantAddsSubscriptionPlansOfOtherMerchant)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -458,6 +539,7 @@ func (c *CreateDiscount) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.merchant = nil
 		c.product = nil
 		c.Discount.PriceAmount = nil
+		c.Discount = nil
 		c.user = nil
 
 		return ctx, nil

@@ -13,6 +13,7 @@ const (
 	ListCustomers                Permissions = "list-customers"
 	ViewCustomerMetrics          Permissions = "view-customer-metrics"
 	ViewActiveSubscribersMetrics Permissions = "view-active-subscribers-metrics"
+	ViewTopSpendingCustomers     Permissions = "view-top-spending-customers"
 	CreateMerchant               Permissions = "create-merchant-account"
 	GetMerchantDetail            Permissions = "get-merchant-detail"
 	GetMerchantDetailByTinNumber Permissions = "get-merchant-detail-by-tin-number"
@@ -74,6 +75,7 @@ const (
 	UpdateWallet                 Permissions = "update-wallet-information"
 	GetMerchantWallets           Permissions = "get-merchant-wallets"
 	CreateQRCode                 Permissions = "create-wallet-qr-code"
+	UpdateQRCode                 Permissions = "update-qr-code"
 	DeleteWallet                 Permissions = "delete-merchant-wallet"
 	DeleteQRCode                 Permissions = "delete-qr-code"
 	TriggerCallback              Permissions = "trigger-callback"
@@ -125,6 +127,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:customers:active-subscribers:metrics:view",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ViewTopSpendingCustomers: {
+			{
+				Name:        "View Top Spending Customers",
+				Description: "Allows viewing the top spending customers",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:customers:view-top-spending",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
@@ -1074,21 +1091,36 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
-		CreateQRCode: {
-			{
-				Name:        "Create qr code for wallet",
-				Description: "Allows creating a qr code for merchant wallet",
-				Statement: opa.Statement{
-					Action:   http.MethodPost,
-					Resource: "payment-gateway:wallets:create-qr-code",
-					Fields:   []string{"*"},
-					Effect:   opa.Allow,
-				},
-				Domains: []string{
-					authDomains.Merchant.ID,
-				},
+	CreateQRCode: {
+		{
+			Name:        "Create qr code for wallet",
+			Description: "Allows creating a qr code for merchant wallet",
+			Statement: opa.Statement{
+				Action:   http.MethodPost,
+				Resource: "payment-gateway:wallets:create-qr-code",
+				Fields:   []string{"*"},
+				Effect:   opa.Allow,
+			},
+			Domains: []string{
+				authDomains.Merchant.ID,
 			},
 		},
+	},
+	UpdateQRCode: {
+		{
+			Name:        "Update qr code",
+			Description: "Allows updating QR code properties",
+			Statement: opa.Statement{
+				Action:   http.MethodPut,
+				Resource: "payment-gateway:wallets:update-qr-code",
+				Fields:   []string{"*"},
+				Effect:   opa.Allow,
+			},
+			Domains: []string{
+				authDomains.Merchant.ID,
+			},
+		},
+	},
 		TriggerCallback: {
 			{
 				Name:        "tigger callback",

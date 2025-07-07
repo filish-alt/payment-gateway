@@ -177,7 +177,7 @@ func (u *updateDiscount) theMerchantHasDiscountsWithTheFollowingDetails(discount
 
 	u.discountCreated, err = u.PersistDB.CreateMerchantDiscountnew(context.Background(),
 		db.CreateMerchantDiscountnewParams{
-			Code:                 u.Discount.DiscountCode,
+			Code:                 sql.StringOrNull(u.Discount.DiscountCode),
 			MerchantID:           u.merchant.ID,
 			PaymentMethodIds:     nil,
 			MaxBudget:            sql.Int64OrNull(u.Discount.MaxBudget),

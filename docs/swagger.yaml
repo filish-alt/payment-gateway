@@ -849,6 +849,10 @@ definitions:
       effective_to:
         description: EffectiveTo is the time the discount ends to be applied
         type: string
+      is_automatic:
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
+        type: boolean
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1374,6 +1378,8 @@ definitions:
       id:
         description: ID is unique identifier for the Discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1473,6 +1479,8 @@ definitions:
       id:
         description: ID is unique identifier for the Discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1567,6 +1575,55 @@ definitions:
         type: number
       previous:
         $ref: '#/definitions/dto.Window'
+    type: object
+  dto.GetTopSpendingCustomersRow:
+    properties:
+      created_at:
+        description: Timestamp when the customer was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      email:
+        description: Email address of the customer.
+        example: john.doe@example.com
+        type: string
+      full_name:
+        description: Full name of the customer.
+        example: John Doe
+        type: string
+      id:
+        description: Unique identifier for the customer.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      last_purchase:
+        description: UTC timestamp of most recent successful payment
+        type: string
+      merchant_id:
+        description: Unique identifier for the merchant associated with the customer.
+        example: 550e8400-e29b-41d4-a716-446655440002
+        format: uuid
+        type: string
+      phone_number:
+        description: Phone number of the customer.
+        example: "+1234567890"
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the customer.
+          * ACTIVE
+          * INACTIVE
+        example: active
+      total_spending:
+        description: Sum of all successful payments in ETB
+        type: number
+      updated_at:
+        description: Timestamp when the customer was last updated.
+        example: "2023-09-12T10:15:00Z"
+        format: date-time
+        type: string
     type: object
   dto.InitPaymentIntent:
     properties:
@@ -1772,6 +1829,8 @@ definitions:
       id:
         description: ID is unique identifier for the merchant discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
@@ -6683,6 +6742,74 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Incoming Customer Metrics
+      tags:
+      - Customers
+  /merchants/{merchant_id}/customers/top-spenders:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves customers ordered by total spending with pagination support.
+      parameters:
+      - description: Filter by payment type (ONETIME/RECURRING)
+        in: query
+        name: payment_type
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Start time (RFC3339 format)
+        in: query
+        name: start_time
+        required: true
+        type: string
+      - description: End time (RFC3339 format)
+        in: query
+        name: end_time
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.GetTopSpendingCustomersRow'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get top spending customers
       tags:
       - Customers
   /merchants/{merchant_id}/discount/{id}:

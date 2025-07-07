@@ -15,6 +15,58 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const cleanupExpiredTokens = `-- name: CleanupExpiredTokens :exec
+UPDATE qr_payment_tokens 
+SET 
+    deleted_at = now(),
+    updated_at = now()
+WHERE expires_at < now() - interval '1 hour'
+    AND deleted_at IS NULL
+`
+
+func (q *Queries) CleanupExpiredTokens(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, cleanupExpiredTokens)
+	return err
+}
+
+const createQRPaymentToken = `-- name: CreateQRPaymentToken :one
+INSERT INTO qr_payment_tokens (
+    qr_code_id, token_hash, jti, expires_at
+) VALUES (
+    $1, $2, $3, $4
+) RETURNING id, qr_code_id, token_hash, jti, expires_at, used_at, is_used, created_at, updated_at, deleted_at
+`
+
+type CreateQRPaymentTokenParams struct {
+	QrCodeID  uuid.UUID
+	TokenHash string
+	Jti       string
+	ExpiresAt time.Time
+}
+
+func (q *Queries) CreateQRPaymentToken(ctx context.Context, arg CreateQRPaymentTokenParams) (QrPaymentToken, error) {
+	row := q.db.QueryRow(ctx, createQRPaymentToken,
+		arg.QrCodeID,
+		arg.TokenHash,
+		arg.Jti,
+		arg.ExpiresAt,
+	)
+	var i QrPaymentToken
+	err := row.Scan(
+		&i.ID,
+		&i.QrCodeID,
+		&i.TokenHash,
+		&i.Jti,
+		&i.ExpiresAt,
+		&i.UsedAt,
+		&i.IsUsed,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const createWallet = `-- name: CreateWallet :one
 INSERT INTO wallets(merchant_id, type, wallet_id, name, description)
 VALUES ($1, $2, $3, $4, $5)
@@ -63,7 +115,7 @@ AND wallet_id IN (
   WHERE w.merchant_id = $2 
   AND w.deleted_at IS NULL
 )
-RETURNING qr_codes.id, qr_codes.wallet_id, qr_codes.amount, qr_codes.type, qr_codes.status, qr_codes.expires_at, qr_codes.created_at, qr_codes.updated_at, qr_codes.deleted_at
+RETURNING qr_codes.id, qr_codes.wallet_id, qr_codes.amount, qr_codes.type, qr_codes.status, qr_codes.expires_at, qr_codes.created_at, qr_codes.updated_at, qr_codes.deleted_at, qr_codes.name, qr_codes.description
 `
 
 type DeleteQrCodeParams struct {
@@ -84,6 +136,8 @@ func (q *Queries) DeleteQrCode(ctx context.Context, arg DeleteQrCodeParams) (QrC
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.Name,
+		&i.Description,
 	)
 	return i, err
 }
@@ -141,6 +195,8 @@ COALESCE(json_agg(
         'wallet_id', qr_codes.wallet_id,
         'amount', qr_codes.amount, 
         'type', qr_codes.type,
+        'name', qr_codes.name,
+        'description', qr_codes.description,
         'created_at', qr_codes.created_at,
         'updated_at', qr_codes.updated_at,
         'expires_at', qr_codes.expires_at
@@ -190,9 +246,97 @@ func (q *Queries) GetPrimaryWalletByMerchantID(ctx context.Context, merchantID u
 	return i, err
 }
 
+const getQRCodePaymentChannels = `-- name: GetQRCodePaymentChannels :many
+SELECT 
+    pm.id, pm.label, pm.name, pm.logo, pm.status, pm.web_support, pm.bill_support, pm.recurring_support, pm.payout_support, pm.updated_at, pm.created_at, pm.deleted_at, pm.require_payment_initiation, pm.require_account
+FROM qr_code_payment_channels qpc
+JOIN payment_methods pm ON qpc.payment_channel_id = pm.id
+WHERE qpc.qr_code_id = $1 
+    AND qpc.deleted_at IS NULL
+    AND pm.deleted_at IS NULL
+ORDER BY pm.created_at
+`
+
+func (q *Queries) GetQRCodePaymentChannels(ctx context.Context, qrCodeID uuid.UUID) ([]PaymentMethod, error) {
+	rows, err := q.db.Query(ctx, getQRCodePaymentChannels, qrCodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PaymentMethod
+	for rows.Next() {
+		var i PaymentMethod
+		if err := rows.Scan(
+			&i.ID,
+			&i.Label,
+			&i.Name,
+			&i.Logo,
+			&i.Status,
+			&i.WebSupport,
+			&i.BillSupport,
+			&i.RecurringSupport,
+			&i.PayoutSupport,
+			&i.UpdatedAt,
+			&i.CreatedAt,
+			&i.DeletedAt,
+			&i.RequirePaymentInitiation,
+			&i.RequireAccount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getQRCodeProducts = `-- name: GetQRCodeProducts :many
+SELECT 
+    p.id, p.name, p.branch_id, p.merchant_id, p.description, p.status, p.upgrade_policy, p.created_at, p.updated_at, p.deleted_at
+FROM qr_code_products qcp
+JOIN products p ON qcp.product_id = p.id
+WHERE qcp.qr_code_id = $1 
+    AND qcp.deleted_at IS NULL
+    AND p.deleted_at IS NULL
+ORDER BY p.created_at
+`
+
+func (q *Queries) GetQRCodeProducts(ctx context.Context, qrCodeID uuid.UUID) ([]Product, error) {
+	rows, err := q.db.Query(ctx, getQRCodeProducts, qrCodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Product
+	for rows.Next() {
+		var i Product
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.BranchID,
+			&i.MerchantID,
+			&i.Description,
+			&i.Status,
+			&i.UpgradePolicy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getQRMetaData = `-- name: GetQRMetaData :one
 SELECT 
-qr.id, qr.wallet_id, qr.amount, qr.type, qr.status, qr.expires_at, qr.created_at, qr.updated_at, qr.deleted_at,
+qr.id, qr.wallet_id, qr.amount, qr.type, qr.status, qr.expires_at, qr.created_at, qr.updated_at, qr.deleted_at, qr.name, qr.description,
   json_build_object(
     'id', w.id,
     'merchant_id', w.merchant_id,
@@ -263,16 +407,18 @@ GROUP BY
 `
 
 type GetQRMetaDataRow struct {
-	ID        uuid.UUID
-	WalletID  uuid.UUID
-	Amount    decimal.NullDecimal
-	Type      QrCodesType
-	Status    Status
-	ExpiresAt sql.NullTime
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	DeletedAt sql.NullTime
-	Wallet    pgtype.JSON
+	ID          uuid.UUID
+	WalletID    uuid.UUID
+	Amount      decimal.NullDecimal
+	Type        QrCodesType
+	Status      Status
+	ExpiresAt   sql.NullTime
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   sql.NullTime
+	Name        sql.NullString
+	Description sql.NullString
+	Wallet      pgtype.JSON
 }
 
 func (q *Queries) GetQRMetaData(ctx context.Context, id uuid.UUID) (GetQRMetaDataRow, error) {
@@ -288,6 +434,8 @@ func (q *Queries) GetQRMetaData(ctx context.Context, id uuid.UUID) (GetQRMetaDat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.Name,
+		&i.Description,
 		&i.Wallet,
 	)
 	return i, err
@@ -319,6 +467,8 @@ SELECT
         'wallet_id', qr_codes.wallet_id,
         'amount', qr_codes.amount, 
         'type', qr_codes.type,
+        'name', qr_codes.name,
+        'description', qr_codes.description,
         'created_at', qr_codes.created_at,
         'updated_at', qr_codes.updated_at,
         'expires_at', qr_codes.expires_at
@@ -373,18 +523,52 @@ func (q *Queries) GetWalletByID(ctx context.Context, arg GetWalletByIDParams) (G
 	return i, err
 }
 
+const insertQRCodePaymentChannels = `-- name: InsertQRCodePaymentChannels :exec
+INSERT INTO qr_code_payment_channels (qr_code_id, payment_channel_id)
+SELECT $1, unnest($2::uuid[])
+ON CONFLICT (qr_code_id, payment_channel_id) WHERE deleted_at IS NULL DO NOTHING
+`
+
+type InsertQRCodePaymentChannelsParams struct {
+	QrCodeID        uuid.UUID
+	PaymentChannels []uuid.UUID
+}
+
+func (q *Queries) InsertQRCodePaymentChannels(ctx context.Context, arg InsertQRCodePaymentChannelsParams) error {
+	_, err := q.db.Exec(ctx, insertQRCodePaymentChannels, arg.QrCodeID, arg.PaymentChannels)
+	return err
+}
+
+const insertQRCodeProducts = `-- name: InsertQRCodeProducts :exec
+INSERT INTO qr_code_products (qr_code_id, product_id)
+SELECT $1, unnest($2::uuid[])
+ON CONFLICT (qr_code_id, product_id) WHERE deleted_at IS NULL DO NOTHING
+`
+
+type InsertQRCodeProductsParams struct {
+	QrCodeID   uuid.UUID
+	ProductIds []uuid.UUID
+}
+
+func (q *Queries) InsertQRCodeProducts(ctx context.Context, arg InsertQRCodeProductsParams) error {
+	_, err := q.db.Exec(ctx, insertQRCodeProducts, arg.QrCodeID, arg.ProductIds)
+	return err
+}
+
 const insertQRMetaData = `-- name: InsertQRMetaData :one
 INSERT INTO qr_codes 
-(wallet_id, amount, type,expires_at)
-VALUES ($1, $2, $3,$4)
-RETURNING id, wallet_id, amount, type, status, expires_at, created_at, updated_at, deleted_at
+(wallet_id, amount, type, expires_at, name, description)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, wallet_id, amount, type, status, expires_at, created_at, updated_at, deleted_at, name, description
 `
 
 type InsertQRMetaDataParams struct {
-	WalletID  uuid.UUID
-	Amount    decimal.NullDecimal
-	Type      QrCodesType
-	ExpiresAt sql.NullTime
+	WalletID    uuid.UUID
+	Amount      decimal.NullDecimal
+	Type        QrCodesType
+	ExpiresAt   sql.NullTime
+	Name        sql.NullString
+	Description sql.NullString
 }
 
 func (q *Queries) InsertQRMetaData(ctx context.Context, arg InsertQRMetaDataParams) (QrCode, error) {
@@ -393,6 +577,8 @@ func (q *Queries) InsertQRMetaData(ctx context.Context, arg InsertQRMetaDataPara
 		arg.Amount,
 		arg.Type,
 		arg.ExpiresAt,
+		arg.Name,
+		arg.Description,
 	)
 	var i QrCode
 	err := row.Scan(
@@ -405,6 +591,8 @@ func (q *Queries) InsertQRMetaData(ctx context.Context, arg InsertQRMetaDataPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.Name,
+		&i.Description,
 	)
 	return i, err
 }
@@ -425,6 +613,59 @@ func (q *Queries) InsertWalletPaymentChannels(ctx context.Context, arg InsertWal
 	return err
 }
 
+const markQRPaymentTokenAsUsed = `-- name: MarkQRPaymentTokenAsUsed :one
+UPDATE qr_payment_tokens 
+SET 
+    is_used = true,
+    used_at = now(),
+    updated_at = now()
+WHERE token_hash = $1 
+    AND deleted_at IS NULL
+RETURNING id, qr_code_id, token_hash, jti, expires_at, used_at, is_used, created_at, updated_at, deleted_at
+`
+
+func (q *Queries) MarkQRPaymentTokenAsUsed(ctx context.Context, tokenHash string) (QrPaymentToken, error) {
+	row := q.db.QueryRow(ctx, markQRPaymentTokenAsUsed, tokenHash)
+	var i QrPaymentToken
+	err := row.Scan(
+		&i.ID,
+		&i.QrCodeID,
+		&i.TokenHash,
+		&i.Jti,
+		&i.ExpiresAt,
+		&i.UsedAt,
+		&i.IsUsed,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const removeQRCodePaymentChannels = `-- name: RemoveQRCodePaymentChannels :exec
+UPDATE qr_code_payment_channels 
+SET deleted_at = now()
+WHERE qr_code_id = $1 AND deleted_at IS NULL
+RETURNING id
+`
+
+func (q *Queries) RemoveQRCodePaymentChannels(ctx context.Context, qrCodeID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeQRCodePaymentChannels, qrCodeID)
+	return err
+}
+
+const removeQRCodeProducts = `-- name: RemoveQRCodeProducts :exec
+UPDATE qr_code_products 
+SET deleted_at = now()
+WHERE qr_code_id = $1 AND deleted_at IS NULL
+RETURNING id
+`
+
+func (q *Queries) RemoveQRCodeProducts(ctx context.Context, qrCodeID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeQRCodeProducts, qrCodeID)
+	return err
+}
+
 const removeWalletPaymentChannels = `-- name: RemoveWalletPaymentChannels :exec
 UPdate wallet_payment_channels 
 set deleted_at=now()
@@ -435,6 +676,63 @@ RETURNING id
 func (q *Queries) RemoveWalletPaymentChannels(ctx context.Context, walletID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, removeWalletPaymentChannels, walletID)
 	return err
+}
+
+const updateQRCode = `-- name: UpdateQRCode :one
+UPDATE qr_codes 
+SET 
+    amount = COALESCE($3, amount),
+    status = COALESCE($4, status),
+    expires_at = COALESCE($5, expires_at),
+    name = COALESCE($6, name),
+    description = COALESCE($7, description),
+    updated_at = now()
+WHERE 
+    qr_codes.id = $1
+    AND qr_codes.deleted_at IS NULL
+    AND qr_codes.wallet_id IN (
+        SELECT w.id FROM wallets w
+        WHERE w.merchant_id = $2 
+        AND w.deleted_at IS NULL
+    )
+RETURNING id, wallet_id, amount, type, status, expires_at, created_at, updated_at, deleted_at, name, description
+`
+
+type UpdateQRCodeParams struct {
+	ID          uuid.UUID
+	MerchantID  uuid.UUID
+	Amount      decimal.NullDecimal
+	Status      NullStatus
+	ExpiresAt   sql.NullTime
+	Name        sql.NullString
+	Description sql.NullString
+}
+
+func (q *Queries) UpdateQRCode(ctx context.Context, arg UpdateQRCodeParams) (QrCode, error) {
+	row := q.db.QueryRow(ctx, updateQRCode,
+		arg.ID,
+		arg.MerchantID,
+		arg.Amount,
+		arg.Status,
+		arg.ExpiresAt,
+		arg.Name,
+		arg.Description,
+	)
+	var i QrCode
+	err := row.Scan(
+		&i.ID,
+		&i.WalletID,
+		&i.Amount,
+		&i.Type,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Name,
+		&i.Description,
+	)
+	return i, err
 }
 
 const updateWallet = `-- name: UpdateWallet :one
@@ -476,6 +774,32 @@ func (q *Queries) UpdateWallet(ctx context.Context, arg UpdateWalletParams) (Wal
 		&i.Type,
 		&i.WalletID,
 		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const validateQRPaymentToken = `-- name: ValidateQRPaymentToken :one
+SELECT id, qr_code_id, token_hash, jti, expires_at, used_at, is_used, created_at, updated_at, deleted_at FROM qr_payment_tokens 
+WHERE token_hash = $1 
+    AND deleted_at IS NULL 
+    AND expires_at > now() 
+    AND is_used = false
+`
+
+func (q *Queries) ValidateQRPaymentToken(ctx context.Context, tokenHash string) (QrPaymentToken, error) {
+	row := q.db.QueryRow(ctx, validateQRPaymentToken, tokenHash)
+	var i QrPaymentToken
+	err := row.Scan(
+		&i.ID,
+		&i.QrCodeID,
+		&i.TokenHash,
+		&i.Jti,
+		&i.ExpiresAt,
+		&i.UsedAt,
+		&i.IsUsed,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
