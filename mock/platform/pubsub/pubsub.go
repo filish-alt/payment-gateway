@@ -28,7 +28,7 @@ type pubsub struct {
 	done            chan struct{}
 }
 
-func NewPubSub(client *redis.Client, logger logit.Logger,
+func NewPubSubMock(client *redis.Client, logger logit.Logger,
 	serverID uuid.UUID, subscribers []string) platform.PubSub {
 	ps := &pubsub{
 		client:          client,

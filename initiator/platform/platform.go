@@ -6,7 +6,6 @@ import (
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
 	"paymentgateway/platform/asset"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 	"paymentgateway/platform/utils"
 
@@ -33,7 +32,7 @@ type Layer struct {
 	Opa        opa.Client
 	Asset      platform.Asset
 	EtSwitch   platform.EtSwitch
-	Pubsub     pubsub.PubSub
+	Pubsub     platform.PubSub
 	Airtime    platform.Airtime
 	SMS        platform.SMS
 }
