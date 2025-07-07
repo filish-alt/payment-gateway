@@ -116,6 +116,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 	// Create fresh context with timeout for each message
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+
 	if msg.Channel == string(constant.PubSubRedisKeyExpired) {
 		// Create event for key expiration
 		event := dto.PubSubEvent{

@@ -1,5 +1,4 @@
-//nolint:revive
-package utils
+package utils //nolint:all
 
 import (
 	"fmt"
