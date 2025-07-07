@@ -883,6 +883,7 @@ func (s *triggerCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.paymentIntent = nil
 		s.userSubscriptionID = uuid.Nil
 		s.customer = nil
+		s.callback = nil
 		s.acc = ""
 
 		return ctx, nil

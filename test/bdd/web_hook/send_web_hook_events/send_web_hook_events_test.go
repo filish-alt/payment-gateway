@@ -898,7 +898,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.paymentIntent = nil
 		s.userSubscriptionID = uuid.Nil
 		s.customer = nil
-
+		
 		return ctx, nil
 	})
 }
