@@ -32,7 +32,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type sendWebHookTest struct {
+type triggerCallbackTest struct {
 	instance           test.Instance
 	apiTest            src.ApiTest
 	pgxSeeder          seed.DB
@@ -55,8 +55,8 @@ type sendWebHookTest struct {
 	acc                string
 }
 
-func TestWebhookEvent(t *testing.T) {
-	s := &sendWebHookTest{user: map[string]any{
+func TestTriggerCallback(t *testing.T) {
+	s := &triggerCallbackTest{user: map[string]any{
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}}
@@ -97,7 +97,7 @@ func TestWebhookEvent(t *testing.T) {
 		})
 }
 
-func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request) {
+func (s *triggerCallbackTest) verifyCallbacks(w http.ResponseWriter, r *http.Request) {
 	sign := r.Header.Get("X-MP-SIGNATURE")
 	t := r.Header.Get("X-MP-Time")
 	tH := strings.Split(t, "=")
@@ -153,7 +153,7 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusOK)
 }
 
-func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
+func (s *triggerCallbackTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
@@ -422,7 +422,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	return nil
 }
 
-func (s *sendWebHookTest) iAmLoggedInAsAMerchantUser() error {
+func (s *triggerCallbackTest) iAmLoggedInAsAMerchantUser() error {
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -442,7 +442,7 @@ func (s *sendWebHookTest) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 
-func (s *sendWebHookTest) iHaveThePermission(perm string) error {
+func (s *triggerCallbackTest) iHaveThePermission(perm string) error {
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -453,7 +453,7 @@ func (s *sendWebHookTest) iHaveThePermission(perm string) error {
 
 	return err
 }
-func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
+func (s *triggerCallbackTest) thereIsAFailedCallbackEvent() error {
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
@@ -624,7 +624,7 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 	return nil
 }
 
-func (s *sendWebHookTest) iSendARequestToManuallyTriggerTheCallback() error {
+func (s *triggerCallbackTest) iSendARequestToManuallyTriggerTheCallback() error {
 	var err error
 
 	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
@@ -639,7 +639,7 @@ func (s *sendWebHookTest) iSendARequestToManuallyTriggerTheCallback() error {
 
 	return nil
 }
-func (s *sendWebHookTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error {
+func (s *triggerCallbackTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error {
 	time.Sleep(s.sleep)
 
 	cbdb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
@@ -660,7 +660,7 @@ func (s *sendWebHookTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error
 	return nil
 }
 
-func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count int) error {
+func (s *triggerCallbackTest) aCallbackEventExistsWithAManualTriggerCountOf(count int) error {
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
@@ -833,7 +833,7 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 	return nil
 }
 
-func (s *sendWebHookTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded() error {
+func (s *triggerCallbackTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded() error {
 	time.Sleep(s.sleep)
 
 	if err := s.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
@@ -843,7 +843,7 @@ func (s *sendWebHookTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRet
 	return nil
 }
 
-func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
+func (s *triggerCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")

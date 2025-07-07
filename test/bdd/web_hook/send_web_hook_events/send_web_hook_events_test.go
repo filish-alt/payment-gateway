@@ -1,4 +1,4 @@
-package sendwebhookevents_test
+package sendwebhookevents
 
 import (
 	"context"

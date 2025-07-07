@@ -28,7 +28,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type getProductsTest struct {
+type callbackHistoryListTest struct {
 	test.Instance
 	apiTest          src.ApiTest
 	pgxSeeder        seed.DB
@@ -47,8 +47,8 @@ type getProductsTest struct {
 	acc              string
 }
 
-func TestGetProducts(t *testing.T) {
-	p := &getProductsTest{user: map[string]any{
+func TestCallbackHistory(t *testing.T) {
+	p := &callbackHistoryListTest{user: map[string]any{
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}}
@@ -74,7 +74,7 @@ func TestGetProducts(t *testing.T) {
 			})
 		})
 }
-func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetails(merchant *godog.Table) error {
+func (s *callbackHistoryListTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetails(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
@@ -476,7 +476,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	return nil
 }
 
-func (s *getProductsTest) iAmLoggedInAsAMerchantUser() error {
+func (s *callbackHistoryListTest) iAmLoggedInAsAMerchantUser() error {
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -496,7 +496,7 @@ func (s *getProductsTest) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 
-func (s *getProductsTest) iHaveThePermission(perm string) error {
+func (s *callbackHistoryListTest) iHaveThePermission(perm string) error {
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -508,7 +508,7 @@ func (s *getProductsTest) iHaveThePermission(perm string) error {
 	return err
 }
 
-func (s *getProductsTest) theFollowingCallbackIsRegistered(callback *godog.Table) error {
+func (s *callbackHistoryListTest) theFollowingCallbackIsRegistered(callback *godog.Table) error {
 	body, err := s.apiTest.ReadRow(callback, []src.Type{
 		{
 			Column: "trials",
@@ -563,7 +563,7 @@ func (s *getProductsTest) theFollowingCallbackIsRegistered(callback *godog.Table
 	return nil
 }
 
-func (s *getProductsTest) theFollowingCallbackHistoryRecordsExistForTheAboveCallback(histories *godog.Table) error {
+func (s *callbackHistoryListTest) theFollowingCallbackHistoryRecordsExistForTheAboveCallback(histories *godog.Table) error {
 	body, err := s.apiTest.ReadRows(histories, []src.Type{
 		{
 			Column: "response_code",
@@ -616,7 +616,7 @@ func (s *getProductsTest) theFollowingCallbackHistoryRecordsExistForTheAboveCall
 
 	return nil
 }
-func (s *getProductsTest) theMerchantSendsARequestToRetrieveTheCallbackHistory() error {
+func (s *callbackHistoryListTest) theMerchantSendsARequestToRetrieveTheCallbackHistory() error {
 	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callback-histories", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
@@ -625,7 +625,7 @@ func (s *getProductsTest) theMerchantSendsARequestToRetrieveTheCallbackHistory()
 	return nil
 }
 
-func (s *getProductsTest) theSystemShouldReturnTheListOfCallbackHistoryWithDetailedInformation() error {
+func (s *callbackHistoryListTest) theSystemShouldReturnTheListOfCallbackHistoryWithDetailedInformation() error {
 	if err := s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -665,7 +665,7 @@ func (s *getProductsTest) theSystemShouldReturnTheListOfCallbackHistoryWithDetai
 	return nil
 }
 
-func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
+func (s *callbackHistoryListTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
