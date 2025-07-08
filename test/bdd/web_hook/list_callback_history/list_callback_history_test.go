@@ -115,7 +115,7 @@ func (s *getProductsTest) aMerchantIsRegisteredInTheSystemWithTheFollowingDetail
 	}
 
 	_, err = s.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              s.merchant.ID,
+		MerchantID:              sql.UUIDOrNull(s.merchant.ID),
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
 		EquityAccountID:         "30001",

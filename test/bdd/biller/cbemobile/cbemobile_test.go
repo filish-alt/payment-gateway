@@ -132,7 +132,7 @@ func (c *generateToken) aMerchantIsRegisteredInTheSystem(merchant *godog.Table) 
 	c.token = token
 
 	account, err := c.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              c.merchant.ID,
+		MerchantID:              sql.UUIDOrNull(c.merchant.ID),
 		AssetAccountID:          "1000",
 		LiabilityAccountID:      "2000",
 		EquityAccountID:         "3000",

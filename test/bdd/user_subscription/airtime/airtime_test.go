@@ -155,7 +155,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 	}
 
 	_, err = t.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              t.merchant.ID,
+		MerchantID:              sql.UUIDOrNull(t.merchant.ID),
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
 		EquityAccountID:         "30001",

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/permission"
 	"paymentgateway/mock/platform/sso"
@@ -14,6 +15,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -158,7 +160,9 @@ func (m *merchantRegistrationTest) theSystemShouldCreateAMerchantWithTheProvided
 		return fmt.Errorf("Webhook Secret should not be nil")
 	}
 
-	acc, err := m.PersistDB.GetAccounts(context.Background(), merchant.ID)
+	acc, err := m.PersistDB.GetAccounts(context.Background(), db.GetAccountsParams{
+		MerchantID: sql.UUIDOrNull(merchant.ID),
+	})
 	if err != nil {
 		return err
 	}
