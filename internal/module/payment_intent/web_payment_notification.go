@@ -364,7 +364,7 @@ func (p *paymentIntent) buildCustomLedgers(ctx context.Context,
 	discountValue, providerCut,
 	serviceFee decimal.Decimal,
 	config *dto.Config) ([]accounting_client.Ledgers, error) {
-	account, err := p.account.GetAccount(ctx, merchant.ID)
+	account, _, err := p.account.GetAccount(ctx, merchant.ID, "")
 	if err != nil {
 		return nil, err
 	}

@@ -117,7 +117,7 @@ func (p *paymentIntent) MpesaCallback(ctx context.Context, param dto.Envelope, p
 	}
 
 	if Ok {
-		account, err := p.account.GetAccount(ctx, pi.MerchantID)
+		account, _, err := p.account.GetAccount(ctx, pi.MerchantID, "")
 		if err != nil {
 			return err
 		}

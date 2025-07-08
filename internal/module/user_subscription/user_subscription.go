@@ -679,7 +679,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			},
 		}...)
 	} else {
-		account, err := s.accounting.GetAccount(ctx, merchant.ID)
+		account, _, err := s.accounting.GetAccount(ctx, merchant.ID, "")
 		if err != nil {
 			return nil, err
 		}

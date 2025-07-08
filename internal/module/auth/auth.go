@@ -26,6 +26,7 @@ type auth struct {
 	wg              *sync.WaitGroup
 	mu              *sync.Mutex
 	acc             accounting_client.AccountingClient
+	account         storage.Accounts
 }
 type AccountRequest struct {
 	ParentID      string
@@ -36,14 +37,21 @@ type AccountRequest struct {
 
 func Init(log logit.Logger,
 	sso platform.SSO,
+	acc accounting_client.AccountingClient,
+	account storage.Accounts,
 	userPersistence storage.Users) module.Auth {
 	return &auth{
 		log:             log,
 		sso:             sso,
 		userPersistence: userPersistence,
+		wg:              &sync.WaitGroup{},
+		mu:              &sync.Mutex{},
+		acc:             acc,
+		account:         account,
 	}
 }
-func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error) {
+func (a *auth) Token(ctx context.Context,
+	tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error) {
 	// get access token from sso
 	token, err := a.sso.Token(ctx, tokenRequest)
 	if err != nil {
@@ -61,22 +69,22 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 		return nil, false, err
 	}
 
+	_, exists, err := a.account.GetAccount(ctx, uuid.Nil, userInfo.Sub)
+	if err != nil {
+		return nil, false, err
+	}
 	if !ok {
-		userID, err := uuid.Parse(userInfo.Sub) // if user does not exis
-		if err != nil {
-			err := errors.ErrUnableToCreate.Wrap(err, "invalid user id")
-			a.log.Error(ctx, "failed to parse user id")
-			return nil, false, err
-		}
 		_, err = a.userPersistence.CreateUsers(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
 		}
+	}
+	if !exists {
 		// create user wallet with his sso user id as account holder
 		promise.PushJob(ctx, a.log, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,
 		}), promise.Job[*dto.CreateAccountsParams]{
-			Name: fmt.Sprintf("create-merchant-wallet-%v", userInfo.Sub),
+			Name: fmt.Sprintf("create-user-wallet-%v", userInfo.Sub),
 			Operation: func(ctx context.Context) (*dto.CreateAccountsParams, error) {
 				accounts := map[string]AccountRequest{
 					"asset": {
@@ -166,7 +174,8 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 				a.AccountRegister(ctx, accounts, createdAccounts, "")
 				a.wg.Wait()
 				return &dto.CreateAccountsParams{
-					MerchantID:              userID,
+					MerchantID:              uuid.Nil,
+					UserID:                  userInfo.Sub,
 					AssetAccountID:          createdAccounts["asset"],
 					LiabilityAccountID:      createdAccounts["liability"],
 					EquityAccountID:         createdAccounts["equity"],
@@ -195,6 +204,7 @@ func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*d
 				return err
 			},
 		})
+
 		return token, true, nil
 	}
 
@@ -217,12 +227,13 @@ func (a *auth) AccountRegister(
 				acc = parentID
 			}
 
-			account, err := a.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-				ParentID:      acc,
-				AccountHolder: accounts[i].AccountHolder,
-				Name:          accounts[i].Name,
-				Balance:       decimal.Zero,
-			})
+			account, err := a.acc.CreateAccount(ctx,
+				accounting_client.CreateAccountRequest{
+					ParentID:      acc,
+					AccountHolder: accounts[i].AccountHolder,
+					Name:          accounts[i].Name,
+					Balance:       decimal.Zero,
+				})
 			if err != nil {
 				return
 			}
