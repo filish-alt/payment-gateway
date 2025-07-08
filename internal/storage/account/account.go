@@ -31,8 +31,9 @@ func (a *account) CreateAccount(ctx context.Context,
 	req dto.CreateAccountsParams) (*dto.Account, error) {
 	acc, err := a.persistenceQueries.CreateAccounts(ctx,
 		db.CreateAccountsParams{
-			MerchantID:              req.MerchantID,
+			MerchantID:              sql.UUIDOrNull(req.MerchantID),
 			AssetAccountID:          req.AssetAccountID,
+			UserID:                  sql.StringOrNull(req.UserID),
 			LiabilityAccountID:      req.LiabilityAccountID,
 			EquityAccountID:         req.EquityAccountID,
 			RevenueAccountID:        req.RevenueAccountID,
@@ -59,7 +60,8 @@ func (a *account) CreateAccount(ctx context.Context,
 
 	return &dto.Account{
 		ID:                        acc.ID,
-		MerchantID:                acc.MerchantID,
+		UserID:                    acc.UserID.String,
+		MerchantID:                acc.MerchantID.UUID,
 		AssetAccountID:            acc.AssetAccountID,
 		LiabilityAccountID:        acc.LiabilityAccountID,
 		EquityAccountID:           acc.EquityAccountID,
@@ -114,7 +116,8 @@ func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParam
 
 	return &dto.Account{
 		ID:                        acc.ID,
-		MerchantID:                acc.MerchantID,
+		MerchantID:                acc.MerchantID.UUID,
+		UserID:                    acc.UserID.String,
 		AssetAccountID:            acc.AssetAccountID,
 		LiabilityAccountID:        acc.LiabilityAccountID,
 		EquityAccountID:           acc.EquityAccountID,
@@ -147,25 +150,30 @@ func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParam
 		UpdatedAt:                 acc.UpdatedAt,
 	}, nil
 }
-func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error) {
-	acc, err := a.persistenceQueries.GetAccounts(ctx, merchantID)
+func (a *account) GetAccount(ctx context.Context,
+	merchantID uuid.UUID, userID string) (*dto.Account, bool, error) {
+	acc, err := a.persistenceQueries.GetAccounts(ctx, db.GetAccountsParams{
+		MerchantID: sql.UUIDOrNull(merchantID),
+		UserID:     sql.StringOrNull(userID),
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "account not found for given merchant")
 			a.logger.Error(ctx, "account not found for given merchant", zap.Error(err))
 
-			return nil, err
+			return nil, false, nil
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get account information")
 		a.logger.Error(ctx, "unable to find account information due to db error", zap.Error(err))
 
-		return nil, err
+		return nil, false, err
 	}
 
 	return &dto.Account{
 		ID:                        acc.ID,
-		MerchantID:                acc.MerchantID,
+		UserID:                    acc.UserID.String,
+		MerchantID:                acc.MerchantID.UUID,
 		AssetAccountID:            acc.AssetAccountID,
 		LiabilityAccountID:        acc.LiabilityAccountID,
 		EquityAccountID:           acc.EquityAccountID,
@@ -196,5 +204,5 @@ func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Ac
 		PgPayable:                 acc.PgPayable,
 		CreatedAt:                 acc.CreatedAt,
 		UpdatedAt:                 acc.UpdatedAt,
-	}, nil
+	}, true, nil
 }
