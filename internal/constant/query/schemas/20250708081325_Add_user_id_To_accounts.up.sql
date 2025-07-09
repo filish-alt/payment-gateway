@@ -12,3 +12,7 @@ ADD CONSTRAINT account_user_or_merchant_not_null
 CHECK (
   merchant_id IS NOT NULL OR user_id IS NOT NULL
 );
+-- Step 3: Add wallet_id column
+ALTER TABLE users
+ADD COLUMN wallet_id VARCHAR NOT NULL;
+CREATE INDEX idx_users_wallet_id ON users(wallet_id);
