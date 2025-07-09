@@ -65,9 +65,19 @@ func (c *auth) aUserExistsInTheSSOSystem() error {
 	return nil
 }
 func (c *auth) iAuthenticateWithValidCredentials() error {
+	code, ok := c.user["code"].(string)
+	if !ok || code == "" {
+		return fmt.Errorf("user code is not set or is not a string")
+	}
+
+	redirectURI, ok := c.user["redirect_uri"].(string)
+	if !ok || redirectURI == "" {
+		return fmt.Errorf("user redirect_uri is not set or is not a string")
+	}
+
 	authRequest := dto.SSOTokenRequest{
-		Code:        c.user["code"].(string),
-		RedirectURI: c.user["redirect_uri"].(string),
+		Code:        code,
+		RedirectURI: redirectURI,
 		GrantType:   "authorization_code",
 	}
 
@@ -86,22 +96,29 @@ func (c *auth) iAuthenticateWithValidCredentials() error {
 }
 func (c *auth) iShouldBeLoggedInSuccessfully() error {
 	time.Sleep(2 * time.Second) // wait for the async job to complete
+
 	if c.apiTest.Response.Code != http.StatusCreated {
 		return fmt.Errorf("expected status code 201 OK, got %v",
 			c.apiTest.Response.Code)
 	}
 
+	userID, ok := c.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("user sso_id is not a string")
+	}
+
 	_, err := c.PersistDB.GetAccounts(context.Background(), db.GetAccountsParams{
-		UserID: sql.StringOrNull(c.user["sso_id"].(string)),
+		UserID: sql.StringOrNull(userID),
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			return fmt.Errorf("user wallet not found for user ID %s: %w",
-				c.user["sso_id"].(string), sqlcerr.ErrNoRows)
+				userID, sqlcerr.ErrNoRows)
 		}
 
 		return fmt.Errorf("error fetching user wallet: %w", err)
 	}
+
 	return nil
 }
 func (c *auth) InitializeScenario(ctx *godog.ScenarioContext) {
