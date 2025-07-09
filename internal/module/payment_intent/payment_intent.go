@@ -13,7 +13,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -53,7 +52,7 @@ type paymentIntent struct {
 	topayURL        string
 	etSwitch        platform.EtSwitch
 	manager         nexus.NexusManager
-	pubsub          pubsub.PubSub
+	pubsub          platform.PubSub
 	paymentProvider storage.PaymentProvider
 	account         storage.Accounts
 	config          storage.Config
@@ -80,7 +79,7 @@ func Init(logger logit.Logger,
 	etSwitch platform.EtSwitch,
 	topayURL string,
 	manager nexus.NexusManager,
-	pubsub pubsub.PubSub,
+	pubsub platform.PubSub,
 	paymenProvider storage.PaymentProvider,
 	config storage.Config,
 	account storage.Accounts,

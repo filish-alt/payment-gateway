@@ -119,3 +119,9 @@ type Airtime interface {
 type SMS interface {
 	Send(context.Context, dto.Message, *state.SMSCred) error
 }
+type PubSub interface {
+	SendMessage(ctx context.Context, eventMessage dto.PubSubEvent) (int64, error)
+	RegisterHandler(handler dto.ResponseHandler, eventType string)
+	GetServerID() uuid.UUID
+	Shutdown()
+}

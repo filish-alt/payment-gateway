@@ -87,6 +87,33 @@ func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
 		return
 	}
 
+	if cb.Locked == constant.StatusBoolYes {
+		err = errors.ErrBadRequest.New("callback is currently locked and cannot be triggered")
+		c.logger.Warn(ctx, "callback is currently locked and cannot be triggered",
+			zap.Error(err), zap.String("callback-id", cb.ID.String()))
+
+		return
+	}
+
+	if cb.Status == string(constant.StatusSucceeded) {
+		err = errors.ErrInternalServerError.New("callback is already succeeded")
+		c.logger.Error(ctx, "callback is already succeeded", zap.Error(err),
+			zap.String("callback-status", cb.Status))
+
+		return
+	}
+
+	cb, err = c.callBack.UpdateCallBack(ctx, dto.CallBack{
+		ID:     cb.ID,
+		Locked: constant.StatusBoolYes,
+	})
+	if err != nil {
+		err = errors.ErrInternalServerError.Wrap(err, "error updating callback")
+		c.logger.Error(ctx, "error updating callback ", zap.Error(err))
+
+		return
+	}
+
 	if err := c.ProcessCallBack(ctx, cb); err != nil {
 		return
 	}

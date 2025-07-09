@@ -11,7 +11,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 	"time"
 
@@ -40,7 +39,7 @@ type biller struct {
 	acc                      accounting_client.AccountingClient
 	callBack                 storage.CallBack
 	httpClinet               platform.HTTPClient
-	pubsub                   pubsub.PubSub
+	pubsub                   platform.PubSub
 	wallet                   storage.Wallet
 }
 
@@ -58,7 +57,7 @@ func Init(logger logit.Logger, cbemobile state.Cbemobile,
 	acc accounting_client.AccountingClient,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
-	pubsub pubsub.PubSub,
+	pubsub platform.PubSub,
 	wallet storage.Wallet,
 ) module.Biller {
 	return &biller{
@@ -577,7 +576,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		PaymentIntentID: payment.ID,
 		PaymentProvider: sc.PaymentMethodName,
 		TransactionID:   trX.ID,
-		Locked:          constant.StatusBoolYes,
+		Locked:          constant.StatusBoolNO,
 	}, payment); err != nil {
 		return err
 	}
@@ -616,7 +615,7 @@ func (b *biller) HandleBillerCallback(ctx context.Context,
 	}
 
 	// publish callback id
-	_, err = b.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = b.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})
