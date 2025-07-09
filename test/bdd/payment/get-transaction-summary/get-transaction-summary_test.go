@@ -228,7 +228,7 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 				"callback_url":           g.merchant.CallbackURL,
 				"return_url":             p.ReturnURL,
 				"third_party_payment_id": uuid.NewString(),
-				"payment_type":           constant.PaymentTypeOneTime,
+				"payment_type":           p.PaymentType,
 				"wallet_id":              wallet.ID,
 			},
 		})
@@ -292,6 +292,7 @@ func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonR
 		"end_time_2":   "end_date2",
 		"compared_by":  "compared_by",
 		"status":       "status",
+		"payment_type": "payment_type",
 	}
 
 	for key, value := range params {
@@ -307,7 +308,7 @@ func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonR
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
-
+ 
 	return nil
 }
 
@@ -324,6 +325,24 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 	err := json.Unmarshal(g.apiTest.ResponseBody, &resp)
 	if err != nil {
 		return fmt.Errorf("failed to parse response: %w", err)
+	}
+	fmt.Println("🟦 Period 1 Summary:")
+	for i, row := range resp.Data.Period1 {
+		fmt.Printf("  %d) Period: %s | Transactions: %d | Total Amount: %s\n",
+			i+1,
+			row.Period.Format("2006-01-02"),
+			row.TransactionCount,
+			row.TotalAmount.String())
+	}
+
+	// 🔍 Log Period 2
+	fmt.Println("🟨 Period 2 Summary:")
+	for i, row := range resp.Data.Period2 {
+		fmt.Printf("  %d) Period: %s | Transactions: %d | Total Amount: %s\n",
+			i+1,
+			row.Period.Format("2006-01-02"),
+			row.TransactionCount,
+			row.TotalAmount.String())
 	}
 
 	if len(resp.Data.Period1) == 0 && len(resp.Data.Period2) == 0 {
