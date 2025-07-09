@@ -1004,12 +1004,45 @@ type Product struct {
 }
 
 type QrCode struct {
+	ID          uuid.UUID
+	WalletID    uuid.UUID
+	Amount      decimal.NullDecimal
+	Type        QrCodesType
+	Status      Status
+	ExpiresAt   sql.NullTime
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   sql.NullTime
+	Name        sql.NullString
+	Description sql.NullString
+}
+
+type QrCodePaymentChannel struct {
+	ID               uuid.UUID
+	QrCodeID         uuid.UUID
+	PaymentChannelID uuid.UUID
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	DeletedAt        sql.NullTime
+}
+
+type QrCodeProduct struct {
 	ID        uuid.UUID
-	WalletID  uuid.UUID
-	Amount    decimal.NullDecimal
-	Type      QrCodesType
-	Status    Status
-	ExpiresAt sql.NullTime
+	QrCodeID  uuid.UUID
+	ProductID uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt sql.NullTime
+}
+
+type QrPaymentToken struct {
+	ID        uuid.UUID
+	QrCodeID  uuid.UUID
+	TokenHash string
+	Jti       string
+	ExpiresAt time.Time
+	UsedAt    sql.NullTime
+	IsUsed    bool
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt sql.NullTime

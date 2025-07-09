@@ -13,7 +13,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -53,7 +52,7 @@ type paymentIntent struct {
 	topayURL        string
 	etSwitch        platform.EtSwitch
 	manager         nexus.NexusManager
-	pubsub          pubsub.PubSub
+	pubsub          platform.PubSub
 	paymentProvider storage.PaymentProvider
 	account         storage.Accounts
 	config          storage.Config
@@ -80,7 +79,7 @@ func Init(logger logit.Logger,
 	etSwitch platform.EtSwitch,
 	topayURL string,
 	manager nexus.NexusManager,
-	pubsub pubsub.PubSub,
+	pubsub platform.PubSub,
 	paymenProvider storage.PaymentProvider,
 	config storage.Config,
 	account storage.Accounts,
@@ -232,86 +231,8 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 	return pay, nil
 }
 
-// getPaymentProviderHost extracts the host from the payment method configuration
-// func (p *paymentIntent) getPaymentProviderHost(ctx context.Context, methodID uuid.UUID) (string, error) {
-// 	method, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, methodID)
-// 	if err != nil {
-// 		return "", err
-// 	}
-
-// 	var host string
-// 	switch method.Name {
-// 	case constant.EnatBank:
-// 		config := p.providerConfig.EnatBank
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.Telebirr:
-// 		config := p.providerConfig.Telebirr
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.Zemen:
-// 		config := p.providerConfig.Zemen
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.MPesa:
-// 		config := p.providerConfig.MPesa
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.AmharaBank:
-// 		config := p.providerConfig.AmharaBank
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.EtSwitch:
-// 		config := p.providerConfig.EtSwitch
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	default:
-// 		return "", errors.ErrBadRequest.New("unsupported payment method")
-// 	}
-
-// 	return host, nil
-// }
-
 func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 	paymentID string, param dto.ConfirmPaymentIntent) (interface{}, error) {
-	// // Check circuit breaker before any DB operations
-	// host, err := p.getPaymentProviderHost(ctx, param.PaymentMethod)
-	//
-	//	if err != nil {
-	//		return nil, err
-	//	}
-	//
-	// // Check if circuit breaker is open
-	//
-	//	if err := p.httpClient.CheckHealth(ctx, host); err != nil {
-	//		var cbErr *httpclient.CircuitBreakerError
-	//		if errors.As(err, &cbErr) {
-	//			p.logger.Error(ctx, "payment service is unavailable",
-	//				zap.String("host", host),
-	//				zap.String("state", cbErr.State),
-	//				zap.Error(err))
-	//			return nil, errors.ErrServiceUnavailable.New("payment service is temporarily unavailable")
-	//		}
-	//		return nil, err
-	//	}
 	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
 	if err != nil {
 		return nil, err

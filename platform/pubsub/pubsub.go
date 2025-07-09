@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform"
 	"sync"
 	"time"
 
@@ -15,39 +17,25 @@ import (
 	"go.uber.org/zap"
 )
 
-type Event struct {
-	Type string `json:"type"`
-	Data []byte `json:"data"`
-}
-
-type responseHandler func(ctx context.Context, response []byte)
-
-type PubSub interface {
-	SendMessage(ctx context.Context, eventMessage Event) (int64, error)
-	RegisterHandler(handler responseHandler, eventType string)
-	GetServerID() uuid.UUID
-	Shutdown()
-}
-
 type pubsub struct {
 	client          *redis.Client
 	logger          logit.Logger
 	serverID        uuid.UUID
 	mu              sync.RWMutex
 	subscribers     []string
-	responseHandler map[string]responseHandler
+	responseHandler map[string]dto.ResponseHandler
 	wg              sync.WaitGroup
 	done            chan struct{}
 }
 
-func NewSubPub(client *redis.Client, logger logit.Logger,
-	serverID uuid.UUID, subscribers []string) PubSub {
+func NewPubSub(client *redis.Client, logger logit.Logger,
+	serverID uuid.UUID, subscribers []string) platform.PubSub {
 	ps := &pubsub{
 		client:          client,
 		logger:          logger,
 		serverID:        serverID,
 		subscribers:     subscribers,
-		responseHandler: make(map[string]responseHandler),
+		responseHandler: make(map[string]dto.ResponseHandler),
 		done:            make(chan struct{}),
 	}
 
@@ -56,7 +44,7 @@ func NewSubPub(client *redis.Client, logger logit.Logger,
 	return ps
 }
 
-func (p *pubsub) RouteEvent(ctx context.Context, msg Event) {
+func (p *pubsub) RouteEvent(ctx context.Context, msg dto.PubSubEvent) {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 
@@ -74,7 +62,7 @@ func (p *pubsub) RouteEvent(ctx context.Context, msg Event) {
 	}
 }
 
-func (p *pubsub) SendMessage(ctx context.Context, eventMessage Event) (int64, error) {
+func (p *pubsub) SendMessage(ctx context.Context, eventMessage dto.PubSubEvent) (int64, error) {
 	message, err := json.Marshal(eventMessage)
 	if err != nil {
 		err = errors.ErrRedisPubSubMarshalFailed.Wrap(err, "failed to marshal event message")
@@ -129,13 +117,56 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	var event Event
+	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel == string(constant.PubSubCallbackNotify) {
+		// Handle key expiration with distributed lock
+		expiredKey := msg.Payload
+		lockKey := fmt.Sprintf("lock:%s", expiredKey)
+
+		// Attempt to acquire a distributed lock
+		acquired, err := p.client.SetNX(ctx, lockKey, p.serverID.String(), 30*time.Second).Result()
+		if err != nil {
+			p.logger.Error(ctx, "failed to acquire lock",
+				zap.Error(err),
+				zap.String("key", expiredKey),
+				zap.String("channel", msg.Channel),
+			)
+
+			return
+		}
+
+		if !acquired {
+			p.logger.Info(ctx, "lock already acquired by another server, skipping",
+				zap.String("key", expiredKey),
+				zap.String("channel", msg.Channel),
+			)
+
+			return
+		}
+
+		// Lock acquired, ensure it’s released after processing
+		defer func() {
+			if err := p.client.Del(ctx, lockKey).Err(); err != nil {
+				p.logger.Error(ctx, "failed to release lock",
+					zap.Error(err), zap.String("key", lockKey),
+				)
+			}
+		}()
+		p.logger.Info(ctx, "processing key expiration",
+			zap.String("key", msg.Payload),
+			zap.String("channel", msg.Channel),
+		)
+	}
+
 	if msg.Channel == string(constant.PubSubRedisKeyExpired) {
-		event = Event{
+		// Create event for key expiration
+		event := dto.PubSubEvent{
 			Type: string(constant.PubSubRedisKeyExpired),
 			Data: []byte(msg.Payload),
 		}
+		p.RouteEvent(ctx, event)
 	} else {
+		// Handle non-expiration messages (unchanged)
+		var event dto.PubSubEvent
 		if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
 			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to unmarshal message")
 			p.logger.Error(ctx, "unmarshal error",
@@ -145,12 +176,12 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 
 			return
 		}
-	}
 
-	p.RouteEvent(ctx, event)
+		p.RouteEvent(ctx, event)
+	}
 }
 
-func (p *pubsub) RegisterHandler(handler responseHandler, eventType string) {
+func (p *pubsub) RegisterHandler(handler dto.ResponseHandler, eventType string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 

@@ -153,6 +153,14 @@ type QrCode struct {
 	ImageData string `json:"image_data,omitempty"`
 	// ExpiresAt is the timestamp when the QR code will expire.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
+	// PaymentChannels is a list of payment methods for this QR code
+	PaymentChannels []PaymentMethod `json:"payment_channels,omitempty"`
+	// Products is a list of products this QR code can be used for
+	Products []Product `json:"products,omitempty"`
+	// Name is an optional name/description for the QR code
+	Name string `json:"name,omitempty"`
+	// Description provides additional details about the QR code
+	Description string `json:"description,omitempty"`
 }
 
 type CreateQrCode struct {
@@ -165,6 +173,18 @@ type CreateQrCode struct {
 	Type constant.QrCodeType `json:"type,omitempty"`
 	// ExpiresAt is the timestamp when the QR code will expire.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
+	// WalletID is the optional wallet ID to link the QR code to
+	// If not provided, will use the merchant's main wallet
+	WalletID *uuid.UUID `json:"wallet_id,omitempty"`
+	// PaymentChannels is a list of payment methods for this QR code
+	// If not provided, will use the wallet's payment methods
+	PaymentChannels []uuid.UUID `json:"payment_channels,omitempty"`
+	// ProductIDs is a list of products this QR code can be used for
+	ProductIDs []uuid.UUID `json:"product_ids,omitempty"` //nolint:tagliatelle
+	// Name is an optional name/description for the QR code
+	Name string `json:"name,omitempty"`
+	// Description provides additional details about the QR code
+	Description string `json:"description,omitempty"`
 }
 
 func (c CreateQrCode) Validate() error {
@@ -206,6 +226,90 @@ func (c CreateQrCode) Validate() error {
 	)
 }
 
+// UpdateQrCode represents the structure for updating QR code details.
+// It includes fields that can be modified after QR code creation.
+type UpdateQrCode struct {
+	// Amount represents the monetary value associated with the QR code.
+	// For STATIC QR codes, this updates the fixed amount.
+	// For DYNAMIC QR codes, this should remain zero.
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// Status indicates the current status of the QR code.
+	// Possible values:
+	// * ACTIVE: The QR code is active and can be used.
+	// * INACTIVE: The QR code is inactive and cannot be used.
+	Status constant.Status `json:"status,omitempty"`
+	// ExpiresAt is the timestamp when the QR code will expire.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	// PaymentChannels is a list of payment methods for this QR code
+	// If provided, replaces the existing payment channels
+	PaymentChannels []uuid.UUID `json:"payment_channels,omitempty"`
+	// ProductIDs is a list of products this QR code can be used for
+	// If provided, replaces the existing product associations
+	ProductIDs []uuid.UUID `json:"product_ids,omitempty"` //nolint:tagliatelle
+	// Name is an optional name/description for the QR code
+	Name string `json:"name,omitempty"`
+	// Description provides additional details about the QR code
+	Description string `json:"description,omitempty"`
+}
+
+// Validate validates the update QR code request
+func (u UpdateQrCode) Validate(currentQR *QrCode) error {
+	return validation.ValidateStruct(&u,
+		validation.Field(&u.Amount,
+			validation.When(
+				!u.Amount.Equal(decimal.Zero) && currentQR.Type == constant.QrCodeTypeStatic,
+				validation.By(
+					ValidateDecimalMin(
+						decimal.NewFromInt(1),
+						fmt.Sprintf("amount must be greater than or equal to %v", 1),
+					),
+				),
+			),
+			validation.When(
+				!u.Amount.Equal(decimal.Zero) && currentQR.Type == constant.QrCodeTypeDynamic,
+				validation.By(func(value interface{}) error {
+					val, ok := value.(*decimal.Decimal)
+					if !ok {
+						return fmt.Errorf("value must be a Decimal pointer type: %T", value)
+					}
+
+					if val != nil && !val.Equal(decimal.Zero) {
+						return validation.NewError("400", "amount should be zero for dynamic QR codes")
+					}
+
+					return nil
+				}),
+			),
+		),
+		validation.Field(&u.Status,
+			validation.When(
+				u.Status != constant.Status(""),
+				validation.In(constant.StatusActive, constant.StatusInactive).Error(
+					fmt.Sprintf("status must be either %v or %v",
+						constant.StatusActive, constant.StatusInactive),
+				),
+			),
+		),
+		validation.Field(&u.ExpiresAt,
+			validation.When(
+				u.ExpiresAt != nil && !u.ExpiresAt.IsZero(),
+				validation.By(func(value interface{}) error {
+					val, ok := value.(*time.Time)
+					if !ok {
+						return fmt.Errorf("value must be a time type: %T", value)
+					}
+
+					if !val.After(time.Now()) {
+						return validation.NewError("400", "expires_at must be after current time")
+					}
+
+					return nil
+				}),
+			),
+		),
+	)
+}
+
 type QRPayment struct {
 	Amount      decimal.Decimal `json:"amount,omitempty"`
 	PhoneNumber string          `json:"phone_number,omitempty"`
@@ -234,8 +338,10 @@ func (q QRPayment) Validate(qr *QrCode) error {
 						return fmt.Errorf("value must be a Decimal type: %T", value)
 					}
 
+					// For static QR codes, amount in the payment request should be zero
+					// because the amount is already defined in the QR code itself
 					if !val.Equal(decimal.Zero) {
-						return validation.NewError("400", "amount should be zero for static QR codes")
+						return validation.NewError("400", "amount should be zero for static QR codes as the amount is predefined")
 					}
 
 					return nil
@@ -361,4 +467,23 @@ func (w CreateWalletTransfer) Validate() error {
 		),
 		validation.Field(&w.ReferenceKey, validation.Required.Error("reference key is required")),
 	)
+}
+
+type CreateQRPaymentToken struct {
+	QrCodeID  uuid.UUID
+	TokenHash string
+	Jti       string
+	ExpiresAt time.Time
+}
+
+type QrPaymentToken struct {
+	ID        uuid.UUID
+	QrCodeID  uuid.UUID
+	TokenHash string
+	Jti       string
+	ExpiresAt time.Time
+	UsedAt    time.Time
+	IsUsed    bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }

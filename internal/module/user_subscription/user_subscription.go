@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -792,7 +791,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		UserSubscriptionID: us.ID,
 		PaymentProvider:    sc.PaymentMethodName,
 		TransactionID:      trx.ID,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}, paymentIntent); err != nil {
 		return nil, err
 	}
@@ -817,7 +816,7 @@ func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscriptio
 		return err
 	}
 
-	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = s.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubPaymentConfirmation),
 		Data: data,
 	})
@@ -1038,7 +1037,7 @@ func (s *userSubscription) HandleSubscriptionCallback(ctx context.Context,
 	}
 
 	// publish callback id
-	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = s.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})

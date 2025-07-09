@@ -62,7 +62,9 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -154,7 +156,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/cbemobile.CBEMobilePaymentResponse"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -224,7 +228,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/cbemobile.CBEMobileQueryResponse"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -294,7 +300,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/cbemobile.TokenResponse"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -456,7 +464,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.DiscountedSubscriptionDetail"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -524,7 +534,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -598,8 +610,12 @@ const docTemplate = `{
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "data": {},
-                                        "meta_data": {}
+                                        "data": {
+                                            "type": "object"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -826,7 +842,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.QrCode"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -894,7 +912,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.ValidateDiscountRedemption"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -966,7 +986,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -1075,7 +1097,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscriptionDetail"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -1151,7 +1175,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -1219,7 +1245,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -1590,7 +1618,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PartnerMerchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2029,7 +2059,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2091,7 +2123,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/constant.StatusBool"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2270,7 +2304,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2340,7 +2376,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2399,7 +2437,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2473,7 +2513,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2649,7 +2691,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2723,7 +2767,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -2797,8 +2843,12 @@ const docTemplate = `{
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "data": {},
-                                        "meta_data": {}
+                                        "data": {
+                                            "type": "object"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3037,7 +3087,162 @@ const docTemplate = `{
                 }
             }
         },
+        "/internal/qr-codes": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a new QR code for payments",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Create QR Code",
+                "parameters": [
+                    {
+                        "description": "QR Code creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/internal/qr-codes/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing QR code's properties",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Update QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "QR Code update request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -3078,7 +3283,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.QrCode"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3248,7 +3455,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3307,7 +3516,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscriptionDetail"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3383,7 +3594,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3465,7 +3678,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3535,7 +3750,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3602,7 +3819,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3774,7 +3993,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.WalletTransfer"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3842,7 +4063,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3908,7 +4131,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -3928,83 +4153,6 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/internal/wallets/{id}/qr-codes": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Generate a new QR code for payments",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "qr-codes"
-                ],
-                "summary": "Create QR Code",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "wallet ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "QR Code creation request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateQrCode"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.QrCode"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Invalid input | Server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -4131,7 +4279,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -4199,7 +4349,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -4280,7 +4432,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -4415,7 +4569,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.MerchantBankAccount"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -4499,7 +4655,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.MerchantBankAccount"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -4734,7 +4892,9 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -5054,7 +5214,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PartnerMerchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -5362,7 +5524,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.GetActiveSubscribersMetricsResponse"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -5465,7 +5629,116 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.GetIncomingCustomerMetricsResponse"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/customers/top-spenders": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieves customers ordered by total spending with pagination support.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get top spending customers",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter by payment type (ONETIME/RECURRING)",
+                        "name": "payment_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Items per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (RFC3339 format)",
+                        "name": "start_time",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (RFC3339 format)",
+                        "name": "end_time",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.GetTopSpendingCustomersRow"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
                                     }
                                 }
                             ]
@@ -5717,7 +5990,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -5785,7 +6060,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/constant.StatusBool"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -5977,7 +6254,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Discount"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6045,7 +6324,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6122,7 +6403,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6293,7 +6576,9 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6464,7 +6749,9 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6646,7 +6933,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6726,7 +7015,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6904,7 +7195,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -6988,7 +7281,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentProviderConfig"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7192,7 +7487,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Price"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7381,7 +7678,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7455,7 +7754,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7534,7 +7835,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7616,7 +7919,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7822,7 +8127,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PriceConfig"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7855,7 +8162,182 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/qr-codes": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a new QR code for payments",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Create QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet ID (optional, use merchant's main wallet if not provided)",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
+                        "description": "QR Code creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/qr-codes/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing QR code's properties",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Update QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "QR Code ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "QR Code update request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -7903,7 +8385,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.QrCode"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -7968,8 +8452,12 @@ const docTemplate = `{
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "data": {},
-                                        "meta_data": {}
+                                        "data": {
+                                            "type": "object"
+                                        },
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -8445,7 +8933,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscriptionDetail"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -8527,7 +9017,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -8608,7 +9100,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -8853,7 +9347,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -8926,7 +9422,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Transfer"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -9488,7 +9986,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.WalletTransfer"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -9563,7 +10063,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -9636,7 +10138,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -9718,7 +10222,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -9738,90 +10244,6 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/merchants/{merchant_id}/wallets/{id}/qr-codes": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Generate a new QR code for payments",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "qr-codes"
-                ],
-                "summary": "Create QR Code",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Merchant ID",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "wallet ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "QR Code creation request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateQrCode"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.QrCode"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Invalid input | Server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -10136,7 +10558,9 @@ const docTemplate = `{
                                         "data": {
                                             "type": "string"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -10602,7 +11026,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Config"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -11182,7 +11608,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -11250,7 +11678,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -11331,7 +11761,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Merchant"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -11539,7 +11971,9 @@ const docTemplate = `{
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -11723,7 +12157,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Wallet"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -11893,7 +12329,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -12209,7 +12647,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.Product"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -13059,7 +13499,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/telebirr.CallBackResponse"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -14598,9 +15040,31 @@ const docTemplate = `{
                     "description": "Amount represents the monetary value associated with the QR code.",
                     "type": "number"
                 },
+                "description": {
+                    "description": "Description provides additional details about the QR code",
+                    "type": "string"
+                },
                 "expires_at": {
                     "description": "ExpiresAt is the timestamp when the QR code will expire.",
                     "type": "string"
+                },
+                "name": {
+                    "description": "Name is an optional name/description for the QR code",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of payment methods for this QR code\nIf not provided, will use the wallet's payment methods",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "product_ids": {
+                    "description": "ProductIDs is a list of products this QR code can be used for",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "type": {
                     "description": "Type specifies the type of the wallet.\nTypes of the wallet\n* DYNAMIC\n* STATIC",
@@ -14609,6 +15073,10 @@ const docTemplate = `{
                             "$ref": "#/definitions/constant.QrCodeType"
                         }
                     ]
+                },
+                "wallet_id": {
+                    "description": "WalletID is the optional wallet ID to link the QR code to\nIf not provided, will use the merchant's main wallet",
+                    "type": "string"
                 }
             }
         },
@@ -15256,6 +15724,67 @@ const docTemplate = `{
                 },
                 "previous": {
                     "$ref": "#/definitions/dto.Window"
+                }
+            }
+        },
+        "dto.GetTopSpendingCustomersRow": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "description": "Timestamp when the customer was created.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "email": {
+                    "description": "Email address of the customer.",
+                    "type": "string",
+                    "example": "john.doe@example.com"
+                },
+                "full_name": {
+                    "description": "Full name of the customer.",
+                    "type": "string",
+                    "example": "John Doe"
+                },
+                "id": {
+                    "description": "Unique identifier for the customer.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "last_purchase": {
+                    "description": "UTC timestamp of most recent successful payment",
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "description": "Unique identifier for the merchant associated with the customer.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440002"
+                },
+                "phone_number": {
+                    "description": "Phone number of the customer.",
+                    "type": "string",
+                    "example": "+1234567890"
+                },
+                "status": {
+                    "description": "Status of the customer.\n* ACTIVE\n* INACTIVE",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ],
+                    "example": "active"
+                },
+                "total_spending": {
+                    "description": "Sum of all successful payments in ETB",
+                    "type": "number"
+                },
+                "updated_at": {
+                    "description": "Timestamp when the customer was last updated.",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-12T10:15:00Z"
                 }
             }
         },
@@ -16277,6 +16806,10 @@ const docTemplate = `{
                     "description": "CreatedAt is the timestamp when the QR code was created.",
                     "type": "string"
                 },
+                "description": {
+                    "description": "Description provides additional details about the QR code",
+                    "type": "string"
+                },
                 "expires_at": {
                     "description": "ExpiresAt is the timestamp when the QR code will expire.",
                     "type": "string"
@@ -16288,6 +16821,24 @@ const docTemplate = `{
                 "image_data": {
                     "description": "ImageData contains the base64-encoded image data of the QR code.",
                     "type": "string"
+                },
+                "name": {
+                    "description": "Name is an optional name/description for the QR code",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of payment methods for this QR code",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethod"
+                    }
+                },
+                "products": {
+                    "description": "Products is a list of products this QR code can be used for",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.Product"
+                    }
                 },
                 "status": {
                     "description": "Status indicates the current status of the QR code.\nPossible values:\n* ACTIVE: The QR code is active and can be used.\n* INACTIVE: The QR code is inactive and cannot be used.",
@@ -16766,6 +17317,49 @@ const docTemplate = `{
                         }
                     ],
                     "example": "ADDED"
+                }
+            }
+        },
+        "dto.UpdateQrCode": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount represents the monetary value associated with the QR code.\nFor STATIC QR codes, this updates the fixed amount.\nFor DYNAMIC QR codes, this should remain zero.",
+                    "type": "number"
+                },
+                "description": {
+                    "description": "Description provides additional details about the QR code",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "description": "ExpiresAt is the timestamp when the QR code will expire.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is an optional name/description for the QR code",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of payment methods for this QR code\nIf provided, replaces the existing payment channels",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "product_ids": {
+                    "description": "ProductIDs is a list of products this QR code can be used for\nIf provided, replaces the existing product associations",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "description": "Status indicates the current status of the QR code.\nPossible values:\n* ACTIVE: The QR code is active and can be used.\n* INACTIVE: The QR code is inactive and cannot be used.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
                 }
             }
         },

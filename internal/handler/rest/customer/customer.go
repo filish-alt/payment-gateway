@@ -175,3 +175,44 @@ func (cu *customer) GetIncomingCustomerMetrics(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
+
+// GetTopSpendingCustomers
+//
+//	@Summary		Get top spending customers
+//	@Description	Retrieves customers ordered by total spending with pagination support.
+//	@Tags			Customers
+//	@Accept			json
+//	@Produce		json
+//	@param			payment_type	query		string	false	"Filter by payment type (ONETIME/RECURRING)"
+//	@param			page			query		int		false	"Page number"		default(1)
+//	@param			per_page		query		int		false	"Items per page"	default(10)
+//	@param			start_time		query		string	true	"Start time (RFC3339 format)"
+//	@param			end_time		query		string	true	"End time (RFC3339 format)"
+//	@param			merchant_id		path		string	true	"merchant id"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.GetTopSpendingCustomersRow,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/customers/top-spenders [get]
+//	@security		BearerAuth
+func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
+	defer cancel()
+
+	var param dto.TopSpendingCustomersQueryParams
+	if err := c.ShouldBindQuery(&param); err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "invalid query parameters")
+		cu.log.Error(ctx, "invalid query parameters", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	merchantID := c.Param("merchant_id")
+
+	result, metadata, err := cu.customerModule.GetTopSpendingCustomers(ctx, merchantID, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}

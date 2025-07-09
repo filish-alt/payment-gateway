@@ -1045,9 +1045,27 @@ definitions:
       amount:
         description: Amount represents the monetary value associated with the QR code.
         type: number
+      description:
+        description: Description provides additional details about the QR code
+        type: string
       expires_at:
         description: ExpiresAt is the timestamp when the QR code will expire.
         type: string
+      name:
+        description: Name is an optional name/description for the QR code
+        type: string
+      payment_channels:
+        description: |-
+          PaymentChannels is a list of payment methods for this QR code
+          If not provided, will use the wallet's payment methods
+        items:
+          type: string
+        type: array
+      product_ids:
+        description: ProductIDs is a list of products this QR code can be used for
+        items:
+          type: string
+        type: array
       type:
         allOf:
         - $ref: '#/definitions/constant.QrCodeType'
@@ -1056,6 +1074,11 @@ definitions:
           Types of the wallet
           * DYNAMIC
           * STATIC
+      wallet_id:
+        description: |-
+          WalletID is the optional wallet ID to link the QR code to
+          If not provided, will use the merchant's main wallet
+        type: string
     type: object
   dto.CreateSplitPaymentRule:
     properties:
@@ -1575,6 +1598,55 @@ definitions:
         type: number
       previous:
         $ref: '#/definitions/dto.Window'
+    type: object
+  dto.GetTopSpendingCustomersRow:
+    properties:
+      created_at:
+        description: Timestamp when the customer was created.
+        example: "2023-09-11T14:30:00Z"
+        format: date-time
+        type: string
+      email:
+        description: Email address of the customer.
+        example: john.doe@example.com
+        type: string
+      full_name:
+        description: Full name of the customer.
+        example: John Doe
+        type: string
+      id:
+        description: Unique identifier for the customer.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      last_purchase:
+        description: UTC timestamp of most recent successful payment
+        type: string
+      merchant_id:
+        description: Unique identifier for the merchant associated with the customer.
+        example: 550e8400-e29b-41d4-a716-446655440002
+        format: uuid
+        type: string
+      phone_number:
+        description: Phone number of the customer.
+        example: "+1234567890"
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status of the customer.
+          * ACTIVE
+          * INACTIVE
+        example: active
+      total_spending:
+        description: Sum of all successful payments in ETB
+        type: number
+      updated_at:
+        description: Timestamp when the customer was last updated.
+        example: "2023-09-12T10:15:00Z"
+        format: date-time
+        type: string
     type: object
   dto.InitPaymentIntent:
     properties:
@@ -2363,6 +2435,9 @@ definitions:
       created_at:
         description: CreatedAt is the timestamp when the QR code was created.
         type: string
+      description:
+        description: Description provides additional details about the QR code
+        type: string
       expires_at:
         description: ExpiresAt is the timestamp when the QR code will expire.
         type: string
@@ -2372,6 +2447,19 @@ definitions:
       image_data:
         description: ImageData contains the base64-encoded image data of the QR code.
         type: string
+      name:
+        description: Name is an optional name/description for the QR code
+        type: string
+      payment_channels:
+        description: PaymentChannels is a list of payment methods for this QR code
+        items:
+          $ref: '#/definitions/dto.PaymentMethod'
+        type: array
+      products:
+        description: Products is a list of products this QR code can be used for
+        items:
+          $ref: '#/definitions/dto.Product'
+        type: array
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -2766,6 +2854,46 @@ definitions:
           * ADDED
           * CANCELED
         example: ADDED
+    type: object
+  dto.UpdateQrCode:
+    properties:
+      amount:
+        description: |-
+          Amount represents the monetary value associated with the QR code.
+          For STATIC QR codes, this updates the fixed amount.
+          For DYNAMIC QR codes, this should remain zero.
+        type: number
+      description:
+        description: Description provides additional details about the QR code
+        type: string
+      expires_at:
+        description: ExpiresAt is the timestamp when the QR code will expire.
+        type: string
+      name:
+        description: Name is an optional name/description for the QR code
+        type: string
+      payment_channels:
+        description: |-
+          PaymentChannels is a list of payment methods for this QR code
+          If provided, replaces the existing payment channels
+        items:
+          type: string
+        type: array
+      product_ids:
+        description: |-
+          ProductIDs is a list of products this QR code can be used for
+          If provided, replaces the existing product associations
+        items:
+          type: string
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status indicates the current status of the QR code.
+          Possible values:
+          * ACTIVE: The QR code is active and can be used.
+          * INACTIVE: The QR code is inactive and cannot be used.
     type: object
   dto.UpdateWallet:
     properties:
@@ -3367,7 +3495,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
       summary: Uploads an asset file to the server storage
       tags:
@@ -3421,7 +3550,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobilePaymentResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3463,7 +3593,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobileQueryResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3505,7 +3636,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.TokenResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3608,7 +3740,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3647,7 +3780,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3695,8 +3829,10 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
-                meta_data: {}
+                data:
+                  type: object
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3840,7 +3976,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid qr_data | Not found | Server error
@@ -3879,7 +4016,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.ValidateDiscountRedemption'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3926,7 +4064,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Unauthorized | Server error
@@ -3992,7 +4131,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4039,7 +4179,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4080,7 +4221,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4309,7 +4451,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4579,7 +4722,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4689,7 +4833,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4729,7 +4874,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/constant.StatusBool'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4769,7 +4915,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4804,7 +4951,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4849,7 +4997,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4957,7 +5106,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5002,7 +5152,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5050,8 +5201,10 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
-                meta_data: {}
+                data:
+                  type: object
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5201,6 +5354,49 @@ paths:
       summary: Get List of prices
       tags:
       - pricing
+  /internal/qr-codes:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new QR code for payments
+      parameters:
+      - description: QR Code creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateQrCode'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create QR Code
+      tags:
+      - qr-codes
   /internal/qr-codes/{id}:
     delete:
       consumes:
@@ -5223,7 +5419,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5240,6 +5437,57 @@ paths:
       security:
       - BearerAuth: []
       summary: Deletes qr code
+      tags:
+      - qr-codes
+    put:
+      consumes:
+      - application/json
+      description: Update an existing QR code's properties
+      parameters:
+      - description: QR Code ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: QR Code update request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateQrCode'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update QR Code
       tags:
       - qr-codes
   /internal/subscriptions:
@@ -5327,7 +5575,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5362,7 +5611,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5408,7 +5658,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5459,7 +5710,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5501,7 +5753,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5541,7 +5794,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5645,7 +5899,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5685,7 +5940,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5704,53 +5960,6 @@ paths:
       summary: Get Wallet
       tags:
       - wallets
-  /internal/wallets/{id}/qr-codes:
-    post:
-      consumes:
-      - application/json
-      description: Generate a new QR code for payments
-      parameters:
-      - description: wallet ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: QR Code creation request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateQrCode'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
-              type: object
-        "400":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create QR Code
-      tags:
-      - qr-codes
   /internal/wallets/transfer:
     post:
       consumes:
@@ -5774,7 +5983,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.WalletTransfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5862,7 +6072,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5903,7 +6114,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5953,7 +6165,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6037,7 +6250,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6089,7 +6303,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6240,7 +6455,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
       summary: Uploads an asset file to the server storage
       tags:
@@ -6436,7 +6652,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6630,7 +6847,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.GetActiveSubscribersMetricsResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6696,7 +6914,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.GetIncomingCustomerMetricsResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6713,6 +6932,74 @@ paths:
       security:
       - BearerAuth: []
       summary: Get Incoming Customer Metrics
+      tags:
+      - Customers
+  /merchants/{merchant_id}/customers/top-spenders:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves customers ordered by total spending with pagination support.
+      parameters:
+      - description: Filter by payment type (ONETIME/RECURRING)
+        in: query
+        name: payment_type
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Start time (RFC3339 format)
+        in: query
+        name: start_time
+        required: true
+        type: string
+      - description: End time (RFC3339 format)
+        in: query
+        name: end_time
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.GetTopSpendingCustomersRow'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get top spending customers
       tags:
       - Customers
   /merchants/{merchant_id}/discount/{id}:
@@ -6850,7 +7137,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6969,7 +7257,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7013,7 +7302,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/constant.StatusBool'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7052,7 +7342,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7099,7 +7390,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7204,7 +7496,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7309,7 +7602,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7421,7 +7715,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7470,7 +7765,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7581,7 +7877,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7633,7 +7930,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentProviderConfig'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7762,7 +8060,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Price'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Bad Request
@@ -7879,7 +8178,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7925,7 +8225,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7969,7 +8270,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8024,7 +8326,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8153,7 +8456,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PriceConfig'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8176,6 +8480,58 @@ paths:
       summary: Create Price Configuration
       tags:
       - pricing
+  /merchants/{merchant_id}/qr-codes:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new QR code for payments
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet ID (optional, use merchant's main wallet if not provided)
+        in: path
+        name: id
+        type: string
+      - description: QR Code creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateQrCode'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create QR Code
+      tags:
+      - qr-codes
   /merchants/{merchant_id}/qr-codes/{id}:
     delete:
       consumes:
@@ -8203,7 +8559,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8220,6 +8577,62 @@ paths:
       security:
       - BearerAuth: []
       summary: Deletes qr code
+      tags:
+      - qr-codes
+    put:
+      consumes:
+      - application/json
+      description: Update an existing QR code's properties
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: QR Code ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: QR Code update request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateQrCode'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data:
+                  type: object
+              type: object
+        "400":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update QR Code
       tags:
       - qr-codes
   /merchants/{merchant_id}/revoke-key:
@@ -8242,8 +8655,10 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
-                meta_data: {}
+                data:
+                  type: object
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8543,7 +8958,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8593,7 +9009,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8643,7 +9060,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8798,7 +9216,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8842,7 +9261,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9200,7 +9620,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9245,7 +9666,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9296,7 +9718,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9315,58 +9738,6 @@ paths:
       summary: Update Wallet
       tags:
       - wallets
-  /merchants/{merchant_id}/wallets/{id}/qr-codes:
-    post:
-      consumes:
-      - application/json
-      description: Generate a new QR code for payments
-      parameters:
-      - description: Merchant ID
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: wallet ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: QR Code creation request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateQrCode'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
-              type: object
-        "400":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create QR Code
-      tags:
-      - qr-codes
   /merchants/{merchant_id}/wallets/transfer:
     post:
       consumes:
@@ -9394,7 +9765,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.WalletTransfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9605,7 +9977,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
       summary: Uploads an asset file to the server storage
       tags:
@@ -9889,7 +10262,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Config'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10248,7 +10622,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10289,7 +10664,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10339,7 +10715,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10467,7 +10844,8 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10581,7 +10959,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10685,7 +11064,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10881,7 +11261,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -11423,7 +11804,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/telebirr.CallBackResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Bad Request

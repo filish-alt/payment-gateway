@@ -137,6 +137,8 @@ type Customer interface {
 		merchantID string,
 		req dto.GetIncomingCustomerMetricsRequest,
 	) (*dto.GetIncomingCustomerMetricsResponse, error)
+	GetTopSpendingCustomers(ctx context.Context, mID string,
+		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
@@ -265,12 +267,13 @@ type Wallet interface {
 		param pagewave.PgnFltQueryParams,
 		merchantID string) ([]dto.Wallet, *response.MetaData, error)
 	DeleteWallet(ctx context.Context, merchantID, walletID string) (*dto.Wallet, error)
-	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error)
+	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, mID string) (*dto.QrCode, error)
 	ProcessQrCode(ctx context.Context, qrData string) (string, error)
 	GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error)
+	UpdateQRCode(ctx context.Context, qrCodeID, merchantID string, param dto.UpdateQrCode) (*dto.QrCode, error)
 	QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error)
-	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
-	GeneratePaymentToken(qrID uuid.UUID) string
+	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, string, error)
+	GeneratePaymentToken(ctx context.Context, qrID uuid.UUID) (string, error)
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
 	ValidateDiscountRedemption(ctx context.Context,
 		token string,
