@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
@@ -27,6 +28,7 @@ type auth struct {
 	mu              *sync.Mutex
 	acc             accounting_client.AccountingClient
 	account         storage.Accounts
+	accConfig       state.AccountingParams
 }
 type AccountRequest struct {
 	ParentID      string
@@ -39,6 +41,7 @@ func Init(log logit.Logger,
 	sso platform.SSO,
 	acc accounting_client.AccountingClient,
 	account storage.Accounts,
+	accConfig state.AccountingParams,
 	userPersistence storage.Users) module.Auth {
 	return &auth{
 		log:             log,
@@ -48,6 +51,7 @@ func Init(log logit.Logger,
 		mu:              &sync.Mutex{},
 		acc:             acc,
 		account:         account,
+		accConfig:       accConfig,
 	}
 }
 func (a *auth) Token(ctx context.Context,
@@ -73,13 +77,37 @@ func (a *auth) Token(ctx context.Context,
 	if err != nil {
 		return nil, false, err
 	}
+
 	if !ok {
 		_, err = a.userPersistence.CreateUsers(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
 		}
 	}
+
 	if !exists {
+		promise.PushJob(ctx, a.log, promise.SetParams(promise.RetryParams{
+			InitialInterval: 1 * time.Minute,
+		}), promise.Job[*accounting_client.AccountResponse]{
+			Name: fmt.Sprintf("create-use-wallet-%v", userInfo.Sub),
+			Operation: func(ctx context.Context) (*accounting_client.AccountResponse, error) {
+				return a.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+					ParentID:      a.accConfig.MerchantsAccountParentID,
+					AccountHolder: userInfo.Sub,
+					Name:          userInfo.FirstName,
+					Balance:       decimal.Zero,
+				})
+			},
+			OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
+				if _, err := a.userPersistence.UpdateUsers(ctx, dto.UpdateUser{
+					SsoID:    userInfo.Sub,
+					WalletID: account.Data.ID,
+				}); err != nil {
+					return err
+				}
+				return nil
+			},
+		})
 		// create user wallet with his sso user id as account holder
 		promise.PushJob(ctx, a.log, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,

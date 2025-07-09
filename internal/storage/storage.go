@@ -222,6 +222,7 @@ type Users interface {
 	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
 		*response.MetaData, error)
 	UserExists(ctx context.Context, userID uuid.UUID) (bool, error)
+	UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error)
 }
 type Discount interface {
 	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,

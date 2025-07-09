@@ -158,7 +158,7 @@ type ResponseDetail struct {
 type ServiceException struct {
 	Chardata  string `xml:",chardata"`
 	Ns1       string `xml:"ns1,attr"`
-	MessageId string `xml:"messageId"` //nolint:all
+	MessageId string `xml:"messageId"`
 	Text      string `xml:"text"`
 	Variables string `xml:"variables"`
 }
@@ -166,7 +166,7 @@ type ServiceException struct {
 type PolicyException struct {
 	Chardata  string `xml:",chardata"`
 	Ns1       string `xml:"ns1,attr"`
-	MessageId string `xml:"messageId"` //nolint:all
+	MessageId string `xml:"messageId"`
 	Text      string `xml:"text"`
 	Variables string `xml:"variables"`
 }

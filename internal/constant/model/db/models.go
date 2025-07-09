@@ -1111,6 +1111,7 @@ type User struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt sql.NullTime
+	WalletID  string
 }
 
 type UserMandate struct {

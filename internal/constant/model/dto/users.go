@@ -15,7 +15,8 @@ type Users struct {
 	Status    constant.Status      `json:"status,omitempty"`
 	CreatedAt time.Time            `json:"created_at,omitempty"`
 	Roles     []opa.UserTenantRole `json:"roles,omitempty"`
-	UpdatedAt time.Time            `json:"updated_at,omitempty"`
+	WalletID  string
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
 }
 type UserPermissions struct {
 	Merchant    Merchant         `json:"merchant"`
@@ -25,4 +26,9 @@ type UserPermissions struct {
 type UserInvitation struct {
 	PhoneNumber    string                  `json:"phone_number"`
 	InvitationType constant.InvitationType `json:"invitation_type"`
+}
+type UpdateUser struct {
+	SsoID    string          `json:"sso_id"`
+	Status   constant.Status `json:"status,omitempty"`
+	WalletID string
 }

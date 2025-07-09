@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -12,6 +13,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -43,6 +45,7 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 		SsoID:     user.SsoID,
 		Status:    constant.Status(user.Status),
 		CreatedAt: user.CreatedAt,
+		WalletID:  user.WalletID,
 		UpdatedAt: user.UpdatedAt,
 	}, nil
 }
@@ -97,6 +100,7 @@ func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, erro
 		ID:        user.ID,
 		SsoID:     user.SsoID,
 		Status:    constant.Status(user.Status),
+		WalletID:  user.WalletID,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
 	}, nil
@@ -151,4 +155,30 @@ func (u *Users) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) 
 	}
 
 	return true, nil
+}
+func (u *Users) UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error) {
+	user, err := u.db.UpdateUser(ctx, db.UpdateUserParams{
+		SsoID: req.SsoID,
+		Status: db.NullStatus{
+			Valid:  req.Status != constant.Status(""),
+			Status: db.Status(req.Status),
+		},
+		WalletID: sql.StringOrNull(req.WalletID),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user")
+		u.logger.Error(ctx,
+			"unable to update user", zap.Error(err), zap.String("user-id", req.SsoID))
+
+		return nil, err
+	}
+
+	return &dto.Users{
+		ID:        user.ID,
+		SsoID:     user.SsoID,
+		Status:    constant.Status(user.Status),
+		WalletID:  user.WalletID,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+	}, nil
 }
