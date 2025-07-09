@@ -803,7 +803,8 @@ func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
 		return nil, err
 	}
 
-	result, err := p.paymentPersistence.GetTransactionSummary(ctx, comparedBy, status, paymentType, startTime, endTime, mID)
+	result, err := p.paymentPersistence.GetTransactionSummary(ctx, comparedBy, status,
+		paymentType, startTime, endTime, mID)
 
 	if err != nil {
 		return nil, err

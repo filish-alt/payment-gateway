@@ -467,8 +467,12 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 		if err != nil {
 			return nil, err
 		}
-		period, _ := row.Period.(time.Time)
-
+		period, ok := row.Period.(time.Time)
+		if !ok {
+			err := errors.ErrBadRequest.Wrap(err,
+				"unexpected type for period")
+			return nil, err
+		}
 		result = append(result, dto.TransactionSummaryRow{
 			Period:           period,
 			TransactionCount: row.TransactionCount,
