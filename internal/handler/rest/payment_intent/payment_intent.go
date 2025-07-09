@@ -296,6 +296,7 @@ func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 //	@Produce		json
 //	@Param			comparedBy	query		string	true	"Comparison frequency: DAY, MONTH, YEAR"
 //	@Param			status		query		string	true	"Transaction status to filter by (e.g. SUCCEEDED, FAILED)"
+//	@Param			paymentType	query		string	true	"Payment type payment type: ONETIIME, RECURRING, BILLER"
 //	@Param			startDate1	query		string	true	"Start time for first period (ISO 8601 format)"
 //	@Param			endDate1	query		string	true	"End time for first period (ISO 8601 format)"
 //	@Param			startDate2	query		string	true	"Start time for second period (ISO 8601 format)"
@@ -327,7 +328,7 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 	}
 
 	periodResult1, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
-		req.Status, req.StartDate1, req.EndDate1, mID)
+		req.Status, req.PaymentType, req.StartDate1, req.EndDate1, mID)
 	if err != nil {
 		p.logger.Error(ctx, "Error fetching period 1",
 			zap.Error(err))
@@ -337,7 +338,7 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 	}
 
 	periodResult2, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
-		req.Status, req.StartDate2, req.EndDate2, mID)
+		req.Status, req.PaymentType, req.StartDate2, req.EndDate2, mID)
 	if err != nil {
 		p.logger.Error(ctx, "Error fetching period 2",
 			zap.Error(err))

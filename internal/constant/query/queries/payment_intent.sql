@@ -221,42 +221,26 @@ WHERE d.id =  @discount_id
       (COALESCE((SELECT total_usage_count FROM discount_usage), 0) + 1))
   ));
 
--- name: GetTransactionSummaryByDay :many
+-- name: GetTransactionSummaryWithPeriod :many
 SELECT
-  DATE(created_at) AS period,
+  CASE
+    WHEN sqlc.arg(compared_by) =  'DAY'   THEN DATE(created_at)
+    WHEN sqlc.arg(compared_by) = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
+    WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
+    WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
+  END AS period,
   COUNT(*) AS transaction_count,
   COALESCE(SUM(amount), 0) AS total_amount
 FROM payment_intents
 WHERE status = sqlc.arg(status)
+  AND payment_type = sqlc.arg(payment_type)
   AND merchant_id = sqlc.arg(merchant_id)
   AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
-GROUP BY period
+GROUP BY
+  CASE
+    WHEN sqlc.arg(compared_by) = 'DAY' THEN DATE(created_at)
+    WHEN sqlc.arg(compared_by) = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
+    WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
+    WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
+  END
 ORDER BY period;
-
--- name: GetTransactionSummaryByMonth :many
-SELECT
-  DATE_TRUNC('month', created_at)::timestamp AS period,
-  COUNT(*) AS transaction_count,
-  COALESCE(SUM(amount), 0) AS total_amount
-FROM payment_intents
-WHERE status = sqlc.arg(status)
-  AND merchant_id = sqlc.arg(merchant_id)
-  AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
-GROUP BY period
-ORDER BY period;
-
--- name: GetTransactionSummaryByYear :many
-SELECT
-  DATE_TRUNC('year', created_at)::timestamp AS period,
-  COUNT(*) AS transaction_count,
-  COALESCE(SUM(amount), 0) AS total_amount
-FROM payment_intents
-WHERE status = sqlc.arg(status)
-  AND merchant_id = sqlc.arg(merchant_id)
-  AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
-GROUP BY period
-ORDER BY period;
-
-
-
-

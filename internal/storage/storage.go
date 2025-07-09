@@ -167,6 +167,7 @@ type PaymentIntent interface {
 		ctx context.Context,
 		comparedBy constant.Frequency,
 		status constant.Status,
+		paymentType constant.PaymentType,
 		startTime, endTime time.Time,
 		merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error)
 }

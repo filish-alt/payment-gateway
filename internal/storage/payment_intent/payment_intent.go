@@ -444,88 +444,39 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 	ctx context.Context,
 	comparedBy constant.Frequency,
 	status constant.Status,
+	paymentType constant.PaymentType,
 	startTime, endTime time.Time,
 	merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error) {
 
 	var result []dto.TransactionSummaryRow
-	switch comparedBy {
-	case constant.FrequencyDaily:
-		rows, err := p.persistenceQueries.GetTransactionSummaryByDay(ctx,
-			db.GetTransactionSummaryByDayParams{
-				Status:     db.PaymentStatus(status),
-				MerchantID: merchantID,
-				StartTime:  startTime,
-				EndTime:    endTime,
-			})
-		if err != nil {
-			return nil, err
-		}
-
-		for _, row := range rows {
-			amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, dto.TransactionSummaryRow{
-				Period:           row.Period,
-				TransactionCount: row.TransactionCount,
-				TotalAmount:      amountDecimal,
-			})
-		}
-		return result, nil
-	case constant.FrequencyMonthly:
-		rows, err := p.persistenceQueries.GetTransactionSummaryByMonth(ctx,
-			db.GetTransactionSummaryByMonthParams{
-				Status:     db.PaymentStatus(status),
-				MerchantID: merchantID,
-				StartTime:  startTime,
-				EndTime:    endTime,
-			})
-		if err != nil {
-			return nil, err
-		}
-
-		for _, row := range rows {
-
-			amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, dto.TransactionSummaryRow{
-				Period:           row.Period,
-				TransactionCount: row.TransactionCount,
-				TotalAmount:      amountDecimal,
-			})
-		}
-		return result, nil
-
-	case constant.FrequencyYearly:
-		rows, err := p.persistenceQueries.GetTransactionSummaryByYear(ctx,
-			db.GetTransactionSummaryByYearParams{
-				Status:     db.PaymentStatus(status),
-				MerchantID: merchantID,
-				StartTime:  startTime,
-				EndTime:    endTime,
-			})
-		if err != nil {
-			return nil, err
-		}
-
-		for _, row := range rows {
-			amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, dto.TransactionSummaryRow{
-				Period:           row.Period,
-				TransactionCount: row.TransactionCount,
-				TotalAmount:      amountDecimal,
-			})
-		}
-		return result, nil
-	default:
-		return nil, nil
+	rows, err := p.persistenceQueries.GetTransactionSummaryWithPeriod(ctx,
+		db.GetTransactionSummaryWithPeriodParams{
+			ComparedBy:  comparedBy,
+			Status:      db.PaymentStatus(status),
+			PaymentType: string(paymentType),
+			MerchantID:  merchantID,
+			StartTime:   startTime,
+			EndTime:     endTime,
+		})
+	if err != nil {
+		return nil, err
 	}
+
+	for _, row := range rows {
+		amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
+		if err != nil {
+			return nil, err
+		}
+		period, _ := row.Period.(time.Time)
+
+		result = append(result, dto.TransactionSummaryRow{
+			Period:           period,
+			TransactionCount: row.TransactionCount,
+			TotalAmount:      amountDecimal,
+		})
+	}
+	return result, nil
+
 }
 
 func (p *paymentIntentPersistence) CreateSplitPaymentRule(

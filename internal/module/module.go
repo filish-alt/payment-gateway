@@ -207,6 +207,7 @@ type PaymentIntent interface {
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
 	GetTransactionSummary(ctx context.Context, combaredBy constant.Frequency,
 		status constant.Status,
+		paymentType constant.PaymentType,
 		startTime, endTime time.Time,
 		merchantID string) ([]dto.TransactionSummaryRow, error)
 	ValidateAutomaticWebDiscount(ctx context.Context,

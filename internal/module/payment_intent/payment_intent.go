@@ -855,6 +855,7 @@ func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletI
 func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
 	comparedBy constant.Frequency,
 	status constant.Status,
+	paymentType constant.PaymentType,
 	startTime, endTime time.Time,
 	merchantID string) ([]dto.TransactionSummaryRow, error) {
 
@@ -881,7 +882,7 @@ func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
 		return nil, err
 	}
 
-	result, err := p.paymentPersistence.GetTransactionSummary(ctx, comparedBy, status, startTime, endTime, mID)
+	result, err := p.paymentPersistence.GetTransactionSummary(ctx, comparedBy, status, paymentType, startTime, endTime, mID)
 
 	if err != nil {
 		return nil, err

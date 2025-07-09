@@ -295,13 +295,14 @@ type TransactionSummaryComparisonResponse struct {
 }
 
 type TransactionComparisonSummaryRequest struct {
-	StartDate1 time.Time          `form:"start_date1" json:"start_date1"`
-	EndDate1   time.Time          `form:"end_date1" json:"end_date1"`
-	StartDate2 time.Time          `form:"start_date2" json:"start_date2"`
-	EndDate2   time.Time          `form:"end_date2" json:"end_date2"`
-	MerchantID uuid.UUID          `form:"merchant_id" json:"merchant_id"`
-	ComparedBy constant.Frequency `form:"compared_by" json:"compared_by"`
-	Status     constant.Status    `form:"status" json:"status"`
+	StartDate1  time.Time            `form:"start_date1" json:"start_date1"`
+	EndDate1    time.Time            `form:"end_date1" json:"end_date1"`
+	StartDate2  time.Time            `form:"start_date2" json:"start_date2"`
+	EndDate2    time.Time            `form:"end_date2" json:"end_date2"`
+	MerchantID  uuid.UUID            `form:"merchant_id" json:"merchant_id"`
+	ComparedBy  constant.Frequency   `form:"compared_by" json:"compared_by"`
+	Status      constant.Status      `form:"status" json:"status"`
+	PaymentType constant.PaymentType `form:"payment_type" json:"payment_type"`
 }
 
 func (t *TransactionComparisonSummaryRequest) Validate() error {

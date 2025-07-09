@@ -2475,9 +2475,9 @@ definitions:
     properties:
       period:
         type: string
-      totalAmount:
+      total_amount:
         type: number
-      transactionCount:
+      transaction_count:
         type: integer
     type: object
   dto.Transfer:
@@ -5823,15 +5823,15 @@ paths:
                   $ref: '#/definitions/doc.MetaData'
               type: object
         "400":
-          description: bad request
+          description: Bad Request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: bad request
+          description: Unauthorized
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: bad request
+          description: Internal Server Error
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
@@ -8717,6 +8717,11 @@ paths:
         name: status
         required: true
         type: string
+      - description: 'Payment type payment type: ONETIIME, RECURRING, BILLER'
+        in: query
+        name: paymentType
+        required: true
+        type: string
       - description: Start time for first period (ISO 8601 format)
         in: query
         name: startDate1
@@ -9783,15 +9788,15 @@ paths:
                   $ref: '#/definitions/doc.MetaData'
               type: object
         "400":
-          description: bad request
+          description: Bad Request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: bad request
+          description: Unauthorized
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: bad request
+          description: Internal Server Error
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:

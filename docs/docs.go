@@ -155,7 +155,6 @@ const docTemplate = `{
                                             "$ref": "#/definitions/cbemobile.CBEMobilePaymentResponse"
                                         },
                                         "meta_data": {}
-                                        "meta_data": {}
                                     }
                                 }
                             ]
@@ -4069,19 +4068,19 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "bad request",
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "bad request",
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "bad request",
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -8731,6 +8730,13 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Payment type payment type: ONETIIME, RECURRING, BILLER",
+                        "name": "paymentType",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
                         "description": "Start time for first period (ISO 8601 format)",
                         "name": "startDate1",
                         "in": "query",
@@ -10433,19 +10439,19 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "bad request",
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "bad request",
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "bad request",
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -16410,10 +16416,10 @@ const docTemplate = `{
                 "period": {
                     "type": "string"
                 },
-                "totalAmount": {
+                "total_amount": {
                     "type": "number"
                 },
-                "transactionCount": {
+                "transaction_count": {
                     "type": "integer"
                 }
             }
