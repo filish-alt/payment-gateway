@@ -45,7 +45,7 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 		SsoID:     user.SsoID,
 		Status:    constant.Status(user.Status),
 		CreatedAt: user.CreatedAt,
-		WalletID:  user.WalletID,
+		WalletID:  user.WalletID.String,
 		UpdatedAt: user.UpdatedAt,
 	}, nil
 }
@@ -100,7 +100,7 @@ func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, erro
 		ID:        user.ID,
 		SsoID:     user.SsoID,
 		Status:    constant.Status(user.Status),
-		WalletID:  user.WalletID,
+		WalletID:  user.WalletID.String,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
 	}, nil
@@ -177,7 +177,7 @@ func (u *Users) UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users
 		ID:        user.ID,
 		SsoID:     user.SsoID,
 		Status:    constant.Status(user.Status),
-		WalletID:  user.WalletID,
+		WalletID:  user.WalletID.String,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
 	}, nil
