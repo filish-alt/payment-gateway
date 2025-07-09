@@ -448,7 +448,6 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 	startTime, endTime time.Time,
 	merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error) {
 
-	var result []dto.TransactionSummaryRow
 	rows, err := p.persistenceQueries.GetTransactionSummaryWithPeriod(ctx,
 		db.GetTransactionSummaryWithPeriodParams{
 			ComparedBy:  comparedBy,
@@ -461,7 +460,7 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 	if err != nil {
 		return nil, err
 	}
-
+	result := make([]dto.TransactionSummaryRow, 0, len(rows))
 	for _, row := range rows {
 		amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
 		if err != nil {
