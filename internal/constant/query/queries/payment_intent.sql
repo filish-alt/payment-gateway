@@ -224,7 +224,7 @@ WHERE d.id =  @discount_id
 -- name: GetTransactionSummaryWithPeriod :many
 SELECT
   CASE
-    WHEN sqlc.arg(compared_by) =  'DAY'   THEN DATE(created_at)
+    WHEN sqlc.arg(compared_by) =  'DAY'   THEN DATE(created_at)::timestamp
     WHEN sqlc.arg(compared_by) = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
     WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
     WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
@@ -238,7 +238,7 @@ WHERE status = sqlc.arg(status)
   AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
 GROUP BY
   CASE
-    WHEN sqlc.arg(compared_by) = 'DAY' THEN DATE(created_at)
+    WHEN sqlc.arg(compared_by) = 'DAY' THEN DATE(created_at)::timestamp
     WHEN sqlc.arg(compared_by) = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
     WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
     WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp

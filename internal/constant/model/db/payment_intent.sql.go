@@ -356,7 +356,7 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 const getTransactionSummaryWithPeriod = `-- name: GetTransactionSummaryWithPeriod :many
 SELECT
   CASE
-    WHEN $1 =  'DAY'   THEN DATE(created_at)
+    WHEN $1 =  'DAY'   THEN DATE(created_at)::timestamp
     WHEN $1 = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
     WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
     WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
@@ -370,7 +370,7 @@ WHERE status = $2
   AND created_at BETWEEN $5 AND $6
 GROUP BY
   CASE
-    WHEN $1 = 'DAY' THEN DATE(created_at)
+    WHEN $1 = 'DAY' THEN DATE(created_at)::timestamp
     WHEN $1 = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
     WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
     WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
