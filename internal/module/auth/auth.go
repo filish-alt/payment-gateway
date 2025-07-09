@@ -68,17 +68,18 @@ func (a *auth) Token(ctx context.Context,
 		return nil, false, err
 	}
 	//check if usesr exists
-	ok, err := a.userPersistence.CheckIfUserExists(ctx, userInfo.Sub)
+	userExists, err := a.userPersistence.CheckIfUserExists(ctx, userInfo.Sub)
 	if err != nil {
 		return nil, false, err
 	}
+	token.IsNewUser = !userExists
 
 	_, exists, err := a.account.GetAccount(ctx, uuid.Nil, userInfo.Sub)
 	if err != nil {
 		return nil, false, err
 	}
 
-	if !ok {
+	if !userExists {
 		_, err = a.userPersistence.CreateUsers(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
@@ -233,10 +234,10 @@ func (a *auth) Token(ctx context.Context,
 			},
 		})
 
-		return token, true, nil
+		return token, !userExists, nil
 	}
 
-	return token, false, nil
+	return token, !userExists, nil
 }
 func (a *auth) AccountRegister(
 	ctx context.Context,
