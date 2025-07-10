@@ -180,6 +180,20 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.User, //Todo: Update to Internal when ready
 			},
 		},
+
+		{
+			Method:  http.MethodGet,
+			Path:    "transactions/summary",
+			Handler: handler.GetTransactionSummary,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetTransactionSummary],
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 }

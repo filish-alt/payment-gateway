@@ -2,6 +2,7 @@ package module
 
 import (
 	"context"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
@@ -206,6 +207,11 @@ type PaymentIntent interface {
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
+	GetTransactionSummary(ctx context.Context, combaredBy constant.Frequency,
+		status constant.Status,
+		paymentType constant.PaymentType,
+		startTime, endTime time.Time,
+		merchantID string) ([]dto.TransactionSummaryRow, error)
 	ValidateAutomaticWebDiscount(ctx context.Context,
 		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
 }

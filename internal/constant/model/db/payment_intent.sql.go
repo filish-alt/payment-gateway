@@ -353,6 +353,73 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 	return i, err
 }
 
+const getTransactionSummaryWithPeriod = `-- name: GetTransactionSummaryWithPeriod :many
+SELECT
+  CASE
+    WHEN $1 =  'DAY'   THEN DATE(created_at)::timestamp
+    WHEN $1 = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
+    WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
+    WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
+  END AS period,
+  COUNT(*) AS transaction_count,
+  (COALESCE(SUM(amount), 0)::DECIMAL) AS total_amount
+FROM payment_intents
+WHERE status = $2
+  AND payment_type = $3
+  AND merchant_id = $4
+  AND created_at BETWEEN $5 AND $6
+GROUP BY
+  CASE
+    WHEN $1 = 'DAY' THEN DATE(created_at)::timestamp
+    WHEN $1 = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
+    WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
+    WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
+  END
+ORDER BY period
+`
+
+type GetTransactionSummaryWithPeriodParams struct {
+	ComparedBy  interface{}
+	Status      PaymentStatus
+	PaymentType string
+	MerchantID  uuid.UUID
+	StartTime   time.Time
+	EndTime     time.Time
+}
+
+type GetTransactionSummaryWithPeriodRow struct {
+	Period           interface{}
+	TransactionCount int64
+	TotalAmount      decimal.Decimal
+}
+
+func (q *Queries) GetTransactionSummaryWithPeriod(ctx context.Context, arg GetTransactionSummaryWithPeriodParams) ([]GetTransactionSummaryWithPeriodRow, error) {
+	rows, err := q.db.Query(ctx, getTransactionSummaryWithPeriod,
+		arg.ComparedBy,
+		arg.Status,
+		arg.PaymentType,
+		arg.MerchantID,
+		arg.StartTime,
+		arg.EndTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTransactionSummaryWithPeriodRow
+	for rows.Next() {
+		var i GetTransactionSummaryWithPeriodRow
+		if err := rows.Scan(&i.Period, &i.TransactionCount, &i.TotalAmount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updatePaymentIntent = `-- name: UpdatePaymentIntent :one
 UPDATE
   "payment_intents"
