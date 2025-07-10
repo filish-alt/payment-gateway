@@ -458,14 +458,14 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 			EndTime:     endTime,
 		})
 	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get transaction summary with given period")
+		p.logger.Error(ctx,
+			"unable to get transaction", zap.Error(err))
 		return nil, err
 	}
+
 	result := make([]dto.TransactionSummaryRow, 0, len(rows))
 	for _, row := range rows {
-		amountDecimal, err := utils.ConvertNumericToDecimal(row.TotalAmount)
-		if err != nil {
-			return nil, err
-		}
 		period, ok := row.Period.(time.Time)
 		if !ok {
 			err := errors.ErrBadRequest.Wrap(err,
@@ -475,7 +475,7 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 		result = append(result, dto.TransactionSummaryRow{
 			Period:           period,
 			TransactionCount: row.TransactionCount,
-			TotalAmount:      amountDecimal,
+			TotalAmount:      row.TotalAmount,
 		})
 	}
 	return result, nil

@@ -188,6 +188,11 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetTransactionSummary],
 		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)

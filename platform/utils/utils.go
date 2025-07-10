@@ -360,18 +360,3 @@ func VerifyHMAC(data, receivedMAC, secret string) bool {
 	expectedMAC := GenerateHMAC(data, secret)
 	return hmac.Equal([]byte(expectedMAC), []byte(receivedMAC))
 }
-
-func ConvertNumericToDecimal(n any) (decimal.Decimal, error) {
-	switch v := n.(type) {
-	case decimal.Decimal:
-		return v, nil
-	case pgtype.Numeric:
-		var str string
-		if err := v.AssignTo(&str); err != nil {
-			return decimal.Decimal{}, err
-		}
-		return decimal.NewFromString(str)
-	default:
-		return decimal.Decimal{}, fmt.Errorf("unexpected type: %T", v)
-	}
-}

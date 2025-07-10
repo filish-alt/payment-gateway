@@ -18,6 +18,7 @@ Feature: Get Transaction Summary Comparison for a Merchant
       | 300    | ETB          | SUCCEEDED | RECURRING           | 2025-05-03T14:00:00Z  | https://example.com/callback  | https://example.com/return | abebe kebede  | 251951109005 | 6abebe@gmail.com |
       | 400    | ETB          | SUCCEEDED | RECURRING           | 2025-05-30T16:00:00Z  | https://example.com/callback  | https://example.com/return | abebe kebede  | 251951109006 | 7abebe@gmail.com |
     And I am logged in as a merchant user
+    And I have the "get-transaction-summary" permission
 
   Scenario: Successfully fetch transaction summary comparison compared by Day
     When the merchant sends GET transaction summary comparison request with:

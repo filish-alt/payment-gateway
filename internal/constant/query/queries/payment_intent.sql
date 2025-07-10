@@ -230,7 +230,7 @@ SELECT
     WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
   END AS period,
   COUNT(*) AS transaction_count,
-  COALESCE(SUM(amount), 0) AS total_amount
+  (COALESCE(SUM(amount), 0)::DECIMAL) AS total_amount
 FROM payment_intents
 WHERE status = sqlc.arg(status)
   AND payment_type = sqlc.arg(payment_type)

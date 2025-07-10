@@ -780,18 +780,18 @@ func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
 	startTime, endTime time.Time,
 	merchantID string) ([]dto.TransactionSummaryRow, error) {
 
-	mID := uuid.Nil
-	var err error
+	if merchantID == "" {
+		err := errors.ErrInvalidUserInput.New("merchant_id is required")
+		p.logger.Error(ctx, "missing merchant id", zap.Error(err))
+		return nil, err
+	}
 
-	if merchantID != "" {
-		mID, err = uuid.Parse(merchantID)
-		if err != nil {
-			err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be valid uuid")
-			p.logger.Error(ctx, "invalid merchant id",
-				zap.String("merchant-id", merchantID), zap.Error(err))
-
-			return nil, err
-		}
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be a valid UUID")
+		p.logger.Error(ctx, "invalid merchant id",
+			zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
 	}
 	if comparedBy != constant.FrequencyDaily &&
 		comparedBy != constant.FrequencyMonthly &&

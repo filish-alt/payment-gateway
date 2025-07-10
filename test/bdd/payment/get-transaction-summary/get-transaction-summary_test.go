@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/permission"
 
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
@@ -260,11 +261,29 @@ func (g *getTransactionSummary) iAmLoggedInAsAMerchantUser() error {
 		return fmt.Errorf("invalid user id")
 	}
 
-	g.acc, err = sso.GetAccessTokenFor(user, &g.Platform.SSO)
+	token, err := sso.GetAccessTokenFor(user, &g.Platform.SSO)
+    
+	if err != nil {
+		return err
+	}
+
+	g.acc = token
+
+	return nil
+}
+
+func (g *getTransactionSummary) iHaveThePermission(perm string) error {
+	ssoID, ok := g.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("sso_id error")
+	}
+
+	_, err := g.AssignRole(ssoID, g.merchant.ID.String(), "mod",
+		[]permission.Permissions{permission.Permissions(perm)},
+	)
 
 	return err
 }
-
 func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonRequestWithData(
 	reqData *godog.Table) error {
 	body, err := g.apiTest.ReadRows(reqData, nil, true)
@@ -341,6 +360,7 @@ func (g *getTransactionSummary) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the merchant has payment with the following details:$`,
 		g.theMerchantHasPaymentWithTheFollowingDetails)
 	ctx.Step(`^I am logged in as a merchant user`, g.iAmLoggedInAsAMerchantUser)
+	ctx.Step(`^I have the "([^"]*)" permission$`, g.iHaveThePermission)
 	ctx.Step(`^the merchant sends GET transaction summary comparison request with:$`,
 		g.theMerchantSendsGetTransactionSummaryComparisonRequestWithData)
 	ctx.Step(`^the response should contain transaction summaries for both periods`,

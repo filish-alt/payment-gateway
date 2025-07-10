@@ -362,7 +362,7 @@ SELECT
     WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
   END AS period,
   COUNT(*) AS transaction_count,
-  COALESCE(SUM(amount), 0) AS total_amount
+  (COALESCE(SUM(amount), 0)::DECIMAL) AS total_amount
 FROM payment_intents
 WHERE status = $2
   AND payment_type = $3
@@ -390,7 +390,7 @@ type GetTransactionSummaryWithPeriodParams struct {
 type GetTransactionSummaryWithPeriodRow struct {
 	Period           interface{}
 	TransactionCount int64
-	TotalAmount      interface{}
+	TotalAmount      decimal.Decimal
 }
 
 func (q *Queries) GetTransactionSummaryWithPeriod(ctx context.Context, arg GetTransactionSummaryWithPeriodParams) ([]GetTransactionSummaryWithPeriodRow, error) {
