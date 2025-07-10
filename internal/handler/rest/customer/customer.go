@@ -216,3 +216,40 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }
+
+// GetPaymentTypeSummaryByMerchant
+//
+//	@Summary		Get payment type summary
+//	@Description	Returns payment type distribution summary for a merchant
+//	@Tags			Customers
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id			path		string	true	"merchant id"
+//	@Param			curr_window_start	query		string	true	"Current window start (RFC3339)"
+//	@Param			curr_window_end		query		string	true	"Current window end (RFC3339)"
+//	@Success		200					{object}	doc.SuccessResponse{data=dto.PaymentTypeSummaryByMerchantResponse,meta_data=interface{}}
+//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/customers/payment-type-summary [get]
+//	@Security		BearerAuth
+func (cu *customer) GetPaymentTypeSummaryByMerchant(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
+	defer cancel()
+
+	merchantID := c.Param("merchant_id")
+
+	var q dto.PaymentTypeSummaryByMerchantQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "invalid query parameters")
+		cu.log.Error(ctx, "query binding failed", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	data, err := cu.customerModule.GetPaymentTypeSummaryByMerchant(ctx, merchantID, q.ToRequest())
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
