@@ -405,3 +405,29 @@ type GetTopSpendingCustomersRow struct {
 	// UTC timestamp of most recent successful payment
 	LastPurchase time.Time `json:"last_purchase"`
 }
+
+// PaymentTypeSummaryByMerchantParams contains parameters for fetching payment summary
+type PaymentTypeSummaryByMerchantParams struct {
+	MerchantID      uuid.UUID `json:"merchant_id"`
+	CurrWindowStart time.Time `json:"curr_window_start"`
+	CurrWindowEnd   time.Time `json:"curr_window_end"`
+}
+
+// PaymentMethodSummary represents a payment method's transaction summary
+type PaymentMethodSummary struct {
+	ID    string  `json:"id"`    // Payment method identifier (e.g., "card")
+	Name  string  `json:"name"`  // Human-readable name (e.g., "Credit Card")
+	Count int64   `json:"count"` // Number of transactions
+	Pct   float64 `json:"pct"`   // Percentage of total transactions (0-100)
+}
+
+// PaymentTypeSummary represents aggregated payment analytics for a merchant
+type PaymentTypeSummary struct {
+	SubscriptionTotal decimal.Decimal        `json:"subscription_total"` // Total recurring payments in ETB
+	OnetimeTotal      decimal.Decimal        `json:"onetime_total"`      // Total one-time payments in ETB
+	BillerTotal       decimal.Decimal        `json:"biller_total"`       // Total biller payments in ETB
+	SubscriptionPct   float64                `json:"subscription_pct"`   // Percentage of recurring payments (0-100)
+	OnetimePct        float64                `json:"onetime_pct"`        // Percentage of one-time payments (0-100)
+	BillerPct         float64                `json:"biller_pct"`         // Percentage of biller payments (0-100)
+	PaymentMethods    []PaymentMethodSummary `json:"payment_methods"`    // Breakdown by payment method
+}

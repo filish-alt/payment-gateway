@@ -2,6 +2,8 @@ package customer
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -232,4 +234,48 @@ func (c *customerPersistence) GetTopSpendingCustomers(
 	}
 
 	return topCustomers, metadata, nil
+}
+
+func (c *customerPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
+	arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error) {
+	dbSummary, err := c.persistenceQueries.PaymentTypeSummaryByMerchant(ctx, db.PaymentTypeSummaryByMerchantParams{
+		MerchantID:      arg.MerchantID,
+		CurrWindowStart: arg.CurrWindowStart,
+		CurrWindowEnd:   arg.CurrWindowEnd,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "payment type summary not found")
+			c.logger.Error(ctx, "payment type summary not found", zap.Error(err))
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment type summary")
+		c.logger.Error(ctx, "unable to get payment type summary", zap.Error(err))
+		return nil, err
+	}
+
+	// Handle payment methods unmarshaling with type assertion
+	var paymentMethods []dto.PaymentMethodSummary
+	if dbSummary.PaymentMethods != nil {
+		paymentBytes, ok := dbSummary.PaymentMethods.([]byte)
+		if !ok {
+			c.logger.Error(ctx, "invalid payment methods data type", zap.Any("type", fmt.Sprintf("%T", dbSummary.PaymentMethods)))
+			return nil, errors.ErrInternalServerError.Wrap(nil, "invalid payment methods data type")
+		}
+		if err := json.Unmarshal(paymentBytes, &paymentMethods); err != nil {
+			c.logger.Error(ctx, "failed to unmarshal payment methods", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")
+		}
+	}
+
+	return &dto.PaymentTypeSummary{
+		SubscriptionTotal: dbSummary.SubscriptionTotal,
+		OnetimeTotal:      dbSummary.OnetimeTotal,
+		BillerTotal:       dbSummary.BillerTotal,
+		SubscriptionPct:   dbSummary.SubscriptionPct,
+		OnetimePct:        dbSummary.OnetimePct,
+		BillerPct:         dbSummary.BillerPct,
+		PaymentMethods:    paymentMethods,
+	}, nil
 }
