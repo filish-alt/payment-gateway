@@ -268,3 +268,44 @@ func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
 
 	return c.customerStorage.GetTopSpendingCustomers(ctx, merchantID, param)
 }
+
+func (c *customer) GetPaymentTypeSummaryByMerchant(
+	ctx context.Context,
+	merchantID string,
+	req dto.PaymentTypeSummaryByMerchantRequest,
+) (*dto.PaymentTypeSummaryByMerchantResponse, error) {
+
+	// Validate request
+	if err := req.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		c.log.Error(ctx, "invalid payment summary request",
+			zap.Time("curr_window_start", req.Current.Start),
+			zap.Time("curr_window_end", req.Current.End),
+		)
+		return nil, err
+	}
+
+	// Parse merchant ID
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		c.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return nil, err
+	}
+
+	// Call persistence layer
+	summary, err := c.customerStorage.PaymentTypeSummaryByMerchant(ctx, dto.PaymentTypeSummaryByMerchantParams{
+		MerchantID:      mID,
+		CurrWindowStart: req.Current.Start,
+		CurrWindowEnd:   req.Current.End,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Build response
+	return &dto.PaymentTypeSummaryByMerchantResponse{
+		CurrentWindow: req.Current,
+		Summary:       *summary,
+	}, nil
+}

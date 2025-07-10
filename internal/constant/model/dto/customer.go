@@ -406,6 +406,7 @@ type GetTopSpendingCustomersRow struct {
 	LastPurchase time.Time `json:"last_purchase"`
 }
 
+// ////////
 // PaymentTypeSummaryByMerchantParams contains parameters for fetching payment summary
 type PaymentTypeSummaryByMerchantParams struct {
 	MerchantID      uuid.UUID `json:"merchant_id"`
@@ -430,4 +431,52 @@ type PaymentTypeSummary struct {
 	OnetimePct        float64                `json:"onetime_pct"`        // Percentage of one-time payments (0-100)
 	BillerPct         float64                `json:"biller_pct"`         // Percentage of biller payments (0-100)
 	PaymentMethods    []PaymentMethodSummary `json:"payment_methods"`    // Breakdown by payment method
+}
+
+// PaymentTypeSummaryByMerchantRequest defines the request payload
+type PaymentTypeSummaryByMerchantRequest struct {
+	Current Window `json:"current" binding:"required"`
+}
+
+// PaymentTypeSummaryByMerchantQuery defines the query parameters
+type PaymentTypeSummaryByMerchantQuery struct {
+	CurrWindowStart time.Time `form:"curr_window_start" time_format:"2006-01-02T15:04:05Z07:00" binding:"required"`
+	CurrWindowEnd   time.Time `form:"curr_window_end" time_format:"2006-01-02T15:04:05Z07:00" binding:"required"`
+}
+
+// Convert query to request
+func (q PaymentTypeSummaryByMerchantQuery) ToRequest() PaymentTypeSummaryByMerchantRequest {
+	return PaymentTypeSummaryByMerchantRequest{
+		Current: Window{
+			Start: q.CurrWindowStart,
+			End:   q.CurrWindowEnd,
+		},
+	}
+}
+
+// PaymentTypeSummaryByMerchantResponse defines the API response
+type PaymentTypeSummaryByMerchantResponse struct {
+	CurrentWindow Window             `json:"current_window"`
+	Summary       PaymentTypeSummary `json:"summary"`
+}
+
+// Validate ensures the payment summary request has valid time windows
+func (r PaymentTypeSummaryByMerchantRequest) Validate() error {
+	// Zero-value check for time fields (required validation)
+	if r.Current.Start.IsZero() {
+		return fmt.Errorf("current window start time is required")
+	}
+	if r.Current.End.IsZero() {
+		return fmt.Errorf("current window end time is required")
+	}
+
+	// Validate time ordering
+	if r.Current.Start.After(r.Current.End) {
+		return fmt.Errorf("current window start must be before end")
+	}
+	if r.Current.Start.Equal(r.Current.End) {
+		return fmt.Errorf("current window start and end cannot be equal")
+	}
+
+	return nil
 }
