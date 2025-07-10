@@ -54,13 +54,11 @@ const getActiveSubscribersMetrics = `-- name: GetActiveSubscribersMetrics :one
 WITH aggregates AS (
   SELECT
     COUNT(DISTINCT c.id) FILTER (
-      WHERE us.created_at >= $2
-        AND us.created_at <  $3
+      WHERE us.created_at BETWEEN $2 AND $3
     ) AS count_current,
 
     COUNT(DISTINCT c.id) FILTER (
-      WHERE us.created_at >= $4
-        AND us.created_at <  $5
+      WHERE us.created_at BETWEEN $4 AND $5
     ) AS count_previous
 
   FROM customers c
@@ -107,11 +105,11 @@ FROM aggregates a
 `
 
 type GetActiveSubscribersMetricsParams struct {
-	MerchantID  uuid.UUID
-	CreatedAt   time.Time
-	CreatedAt_2 time.Time
-	CreatedAt_3 time.Time
-	CreatedAt_4 time.Time
+	MerchantID      uuid.UUID
+	CurrWindowStart time.Time
+	CurrWindowEnd   time.Time
+	PrevWindowStart time.Time
+	PrevWindowEnd   time.Time
 }
 
 type GetActiveSubscribersMetricsRow struct {
@@ -124,10 +122,10 @@ type GetActiveSubscribersMetricsRow struct {
 func (q *Queries) GetActiveSubscribersMetrics(ctx context.Context, arg GetActiveSubscribersMetricsParams) (GetActiveSubscribersMetricsRow, error) {
 	row := q.db.QueryRow(ctx, getActiveSubscribersMetrics,
 		arg.MerchantID,
-		arg.CreatedAt,
-		arg.CreatedAt_2,
-		arg.CreatedAt_3,
-		arg.CreatedAt_4,
+		arg.CurrWindowStart,
+		arg.CurrWindowEnd,
+		arg.PrevWindowStart,
+		arg.PrevWindowEnd,
 	)
 	var i GetActiveSubscribersMetricsRow
 	err := row.Scan(
@@ -190,13 +188,11 @@ const getIncomingCustomerMetrics = `-- name: GetIncomingCustomerMetrics :one
 WITH aggregates AS (
   SELECT
     COUNT(*) FILTER (
-      WHERE c.created_at >= $2
-        AND c.created_at <  $3
+      WHERE c.created_at BETWEEN $2 AND $3
     ) AS count_current,
 
     COUNT(*) FILTER (
-      WHERE c.created_at >= $4
-        AND c.created_at <  $5
+      WHERE c.created_at BETWEEN $4 AND $5
     ) AS count_previous
 
   FROM customers c
@@ -237,11 +233,11 @@ FROM aggregates a
 `
 
 type GetIncomingCustomerMetricsParams struct {
-	MerchantID  uuid.UUID
-	CreatedAt   time.Time
-	CreatedAt_2 time.Time
-	CreatedAt_3 time.Time
-	CreatedAt_4 time.Time
+	MerchantID      uuid.UUID
+	CurrWindowStart time.Time
+	CurrWindowEnd   time.Time
+	PrevWindowStart time.Time
+	PrevWindowEnd   time.Time
 }
 
 type GetIncomingCustomerMetricsRow struct {
@@ -254,10 +250,10 @@ type GetIncomingCustomerMetricsRow struct {
 func (q *Queries) GetIncomingCustomerMetrics(ctx context.Context, arg GetIncomingCustomerMetricsParams) (GetIncomingCustomerMetricsRow, error) {
 	row := q.db.QueryRow(ctx, getIncomingCustomerMetrics,
 		arg.MerchantID,
-		arg.CreatedAt,
-		arg.CreatedAt_2,
-		arg.CreatedAt_3,
-		arg.CreatedAt_4,
+		arg.CurrWindowStart,
+		arg.CurrWindowEnd,
+		arg.PrevWindowStart,
+		arg.PrevWindowEnd,
 	)
 	var i GetIncomingCustomerMetricsRow
 	err := row.Scan(

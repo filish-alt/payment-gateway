@@ -15,13 +15,11 @@ SELECT * from customers where phone_number = $1 and merchant_id=$2;
 WITH aggregates AS (
   SELECT
     COUNT(DISTINCT c.id) FILTER (
-      WHERE us.created_at >= $2
-        AND us.created_at <  $3
+      WHERE us.created_at BETWEEN @curr_window_start AND @curr_window_end
     ) AS count_current,
 
     COUNT(DISTINCT c.id) FILTER (
-      WHERE us.created_at >= $4
-        AND us.created_at <  $5
+      WHERE us.created_at BETWEEN @prev_window_start AND @prev_window_end
     ) AS count_previous
 
   FROM customers c
@@ -71,13 +69,11 @@ FROM aggregates a;
 WITH aggregates AS (
   SELECT
     COUNT(*) FILTER (
-      WHERE c.created_at >= $2
-        AND c.created_at <  $3
+      WHERE c.created_at BETWEEN @curr_window_start AND @curr_window_end
     ) AS count_current,
 
     COUNT(*) FILTER (
-      WHERE c.created_at >= $4
-        AND c.created_at <  $5
+      WHERE c.created_at BETWEEN @prev_window_start AND @prev_window_end
     ) AS count_previous
 
   FROM customers c
