@@ -13,7 +13,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -53,7 +52,7 @@ type paymentIntent struct {
 	topayURL        string
 	etSwitch        platform.EtSwitch
 	manager         nexus.NexusManager
-	pubsub          pubsub.PubSub
+	pubsub          platform.PubSub
 	paymentProvider storage.PaymentProvider
 	account         storage.Accounts
 	config          storage.Config
@@ -80,7 +79,7 @@ func Init(logger logit.Logger,
 	etSwitch platform.EtSwitch,
 	topayURL string,
 	manager nexus.NexusManager,
-	pubsub pubsub.PubSub,
+	pubsub platform.PubSub,
 	paymenProvider storage.PaymentProvider,
 	config storage.Config,
 	account storage.Accounts,
@@ -772,4 +771,44 @@ func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletI
 	}
 
 	return p.wallet.GetPrimaryWalletByMerchantID(ctx, merchantID)
+}
+
+func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
+	comparedBy constant.Frequency,
+	status constant.Status,
+	paymentType constant.PaymentType,
+	startTime, endTime time.Time,
+	merchantID string) ([]dto.TransactionSummaryRow, error) {
+
+	if merchantID == "" {
+		err := errors.ErrInvalidUserInput.New("merchant_id is required")
+		p.logger.Error(ctx, "missing merchant id", zap.Error(err))
+		return nil, err
+	}
+
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be a valid UUID")
+		p.logger.Error(ctx, "invalid merchant id",
+			zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+	}
+	if comparedBy != constant.FrequencyDaily &&
+		comparedBy != constant.FrequencyMonthly &&
+		comparedBy != constant.FrequencyYearly {
+
+		err := errors.ErrInvalidUserInput.New("invalid comparedBy value")
+		p.logger.Error(ctx, "invalid comparedBy value:",
+			zap.Error(err), zap.String("compared_by", string(comparedBy)))
+		return nil, err
+	}
+
+	result, err := p.paymentPersistence.GetTransactionSummary(ctx, comparedBy, status,
+		paymentType, startTime, endTime, mID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
 }

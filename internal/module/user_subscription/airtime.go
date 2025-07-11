@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -230,7 +229,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			MerchantID:         us.Customer.MerchantID,
 			UserSubscriptionID: us.ID,
 			PaymentProvider:    constant.Airtime,
-			Locked:             constant.StatusBoolYes,
+			Locked:             constant.StatusBoolNO,
 		}); err != nil {
 			return err
 		}
@@ -535,7 +534,7 @@ func (s *userSubscription) HandleAirtimeCallback(ctx context.Context, callback d
 	}
 
 	// publish callback id
-	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = s.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})

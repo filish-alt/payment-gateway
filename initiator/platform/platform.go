@@ -6,7 +6,6 @@ import (
 	"paymentgateway/mock/platform/telebirr"
 	"paymentgateway/platform"
 	"paymentgateway/platform/asset"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 	"paymentgateway/platform/utils"
 
@@ -33,7 +32,7 @@ type Layer struct {
 	Opa        opa.Client
 	Asset      platform.Asset
 	EtSwitch   platform.EtSwitch
-	Pubsub     pubsub.PubSub
+	Pubsub     platform.PubSub
 	Airtime    platform.Airtime
 	SMS        platform.SMS
 }
@@ -98,7 +97,7 @@ func InitPlatformMock(
 			state.AuthDomains.System.ID,
 		}, state.OpaConfig.Admin),
 		Asset:   asset.Init(log.Named("asset-platform"), "../../../../assets"),
-		Pubsub:  InitPubSub(redisClient, log.Named("pubsub-client")),
+		Pubsub:  InitPubSubMock(redisClient, log.Named("pubsub-client")),
 		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
 	}

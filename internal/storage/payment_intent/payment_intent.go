@@ -3,6 +3,7 @@ package paymentintent
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -18,6 +19,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
+
 	"go.uber.org/zap"
 )
 
@@ -437,6 +439,47 @@ func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
 	}
 
 	return res != 0, nil
+}
+func (p *paymentIntentPersistence) GetTransactionSummary(
+	ctx context.Context,
+	comparedBy constant.Frequency,
+	status constant.Status,
+	paymentType constant.PaymentType,
+	startTime, endTime time.Time,
+	merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error) {
+
+	rows, err := p.persistenceQueries.GetTransactionSummaryWithPeriod(ctx,
+		db.GetTransactionSummaryWithPeriodParams{
+			ComparedBy:  comparedBy,
+			Status:      db.PaymentStatus(status),
+			PaymentType: string(paymentType),
+			MerchantID:  merchantID,
+			StartTime:   startTime,
+			EndTime:     endTime,
+		})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get transaction summary with given period")
+		p.logger.Error(ctx,
+			"unable to get transaction", zap.Error(err))
+		return nil, err
+	}
+
+	result := make([]dto.TransactionSummaryRow, 0, len(rows))
+	for _, row := range rows {
+		period, ok := row.Period.(time.Time)
+		if !ok {
+			err := errors.ErrBadRequest.Wrap(err,
+				"unexpected type for period")
+			return nil, err
+		}
+		result = append(result, dto.TransactionSummaryRow{
+			Period:           period,
+			TransactionCount: row.TransactionCount,
+			TotalAmount:      row.TotalAmount,
+		})
+	}
+	return result, nil
+
 }
 
 func (p *paymentIntentPersistence) CreateSplitPaymentRule(
