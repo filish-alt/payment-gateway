@@ -118,10 +118,12 @@ func (c *auth) iShouldBeLoggedInSuccessfully() error {
 
 		return fmt.Errorf("error fetching user wallet: %w", err)
 	}
+
 	user, err := c.PersistDB.GetUsersBySSOID(context.Background(), userID)
 	if err != nil {
 		return err
 	}
+
 	if user.WalletID.String == "" {
 		return fmt.Errorf("wallet id expected, but got empty for user %s", userID)
 	}

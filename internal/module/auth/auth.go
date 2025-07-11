@@ -72,6 +72,7 @@ func (a *auth) Token(ctx context.Context,
 	if err != nil {
 		return nil, false, err
 	}
+
 	token.IsNewUser = !userExists
 
 	_, exists, err := a.account.GetAccount(ctx, uuid.Nil, userInfo.Sub)
