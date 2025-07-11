@@ -440,8 +440,8 @@ type PaymentTypeSummaryByMerchantRequest struct {
 
 // PaymentTypeSummaryByMerchantQuery defines the query parameters
 type PaymentTypeSummaryByMerchantQuery struct {
-	CurrWindowStart time.Time `form:"curr_window_start" time_format:"2006-01-02T15:04:05Z07:00" binding:"required"`
-	CurrWindowEnd   time.Time `form:"curr_window_end" time_format:"2006-01-02T15:04:05Z07:00" binding:"required"`
+	CurrWindowStart time.Time `form:"curr_window_start" time_format:"2006-01-02T15:04:05Z07:00"`
+	CurrWindowEnd   time.Time `form:"curr_window_end" time_format:"2006-01-02T15:04:05Z07:00"`
 }
 
 // Convert query to request

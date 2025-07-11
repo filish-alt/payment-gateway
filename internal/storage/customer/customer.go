@@ -255,16 +255,38 @@ func (c *customerPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
 		return nil, err
 	}
 
-	// Handle payment methods unmarshaling with type assertion
+	// Handle payment methods unmarshaling—driver may hand us bytes, string,
+	// slice of interface/maps, or pgtype.JSON. We just marshal anything else.
 	var paymentMethods []dto.PaymentMethodSummary
 	if dbSummary.PaymentMethods != nil {
-		paymentBytes, ok := dbSummary.PaymentMethods.([]byte)
-		if !ok {
-			c.logger.Error(ctx, "invalid payment methods data type", zap.Any("type", fmt.Sprintf("%T", dbSummary.PaymentMethods)))
-			return nil, errors.ErrInternalServerError.Wrap(nil, "invalid payment methods data type")
+		var (
+			raw []byte
+			err error
+		)
+		switch v := dbSummary.PaymentMethods.(type) {
+		case []byte:
+			raw = v
+		case string:
+			raw = []byte(v)
+		default:
+			// fallback: marshal whatever we got
+			raw, err = json.Marshal(v)
+			if err != nil {
+				c.logger.Error(ctx,
+					"failed to marshal payment methods for fallback",
+					zap.String("go-type", fmt.Sprintf("%T", v)),
+					zap.Error(err),
+				)
+				return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")
+			}
 		}
-		if err := json.Unmarshal(paymentBytes, &paymentMethods); err != nil {
-			c.logger.Error(ctx, "failed to unmarshal payment methods", zap.Error(err))
+
+		if err := json.Unmarshal(raw, &paymentMethods); err != nil {
+			c.logger.Error(ctx,
+				"failed to unmarshal payment methods JSON",
+				zap.ByteString("raw", raw),
+				zap.Error(err),
+			)
 			return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")
 		}
 	}
