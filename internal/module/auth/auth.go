@@ -73,17 +73,20 @@ func (a *auth) Token(ctx context.Context,
 
 	token.IsNewUser = !userExists
 	user := dto.Users{}
+
 	if !userExists {
 		u, err := a.userPersistence.CreateUsers(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
 		}
+
 		user = *u
 	} else {
 		u, err := a.userPersistence.GetUserByID(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
 		}
+
 		user = *u
 	}
 
@@ -115,6 +118,7 @@ func (a *auth) Token(ctx context.Context,
 			},
 		})
 	}
+
 	if user.PGReceivableWalletID == "" {
 		// create user debit wallet with his sso user id as account holder
 		promise.PushJob(ctx, a.log, promise.SetParams(promise.RetryParams{
@@ -143,6 +147,7 @@ func (a *auth) Token(ctx context.Context,
 				return nil
 			},
 		})
+
 		return token, !userExists, nil
 	}
 

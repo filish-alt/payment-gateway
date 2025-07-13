@@ -103,6 +103,7 @@ func (c *auth) iShouldBeLoggedInSuccessfully() error {
 	if !ok {
 		return fmt.Errorf("user sso_id is not a string")
 	}
+
 	user, err := c.PersistDB.GetUsersBySSOID(context.Background(), userID)
 	if err != nil {
 		return err
@@ -111,6 +112,7 @@ func (c *auth) iShouldBeLoggedInSuccessfully() error {
 	if user.WalletID.String == "" {
 		return fmt.Errorf("wallet id expected, but got empty for user %s", userID)
 	}
+
 	if user.PgReceivableWalletID.String == "" {
 		return fmt.Errorf("pg receivable wallet id expected, but got empty for user %s", userID)
 	}
