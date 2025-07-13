@@ -205,7 +205,6 @@ func (a *auth) Token(ctx context.Context,
 				a.wg.Wait()
 				return &dto.CreateAccountsParams{
 					MerchantID:              uuid.Nil,
-					UserID:                  userInfo.Sub,
 					AssetAccountID:          createdAccounts["asset"],
 					LiabilityAccountID:      createdAccounts["liability"],
 					EquityAccountID:         createdAccounts["equity"],

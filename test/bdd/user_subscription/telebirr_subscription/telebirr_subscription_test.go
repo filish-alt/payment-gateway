@@ -171,7 +171,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	}
 
 	_, err = t.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              sql.UUIDOrNull(t.merchant.ID),
+		MerchantID:              t.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
 		EquityAccountID:         "30001",

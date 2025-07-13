@@ -124,7 +124,7 @@ func (p *enatbankCallbackTest) aMerchantIsRegisteredInTheSystem(merchant *godog.
 	}
 
 	_, err = p.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              sql.UUIDOrNull(p.merchant.ID),
+		MerchantID:              p.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
 		EquityAccountID:         "30001",

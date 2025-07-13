@@ -5,14 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"paymentgateway/internal/constant/errors/sqlcerr"
-	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 	"testing"
 	"time"
 
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -106,19 +103,6 @@ func (c *auth) iShouldBeLoggedInSuccessfully() error {
 	if !ok {
 		return fmt.Errorf("user sso_id is not a string")
 	}
-
-	_, err := c.PersistDB.GetAccounts(context.Background(), db.GetAccountsParams{
-		UserID: sql.StringOrNull(userID),
-	})
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			return fmt.Errorf("user wallet not found for user ID %s: %w",
-				userID, sqlcerr.ErrNoRows)
-		}
-
-		return fmt.Errorf("error fetching user wallet: %w", err)
-	}
-
 	user, err := c.PersistDB.GetUsersBySSOID(context.Background(), userID)
 	if err != nil {
 		return err

@@ -3,7 +3,6 @@ package dto
 import (
 	"database/sql"
 	"paymentgateway/internal/constant"
-	"paymentgateway/internal/constant/errors"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -79,8 +78,6 @@ type Account struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	// Timestamp when the account was deleted, if applicable.
 	DeletedAt sql.NullTime `json:"deleted_at"`
-	// user ID of the user creating the accounts.
-	UserID string `json:"user_id"`
 }
 
 // CreateAccountsParams represents the parameters required to create accounts for a merchant.
@@ -119,25 +116,11 @@ type CreateAccountsParams struct {
 	OperationalCostAccount string `json:"operational_cost_account"`
 	// Identifier for the payable account for payment gateways.
 	PgPayable string `json:"pg_payable"`
-	// user ID of the user creating the accounts.
-	UserID string `json:"user_id"`
 }
 
 func (v CreateAccountsParams) Validate() error {
 	return validation.ValidateStruct(&v,
-		validation.Field(&v.MerchantID, validation.By(func(value interface{}) error {
-			// Custom check: ensure at least one of MerchantID or UserID is set
-			mID, ok := value.(uuid.UUID)
-			if !ok {
-				return errors.ErrInvalidUserInput.New("merchant id should be uuid type")
-			}
-
-			if mID == uuid.Nil && v.UserID == "" {
-				return errors.ErrInvalidUserInput.New("either merchant_id or user_id must be provided")
-			}
-
-			return nil
-		})),
+		validation.Field(&v.MerchantID, validation.Required.Error("merchant ID is required")),
 		validation.Field(&v.AssetAccountID, validation.Required.Error("discount code is required")),
 		validation.Field(&v.LiabilityAccountID, validation.Required.Error("discount code is required")),
 		validation.Field(&v.EquityAccountID, validation.Required.Error("discount code is required")),
@@ -153,8 +136,7 @@ func (v CreateAccountsParams) Validate() error {
 		validation.Field(&v.ReimbursementAccount, validation.Required.Error("discount code is required")),
 		validation.Field(&v.GiftAccount, validation.Required.Error("discount code is required")),
 		validation.Field(&v.OperationalCostAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.PgPayable, validation.Required.Error("discount code is required")),
-	)
+		validation.Field(&v.PgPayable, validation.Required.Error("discount code is required")))
 }
 
 type UpdateAccountsParams struct {

@@ -627,7 +627,7 @@ func (ns NullWalletType) Value() (driver.Value, error) {
 
 type Account struct {
 	ID                        uuid.UUID
-	MerchantID                uuid.NullUUID
+	MerchantID                uuid.UUID
 	AssetAccountID            string
 	LiabilityAccountID        string
 	EquityAccountID           string
@@ -659,7 +659,6 @@ type Account struct {
 	DeletedAt                 sql.NullTime
 	AirtimeAccountIn          sql.NullString
 	AirtimeAccountOut         sql.NullString
-	UserID                    sql.NullString
 }
 
 type ActivityLog struct {

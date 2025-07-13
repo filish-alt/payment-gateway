@@ -17,7 +17,6 @@ import (
 	"testing"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -84,7 +83,7 @@ func (a *addpaymentProviderConfig) aMerchantIsRegisteredInTheSystem(merchant *go
 	}
 
 	_, err = a.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              sql.UUIDOrNull(a.merchant.ID),
+		MerchantID:              a.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
 		EquityAccountID:         "30001",

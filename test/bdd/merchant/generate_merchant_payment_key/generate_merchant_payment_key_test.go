@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
@@ -122,7 +121,7 @@ func (c *generateMerchantkey) aMerchantIsRegisteredInTheSystem(merchant *godog.T
 	c.token = token
 
 	_, err = c.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              sql.UUIDOrNull(c.merchant.ID),
+		MerchantID:              c.merchant.ID,
 		AssetAccountID:          "1000",
 		LiabilityAccountID:      "2000",
 		EquityAccountID:         "3000",
