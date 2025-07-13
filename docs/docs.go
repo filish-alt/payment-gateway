@@ -9189,6 +9189,115 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/transactions/summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns transaction summaries for two different periods based on comparedBy (DAY, MONTH, YEAR)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Compare Transaction Summary Between Two Periods",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Comparison frequency: DAY, MONTH, YEAR",
+                        "name": "comparedBy",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Transaction status to filter by (e.g. SUCCEEDED, FAILED)",
+                        "name": "status",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Payment type payment type: ONETIIME, RECURRING, BILLER",
+                        "name": "paymentType",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time for first period (ISO 8601 format)",
+                        "name": "startDate1",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time for first period (ISO 8601 format)",
+                        "name": "endDate1",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time for second period (ISO 8601 format)",
+                        "name": "startDate2",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time for second period (ISO 8601 format)",
+                        "name": "endDate2",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.TransactionSummaryComparisonResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/transfers": {
             "post": {
                 "security": [
@@ -16832,6 +16941,37 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.TransactionSummaryComparisonResponse": {
+            "type": "object",
+            "properties": {
+                "period1": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TransactionSummaryRow"
+                    }
+                },
+                "period2": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TransactionSummaryRow"
+                    }
+                }
+            }
+        },
+        "dto.TransactionSummaryRow": {
+            "type": "object",
+            "properties": {
+                "period": {
+                    "type": "string"
+                },
+                "total_amount": {
+                    "type": "number"
+                },
+                "transaction_count": {
+                    "type": "integer"
                 }
             }
         },

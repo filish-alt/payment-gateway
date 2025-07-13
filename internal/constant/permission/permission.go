@@ -85,6 +85,7 @@ const (
 	ListActivityLogs             Permissions = "list-activity-logs"
 	WalletTransfer               Permissions = "wallet-to-wallet-transfer"
 	UploadAsset                  Permissions = "upload-asset"
+	GetTransactionSummary        Permissions = "get-transaction-summary"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -1209,6 +1210,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		GetTransactionSummary: {
+			{
+				Name:        "Get Transaction Summary",
+				Description: "Allows Getting Transaction summary in given period",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:payment-intents:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
 			},
 		},
 	}
