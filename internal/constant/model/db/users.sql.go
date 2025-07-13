@@ -11,7 +11,7 @@ import (
 )
 
 const createUsers = `-- name: CreateUsers :one
-INSERT INTO users (sso_id) VALUES($1) returning id, status, sso_id, created_at, updated_at, deleted_at, wallet_id
+INSERT INTO users (sso_id) VALUES($1) returning id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id
 `
 
 func (q *Queries) CreateUsers(ctx context.Context, ssoID string) (User, error) {
@@ -25,12 +25,13 @@ func (q *Queries) CreateUsers(ctx context.Context, ssoID string) (User, error) {
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.WalletID,
+		&i.PgReceivableWalletID,
 	)
 	return i, err
 }
 
 const getUsersBySSOID = `-- name: GetUsersBySSOID :one
-select id, status, sso_id, created_at, updated_at, deleted_at, wallet_id from users where sso_id =$1
+select id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id from users where sso_id =$1
 `
 
 func (q *Queries) GetUsersBySSOID(ctx context.Context, ssoID string) (User, error) {
@@ -44,6 +45,7 @@ func (q *Queries) GetUsersBySSOID(ctx context.Context, ssoID string) (User, erro
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.WalletID,
+		&i.PgReceivableWalletID,
 	)
 	return i, err
 }
@@ -53,21 +55,28 @@ UPDATE users
 SET
     status = COALESCE($2, status),
     wallet_id = COALESCE($3, wallet_id),
+    PG_Receivable_wallet_id= COALESCE($4, PG_Receivable_wallet_id),
     updated_at = now()
 WHERE
     sso_id = $1
     AND deleted_at IS NULL
-RETURNING id, status, sso_id, created_at, updated_at, deleted_at, wallet_id
+RETURNING id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id
 `
 
 type UpdateUserParams struct {
-	SsoID    string
-	Status   NullStatus
-	WalletID sql.NullString
+	SsoID                string
+	Status               NullStatus
+	WalletID             sql.NullString
+	PGReceivableWalletID sql.NullString
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, updateUser, arg.SsoID, arg.Status, arg.WalletID)
+	row := q.db.QueryRow(ctx, updateUser,
+		arg.SsoID,
+		arg.Status,
+		arg.WalletID,
+		arg.PGReceivableWalletID,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -77,6 +86,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.WalletID,
+		&i.PgReceivableWalletID,
 	)
 	return i, err
 }

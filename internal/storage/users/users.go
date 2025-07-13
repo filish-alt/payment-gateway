@@ -41,12 +41,13 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 	}
 
 	return &dto.Users{
-		ID:        user.ID,
-		SsoID:     user.SsoID,
-		Status:    constant.Status(user.Status),
-		CreatedAt: user.CreatedAt,
-		WalletID:  user.WalletID.String,
-		UpdatedAt: user.UpdatedAt,
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		CreatedAt:            user.CreatedAt,
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }
 
@@ -97,12 +98,13 @@ func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, erro
 	}
 
 	return &dto.Users{
-		ID:        user.ID,
-		SsoID:     user.SsoID,
-		Status:    constant.Status(user.Status),
-		WalletID:  user.WalletID.String,
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		CreatedAt:            user.CreatedAt,
+		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }
 func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
@@ -163,7 +165,8 @@ func (u *Users) UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users
 			Valid:  req.Status != constant.Status(""),
 			Status: db.Status(req.Status),
 		},
-		WalletID: sql.StringOrNull(req.WalletID),
+		WalletID:             sql.StringOrNull(req.WalletID),
+		PGReceivableWalletID: sql.StringOrNull(req.PGReceivableWalletID),
 	})
 	if err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user")
@@ -174,11 +177,12 @@ func (u *Users) UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users
 	}
 
 	return &dto.Users{
-		ID:        user.ID,
-		SsoID:     user.SsoID,
-		Status:    constant.Status(user.Status),
-		WalletID:  user.WalletID.String,
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		CreatedAt:            user.CreatedAt,
+		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }

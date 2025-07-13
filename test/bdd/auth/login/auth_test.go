@@ -111,6 +111,9 @@ func (c *auth) iShouldBeLoggedInSuccessfully() error {
 	if user.WalletID.String == "" {
 		return fmt.Errorf("wallet id expected, but got empty for user %s", userID)
 	}
+	if user.PgReceivableWalletID.String == "" {
+		return fmt.Errorf("pg receivable wallet id expected, but got empty for user %s", userID)
+	}
 
 	return nil
 }

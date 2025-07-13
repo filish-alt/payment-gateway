@@ -7,6 +7,7 @@ UPDATE users
 SET
     status = COALESCE(sqlc.narg('status'), status),
     wallet_id = COALESCE(sqlc.narg('wallet_id'), wallet_id),
+    PG_Receivable_wallet_id= COALESCE(sqlc.narg('PG_Receivable_wallet_id'), PG_Receivable_wallet_id),
     updated_at = now()
 WHERE
     sso_id = $1

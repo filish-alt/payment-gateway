@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"fmt"
-	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
@@ -15,7 +14,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
-	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -74,31 +72,37 @@ func (a *auth) Token(ctx context.Context,
 	}
 
 	token.IsNewUser = !userExists
-
-	_, exists, err := a.account.GetAccount(ctx, uuid.Nil, userInfo.Sub)
-	if err != nil {
-		return nil, false, err
-	}
-
+	user := dto.Users{}
 	if !userExists {
-		_, err = a.userPersistence.CreateUsers(ctx, userInfo.Sub)
+		u, err := a.userPersistence.CreateUsers(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
 		}
+		user = *u
+	} else {
+		u, err := a.userPersistence.GetUserByID(ctx, userInfo.Sub)
+		if err != nil {
+			return nil, false, err
+		}
+		user = *u
 	}
 
-	if !exists {
+	if user.WalletID == "" {
 		promise.PushJob(ctx, a.log, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,
 		}), promise.Job[*accounting_client.AccountResponse]{
-			Name: fmt.Sprintf("create-use-wallet-%v", userInfo.Sub),
+			Name: fmt.Sprintf("create-user-debit-wallet-%v", userInfo.Sub),
 			Operation: func(ctx context.Context) (*accounting_client.AccountResponse, error) {
-				return a.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
-					ParentID:      a.accConfig.MerchantsAccountParentID,
+				acc, err := a.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+					ParentID:      a.accConfig.UserWalletParentAccount,
 					AccountHolder: userInfo.Sub,
 					Name:          userInfo.FirstName,
 					Balance:       decimal.Zero,
 				})
+				if err != nil {
+					return nil, err
+				}
+				return acc, nil
 			},
 			OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
 				if _, err := a.userPersistence.UpdateUsers(ctx, dto.UpdateUser{
@@ -110,130 +114,35 @@ func (a *auth) Token(ctx context.Context,
 				return nil
 			},
 		})
-		// create user wallet with his sso user id as account holder
+	}
+	if user.PGReceivableWalletID == "" {
+		// create user debit wallet with his sso user id as account holder
 		promise.PushJob(ctx, a.log, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,
-		}), promise.Job[*dto.CreateAccountsParams]{
+		}), promise.Job[*accounting_client.AccountResponse]{
 			Name: fmt.Sprintf("create-user-wallet-%v", userInfo.Sub),
-			Operation: func(ctx context.Context) (*dto.CreateAccountsParams, error) {
-				accounts := map[string]AccountRequest{
-					"asset": {
-						ParentID:      "1000",
-						Name:          fmt.Sprintf("%v_asset", userInfo.FirstName),
-						AccountHolder: userInfo.Sub,
-						ChildAccounts: map[string]AccountRequest{
-							"bank_account": {
-								Name:          fmt.Sprintf("%v_bank_account", userInfo.FirstName),
-								AccountHolder: userInfo.Sub,
-								ChildAccounts: map[string]AccountRequest{
-									"bank_account_in": {
-										AccountHolder: userInfo.Sub,
-										Name:          fmt.Sprintf("%v_bank_account_in", userInfo.FirstName),
-									},
-									"bank_account_out": {
-										AccountHolder: userInfo.Sub,
-										Name:          fmt.Sprintf("%v_bank_account_out", userInfo.FirstName),
-									},
-								},
-							},
-							"receivable": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_receivable", userInfo.FirstName),
-							},
-						},
-					},
-					"liability": {
-						ParentID:      "2000",
-						AccountHolder: userInfo.Sub,
-						Name:          fmt.Sprintf("%v_liability", userInfo.FirstName),
-						ChildAccounts: map[string]AccountRequest{
-							"vat": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_vat", userInfo.FirstName),
-							},
-							"pgPayable": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_pg_payable", userInfo.FirstName),
-							},
-						},
-					},
-					"equity": {
-						ParentID:      "3000",
-						AccountHolder: userInfo.Sub,
-						Name:          fmt.Sprintf("%v_equity", userInfo.FirstName),
-						ChildAccounts: map[string]AccountRequest{
-							"retained": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_retained", userInfo.FirstName),
-							},
-						},
-					},
-					"revenue": {
-						ParentID:      "4000",
-						AccountHolder: userInfo.Sub,
-						Name:          fmt.Sprintf("%v_revenue", userInfo.FirstName),
-						ChildAccounts: map[string]AccountRequest{
-							"merchantRevenue": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_merchant_revenue", userInfo.FirstName),
-							},
-						},
-					},
-					"expense": {
-						ParentID:      "5000",
-						AccountHolder: userInfo.Sub,
-						Name:          fmt.Sprintf("%v_expense", userInfo.FirstName),
-						ChildAccounts: map[string]AccountRequest{
-							"reimbursement": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_reimbursement", userInfo.FirstName),
-							},
-							"gift": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_gift", userInfo.FirstName),
-							},
-							"operation": {
-								AccountHolder: userInfo.Sub,
-								Name:          fmt.Sprintf("%v_operation", userInfo.FirstName),
-							},
-						},
-					},
+			Operation: func(ctx context.Context) (*accounting_client.AccountResponse, error) {
+				acc, err := a.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
+					ParentID:      a.accConfig.UserPgReceivableAccount,
+					AccountHolder: userInfo.Sub,
+					Name:          userInfo.FirstName,
+					Balance:       decimal.Zero,
+				})
+				if err != nil {
+					return nil, err
 				}
-				createdAccounts := make(map[string]string)
-
-				a.AccountRegister(ctx, accounts, createdAccounts, "")
-				a.wg.Wait()
-				return &dto.CreateAccountsParams{
-					MerchantID:              uuid.Nil,
-					AssetAccountID:          createdAccounts["asset"],
-					LiabilityAccountID:      createdAccounts["liability"],
-					EquityAccountID:         createdAccounts["equity"],
-					RevenueAccountID:        createdAccounts["revenue"],
-					ExpenseAccountID:        createdAccounts["expense"],
-					BankAccounts:            createdAccounts["bank_account"],
-					BankIn:                  createdAccounts["bank_account_in"],
-					BankOut:                 createdAccounts["bank_account_out"],
-					ReceivableAccount:       createdAccounts["receivable"],
-					VatAccount:              createdAccounts["vat"],
-					RetainedEarningsAccount: createdAccounts["retained"],
-					MerchantRevenue:         createdAccounts["merchantRevenue"],
-					ReimbursementAccount:    createdAccounts["reimbursement"],
-					GiftAccount:             createdAccounts["gift"],
-					OperationalCostAccount:  createdAccounts["operation"],
-					PgPayable:               createdAccounts["pgPayable"],
-				}, nil
+				return acc, nil
 			},
-			OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {
-				fmt.Println("Create account start execution")
-				if err := account.Validate(); err != nil {
-					return errors.ErrUnableToCreate.Wrap(err,
-						"Incomplete account creation params")
+			OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
+				if _, err := a.userPersistence.UpdateUsers(ctx, dto.UpdateUser{
+					SsoID:                userInfo.Sub,
+					PGReceivableWalletID: account.Data.ID,
+				}); err != nil {
+					return err
 				}
-				_, err := a.account.CreateAccount(ctx, *account)
-				return err
+				return nil
 			},
 		})
-
 		return token, !userExists, nil
 	}
 

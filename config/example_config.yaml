@@ -69,6 +69,8 @@ service:
       merchant_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
       vat_account: "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc"
       tax_account: "1000-feab249f-35b7-47d0-8637-363add8c6768"
+      user_wallet_parent_account: "2000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
+      user_pg_receivable_account: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
       bank:
         in: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
         out: "1000-143049da-27d6-469b-84bd-19e57b601e1e"
