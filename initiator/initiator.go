@@ -95,8 +95,8 @@ func Initiate() {
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatformMock(state,
-		viper.GetString("public_key"), viper.GetString("private_key"), log, redisClient)
+	platform := platform.InitPlatform(log, state,
+		viper.GetString("public_key"), redisClient)
 
 	log.Info(context.Background(), "initialized platform")
 
