@@ -53,8 +53,8 @@ func TestPaymentTypeSummary(t *testing.T) {
 	c.pgxSeeder = &test.PgxSeeder{DB: c.Conn}
 	c.apiTest.InitializeServer(c.Server)
 
-	c.apiTest.RunTest(t, "payment type summary",
-		&src.TestOptions{Paths: []string{"features/payment_type_summary.feature"}},
+	c.apiTest.RunTest(t, "payment summary",
+		&src.TestOptions{Paths: []string{"features/payment_summary.feature"}},
 		c.InitializeScenario,
 		func(ctx *godog.TestSuiteContext) {
 			ctx.AfterSuite(func() {
@@ -292,11 +292,11 @@ func (c *paymentSummaryTest) iRequestPaymentTypeSummaryForMerchant(merchant stri
 	}
 
 	q := url.Values{
-		"curr_window_start": {c.currentWindow.start.Format(time.RFC3339)},
-		"curr_window_end":   {c.currentWindow.end.Format(time.RFC3339)},
+		"start_date": {c.currentWindow.start.Format(time.RFC3339)},
+		"end_date":   {c.currentWindow.end.Format(time.RFC3339)},
 	}
 	c.apiTest.Method = http.MethodGet
-	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/payment-type-summary?%s", merchant, q.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payments/summary?%s", merchant, q.Encode())
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
 
@@ -309,13 +309,13 @@ func (c *paymentSummaryTest) iRequestPaymentTypeSummaryForMerchantWithoutThePara
 	}
 
 	q := url.Values{
-		"curr_window_start": {c.currentWindow.start.Format(time.RFC3339)},
-		"curr_window_end":   {c.currentWindow.end.Format(time.RFC3339)},
+		"start_date": {c.currentWindow.start.Format(time.RFC3339)},
+		"end_date":   {c.currentWindow.end.Format(time.RFC3339)},
 	}
 	q.Del(param)
 
 	c.apiTest.Method = http.MethodGet
-	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/payment-type-summary?%s", merchant, q.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payments/summary?%s", merchant, q.Encode())
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
 
@@ -334,7 +334,7 @@ func (c *paymentSummaryTest) iRequestPaymentTypeSummaryForMerchantWithArbitraryP
 	}
 
 	c.apiTest.Method = http.MethodGet
-	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers/payment-type-summary?%s", merchant, q.Encode())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payments/summary?%s", merchant, q.Encode())
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
 
@@ -463,25 +463,11 @@ func (c *paymentSummaryTest) iHaveNoPaymentsInTheCurrentWindow() error { return 
 func (c *paymentSummaryTest) iHavePaymentsInTheSystem() error          { return nil }
 
 func (c *paymentSummaryTest) theSystemShouldDisplayError(expectedMsg string) error {
-	if c.apiTest.Response.Code < 400 {
-		return fmt.Errorf("expected error, got %d", c.apiTest.Response.Code)
-	}
-
-	var resp struct {
-		Error struct {
-			Message string `json:"message"`
-		}
-	}
-
-	if err := json.Unmarshal(c.apiTest.ResponseBody, &resp); err != nil {
+	if err := c.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
 
-	if resp.Error.Message != expectedMsg {
-		return fmt.Errorf("expected '%s', got '%s'", expectedMsg, resp.Error.Message)
-	}
-
-	return nil
+	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", expectedMsg)
 }
 
 func (c *paymentSummaryTest) InitializeScenario(ctx *godog.ScenarioContext) {

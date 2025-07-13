@@ -85,8 +85,6 @@ type Customer interface {
 		arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error)
 	GetTopSpendingCustomers(ctx context.Context, merchantID uuid.UUID,
 		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
-	PaymentTypeSummaryByMerchant(ctx context.Context,
-		arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error)
 }
 
 type Merchant interface {
@@ -174,6 +172,8 @@ type PaymentIntent interface {
 		paymentType constant.PaymentType,
 		startTime, endTime time.Time,
 		merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error)
+	PaymentTypeSummaryByMerchant(ctx context.Context,
+		arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error)
 }
 
 type Product interface {

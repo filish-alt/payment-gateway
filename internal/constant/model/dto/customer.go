@@ -174,49 +174,24 @@ type GetActiveSubscribersMetricsResponse struct {
 	Previous Window `json:"previous"`
 }
 
-// Validate checks the window invariants on the request.
 func (r GetActiveSubscribersMetricsRequest) Validate() error {
-	// Basic required-field checks
-	if err := validation.ValidateStruct(&r,
+	return validation.ValidateStruct(&r,
 		validation.Field(&r.Interval, validation.Required.Error("interval is required")),
-		validation.Field(&r.Current, validation.Required),
-		validation.Field(&r.Previous, validation.Required),
-	); err != nil {
-		return err
-	}
-
-	// Validate start before end for both windows
-	if r.Current.Start.After(r.Current.End) || r.Current.Start.Equal(r.Current.End) {
-		return fmt.Errorf("current window start must be before end")
-	}
-
-	if r.Previous.Start.After(r.Previous.End) || r.Previous.Start.Equal(r.Previous.End) {
-		return fmt.Errorf("previous window start must be before end")
-	}
-
-	// Compute day diffs
-	currDays := int(r.Current.End.Sub(r.Current.Start).Hours() / 24)
-	prevDays := int(r.Previous.End.Sub(r.Previous.Start).Hours() / 24)
-
-	if currDays <= 0 {
-		return fmt.Errorf("current window must span at least 1 day")
-	}
-
-	if prevDays <= 0 {
-		return fmt.Errorf("previous window must span at least 1 day")
-	}
-	// commented out to allow unequal spans (e.g. month comparisons)
-	// if r.Interval != currDays || r.Interval != prevDays {
-	// 	return fmt.Errorf("interval (%d) must equal days between windows (current=%d, previous=%d)",
-	// 		r.Interval, currDays, prevDays)
-	// }
-
-	// Ensure previous ends on or before current starts
-	if r.Previous.End.After(r.Current.Start) {
-		return fmt.Errorf("previous window must end at or before current window start")
-	}
-
-	return nil
+		validation.Field(&r.Current, validation.Required, validation.By(windowValidate)),
+		validation.Field(&r.Previous, validation.Required, validation.By(func(value interface{}) error {
+			window, ok := value.(Window)
+			if !ok {
+				return fmt.Errorf("invalid time window type")
+			}
+			if err := windowValidate(window); err != nil {
+				return err
+			}
+			if window.End.After(r.Current.Start) {
+				return fmt.Errorf("end date must be before current start date")
+			}
+			return nil
+		})),
+	)
 }
 
 // GetIncomingCustomerMetricsParams defines the input parameters for
@@ -313,44 +288,41 @@ type GetIncomingCustomerMetricsResponse struct {
 }
 
 func (r GetIncomingCustomerMetricsRequest) Validate() error {
-	// Basic required-field checks
-	if err := validation.ValidateStruct(&r,
+	return validation.ValidateStruct(&r,
 		validation.Field(&r.Interval, validation.Required.Error("interval is required")),
-		validation.Field(&r.Current, validation.Required),
-		validation.Field(&r.Previous, validation.Required),
-	); err != nil {
-		return err
+		validation.Field(&r.Current, validation.Required, validation.By(windowValidate)),
+		validation.Field(&r.Previous, validation.Required, validation.By(func(value interface{}) error {
+			window, ok := value.(Window)
+			if !ok {
+				return fmt.Errorf("invalid time window type")
+			}
+			if err := windowValidate(window); err != nil {
+				return err
+			}
+			if window.End.After(r.Current.Start) {
+				return fmt.Errorf("end date must be before current start date")
+			}
+			return nil
+		})),
+	)
+}
+
+func windowValidate(value interface{}) error {
+	window, ok := value.(Window)
+	if !ok {
+		return fmt.Errorf("invalid time window type")
 	}
-
-	// Validate start before end for both windows
-	if r.Current.Start.After(r.Current.End) || r.Current.Start.Equal(r.Current.End) {
-		return fmt.Errorf("current window start must be before end")
+	if window.Start.IsZero() {
+		return fmt.Errorf("start date is required")
 	}
-
-	if r.Previous.Start.After(r.Previous.End) || r.Previous.Start.Equal(r.Previous.End) {
-		return fmt.Errorf("previous window start must be before end")
+	if window.End.IsZero() {
+		return fmt.Errorf("end date is required")
 	}
-
-	// Compute day diffs
-	currDays := int(r.Current.End.Sub(r.Current.Start).Hours() / 24)
-	prevDays := int(r.Previous.End.Sub(r.Previous.Start).Hours() / 24)
-
-	if currDays <= 0 {
-		return fmt.Errorf("current window must span at least 1 day")
+	if !window.Start.Before(window.End) {
+		return fmt.Errorf("start date must be before end date")
 	}
-
-	if prevDays <= 0 {
-		return fmt.Errorf("previous window must span at least 1 day")
-	}
-	// commented it because to support month comparison example 1-28 days vs 1-31 days
-	// if r.Interval != currDays || r.Interval != prevDays {
-	// 	return fmt.Errorf("interval (%d) must equal days between start/end of both windows (got current=%d, previous=%d)",
-	// 		r.Interval, currDays, prevDays)
-	// }
-
-	// Allow previous.End == current.Start
-	if r.Previous.End.After(r.Current.Start) {
-		return fmt.Errorf("previous window must end at or before current window start")
+	if int(window.End.Sub(window.Start).Hours()/24) <= 0 {
+		return fmt.Errorf("window must span at least 1 day")
 	}
 
 	return nil
@@ -404,79 +376,4 @@ type GetTopSpendingCustomersRow struct {
 	TotalSpending decimal.Decimal `json:"total_spending"`
 	// UTC timestamp of most recent successful payment
 	LastPurchase time.Time `json:"last_purchase"`
-}
-
-// ////////
-// PaymentTypeSummaryByMerchantParams contains parameters for fetching payment summary
-type PaymentTypeSummaryByMerchantParams struct {
-	MerchantID      uuid.UUID `json:"merchant_id"`
-	CurrWindowStart time.Time `json:"curr_window_start"`
-	CurrWindowEnd   time.Time `json:"curr_window_end"`
-}
-
-// PaymentMethodSummary represents a payment method's transaction summary
-type PaymentMethodSummary struct {
-	ID    string  `json:"id"`    // Payment method identifier (e.g., "card")
-	Name  string  `json:"name"`  // Human-readable name (e.g., "Credit Card")
-	Count int64   `json:"count"` // Number of transactions
-	Pct   float64 `json:"pct"`   // Percentage of total transactions (0-100)
-}
-
-// PaymentTypeSummary represents aggregated payment analytics for a merchant
-type PaymentTypeSummary struct {
-	SubscriptionTotal decimal.Decimal        `json:"subscription_total"` // Total recurring payments in ETB
-	OnetimeTotal      decimal.Decimal        `json:"onetime_total"`      // Total one-time payments in ETB
-	BillerTotal       decimal.Decimal        `json:"biller_total"`       // Total biller payments in ETB
-	SubscriptionPct   float64                `json:"subscription_pct"`   // Percentage of recurring payments (0-100)
-	OnetimePct        float64                `json:"onetime_pct"`        // Percentage of one-time payments (0-100)
-	BillerPct         float64                `json:"biller_pct"`         // Percentage of biller payments (0-100)
-	PaymentMethods    []PaymentMethodSummary `json:"payment_methods"`    // Breakdown by payment method
-}
-
-// PaymentTypeSummaryByMerchantRequest defines the request payload
-type PaymentTypeSummaryByMerchantRequest struct {
-	Current Window `json:"current" binding:"required"`
-}
-
-// PaymentTypeSummaryByMerchantQuery defines the query parameters
-type PaymentTypeSummaryByMerchantQuery struct {
-	CurrWindowStart time.Time `form:"curr_window_start" time_format:"2006-01-02T15:04:05Z07:00"`
-	CurrWindowEnd   time.Time `form:"curr_window_end" time_format:"2006-01-02T15:04:05Z07:00"`
-}
-
-// Convert query to request
-func (q PaymentTypeSummaryByMerchantQuery) ToRequest() PaymentTypeSummaryByMerchantRequest {
-	return PaymentTypeSummaryByMerchantRequest{
-		Current: Window{
-			Start: q.CurrWindowStart,
-			End:   q.CurrWindowEnd,
-		},
-	}
-}
-
-// PaymentTypeSummaryByMerchantResponse defines the API response
-type PaymentTypeSummaryByMerchantResponse struct {
-	CurrentWindow Window             `json:"current_window"`
-	Summary       PaymentTypeSummary `json:"summary"`
-}
-
-// Validate ensures the payment summary request has valid time windows
-func (r PaymentTypeSummaryByMerchantRequest) Validate() error {
-	// Zero-value check for time fields (required validation)
-	if r.Current.Start.IsZero() {
-		return fmt.Errorf("current window start time is required")
-	}
-	if r.Current.End.IsZero() {
-		return fmt.Errorf("current window end time is required")
-	}
-
-	// Validate time ordering
-	if r.Current.Start.After(r.Current.End) {
-		return fmt.Errorf("current window start must be before end")
-	}
-	if r.Current.Start.Equal(r.Current.End) {
-		return fmt.Errorf("current window start and end cannot be equal")
-	}
-
-	return nil
 }

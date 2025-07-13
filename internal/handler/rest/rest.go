@@ -69,7 +69,6 @@ type Customer interface {
 	GetIncomingCustomerMetrics(ctx *gin.Context)
 	GetActiveSubscribersMetrics(c *gin.Context)
 	GetTopSpendingCustomers(c *gin.Context)
-	GetPaymentTypeSummaryByMerchant(c *gin.Context)
 }
 type Currency interface {
 	GetAllCurrencies(ctx *gin.Context)
@@ -121,6 +120,7 @@ type PaymentIntent interface {
 	MpesaCallback(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 	GetTransactionSummary(c *gin.Context)
+	GetPaymentTypeSummaryByMerchant(c *gin.Context)
 }
 
 type Asset interface {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
 )
 
@@ -324,15 +325,12 @@ SELECT
       ELSE 0
     END
   , 2)::FLOAT8 AS biller_pct,
-  COALESCE(
-    (SELECT jsonb_agg(jsonb_build_object(
+    (SELECT json_agg(json_build_object(
       'id', method_id,
       'name', method_name,
       'count', count,
       'pct', pct
-    )::jsonb) FROM method_counts),
-    '[]'::jsonb
-  ) AS payment_methods
+    )) FROM method_counts) AS payment_methods
 FROM aggregates
 `
 
@@ -349,7 +347,7 @@ type PaymentTypeSummaryByMerchantRow struct {
 	SubscriptionPct   float64
 	OnetimePct        float64
 	BillerPct         float64
-	PaymentMethods    interface{}
+	PaymentMethods    pgtype.JSON
 }
 
 func (q *Queries) PaymentTypeSummaryByMerchant(ctx context.Context, arg PaymentTypeSummaryByMerchantParams) (PaymentTypeSummaryByMerchantRow, error) {

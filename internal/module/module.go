@@ -2,7 +2,6 @@ package module
 
 import (
 	"context"
-	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
@@ -139,11 +138,6 @@ type Customer interface {
 	) (*dto.GetIncomingCustomerMetricsResponse, error)
 	GetTopSpendingCustomers(ctx context.Context, mID string,
 		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
-	GetPaymentTypeSummaryByMerchant(
-		ctx context.Context,
-		merchantID string,
-		req dto.PaymentTypeSummaryByMerchantRequest,
-	) (*dto.PaymentTypeSummaryByMerchantResponse, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
@@ -212,13 +206,18 @@ type PaymentIntent interface {
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
-	GetTransactionSummary(ctx context.Context, combaredBy constant.Frequency,
-		status constant.Status,
-		paymentType constant.PaymentType,
-		startTime, endTime time.Time,
-		merchantID string) ([]dto.TransactionSummaryRow, error)
+	GetTransactionSummary(
+		ctx context.Context,
+		req dto.TransactionComparisonSummaryRequest,
+		merchantID string,
+	) (*dto.TransactionSummaryComparisonResponse, error)
 	ValidateAutomaticWebDiscount(ctx context.Context,
 		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
+	GetPaymentTypeSummaryByMerchant(
+		ctx context.Context,
+		merchantID string,
+		req dto.PaymentTypeSummaryByMerchantQuery,
+	) (*dto.PaymentTypeSummaryByMerchantResponse, error)
 }
 
 type Asset interface {

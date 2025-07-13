@@ -2,8 +2,6 @@ package customer
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -234,70 +232,4 @@ func (c *customerPersistence) GetTopSpendingCustomers(
 	}
 
 	return topCustomers, metadata, nil
-}
-
-func (c *customerPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
-	arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error) {
-	dbSummary, err := c.persistenceQueries.PaymentTypeSummaryByMerchant(ctx, db.PaymentTypeSummaryByMerchantParams{
-		MerchantID:      arg.MerchantID,
-		CurrWindowStart: arg.CurrWindowStart,
-		CurrWindowEnd:   arg.CurrWindowEnd,
-	})
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err = errors.ErrNoRecordFound.Wrap(err, "payment type summary not found")
-			c.logger.Error(ctx, "payment type summary not found", zap.Error(err))
-			return nil, err
-		}
-
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment type summary")
-		c.logger.Error(ctx, "unable to get payment type summary", zap.Error(err))
-		return nil, err
-	}
-
-	// Handle payment methods unmarshaling—driver may hand us bytes, string,
-	// slice of interface/maps, or pgtype.JSON. We just marshal anything else.
-	var paymentMethods []dto.PaymentMethodSummary
-	if dbSummary.PaymentMethods != nil {
-		var (
-			raw []byte
-			err error
-		)
-		switch v := dbSummary.PaymentMethods.(type) {
-		case []byte:
-			raw = v
-		case string:
-			raw = []byte(v)
-		default:
-			// fallback: marshal whatever we got
-			raw, err = json.Marshal(v)
-			if err != nil {
-				c.logger.Error(ctx,
-					"failed to marshal payment methods for fallback",
-					zap.String("go-type", fmt.Sprintf("%T", v)),
-					zap.Error(err),
-				)
-				return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")
-			}
-		}
-
-		if err := json.Unmarshal(raw, &paymentMethods); err != nil {
-			c.logger.Error(ctx,
-				"failed to unmarshal payment methods JSON",
-				zap.ByteString("raw", raw),
-				zap.Error(err),
-			)
-			return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")
-		}
-	}
-
-	return &dto.PaymentTypeSummary{
-		SubscriptionTotal: dbSummary.SubscriptionTotal,
-		OnetimeTotal:      dbSummary.OnetimeTotal,
-		BillerTotal:       dbSummary.BillerTotal,
-		SubscriptionPct:   dbSummary.SubscriptionPct,
-		OnetimePct:        dbSummary.OnetimePct,
-		BillerPct:         dbSummary.BillerPct,
-		PaymentMethods:    paymentMethods,
-	}, nil
 }

@@ -308,15 +308,18 @@ func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
+
 	var req dto.TransactionComparisonSummaryRequest
+
 	err := c.ShouldBindQuery(&req)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind transaction summary param data")
-		p.logger.Error(ctx, "unable to bind transaction summart param data", zap.Error(err))
+		p.logger.Error(ctx, "unable to bind transaction summary param data", zap.Error(err))
 		_ = c.Error(er)
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
@@ -327,28 +330,48 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 		return
 	}
 
-	periodResult1, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
-		req.Status, req.PaymentType, req.StartDate1, req.EndDate1, mID)
+	result, err := p.module.GetTransactionSummary(ctx, req, mID)
 	if err != nil {
-		p.logger.Error(ctx, "Error fetching period 1",
-			zap.Error(err))
-
 		_ = c.Error(err)
 		return
 	}
 
-	periodResult2, err := p.module.GetTransactionSummary(ctx, req.ComparedBy,
-		req.Status, req.PaymentType, req.StartDate2, req.EndDate2, mID)
-	if err != nil {
-		p.logger.Error(ctx, "Error fetching period 2",
-			zap.Error(err))
-
-		_ = c.Error(err)
-		return
-	}
-	result := dto.TransactionSummaryComparisonResponse{
-		Period1: periodResult1,
-		Period2: periodResult2,
-	}
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
+
+// GetPaymentTypeSummaryByMerchant
+//
+//	@Summary		Get payment type summary
+//	@Description	Returns payment type distribution summary for a merchant
+//	@Tags			payments
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id			path		string	true	"merchant id"
+//	@Param			curr_window_start	query		string	true	"Current window start (RFC3339)"
+//	@Param			curr_window_end		query		string	true	"Current window end (RFC3339)"
+//	@Success		200					{object}	doc.SuccessResponse{data=dto.PaymentTypeSummaryByMerchantResponse,meta_data=interface{}}
+//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/{merchant_id}/payments/summary [get]
+//	@Security		BearerAuth
+func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	merchantID := c.Param("merchant_id")
+
+	var q dto.PaymentTypeSummaryByMerchantQuery
+	if err := c.ShouldBindQuery(&q); err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "invalid query parameters")
+		p.logger.Error(ctx, "query binding failed", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	data, err := p.module.GetPaymentTypeSummaryByMerchant(ctx, merchantID, q)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
