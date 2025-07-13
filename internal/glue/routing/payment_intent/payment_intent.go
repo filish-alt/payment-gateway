@@ -194,6 +194,19 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Permission: permissions[prm.GetTransactionSummary],
 		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetPaymentTypeSummaryByMerchant,
+			Path:    "/payments/summary",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ViewPaymentTypeSummary],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
 	}
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 }

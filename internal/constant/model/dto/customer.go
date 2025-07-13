@@ -174,49 +174,24 @@ type GetActiveSubscribersMetricsResponse struct {
 	Previous Window `json:"previous"`
 }
 
-// Validate checks the window invariants on the request.
 func (r GetActiveSubscribersMetricsRequest) Validate() error {
-	// Basic required-field checks
-	if err := validation.ValidateStruct(&r,
+	return validation.ValidateStruct(&r,
 		validation.Field(&r.Interval, validation.Required.Error("interval is required")),
-		validation.Field(&r.Current, validation.Required),
-		validation.Field(&r.Previous, validation.Required),
-	); err != nil {
-		return err
-	}
-
-	// Validate start before end for both windows
-	if r.Current.Start.After(r.Current.End) || r.Current.Start.Equal(r.Current.End) {
-		return fmt.Errorf("current window start must be before end")
-	}
-
-	if r.Previous.Start.After(r.Previous.End) || r.Previous.Start.Equal(r.Previous.End) {
-		return fmt.Errorf("previous window start must be before end")
-	}
-
-	// Compute day diffs
-	currDays := int(r.Current.End.Sub(r.Current.Start).Hours() / 24)
-	prevDays := int(r.Previous.End.Sub(r.Previous.Start).Hours() / 24)
-
-	if currDays <= 0 {
-		return fmt.Errorf("current window must span at least 1 day")
-	}
-
-	if prevDays <= 0 {
-		return fmt.Errorf("previous window must span at least 1 day")
-	}
-	// commented out to allow unequal spans (e.g. month comparisons)
-	// if r.Interval != currDays || r.Interval != prevDays {
-	// 	return fmt.Errorf("interval (%d) must equal days between windows (current=%d, previous=%d)",
-	// 		r.Interval, currDays, prevDays)
-	// }
-
-	// Ensure previous ends on or before current starts
-	if r.Previous.End.After(r.Current.Start) {
-		return fmt.Errorf("previous window must end at or before current window start")
-	}
-
-	return nil
+		validation.Field(&r.Current, validation.Required, validation.By(windowValidate)),
+		validation.Field(&r.Previous, validation.Required, validation.By(func(value interface{}) error {
+			window, ok := value.(Window)
+			if !ok {
+				return fmt.Errorf("invalid time window type")
+			}
+			if err := windowValidate(window); err != nil {
+				return err
+			}
+			if window.End.After(r.Current.Start) {
+				return fmt.Errorf("end date must be before current start date")
+			}
+			return nil
+		})),
+	)
 }
 
 // GetIncomingCustomerMetricsParams defines the input parameters for
@@ -313,44 +288,41 @@ type GetIncomingCustomerMetricsResponse struct {
 }
 
 func (r GetIncomingCustomerMetricsRequest) Validate() error {
-	// Basic required-field checks
-	if err := validation.ValidateStruct(&r,
+	return validation.ValidateStruct(&r,
 		validation.Field(&r.Interval, validation.Required.Error("interval is required")),
-		validation.Field(&r.Current, validation.Required),
-		validation.Field(&r.Previous, validation.Required),
-	); err != nil {
-		return err
+		validation.Field(&r.Current, validation.Required, validation.By(windowValidate)),
+		validation.Field(&r.Previous, validation.Required, validation.By(func(value interface{}) error {
+			window, ok := value.(Window)
+			if !ok {
+				return fmt.Errorf("invalid time window type")
+			}
+			if err := windowValidate(window); err != nil {
+				return err
+			}
+			if window.End.After(r.Current.Start) {
+				return fmt.Errorf("end date must be before current start date")
+			}
+			return nil
+		})),
+	)
+}
+
+func windowValidate(value interface{}) error {
+	window, ok := value.(Window)
+	if !ok {
+		return fmt.Errorf("invalid time window type")
 	}
-
-	// Validate start before end for both windows
-	if r.Current.Start.After(r.Current.End) || r.Current.Start.Equal(r.Current.End) {
-		return fmt.Errorf("current window start must be before end")
+	if window.Start.IsZero() {
+		return fmt.Errorf("start date is required")
 	}
-
-	if r.Previous.Start.After(r.Previous.End) || r.Previous.Start.Equal(r.Previous.End) {
-		return fmt.Errorf("previous window start must be before end")
+	if window.End.IsZero() {
+		return fmt.Errorf("end date is required")
 	}
-
-	// Compute day diffs
-	currDays := int(r.Current.End.Sub(r.Current.Start).Hours() / 24)
-	prevDays := int(r.Previous.End.Sub(r.Previous.Start).Hours() / 24)
-
-	if currDays <= 0 {
-		return fmt.Errorf("current window must span at least 1 day")
+	if !window.Start.Before(window.End) {
+		return fmt.Errorf("start date must be before end date")
 	}
-
-	if prevDays <= 0 {
-		return fmt.Errorf("previous window must span at least 1 day")
-	}
-	// commented it because to support month comparison example 1-28 days vs 1-31 days
-	// if r.Interval != currDays || r.Interval != prevDays {
-	// 	return fmt.Errorf("interval (%d) must equal days between start/end of both windows (got current=%d, previous=%d)",
-	// 		r.Interval, currDays, prevDays)
-	// }
-
-	// Allow previous.End == current.Start
-	if r.Previous.End.After(r.Current.Start) {
-		return fmt.Errorf("previous window must end at or before current window start")
+	if int(window.End.Sub(window.Start).Hours()/24) <= 0 {
+		return fmt.Errorf("window must span at least 1 day")
 	}
 
 	return nil

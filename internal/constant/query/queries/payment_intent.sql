@@ -222,25 +222,25 @@ WHERE d.id =  @discount_id
   ));
 
 -- name: GetTransactionSummaryWithPeriod :many
-SELECT
-  CASE
-    WHEN sqlc.arg(compared_by) =  'DAY'   THEN DATE(created_at)::timestamp
-    WHEN sqlc.arg(compared_by) = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
-    WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
-    WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
+WITH time_periods AS (
+  SELECT
+    CASE
+      WHEN sqlc.arg(compared_by) = 'DAY' THEN DATE_TRUNC('day',created_at)
+      WHEN sqlc.arg(compared_by) = 'WEEK' THEN DATE_TRUNC('week', created_at)
+      WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)
+      WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)
   END AS period,
+      amount
+  FROM payment_intents
+  WHERE status = sqlc.arg(status)
+    AND payment_type = sqlc.arg(payment_type)
+    AND merchant_id = sqlc.arg(merchant_id)
+    AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
+)
+SELECT
+  period::TIMESTAMPTZ,
   COUNT(*) AS transaction_count,
-  (COALESCE(SUM(amount), 0)::DECIMAL) AS total_amount
-FROM payment_intents
-WHERE status = sqlc.arg(status)
-  AND payment_type = sqlc.arg(payment_type)
-  AND merchant_id = sqlc.arg(merchant_id)
-  AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
-GROUP BY
-  CASE
-    WHEN sqlc.arg(compared_by) = 'DAY' THEN DATE(created_at)::timestamp
-    WHEN sqlc.arg(compared_by) = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
-    WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
-    WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
-  END
-ORDER BY period;
+  COALESCE(SUM(amount), 0)::DECIMAL AS total_amount
+FROM time_periods
+GROUP BY period
+ORDER BY period desc;
