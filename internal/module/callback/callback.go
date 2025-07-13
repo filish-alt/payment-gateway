@@ -2,6 +2,7 @@ package callback
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -128,8 +129,8 @@ func (c *callback) SetToRedis(callbackID string, retryTime time.Time) error {
 	} else {
 		nextRetryTime = time.Until(retryTime)
 	}
-
-	err := c.redisClient.Set(ctx, callbackID, callbackID, nextRetryTime).Err()
+	callbackKey := fmt.Sprintf("%v%v%v", constant.EventCallbackExpired, constant.SplitterColon, callbackID)
+	err := c.redisClient.Set(ctx, callbackKey, callbackKey, nextRetryTime).Err()
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error setting callback to redis")
 		c.logger.Error(ctx, "error setting callback to redis", zap.Error(err))

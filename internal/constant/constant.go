@@ -251,3 +251,15 @@ const (
 	QrCodeTypeDynamic QrCodeType = "DYNAMIC"
 	QrCodeTypeStatic  QrCodeType = "STATIC"
 )
+
+type Splitter string
+
+const (
+	SplitterColon Splitter = ":"
+)
+
+type EventType string
+
+const (
+	EventCallbackExpired EventType = "callback_key_expired"
+)

@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform"
+	"strings"
 	"sync"
 	"time"
 
@@ -159,11 +160,20 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 
 	if msg.Channel == string(constant.PubSubRedisKeyExpired) {
 		// Create event for key expiration
-		event := dto.PubSubEvent{
-			Type: string(constant.PubSubRedisKeyExpired),
-			Data: []byte(msg.Payload),
+		eventPtr, err := extractEventTypeAndData(msg.Payload)
+		if err != nil {
+			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to build an event from expired redis key")
+			p.logger.Warn(ctx, "failed to build an event from expired redis key",
+				zap.Error(err), zap.String("key", msg.Payload))
+			return
 		}
-		p.RouteEvent(ctx, event)
+		// Skip if this is ephemeral
+		if eventPtr.Type == "ephemeral" {
+			p.logger.Debug(ctx, "bypassing ephemeral key expiration",
+				zap.String("key", msg.Payload))
+			return
+		}
+		p.RouteEvent(ctx, *eventPtr)
 	} else {
 		// Handle non-expiration messages (unchanged)
 		var event dto.PubSubEvent
@@ -195,4 +205,16 @@ func (p *pubsub) GetServerID() uuid.UUID {
 func (p *pubsub) Shutdown() {
 	close(p.done) // Signal all subscribers to stop
 	p.wg.Wait()   // Wait for all goroutines to finish
+}
+
+func extractEventTypeAndData(key string) (event *dto.PubSubEvent, err error) {
+	value := strings.Split(key, string(constant.SplitterColon))
+	if len(value) != 2 {
+		err := fmt.Errorf("redis key does not have expected format")
+		return nil, err
+	}
+	return &dto.PubSubEvent{
+		Type: value[0],
+		Data: []byte(value[1]),
+	}, nil
 }
