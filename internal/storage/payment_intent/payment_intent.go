@@ -447,10 +447,9 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 	paymentType constant.PaymentType,
 	startTime, endTime time.Time,
 	merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error) {
-
 	rows, err := p.persistenceQueries.GetTransactionSummaryWithPeriod(ctx,
 		db.GetTransactionSummaryWithPeriodParams{
-			ComparedBy:  comparedBy,
+			ComparedBy:  string(comparedBy),
 			Status:      db.PaymentStatus(status),
 			PaymentType: string(paymentType),
 			MerchantID:  merchantID,
@@ -461,25 +460,21 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get transaction summary with given period")
 		p.logger.Error(ctx,
 			"unable to get transaction", zap.Error(err))
+
 		return nil, err
 	}
 
 	result := make([]dto.TransactionSummaryRow, 0, len(rows))
+
 	for _, row := range rows {
-		period, ok := row.Period.(time.Time)
-		if !ok {
-			err := errors.ErrBadRequest.Wrap(err,
-				"unexpected type for period")
-			return nil, err
-		}
 		result = append(result, dto.TransactionSummaryRow{
-			Period:           period,
+			Period:           row.Period,
 			TransactionCount: row.TransactionCount,
 			TotalAmount:      row.TotalAmount,
 		})
 	}
-	return result, nil
 
+	return result, nil
 }
 
 func (p *paymentIntentPersistence) CreateSplitPaymentRule(
@@ -510,5 +505,47 @@ func (p *paymentIntentPersistence) CreateSplitPaymentRule(
 		SplitType:  constant.AmountType(spr.SplitType),
 		CreatedAt:  spr.CreatedAt,
 		Status:     constant.Status(spr.Status),
+	}, nil
+}
+
+func  (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
+	arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error) {
+	dbSummary, err := p.persistenceQueries.PaymentTypeSummaryByMerchant(ctx, db.PaymentTypeSummaryByMerchantParams{
+		MerchantID:      arg.MerchantID,
+		CurrWindowStart: arg.StartDate,
+		CurrWindowEnd:   arg.EndDate,
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "summary not found")
+			p.logger.Error(ctx, "summary not found", zap.Error(err))
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get summary")
+		p.logger.Error(ctx, "unable to get summary", zap.Error(err))
+		return nil, err
+	}
+
+	paymentMethods := []dto.PaymentMethodSummary{}
+	if dbSummary.PaymentMethods.Bytes != nil {
+		if err := json.Unmarshal(dbSummary.PaymentMethods.Bytes, &paymentMethods); err != nil {
+			p.logger.Error(ctx,
+				"failed to unmarshal payment methods",
+				zap.String("payment methods",string( dbSummary.PaymentMethods.Bytes)),
+				zap.Error(err),
+			)
+			return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")
+		}
+	}
+
+	return &dto.PaymentTypeSummary{
+		SubscriptionTotal: dbSummary.SubscriptionTotal,
+		OnetimeTotal:      dbSummary.OnetimeTotal,
+		BillerTotal:       dbSummary.BillerTotal,
+		SubscriptionPct:   dbSummary.SubscriptionPct,
+		OnetimePct:        dbSummary.OnetimePct,
+		BillerPct:         dbSummary.BillerPct,
+		PaymentMethods:    paymentMethods,
 	}, nil
 }

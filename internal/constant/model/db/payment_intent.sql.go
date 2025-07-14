@@ -354,28 +354,28 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 }
 
 const getTransactionSummaryWithPeriod = `-- name: GetTransactionSummaryWithPeriod :many
-SELECT
-  CASE
-    WHEN $1 =  'DAY'   THEN DATE(created_at)::timestamp
-    WHEN $1 = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
-    WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
-    WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
+WITH time_periods AS (
+  SELECT
+    CASE
+      WHEN $1 = 'DAY' THEN DATE_TRUNC('day',created_at)
+      WHEN $1 = 'WEEK' THEN DATE_TRUNC('week', created_at)
+      WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)
+      WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)
   END AS period,
+      amount
+  FROM payment_intents
+  WHERE status = $2
+    AND payment_type = $3
+    AND merchant_id = $4
+    AND created_at BETWEEN $5 AND $6
+)
+SELECT
+  period::TIMESTAMPTZ,
   COUNT(*) AS transaction_count,
-  (COALESCE(SUM(amount), 0)::DECIMAL) AS total_amount
-FROM payment_intents
-WHERE status = $2
-  AND payment_type = $3
-  AND merchant_id = $4
-  AND created_at BETWEEN $5 AND $6
-GROUP BY
-  CASE
-    WHEN $1 = 'DAY' THEN DATE(created_at)::timestamp
-    WHEN $1 = 'WEEK'  THEN DATE_TRUNC('week', created_at)::timestamp
-    WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)::timestamp
-    WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)::timestamp
-  END
-ORDER BY period
+  COALESCE(SUM(amount), 0)::DECIMAL AS total_amount
+FROM time_periods
+GROUP BY period
+ORDER BY period desc
 `
 
 type GetTransactionSummaryWithPeriodParams struct {
@@ -388,7 +388,7 @@ type GetTransactionSummaryWithPeriodParams struct {
 }
 
 type GetTransactionSummaryWithPeriodRow struct {
-	Period           interface{}
+	Period           time.Time
 	TransactionCount int64
 	TotalAmount      decimal.Decimal
 }

@@ -958,6 +958,10 @@ func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 		return nil, err
 	}
 
+	if qrCode.Type == constant.QrCodeTypeStatic {
+		param.Amount = qrCode.Amount
+	}
+
 	discount, ok, err := w.discountPersistence.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode: param.DiscountCode,
 		MerchantID:   qrCode.Wallet.MerchantID,
