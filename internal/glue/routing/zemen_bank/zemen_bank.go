@@ -22,7 +22,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodGet,
 			Path:    "query/:bill_ref_id",
 			Handler: handler.Query,
-			Domain:  []state.Domain{authDomains.User}, //Todo: this should be internal later
+			Domain:  []state.Domain{authDomains.Provider},
 			Middlewares: []gin.HandlerFunc{
 				authMidd.BasicAuth(),
 			},
@@ -31,7 +31,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPost,
 			Path:    "confirm",
 			Handler: handler.Confirm,
-			Domain:  []state.Domain{authDomains.User}, //Todo: this should be internal later
+			Domain:  []state.Domain{authDomains.Provider},
 			Middlewares: []gin.HandlerFunc{
 				authMidd.BasicAuth(),
 			},
