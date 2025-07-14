@@ -232,10 +232,10 @@ WITH time_periods AS (
   END AS period,
       amount
   FROM payment_intents
-  WHERE status = sqlc.arg(status)
-    AND payment_type = sqlc.arg(payment_type)
+  WHERE payment_type = COALESCE(sqlc.narg('payment_type'),payment_type)
     AND merchant_id = sqlc.arg(merchant_id)
     AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
+    AND status='SUCCEEDED'
 )
 SELECT
   period::TIMESTAMPTZ,

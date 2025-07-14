@@ -443,18 +443,16 @@ func (p *paymentIntentPersistence) CheckWebDiscountUsage(ctx context.Context,
 func (p *paymentIntentPersistence) GetTransactionSummary(
 	ctx context.Context,
 	comparedBy constant.Frequency,
-	status constant.Status,
 	paymentType constant.PaymentType,
 	startTime, endTime time.Time,
 	merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error) {
 	rows, err := p.persistenceQueries.GetTransactionSummaryWithPeriod(ctx,
 		db.GetTransactionSummaryWithPeriodParams{
 			ComparedBy:  string(comparedBy),
-			Status:      db.PaymentStatus(status),
-			PaymentType: string(paymentType),
 			MerchantID:  merchantID,
 			StartTime:   startTime,
 			EndTime:     endTime,
+			PaymentType: sql.StringOrNull(string(paymentType)),
 		})
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get transaction summary with given period")
@@ -508,7 +506,7 @@ func (p *paymentIntentPersistence) CreateSplitPaymentRule(
 	}, nil
 }
 
-func  (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
+func (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
 	arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error) {
 	dbSummary, err := p.persistenceQueries.PaymentTypeSummaryByMerchant(ctx, db.PaymentTypeSummaryByMerchantParams{
 		MerchantID:      arg.MerchantID,
@@ -532,7 +530,7 @@ func  (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Con
 		if err := json.Unmarshal(dbSummary.PaymentMethods.Bytes, &paymentMethods); err != nil {
 			p.logger.Error(ctx,
 				"failed to unmarshal payment methods",
-				zap.String("payment methods",string( dbSummary.PaymentMethods.Bytes)),
+				zap.String("payment methods", string(dbSummary.PaymentMethods.Bytes)),
 				zap.Error(err),
 			)
 			return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")

@@ -156,10 +156,6 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 			Kind:   src.Any,
 		},
 		{
-			Column: "status",
-			Kind:   src.Any,
-		},
-		{
 			Column: "created_at",
 			Kind:   src.Any,
 		},
@@ -262,7 +258,7 @@ func (g *getTransactionSummary) iAmLoggedInAsAMerchantUser() error {
 	}
 
 	token, err := sso.GetAccessTokenFor(user, &g.Platform.SSO)
-    
+
 	if err != nil {
 		return err
 	}
@@ -310,7 +306,6 @@ func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonR
 		"start_time_2": "start_date2",
 		"end_time_2":   "end_date2",
 		"compared_by":  "compared_by",
-		"status":       "status",
 		"payment_type": "payment_type",
 	}
 
@@ -345,8 +340,8 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 	if err != nil {
 		return fmt.Errorf("failed to parse response: %w", err)
 	}
-   fmt.Println("🔴 Server response body:")
-   fmt.Println(string(g.apiTest.ResponseBody))
+	fmt.Println("🔴 Server response body:")
+	fmt.Println(string(g.apiTest.ResponseBody))
 	if len(resp.Data.Period1) == 0 && len(resp.Data.Period2) == 0 {
 		return fmt.Errorf("both period summaries are empty")
 	}

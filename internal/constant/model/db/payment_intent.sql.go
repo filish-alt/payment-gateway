@@ -364,10 +364,10 @@ WITH time_periods AS (
   END AS period,
       amount
   FROM payment_intents
-  WHERE status = $2
-    AND payment_type = $3
-    AND merchant_id = $4
-    AND created_at BETWEEN $5 AND $6
+  WHERE payment_type = COALESCE($2,payment_type)
+    AND merchant_id = $3
+    AND created_at BETWEEN $4 AND $5
+    AND status='SUCCEEDED'
 )
 SELECT
   period::TIMESTAMPTZ,
@@ -380,8 +380,7 @@ ORDER BY period desc
 
 type GetTransactionSummaryWithPeriodParams struct {
 	ComparedBy  interface{}
-	Status      PaymentStatus
-	PaymentType string
+	PaymentType sql.NullString
 	MerchantID  uuid.UUID
 	StartTime   time.Time
 	EndTime     time.Time
@@ -396,7 +395,6 @@ type GetTransactionSummaryWithPeriodRow struct {
 func (q *Queries) GetTransactionSummaryWithPeriod(ctx context.Context, arg GetTransactionSummaryWithPeriodParams) ([]GetTransactionSummaryWithPeriodRow, error) {
 	rows, err := q.db.Query(ctx, getTransactionSummaryWithPeriod,
 		arg.ComparedBy,
-		arg.Status,
 		arg.PaymentType,
 		arg.MerchantID,
 		arg.StartTime,
