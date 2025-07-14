@@ -153,39 +153,3 @@ func (a *auth) Token(ctx context.Context,
 
 	return token, !userExists, nil
 }
-func (a *auth) AccountRegister(
-	ctx context.Context,
-	accounts map[string]AccountRequest,
-	createdAccounts map[string]string,
-	parentID string,
-) {
-	for i := range accounts {
-		a.wg.Add(1)
-
-		go func(i string) {
-			defer a.wg.Done()
-
-			acc := accounts[i].ParentID
-			if acc == "" {
-				acc = parentID
-			}
-
-			account, err := a.acc.CreateAccount(ctx,
-				accounting_client.CreateAccountRequest{
-					ParentID:      acc,
-					AccountHolder: accounts[i].AccountHolder,
-					Name:          accounts[i].Name,
-					Balance:       decimal.Zero,
-				})
-			if err != nil {
-				return
-			}
-
-			a.mu.Lock()
-			defer a.mu.Unlock()
-
-			createdAccounts[i] = account.Data.ID
-			a.AccountRegister(ctx, accounts[i].ChildAccounts, createdAccounts, account.Data.ID)
-		}(i)
-	}
-}
