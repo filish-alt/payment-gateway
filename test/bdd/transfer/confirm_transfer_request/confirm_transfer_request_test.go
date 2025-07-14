@@ -487,7 +487,7 @@ func (c *confirmTransferRequest) theTransferIsFailedToBeProcessedByThePaymentPro
 		"telebirr.PayoutResult", "1", "Service request failed.")
 	c.apiTest.Body = payoutRes
 
-	c.apiTest.URL = fmt.Sprintf("/api/v2/transfers/callbacks/%s", c.id.String())
+	c.apiTest.URL = fmt.Sprintf("/api/v2/providers/transfers/callbacks/%s", c.id.String())
 	c.apiTest.Method = http.MethodPost
 	c.apiTest.SetHeader("Content-Type", "text/xml")
 
