@@ -7966,12 +7966,12 @@ paths:
         type: string
       - description: Current window start (RFC3339)
         in: query
-        name: curr_window_start
+        name: start_date
         required: true
         type: string
       - description: Current window end (RFC3339)
         in: query
-        name: curr_window_end
+        name: end_date
         required: true
         type: string
       produces:
@@ -9163,37 +9163,31 @@ paths:
       parameters:
       - description: 'Comparison frequency: DAY, MONTH, YEAR'
         in: query
-        name: comparedBy
-        required: true
-        type: string
-      - description: Transaction status to filter by (e.g. SUCCEEDED, FAILED)
-        in: query
-        name: status
-        required: true
-        type: string
-      - description: 'Payment type payment type: ONETIIME, RECURRING, BILLER'
-        in: query
-        name: paymentType
+        name: compared_by
         required: true
         type: string
       - description: Start time for first period (ISO 8601 format)
         in: query
-        name: startDate1
+        name: start_date1
         required: true
+        type: string
+      - description: 'Payment type payment type: ONETIIME, RECURRING, BILLER'
+        in: query
+        name: payment_type
         type: string
       - description: End time for first period (ISO 8601 format)
         in: query
-        name: endDate1
+        name: end_date1
         required: true
         type: string
       - description: Start time for second period (ISO 8601 format)
         in: query
-        name: startDate2
+        name: start_date2
         required: true
         type: string
       - description: End time for second period (ISO 8601 format)
         in: query
-        name: endDate2
+        name: end_date2
         required: true
         type: string
       produces:

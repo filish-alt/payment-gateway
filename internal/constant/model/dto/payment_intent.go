@@ -301,9 +301,8 @@ type TransactionComparisonSummaryRequest struct {
 	StartDate2  time.Time            `form:"start_date2" json:"start_date2"`
 	EndDate2    time.Time            `form:"end_date2" json:"end_date2"`
 	MerchantID  uuid.UUID            `form:"merchant_id" json:"merchant_id"`
-	ComparedBy  constant.Frequency   `form:"compared_by" json:"compared_by"`
-	Status      constant.Status      `form:"status" json:"status"`
 	PaymentType constant.PaymentType `form:"payment_type" json:"payment_type"`
+	ComparedBy  constant.Frequency   `form:"compared_by" json:"compared_by"`
 }
 
 func (t TransactionComparisonSummaryRequest) Validate() error {
@@ -395,8 +394,8 @@ type PaymentTypeSummary struct {
 
 // PaymentTypeSummaryByMerchantQuery defines the query parameters
 type PaymentTypeSummaryByMerchantQuery struct {
-	StartDate time.Time `form:"start_date,omitempty"`
-	EndDate   time.Time `form:"end_date,omitempty"`
+	StartDate time.Time `form:"start_date,omitempty" json:"start_date,omitempty"`
+	EndDate   time.Time `form:"end_date,omitempty" json:"end_date,omitempty"`
 }
 
 // PaymentTypeSummaryByMerchantResponse defines the API response

@@ -7232,14 +7232,14 @@
                     {
                         "type": "string",
                         "description": "Current window start (RFC3339)",
-                        "name": "curr_window_start",
+                        "name": "start_date",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
                         "description": "Current window end (RFC3339)",
-                        "name": "curr_window_end",
+                        "name": "end_date",
                         "in": "query",
                         "required": true
                     }
@@ -9152,49 +9152,41 @@
                     {
                         "type": "string",
                         "description": "Comparison frequency: DAY, MONTH, YEAR",
-                        "name": "comparedBy",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Transaction status to filter by (e.g. SUCCEEDED, FAILED)",
-                        "name": "status",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Payment type payment type: ONETIIME, RECURRING, BILLER",
-                        "name": "paymentType",
+                        "name": "compared_by",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
                         "description": "Start time for first period (ISO 8601 format)",
-                        "name": "startDate1",
+                        "name": "start_date1",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
+                        "description": "Payment type payment type: ONETIIME, RECURRING, BILLER",
+                        "name": "payment_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "End time for first period (ISO 8601 format)",
-                        "name": "endDate1",
+                        "name": "end_date1",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
                         "description": "Start time for second period (ISO 8601 format)",
-                        "name": "startDate2",
+                        "name": "start_date2",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
                         "description": "End time for second period (ISO 8601 format)",
-                        "name": "endDate2",
+                        "name": "end_date2",
                         "in": "query",
                         "required": true
                     }

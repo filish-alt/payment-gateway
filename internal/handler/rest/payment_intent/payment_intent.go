@@ -294,15 +294,14 @@ func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 //	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@Param			comparedBy	query		string	true	"Comparison frequency: DAY, MONTH, YEAR"
-//	@Param			status		query		string	true	"Transaction status to filter by (e.g. SUCCEEDED, FAILED)"
-//	@Param			paymentType	query		string	true	"Payment type payment type: ONETIIME, RECURRING, BILLER"
-//	@Param			startDate1	query		string	true	"Start time for first period (ISO 8601 format)"
-//	@Param			endDate1	query		string	true	"End time for first period (ISO 8601 format)"
-//	@Param			startDate2	query		string	true	"Start time for second period (ISO 8601 format)"
-//	@Param			endDate2	query		string	true	"End time for second period (ISO 8601 format)"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.TransactionSummaryComparisonResponse}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse
+//	@Param			compared_by		query		string	true	"Comparison frequency: DAY, MONTH, YEAR"
+//	@Param			start_date1		query		string	true	"Start time for first period (ISO 8601 format)"
+//	@Param			payment_type	query		string	false	"Payment type payment type: ONETIIME, RECURRING, BILLER"
+//	@Param			end_date1		query		string	true	"End time for first period (ISO 8601 format)"
+//	@Param			start_date2		query		string	true	"Start time for second period (ISO 8601 format)"
+//	@Param			end_date2		query		string	true	"End time for second period (ISO 8601 format)"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.TransactionSummaryComparisonResponse}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse
 //	@Router			/merchants/{merchant_id}/transactions/summary [get]
 //	@Security		BearerAuth
 func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
@@ -346,11 +345,11 @@ func (p *paymentIntent) GetTransactionSummary(c *gin.Context) {
 //	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id			path		string	true	"merchant id"
-//	@Param			curr_window_start	query		string	true	"Current window start (RFC3339)"
-//	@Param			curr_window_end		query		string	true	"Current window end (RFC3339)"
-//	@Success		200					{object}	doc.SuccessResponse{data=dto.PaymentTypeSummaryByMerchantResponse,meta_data=interface{}}
-//	@Failure		400,401,500			{object}	doc.ErrorResponse	"bad request"
+//	@param			merchant_id	path		string	true	"merchant id"
+//	@Param			start_date	query		string	true	"Current window start (RFC3339)"
+//	@Param			end_date	query		string	true	"Current window end (RFC3339)"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.PaymentTypeSummaryByMerchantResponse,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/payments/summary [get]
 //	@Security		BearerAuth
 func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(c *gin.Context) {
