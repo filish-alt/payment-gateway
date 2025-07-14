@@ -792,14 +792,22 @@ func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
 		return nil, err
 	}
 
-	result1, err := p.paymentPersistence.GetTransactionSummary(ctx, req.ComparedBy, req.Status,
-		req.PaymentType, req.StartDate1, req.EndDate1, mID)
+	result1, err := p.paymentPersistence.GetTransactionSummary(ctx,
+		req.ComparedBy,
+		req.PaymentType,
+		req.StartDate1,
+		req.EndDate1,
+		mID)
 	if err != nil {
 		return nil, err
 	}
 
-	result2, err := p.paymentPersistence.GetTransactionSummary(ctx, req.ComparedBy, req.Status,
-		req.PaymentType, req.StartDate2, req.EndDate2, mID)
+	result2, err := p.paymentPersistence.GetTransactionSummary(ctx,
+		req.ComparedBy,
+		req.PaymentType,
+		req.StartDate2,
+		req.EndDate2,
+		mID)
 	if err != nil {
 		return nil, err
 	}
