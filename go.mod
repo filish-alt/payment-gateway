@@ -9,7 +9,7 @@ require (
 	dev.azure.com/2f-capital/go-packages/logit.git v0.0.1
 	dev.azure.com/2f-capital/go-packages/nexus.git v0.0.7
 	dev.azure.com/2f-capital/go-packages/opa.git v0.0.5
-	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
+	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.18
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.3
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.5
 	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.12
