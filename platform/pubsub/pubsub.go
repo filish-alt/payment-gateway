@@ -165,6 +165,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to build an event from expired redis key")
 			p.logger.Warn(ctx, "failed to build an event from expired redis key",
 				zap.Error(err), zap.String("key", msg.Payload))
+
 			return
 		}
 		// Skip if this is ephemeral
@@ -173,6 +174,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 				zap.String("key", msg.Payload))
 			return
 		}
+
 		p.RouteEvent(ctx, *eventPtr)
 	} else {
 		// Handle non-expiration messages (unchanged)
@@ -213,6 +215,7 @@ func extractEventTypeAndData(key string) (event *dto.PubSubEvent, err error) {
 		err := fmt.Errorf("redis key does not have expected format")
 		return nil, err
 	}
+
 	return &dto.PubSubEvent{
 		Type: value[0],
 		Data: []byte(value[1]),

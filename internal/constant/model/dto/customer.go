@@ -183,12 +183,15 @@ func (r GetActiveSubscribersMetricsRequest) Validate() error {
 			if !ok {
 				return fmt.Errorf("invalid time window type")
 			}
+
 			if err := windowValidate(window); err != nil {
 				return err
 			}
+
 			if window.End.After(r.Current.Start) {
 				return fmt.Errorf("end date must be before current start date")
 			}
+
 			return nil
 		})),
 	)
@@ -296,12 +299,15 @@ func (r GetIncomingCustomerMetricsRequest) Validate() error {
 			if !ok {
 				return fmt.Errorf("invalid time window type")
 			}
+
 			if err := windowValidate(window); err != nil {
 				return err
 			}
+
 			if window.End.After(r.Current.Start) {
 				return fmt.Errorf("end date must be before current start date")
 			}
+
 			return nil
 		})),
 	)
@@ -312,15 +318,19 @@ func windowValidate(value interface{}) error {
 	if !ok {
 		return fmt.Errorf("invalid time window type")
 	}
+
 	if window.Start.IsZero() {
 		return fmt.Errorf("start date is required")
 	}
+
 	if window.End.IsZero() {
 		return fmt.Errorf("end date is required")
 	}
+
 	if !window.Start.Before(window.End) {
 		return fmt.Errorf("start date must be before end date")
 	}
+
 	if int(window.End.Sub(window.Start).Hours()/24) <= 0 {
 		return fmt.Errorf("window must span at least 1 day")
 	}
