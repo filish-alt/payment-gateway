@@ -185,9 +185,10 @@ func (p *product) GetAllProducts(
 			DBName: "p.description",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "p.merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "p.merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
@@ -308,9 +309,10 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.PgnFl
 			DBName: "cu.updated_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "p.merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "p.merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{

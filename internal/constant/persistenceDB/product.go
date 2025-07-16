@@ -23,6 +23,7 @@ type Product struct {
 	Description   sql.NullString
 	Status        db.Status
 	UpgradePolicy db.UpgradePolicy
+	PictureURL    sql.NullString `json:"picture_url,omitempty"`
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
@@ -61,6 +62,7 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 		"p.description",
 		"p.branch_id",
 		"p.merchant_id",
+		"p.picture_url",
 		"p.created_at",
 		"p.updated_at",
 		`json_agg(json_build_object(
@@ -154,6 +156,7 @@ type Productrow struct {
 	Description   string
 	Status        constant.Status
 	UpgradePolicy db.UpgradePolicy
+	PictureURL    sql.NullString `json:"picture_url,omitempty"`
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     time.Time
@@ -217,6 +220,7 @@ func (q *PersistenceDB) GetAllProductPrices(ctx context.Context,
 						'description', p.description, 
 						'status', p.status, 
 						'created_at',p.created_at,
+						'picture_url', p.picture_url,
 						'updated_at',p.updated_at) AS product`,
 	}, pagewave.Table{
 		Name:  "prices",

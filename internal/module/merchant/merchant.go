@@ -585,9 +585,10 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 			DBName: "callback_url",
 		},
 		{
-			Name:   "wallet_id",
-			Type:   pagewave.String,
-			DBName: "wallet_id",
+			Name:          "wallet_id",
+			Type:          pagewave.String,
+			DBName:        "wallet_id",
+			DisableSearch: true,
 		},
 		{
 			Name:   "updated_at",
@@ -748,9 +749,10 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 			DBName: "updated_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
@@ -775,14 +777,16 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
-			Name:   "client_id",
-			Type:   pagewave.String,
-			DBName: "client_id",
+			Name:          "client_id",
+			Type:          pagewave.String,
+			DBName:        "client_id",
+			DisableSearch: true,
 		},
 		{
-			Name:   "payment_method_id",
-			Type:   pagewave.String,
-			DBName: "payment_method_id",
+			Name:          "payment_method_id",
+			Type:          pagewave.String,
+			DBName:        "payment_method_id",
+			DisableSearch: true,
 		},
 		{
 			Name: "status",
@@ -805,9 +809,10 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 			DBName: "updated_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
