@@ -275,6 +275,12 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		ServiceChargeCustom: viper.GetString(
 			"service.accounting.chart_of_account.service_charge_account_custom",
 		),
+		UserWalletParentAccount: viper.GetString(
+			"service.accounting.chart_of_account.user_wallet_parent_account",
+		),
+		UserPgReceivableAccount: viper.GetString(
+			"service.accounting.chart_of_account.user_pg_receivable_account",
+		),
 	}
 	if err := coa.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some account values",

@@ -100,6 +100,11 @@ type AccountingParams struct {
 	// Liability 2000
 	MerchantsAccountParentID string
 	VatAccount               string
+	//User Parent Accounts
+	// this is liability account
+	UserWalletParentAccount string
+	// this is asset account
+	UserPgReceivableAccount string
 
 	// Equity 3000
 	RetainedBalance string

@@ -46,7 +46,7 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 		return nil, err
 	}
 
-	account, err := m.account.GetAccount(ctx, merchant.ID)
+	account, _, err := m.account.GetAccount(ctx, merchant.ID, "")
 	if err != nil {
 		return nil, err
 	}

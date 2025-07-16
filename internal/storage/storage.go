@@ -230,6 +230,7 @@ type Users interface {
 	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
 		*response.MetaData, error)
 	UserExists(ctx context.Context, userID uuid.UUID) (bool, error)
+	UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error)
 }
 type Discount interface {
 	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,
@@ -287,7 +288,8 @@ type PaymentProvider interface {
 type Accounts interface {
 	CreateAccount(ctx context.Context, req dto.CreateAccountsParams) (*dto.Account, error)
 	UpdateAccount(ctx context.Context, req dto.UpdateAccountsParams) (*dto.Account, error)
-	GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error)
+	GetAccount(ctx context.Context, merchantID uuid.UUID,
+		userID string) (*dto.Account, bool, error)
 }
 
 type Wallet interface {

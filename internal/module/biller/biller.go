@@ -318,7 +318,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
 
-	account, err := b.account.GetAccount(ctx, merchantKey.Merchant.ID)
+	account, _, err := b.account.GetAccount(ctx, merchantKey.Merchant.ID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -454,7 +454,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		serviceFee = merchant.ServiceFee
 	}
 
-	account, err := b.account.GetAccount(ctx, merchant.ID)
+	account, _, err := b.account.GetAccount(ctx, merchant.ID, "")
 	if err != nil {
 		return err
 	}

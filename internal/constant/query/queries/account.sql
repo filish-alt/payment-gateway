@@ -10,7 +10,8 @@ RETURNING *;
 -- name: GetAccounts :one
 SELECT *
 FROM accounts
-WHERE merchant_id = $1 AND deleted_at IS NULL;
+WHERE merchant_id = $1
+  AND deleted_at IS NULL;
 
 -- name: UpdateAccounts :one
 UPDATE accounts

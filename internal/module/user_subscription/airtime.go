@@ -366,7 +366,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	}
 
 	if custom {
-		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			return err
 		}
@@ -505,7 +505,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	sc.UniqueRefNo = uuid.NewString()
 
 	if custom {
-		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			s.logger.Error(ctx, "failed to get account", zap.Error(err))
 			return
