@@ -861,8 +861,7 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
 func (p *paymentIntent) GetSplitDashboard(
 	ctx context.Context,
 	merchantID string,
-	periodType constant.Frequency,
-	createdStartDate, createdEndDate, previousStartDate, previousEndDate time.Time,
+	req dto.SplitDashboardQuery,
 ) (*dto.SplitDashboardResponse, error) {
 
 	if merchantID == "" {
@@ -878,25 +877,25 @@ func (p *paymentIntent) GetSplitDashboard(
 			zap.String("merchant-id", merchantID), zap.Error(err))
 		return nil, err
 	}
-	query := dto.SplitDashboardQuery{
-		CurrentStartDate:  createdStartDate,
-		CurrentEndDate:    createdEndDate,
-		PreviousStartDate: previousStartDate,
-		PreviousEndDate:   previousEndDate,
-		PeriodType:        periodType,
-	}
 
-	if err := query.Validate(); err != nil {
+	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
 
 		return nil, err
 	}
-	data, err := p.paymentPersistence.GetSplitDashboard(ctx, mID, query)
+	data, err := p.paymentPersistence.GetSplitDashboard(ctx, mID, req)
 	if err != nil {
 		return nil, err
 	}
 
-	return data, nil
+	res := &dto.SplitDashboardResponse{
+		GraphEntries:            data.GraphEntries,
+		Summary:                 data.Summary,
+		ActiveSubMerchantsCount: data.ActiveSubMerchantsCount,
+		ActiveSubMerchants:      data.ActiveSubMerchants,
+	}
+
+	return res, nil
 }

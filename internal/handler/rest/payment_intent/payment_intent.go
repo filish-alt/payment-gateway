@@ -376,6 +376,7 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(c *gin.Context) {
 }
 
 // GetSplitDashboard
+//
 //	@Summary		Get split dashboard
 //	@Description	Returns graph entries, summary, and active sub-merchants for a merchant
 //	@Tags			Split Dashboard
@@ -413,23 +414,12 @@ func (p *paymentIntent) GetSplitDashboard(c *gin.Context) {
 		return
 	}
 
-	result, err := p.module.GetSplitDashboard(ctx, mID, req.PeriodType,
-		req.CurrentStartDate, req.CurrentEndDate,
-		req.PreviousStartDate, req.PreviousEndDate)
+	result, err := p.module.GetSplitDashboard(ctx, mID, req)
 	if err != nil {
-		p.logger.Error(ctx, "Error fetching split summary data",
-			zap.Error(err))
-
 		_ = c.Error(err)
 		return
 	}
-	res := dto.SplitDashboardResponse{
-		GraphEntries:            result.GraphEntries,
-		Summary:                 result.Summary,
-		ActiveSubMerchantsCount: result.ActiveSubMerchantsCount,
-		ActiveSubMerchants:      result.ActiveSubMerchants,
-	}
 
-	response.SendSuccessResponse(c, http.StatusOK, res, nil)
+	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 
 }

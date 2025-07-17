@@ -2,7 +2,6 @@ package module
 
 import (
 	"context"
-	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
@@ -222,8 +221,7 @@ type PaymentIntent interface {
 	GetSplitDashboard(
 		ctx context.Context,
 		merchantID string,
-		periodType constant.Frequency,
-		createdStartDate, createdEndDate, previousStartDate, previousEndDate time.Time,
+		req dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
 }
 
