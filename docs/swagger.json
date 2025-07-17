@@ -860,7 +860,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "wallets"
+                    "qr-codes"
                 ],
                 "summary": "validate Discount redemption",
                 "parameters": [
@@ -870,6 +870,15 @@
                         "name": "qr_data",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "wallet detail",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ValidateDiscountRedemption"
+                        }
                     }
                 ],
                 "responses": {
@@ -884,7 +893,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.ValidateDiscountRedemption"
+                                            "$ref": "#/definitions/dto.Discount"
                                         },
                                         "meta_data": {}
                                     }
@@ -7194,6 +7203,88 @@
                 }
             }
         },
+        "/merchants/{merchant_id}/payments/summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns payment type distribution summary for a merchant",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Get payment type summary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window start (RFC3339)",
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window end (RFC3339)",
+                        "name": "end_date",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentTypeSummaryByMerchantResponse"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/permissions": {
             "get": {
                 "security": [
@@ -9117,6 +9208,107 @@
                         "description": "access denied",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/transactions/summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns transaction summaries for two different periods based on comparedBy (DAY, MONTH, YEAR)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Compare Transaction Summary Between Two Periods",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Comparison frequency: DAY, MONTH, YEAR",
+                        "name": "compared_by",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time for first period (ISO 8601 format)",
+                        "name": "start_date1",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Payment type payment type: ONETIIME, RECURRING, BILLER",
+                        "name": "payment_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time for first period (ISO 8601 format)",
+                        "name": "end_date1",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time for second period (ISO 8601 format)",
+                        "name": "start_date2",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time for second period (ISO 8601 format)",
+                        "name": "end_date2",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.TransactionSummaryComparisonResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     }
                 }
@@ -16209,6 +16401,27 @@
                 }
             }
         },
+        "dto.PaymentMethodSummary": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "description": "Number of transactions",
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Payment method identifier (e.g., \"card\")",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Human-readable name (e.g., \"Credit Card\")",
+                    "type": "string"
+                },
+                "pct": {
+                    "description": "Percentage of total transactions (0-100)",
+                    "type": "number"
+                }
+            }
+        },
         "dto.PaymentPlatform": {
             "type": "string",
             "enum": [
@@ -16241,6 +16454,56 @@
                 },
                 "updatedAt": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.PaymentTypeSummary": {
+            "type": "object",
+            "properties": {
+                "biller_pct": {
+                    "description": "Percentage of biller payments (0-100)",
+                    "type": "number"
+                },
+                "biller_total": {
+                    "description": "Total biller payments in ETB",
+                    "type": "number"
+                },
+                "onetime_pct": {
+                    "description": "Percentage of one-time payments (0-100)",
+                    "type": "number"
+                },
+                "onetime_total": {
+                    "description": "Total one-time payments in ETB",
+                    "type": "number"
+                },
+                "payment_methods": {
+                    "description": "Breakdown by payment method",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethodSummary"
+                    }
+                },
+                "subscription_pct": {
+                    "description": "Percentage of recurring payments (0-100)",
+                    "type": "number"
+                },
+                "subscription_total": {
+                    "description": "Total recurring payments in ETB",
+                    "type": "number"
+                }
+            }
+        },
+        "dto.PaymentTypeSummaryByMerchantResponse": {
+            "type": "object",
+            "properties": {
+                "end_date": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "summary": {
+                    "$ref": "#/definitions/dto.PaymentTypeSummary"
                 }
             }
         },
@@ -16718,6 +16981,10 @@
                     "description": "IdToken is the identification token for the user.",
                     "type": "string"
                 },
+                "is_new_user": {
+                    "description": "is new user",
+                    "type": "boolean"
+                },
                 "refresh_token": {
                     "description": "RefreshToken is the new refresh token.",
                     "type": "string"
@@ -16804,6 +17071,37 @@
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.TransactionSummaryComparisonResponse": {
+            "type": "object",
+            "properties": {
+                "period1": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TransactionSummaryRow"
+                    }
+                },
+                "period2": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TransactionSummaryRow"
+                    }
+                }
+            }
+        },
+        "dto.TransactionSummaryRow": {
+            "type": "object",
+            "properties": {
+                "period": {
+                    "type": "string"
+                },
+                "total_amount": {
+                    "type": "number"
+                },
+                "transaction_count": {
+                    "type": "integer"
                 }
             }
         },

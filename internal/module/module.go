@@ -207,8 +207,18 @@ type PaymentIntent interface {
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
+	GetTransactionSummary(
+		ctx context.Context,
+		req dto.TransactionComparisonSummaryRequest,
+		merchantID string,
+	) (*dto.TransactionSummaryComparisonResponse, error)
 	ValidateAutomaticWebDiscount(ctx context.Context,
 		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
+	GetPaymentTypeSummaryByMerchant(
+		ctx context.Context,
+		merchantID string,
+		req dto.PaymentTypeSummaryByMerchantQuery,
+	) (*dto.PaymentTypeSummaryByMerchantResponse, error)
 	GetSplitDashboard(
 		ctx context.Context,
 		merchantID string,
@@ -255,7 +265,8 @@ type Callback interface {
 	TiggerCallbackByID(ctx context.Context, callbackID, domain string) error
 }
 type Account interface {
-	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
+	GetAccountDetail(ctx context.Context, merchantID, domain,
+		userID string) (*dto.AccountDetail, error)
 	ListAllTransactions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) (*response.Response, error)
 }

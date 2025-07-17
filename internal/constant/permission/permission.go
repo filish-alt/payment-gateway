@@ -14,6 +14,7 @@ const (
 	ViewCustomerMetrics          Permissions = "view-customer-metrics"
 	ViewActiveSubscribersMetrics Permissions = "view-active-subscribers-metrics"
 	ViewTopSpendingCustomers     Permissions = "view-top-spending-customers"
+	ViewPaymentTypeSummary       Permissions = "view-payment-type-summary"
 	CreateMerchant               Permissions = "create-merchant-account"
 	GetMerchantDetail            Permissions = "get-merchant-detail"
 	GetMerchantDetailByTinNumber Permissions = "get-merchant-detail-by-tin-number"
@@ -84,6 +85,7 @@ const (
 	ListActivityLogs             Permissions = "list-activity-logs"
 	WalletTransfer               Permissions = "wallet-to-wallet-transfer"
 	UploadAsset                  Permissions = "upload-asset"
+	GetTransactionSummary        Permissions = "get-transaction-summary"
 	GetSplitSummary              Permissions = "get-split-summary"
 )
 
@@ -143,6 +145,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:customers:view-top-spending",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ViewPaymentTypeSummary: {
+			{
+				Name:        "View Payment Type Summary",
+				Description: "Allows viewing payment type distribution analytics",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:customers:view-payment-type-summary",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},
@@ -1194,6 +1211,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		GetTransactionSummary: {
+			{
+				Name:        "Get Transaction Summary",
+				Description: "Allows Getting Transaction summary in given period",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:payment-intents:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
 			},
 		},
 

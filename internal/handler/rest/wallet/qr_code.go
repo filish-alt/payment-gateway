@@ -227,3 +227,40 @@ func (w *wallet) DeleteQRCode(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }
+
+// ValidateDiscountRedemption
+//
+//	@Summary		validate Discount redemption
+//	@Description	this is used to validate discount redemption for qr code.
+//	@Tags			qr-codes
+//	@Accept			json
+//	@Produce		json
+//	@param			qr_data		path		string							true	"qr data"
+//	@param			req			body		dto.ValidateDiscountRedemption	true	"wallet detail"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.Discount,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/checkout/qr-codes/{qr_data}/discounts/validate [post]
+//	@security		BearerAuth
+func (w *wallet) ValidateDiscountRedemption(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
+	defer cancel()
+
+	wallet := dto.ValidateDiscountRedemption{}
+
+	if err := c.ShouldBindJSON(&wallet); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+
+		w.logger.Error(ctx, "error binding request")
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := w.module.ValidateDiscountRedemption(ctx, c.Param("qr_data"), wallet)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}

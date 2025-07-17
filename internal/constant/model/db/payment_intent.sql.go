@@ -353,6 +353,71 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 	return i, err
 }
 
+const getTransactionSummaryWithPeriod = `-- name: GetTransactionSummaryWithPeriod :many
+WITH time_periods AS (
+  SELECT
+    CASE
+      WHEN $1 = 'DAY' THEN DATE_TRUNC('day',created_at)
+      WHEN $1 = 'WEEK' THEN DATE_TRUNC('week', created_at)
+      WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', created_at)
+      WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', created_at)
+  END AS period,
+      amount
+  FROM payment_intents
+  WHERE payment_type = COALESCE($2,payment_type)
+    AND merchant_id = $3
+    AND created_at BETWEEN $4 AND $5
+    AND status='SUCCEEDED'
+)
+SELECT
+  period::TIMESTAMPTZ,
+  COUNT(*) AS transaction_count,
+  COALESCE(SUM(amount), 0)::DECIMAL AS total_amount
+FROM time_periods
+GROUP BY period
+ORDER BY period desc
+`
+
+type GetTransactionSummaryWithPeriodParams struct {
+	ComparedBy  interface{}
+	PaymentType sql.NullString
+	MerchantID  uuid.UUID
+	StartTime   time.Time
+	EndTime     time.Time
+}
+
+type GetTransactionSummaryWithPeriodRow struct {
+	Period           time.Time
+	TransactionCount int64
+	TotalAmount      decimal.Decimal
+}
+
+func (q *Queries) GetTransactionSummaryWithPeriod(ctx context.Context, arg GetTransactionSummaryWithPeriodParams) ([]GetTransactionSummaryWithPeriodRow, error) {
+	rows, err := q.db.Query(ctx, getTransactionSummaryWithPeriod,
+		arg.ComparedBy,
+		arg.PaymentType,
+		arg.MerchantID,
+		arg.StartTime,
+		arg.EndTime,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetTransactionSummaryWithPeriodRow
+	for rows.Next() {
+		var i GetTransactionSummaryWithPeriodRow
+		if err := rows.Scan(&i.Period, &i.TransactionCount, &i.TotalAmount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updatePaymentIntent = `-- name: UpdatePaymentIntent :one
 UPDATE
   "payment_intents"

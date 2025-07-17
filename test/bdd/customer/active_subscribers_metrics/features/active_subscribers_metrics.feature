@@ -94,73 +94,77 @@ Feature: Active Subscribers Metrics
     Given I have 5 active subscribers in the current 1-day window
     And I have 3 active subscribers in the previous 1-day window
     When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
-      | parameter        | value                 |
-      | interval         | 1                     |
-      | curr_window_start| 2025-06-26T00:00:00Z  |
-      | curr_window_end  | 2025-06-26T12:00:00Z  |
-      | prev_window_start| 2025-06-25T00:00:00Z  |
-      | prev_window_end  | 2025-06-26T00:00:00Z  |
-    Then the system should display error "current window must span at least 1 day"
+      | parameter         | value                |
+      | interval          | 1                    |
+      | curr_window_start | 2025-06-26T00:00:00Z |
+      | curr_window_end   | 2025-06-26T12:00:00Z |
+      | prev_window_start | 2025-06-25T00:00:00Z |
+      | prev_window_end   | 2025-06-26T00:00:00Z |
+    Then the system should display error "current: window must span at least 1 day."
 
   @Failed
   Scenario: Previous window less than 1 day
     Given I have 5 active subscribers in the current 1-day window
     And I have 3 active subscribers in the previous 1-day window
     When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
-      | parameter        | value                  |
-      | prev_window_start| 2025-06-25T00:00:00Z  |
-      | prev_window_end  | 2025-06-25T12:00:00Z  |
-    Then the system should display error "previous window must span at least 1 day"
+      | parameter         | value                |
+      | prev_window_start | 2025-06-25T00:00:00Z |
+      | prev_window_end   | 2025-06-25T12:00:00Z |
+    Then the system should display error "previous: window must span at least 1 day."
 
   @Failed
   Scenario: Previous window ends after current window start
     Given I have 5 active subscribers in the current 1-day window
     And I have 3 active subscribers in the previous 1-day window
     When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
-      | parameter        | value                 |
-      | interval         | 1                     |
-      | curr_window_start| 2025-06-26T00:00:00Z  |
-      | curr_window_end  | 2025-06-27T00:00:00Z  |  # 1 day
-      | prev_window_start| 2025-06-25T12:00:00Z  |  # Start 12 hours earlier
-      | prev_window_end  | 2025-06-26T12:00:00Z  |  # 12 hours after curr_window_start
-    Then the system should display error "previous window must end at or before current window start"
+      | parameter         | value                |
+      | interval          | 1                    |
+      | curr_window_start | 2025-06-26T00:00:00Z |
+      | curr_window_end   | 2025-06-27T00:00:00Z |
+      | prev_window_start | 2025-06-25T12:00:00Z |
+      | prev_window_end   | 2025-06-26T12:00:00Z |
+    Then the system should display error "previous: end date must be before current start date."
 
   @Failed
   Scenario: Current window start after end
     Given I have 5 active subscribers in the current 1-day window
     And I have 3 active subscribers in the previous 1-day window
     When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
-      | parameter        | value                  |
-      | curr_window_start| 2025-06-26T12:00:00Z  |
-      | curr_window_end  | 2025-06-26T00:00:00Z  |
-    Then the system should display error "current window start must be before end"
+      | parameter         | value                |
+      | curr_window_start | 2025-06-26T12:00:00Z |
+      | curr_window_end   | 2025-06-26T00:00:00Z |
+      | prev_window_start | 2025-06-25T12:00:00Z |
+      | prev_window_end   | 2025-06-26T12:00:00Z |
+    Then the system should display error "current: start date must be before end date."
 
   @Failed
   Scenario: Previous window start after end
     Given I have 5 active subscribers in the current 1-day window
     And I have 3 active subscribers in the previous 1-day window
     When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
-      | parameter        | value                  |
-      | prev_window_start| 2025-06-25T12:00:00Z  |
-      | prev_window_end  | 2025-06-25T00:00:00Z  |
-    Then the system should display error "previous window start must be before end"
+      | parameter         | value                |
+      | prev_window_start | 2025-06-25T12:00:00Z |
+      | prev_window_end   | 2025-06-25T00:00:00Z |
+    Then the system should display error "previous: start date must be before end date."
 
   @Failed
   Scenario: Current window start equals end
     Given I have 5 active subscribers in the current 1-day window
     And I have 3 active subscribers in the previous 1-day window
     When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
-      | parameter        | value                  |
-      | curr_window_start| 2025-06-26T00:00:00Z  |
-      | curr_window_end  | 2025-06-26T00:00:00Z  |
-    Then the system should display error "current window start must be before end"
+      | parameter         | value                |
+      | curr_window_start | 2025-06-26T00:00:00Z |
+      | curr_window_end   | 2025-06-26T00:00:00Z |
+      | prev_window_start | 2025-06-24T12:00:00Z |
+      | prev_window_end   | 2025-06-25T12:00:00Z |
+    Then the system should display error "current: start date must be before end date."
 
-  @Failed
-  Scenario: Previous window start equals end
-    Given I have 5 active subscribers in the current 1-day window
-    And I have 3 active subscribers in the previous 1-day window
-    When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
-      | parameter        | value                  |
-      | prev_window_start| 2025-06-25T00:00:00Z  |
-      | prev_window_end  | 2025-06-25T00:00:00Z  |
-    Then the system should display error "previous window start must be before end"
+@Failed
+Scenario: Previous window start equals end
+  Given I have 5 active subscribers in the current 1-day window
+  And I have 3 active subscribers in the previous 1-day window
+  When I request active subscribers metrics for merchant "merchant_id" with arbitrary parameters:
+    | parameter         | value                |
+    | prev_window_start | 2025-06-25T00:00:00Z |
+    | prev_window_end   | 2025-06-25T00:00:00Z |
+  Then the system should display error "previous: start date must be before end date."

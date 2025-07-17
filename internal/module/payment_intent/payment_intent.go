@@ -772,6 +772,92 @@ func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletI
 
 	return p.wallet.GetPrimaryWalletByMerchantID(ctx, merchantID)
 }
+
+func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
+	req dto.TransactionComparisonSummaryRequest, merchantID string) (*dto.TransactionSummaryComparisonResponse, error) {
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be a valid UUID")
+		p.logger.Error(ctx, "invalid merchant id",
+			zap.String("merchant-id", merchantID), zap.Error(err))
+
+		return nil, err
+	}
+
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+
+	result1, err := p.paymentPersistence.GetTransactionSummary(ctx,
+		req.ComparedBy,
+		req.PaymentType,
+		req.StartDate1,
+		req.EndDate1,
+		mID)
+	if err != nil {
+		return nil, err
+	}
+
+	result2, err := p.paymentPersistence.GetTransactionSummary(ctx,
+		req.ComparedBy,
+		req.PaymentType,
+		req.StartDate2,
+		req.EndDate2,
+		mID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.TransactionSummaryComparisonResponse{
+		Period1: result1,
+		Period2: result2,
+	}, nil
+}
+
+func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
+	ctx context.Context,
+	merchantID string,
+	req dto.PaymentTypeSummaryByMerchantQuery,
+) (*dto.PaymentTypeSummaryByMerchantResponse, error) {
+
+	// Validate request
+	if err := req.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		p.logger.Error(ctx, "invalid payment summary request",
+			zap.Time("curr_window_start", req.StartDate),
+			zap.Time("curr_window_end", req.EndDate),
+		)
+		return nil, err
+	}
+
+	// Parse merchant ID
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+		return nil, err
+	}
+
+	summary, err := p.paymentPersistence.PaymentTypeSummaryByMerchant(ctx, dto.PaymentTypeSummaryByMerchantParams{
+		MerchantID: mID,
+		StartDate:  req.StartDate,
+		EndDate:    req.EndDate,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Build response
+	return &dto.PaymentTypeSummaryByMerchantResponse{
+		StartDate: req.StartDate,
+		EndDate:   req.EndDate,
+		Summary:   *summary,
+	}, nil
+}
 func (p *paymentIntent) GetSplitDashboard(
 	ctx context.Context,
 	merchantID string,

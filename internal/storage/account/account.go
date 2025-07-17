@@ -147,20 +147,21 @@ func (a *account) UpdateAccount(ctx context.Context, req dto.UpdateAccountsParam
 		UpdatedAt:                 acc.UpdatedAt,
 	}, nil
 }
-func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Account, error) {
+func (a *account) GetAccount(ctx context.Context,
+	merchantID uuid.UUID, userID string) (*dto.Account, bool, error) {
 	acc, err := a.persistenceQueries.GetAccounts(ctx, merchantID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "account not found for given merchant")
 			a.logger.Error(ctx, "account not found for given merchant", zap.Error(err))
 
-			return nil, err
+			return nil, false, nil
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get account information")
 		a.logger.Error(ctx, "unable to find account information due to db error", zap.Error(err))
 
-		return nil, err
+		return nil, false, err
 	}
 
 	return &dto.Account{
@@ -196,5 +197,5 @@ func (a *account) GetAccount(ctx context.Context, merchantID uuid.UUID) (*dto.Ac
 		PgPayable:                 acc.PgPayable,
 		CreatedAt:                 acc.CreatedAt,
 		UpdatedAt:                 acc.UpdatedAt,
-	}, nil
+	}, true, nil
 }

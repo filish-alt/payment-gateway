@@ -2118,6 +2118,21 @@ definitions:
           * YES
           * NO
     type: object
+  dto.PaymentMethodSummary:
+    properties:
+      count:
+        description: Number of transactions
+        type: integer
+      id:
+        description: Payment method identifier (e.g., "card")
+        type: string
+      name:
+        description: Human-readable name (e.g., "Credit Card")
+        type: string
+      pct:
+        description: Percentage of total transactions (0-100)
+        type: number
+    type: object
   dto.PaymentPlatform:
     enum:
     - SDK
@@ -2141,6 +2156,41 @@ definitions:
         $ref: '#/definitions/constant.Status'
       updatedAt:
         type: string
+    type: object
+  dto.PaymentTypeSummary:
+    properties:
+      biller_pct:
+        description: Percentage of biller payments (0-100)
+        type: number
+      biller_total:
+        description: Total biller payments in ETB
+        type: number
+      onetime_pct:
+        description: Percentage of one-time payments (0-100)
+        type: number
+      onetime_total:
+        description: Total one-time payments in ETB
+        type: number
+      payment_methods:
+        description: Breakdown by payment method
+        items:
+          $ref: '#/definitions/dto.PaymentMethodSummary'
+        type: array
+      subscription_pct:
+        description: Percentage of recurring payments (0-100)
+        type: number
+      subscription_total:
+        description: Total recurring payments in ETB
+        type: number
+    type: object
+  dto.PaymentTypeSummaryByMerchantResponse:
+    properties:
+      end_date:
+        type: string
+      start_date:
+        type: string
+      summary:
+        $ref: '#/definitions/dto.PaymentTypeSummary'
     type: object
   dto.PlanDiscount:
     properties:
@@ -2536,6 +2586,9 @@ definitions:
       id_token:
         description: IdToken is the identification token for the user.
         type: string
+      is_new_user:
+        description: is new user
+        type: boolean
       refresh_token:
         description: RefreshToken is the new refresh token.
         type: string
@@ -2593,6 +2646,26 @@ definitions:
         $ref: '#/definitions/constant.Status'
       updated_at:
         type: string
+    type: object
+  dto.TransactionSummaryComparisonResponse:
+    properties:
+      period1:
+        items:
+          $ref: '#/definitions/dto.TransactionSummaryRow'
+        type: array
+      period2:
+        items:
+          $ref: '#/definitions/dto.TransactionSummaryRow'
+        type: array
+    type: object
+  dto.TransactionSummaryRow:
+    properties:
+      period:
+        type: string
+      total_amount:
+        type: number
+      transaction_count:
+        type: integer
     type: object
   dto.Transfer:
     properties:
@@ -4022,6 +4095,12 @@ paths:
         name: qr_data
         required: true
         type: string
+      - description: wallet detail
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ValidateDiscountRedemption'
       produces:
       - application/json
       responses:
@@ -4032,7 +4111,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.ValidateDiscountRedemption'
+                  $ref: '#/definitions/dto.Discount'
                 meta_data: {}
               type: object
         "400":
@@ -4051,7 +4130,7 @@ paths:
       - BearerAuth: []
       summary: validate Discount redemption
       tags:
-      - wallets
+      - qr-codes
   /checkout/qr-codes/{qr_data}/pay:
     post:
       consumes:
@@ -7923,6 +8002,57 @@ paths:
       summary: Create payment provider Configuration
       tags:
       - paymentProviderConfig
+  /merchants/{merchant_id}/payments/summary:
+    get:
+      consumes:
+      - application/json
+      description: Returns payment type distribution summary for a merchant
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: Current window start (RFC3339)
+        in: query
+        name: start_date
+        required: true
+        type: string
+      - description: Current window end (RFC3339)
+        in: query
+        name: end_date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentTypeSummaryByMerchantResponse'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payment type summary
+      tags:
+      - payments
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -9129,6 +9259,71 @@ paths:
       summary: Get list of all transactions
       tags:
       - Transaction
+  /merchants/{merchant_id}/transactions/summary:
+    get:
+      consumes:
+      - application/json
+      description: Returns transaction summaries for two different periods based on
+        comparedBy (DAY, MONTH, YEAR)
+      parameters:
+      - description: 'Comparison frequency: DAY, MONTH, YEAR'
+        in: query
+        name: compared_by
+        required: true
+        type: string
+      - description: Start time for first period (ISO 8601 format)
+        in: query
+        name: start_date1
+        required: true
+        type: string
+      - description: 'Payment type payment type: ONETIIME, RECURRING, BILLER'
+        in: query
+        name: payment_type
+        type: string
+      - description: End time for first period (ISO 8601 format)
+        in: query
+        name: end_date1
+        required: true
+        type: string
+      - description: Start time for second period (ISO 8601 format)
+        in: query
+        name: start_date2
+        required: true
+        type: string
+      - description: End time for second period (ISO 8601 format)
+        in: query
+        name: end_date2
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TransactionSummaryComparisonResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Compare Transaction Summary Between Two Periods
+      tags:
+      - payments
   /merchants/{merchant_id}/transfers:
     post:
       consumes:

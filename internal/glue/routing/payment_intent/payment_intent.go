@@ -183,6 +183,33 @@ func InitRoute(grp *gin.RouterGroup,
 
 		{
 			Method:  http.MethodGet,
+			Path:    "transactions/summary",
+			Handler: handler.GetTransactionSummary,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetTransactionSummary],
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetPaymentTypeSummaryByMerchant,
+			Path:    "/payments/summary",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ViewPaymentTypeSummary],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+
+		{
+			Method:  http.MethodGet,
 			Path:    "split-bill/summary",
 			Handler: handler.GetSplitDashboard,
 			Domain: []state.Domain{
