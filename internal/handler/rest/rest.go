@@ -119,6 +119,7 @@ type PaymentIntent interface {
 	MpesaConfirm(ctx *gin.Context)
 	MpesaCallback(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
+	GetSplitDashboard(c *gin.Context)
 }
 
 type Asset interface {

@@ -772,3 +772,45 @@ func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletI
 
 	return p.wallet.GetPrimaryWalletByMerchantID(ctx, merchantID)
 }
+func (p *paymentIntent) GetSplitDashboard(
+	ctx context.Context,
+	merchantID string,
+	periodType constant.Frequency,
+	createdStartDate, createdEndDate, previousStartDate, previousEndDate time.Time,
+) (*dto.SplitDashboardResponse, error) {
+
+	if merchantID == "" {
+		err := errors.ErrInvalidUserInput.New("merchant_id is required")
+		p.logger.Error(ctx, "missing merchant id", zap.Error(err))
+		return nil, err
+	}
+
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be a valid UUID")
+		p.logger.Error(ctx, "invalid merchant id",
+			zap.String("merchant-id", merchantID), zap.Error(err))
+		return nil, err
+	}
+	query := dto.SplitDashboardQuery{
+		CurrentStartDate:  createdStartDate,
+		CurrentEndDate:    createdEndDate,
+		PreviousStartDate: previousStartDate,
+		PreviousEndDate:   previousEndDate,
+		PeriodType:        periodType,
+	}
+
+	if err := query.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+	data, err := p.paymentPersistence.GetSplitDashboard(ctx, mID, query)
+	if err != nil {
+		return nil, err
+	}
+
+	return data, nil
+}

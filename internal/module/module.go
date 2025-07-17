@@ -2,6 +2,7 @@ package module
 
 import (
 	"context"
+	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
@@ -208,6 +209,12 @@ type PaymentIntent interface {
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
 	ValidateAutomaticWebDiscount(ctx context.Context,
 		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
+	GetSplitDashboard(
+		ctx context.Context,
+		merchantID string,
+		periodType constant.Frequency,
+		createdStartDate, createdEndDate, previousStartDate, previousEndDate time.Time,
+	) (*dto.SplitDashboardResponse, error)
 }
 
 type Asset interface {

@@ -286,3 +286,62 @@ func (p *paymentIntent) ValidateCustomer(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
 }
+
+// GetSplitDashboard
+//	@Summary		Get split dashboard
+//	@Description	Returns graph entries, summary, and active sub-merchants for a merchant
+//	@Tags			Split Dashboard
+//	@Accept			json
+//	@Produce		json
+//	@Param			period_type		query		string	true	"Comparison period type (DAY, WEEK, MONTH)"
+//	@Param			current_start	query		string	true	"Start date of the current period (ISO 8601 format)"
+//	@Param			current_end		query		string	true	"End date of the current period (ISO 8601 format)"
+//	@Param			previous_start	query		string	true	"Start date of the previous period (ISO 8601 format)"
+//	@Param			previous_end	query		string	true	"End date of the previous period (ISO 8601 format)"
+//	@Success		200				{object}	dto.SplitDashboardResponse
+//	@Failure		400,401,500		{object}	doc.ErrorResponse
+//	@Router			/merchants/{merchant_id}/split-bill/summary [get]
+//	@Security		BearerAuth
+func (p *paymentIntent) GetSplitDashboard(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	var req dto.SplitDashboardQuery
+	err := c.ShouldBindQuery(&req)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind split dasboard param data")
+		p.logger.Error(ctx, "unable to bind split dasboard param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	result, err := p.module.GetSplitDashboard(ctx, mID, req.PeriodType,
+		req.CurrentStartDate, req.CurrentEndDate,
+		req.PreviousStartDate, req.PreviousEndDate)
+	if err != nil {
+		p.logger.Error(ctx, "Error fetching split summary data",
+			zap.Error(err))
+
+		_ = c.Error(err)
+		return
+	}
+	res := dto.SplitDashboardResponse{
+		GraphEntries:            result.GraphEntries,
+		Summary:                 result.Summary,
+		ActiveSubMerchantsCount: result.ActiveSubMerchantsCount,
+		ActiveSubMerchants:      result.ActiveSubMerchants,
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, res, nil)
+
+}

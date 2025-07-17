@@ -165,6 +165,12 @@ type PaymentIntent interface {
 		params dto.CreateSplitPaymentRule,
 		paymentID uuid.UUID,
 	) (*dto.SplitPaymentRule, error)
+
+	GetSplitDashboard(
+		ctx context.Context,
+		merchantID uuid.UUID,
+		q dto.SplitDashboardQuery,
+	) (*dto.SplitDashboardResponse, error)
 }
 
 type Product interface {
