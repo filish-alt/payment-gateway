@@ -350,8 +350,6 @@ func (g *getSplitBillSummary) theMerchantSendsGetTheSplitDashboardSummaryRequest
 	if err != nil {
 		return err
 	}
-
-	//var rows []dto.SplitDashboardQuery
 	var rows []map[string]any
 	err = json.Unmarshal([]byte(body), &rows)
 	if err != nil {
@@ -388,8 +386,6 @@ func (g *getSplitBillSummary) theMerchantSendsGetTheSplitDashboardSummaryRequest
 	g.apiTest.SetHeader("Authorization", "Bearer "+g.acc)
 	g.apiTest.SendRequest()
 	g.apiTest.SendRequest()
-
-	fmt.Println("Response Body:", string(g.apiTest.ResponseBody))
 
 	return nil
 }

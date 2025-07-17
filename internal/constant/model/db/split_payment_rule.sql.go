@@ -206,27 +206,34 @@ func (q *Queries) GetSplitComparisonSummary(ctx context.Context, arg GetSplitCom
 }
 
 const getSplitGraphData = `-- name: GetSplitGraphData :many
+WITH time_periods AS (
+  SELECT
+    CASE 
+      WHEN $1 = 'DAY' THEN DATE_TRUNC('day', pi.created_at)
+      WHEN $1 = 'WEEK' THEN DATE_TRUNC('week', pi.created_at)
+      WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', pi.created_at)
+      WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', pi.created_at)
+    END AS period,
+    
+    -- Calculate main earning for each row
+    (pi.amount - COALESCE((
+      SELECT SUM(pi.amount * spr.split_ratio)
+      FROM split_payment_rules spr
+      WHERE spr.payment_intent_id = pi.id
+    ), 0))::DECIMAL AS main_earning
+
+  FROM payment_intents pi
+  WHERE 
+    pi.status = 'SUCCEEDED'
+    AND pi.split_bill = 'YES'
+    AND pi.merchant_id = $2
+    AND pi.created_at BETWEEN $3 AND $4
+)
+
 SELECT
-  CASE 
-    WHEN $1 = 'DAY' THEN DATE_TRUNC('day', pi.created_at)::timestamp
-    WHEN $1 = 'WEEK' THEN DATE_TRUNC('week', pi.created_at)::timestamp
-    WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', pi.created_at)::timestamp
-    WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', pi.created_at)::timestamp
-  END AS period,
-
-  SUM(pi.amount - COALESCE((
-    SELECT SUM(pi.amount * spr.split_ratio)
-    FROM split_payment_rules spr
-    WHERE spr.payment_intent_id = pi.id 
-  ), 0))::DECIMAL AS main_earning
-
-FROM payment_intents pi
-WHERE 
-  pi.status = 'SUCCEEDED'
-  AND pi.split_bill = 'YES'
-  AND pi.merchant_id = $2
-  AND pi.created_at BETWEEN $3 AND $4
-
+  period::TIMESTAMPTZ,
+  COALESCE(SUM(main_earning), 0)::DECIMAL AS main_earning
+FROM time_periods
 GROUP BY period
 ORDER BY period
 `
@@ -239,7 +246,7 @@ type GetSplitGraphDataParams struct {
 }
 
 type GetSplitGraphDataRow struct {
-	Period      interface{}
+	Period      time.Time
 	MainEarning decimal.Decimal
 }
 

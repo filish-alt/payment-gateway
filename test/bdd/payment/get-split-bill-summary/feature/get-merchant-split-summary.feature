@@ -24,7 +24,7 @@ Feature: Get Merchant Split summary
  Scenario: Successfully fetch split dashboard with monthly period
   When the merchant sends GET the split dashboard summary request with:
     | period_type        | current_start_date    | current_end_date      | previous_start_date   | previous_end_date     |
-    | MONTH              | 2025-06-01T00:00:00Z  | 2025-06-30T23:59:59Z  | 2025-05-01T00:00:00Z  | 2025-05-31T23:59:59Z  |
+    | DAY              | 2025-06-01T00:00:00Z  | 2025-06-30T23:59:59Z  | 2025-05-01T00:00:00Z  | 2025-05-31T23:59:59Z  |
   Then the response status should be 200
 
 @Failed

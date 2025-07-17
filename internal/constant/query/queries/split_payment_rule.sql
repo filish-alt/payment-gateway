@@ -18,29 +18,38 @@ values
 
 
 -- name: GetSplitGraphData :many
+WITH time_periods AS (
+  SELECT
+    CASE 
+      WHEN @group_by = 'DAY' THEN DATE_TRUNC('day', pi.created_at)
+      WHEN @group_by = 'WEEK' THEN DATE_TRUNC('week', pi.created_at)
+      WHEN @group_by = 'MONTH' THEN DATE_TRUNC('month', pi.created_at)
+      WHEN @group_by = 'YEAR' THEN DATE_TRUNC('year', pi.created_at)
+    END AS period,
+    
+    -- Calculate main earning for each row
+    (pi.amount - COALESCE((
+      SELECT SUM(pi.amount * spr.split_ratio)
+      FROM split_payment_rules spr
+      WHERE spr.payment_intent_id = pi.id
+    ), 0))::DECIMAL AS main_earning
+
+  FROM payment_intents pi
+  WHERE 
+    pi.status = 'SUCCEEDED'
+    AND pi.split_bill = 'YES'
+    AND pi.merchant_id = sqlc.arg(merchant_id)
+    AND pi.created_at BETWEEN sqlc.arg(start_date) AND sqlc.arg(end_date)
+)
+
 SELECT
-  CASE 
-    WHEN @group_by = 'DAY' THEN DATE_TRUNC('day', pi.created_at)::timestamp
-    WHEN @group_by = 'WEEK' THEN DATE_TRUNC('week', pi.created_at)::timestamp
-    WHEN @group_by = 'MONTH' THEN DATE_TRUNC('month', pi.created_at)::timestamp
-    WHEN @group_by = 'YEAR' THEN DATE_TRUNC('year', pi.created_at)::timestamp
-  END AS period,
-
-  SUM(pi.amount - COALESCE((
-    SELECT SUM(pi.amount * spr.split_ratio)
-    FROM split_payment_rules spr
-    WHERE spr.payment_intent_id = pi.id 
-  ), 0))::DECIMAL AS main_earning
-
-FROM payment_intents pi
-WHERE 
-  pi.status = 'SUCCEEDED'
-  AND pi.split_bill = 'YES'
-  AND pi.merchant_id = sqlc.arg(merchant_id)
-  AND pi.created_at BETWEEN sqlc.arg(start_date) AND sqlc.arg(end_date)
-
+  period::TIMESTAMPTZ,
+  COALESCE(SUM(main_earning), 0)::DECIMAL AS main_earning
+FROM time_periods
 GROUP BY period
 ORDER BY period;
+
+
 
 
 -- name: GetSplitComparisonSummary :one

@@ -566,12 +566,10 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 			"unable to get split payment graph data", zap.Error(err))
 		return nil, err
 	}
-
-	//var graph []dto.SplitGraphEntry
 	graph := make([]dto.SplitGraphEntry, 0, len(graphRows))
 	for _, row := range graphRows {
 		graph = append(graph, dto.SplitGraphEntry{
-			Period:      row.Period.(time.Time),
+			Period:      row.Period,
 			MainEarning: row.MainEarning,
 		})
 	}
