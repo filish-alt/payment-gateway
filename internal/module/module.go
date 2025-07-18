@@ -258,7 +258,8 @@ type Callback interface {
 	TiggerCallbackByID(ctx context.Context, callbackID, domain string) error
 }
 type Account interface {
-	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
+	GetAccountDetail(ctx context.Context, merchantID, domain,
+		userID string) (*dto.AccountDetail, error)
 	ListAllTransactions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) (*response.Response, error)
 }

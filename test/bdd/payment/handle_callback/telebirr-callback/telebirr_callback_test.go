@@ -254,7 +254,7 @@ func (t *telebirrCallBack) telebirrSendsSuccessfullPaymentConfirmation() error {
 	}
 
 	t.apiTest.Body = string(body)
-	t.apiTest.URL = fmt.Sprintf("/api/v2/telebirr/web/callBack/%v", t.paymentID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/providers/telebirr/web/callBack/%v", t.paymentID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SendRequest()

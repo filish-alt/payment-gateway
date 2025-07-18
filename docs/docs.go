@@ -16886,6 +16886,10 @@ const docTemplate = `{
                     "description": "IdToken is the identification token for the user.",
                     "type": "string"
                 },
+                "is_new_user": {
+                    "description": "is new user",
+                    "type": "boolean"
+                },
                 "refresh_token": {
                     "description": "RefreshToken is the new refresh token.",
                     "type": "string"

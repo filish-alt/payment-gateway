@@ -476,7 +476,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 		"telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
-	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/providers/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -491,7 +491,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
-	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/providers/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -845,7 +845,7 @@ func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() 
 		t.usermandate.PaymentProviderMandateID)
 	t.apiTest.Body = QueryDDmCallback
 
-	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/providers/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 

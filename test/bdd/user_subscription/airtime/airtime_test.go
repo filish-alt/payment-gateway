@@ -341,7 +341,7 @@ func (t *TestAirtimeSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans
 func (t *TestAirtimeSubscription) mASentsSubscriptionDataSync() error {
 	t.apiTest.Body = string(bdd.DataSync)
 
-	t.apiTest.URL = "/api/v2/airtime/confirm"
+	t.apiTest.URL = "/api/v2/providers/airtime/confirm"
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 

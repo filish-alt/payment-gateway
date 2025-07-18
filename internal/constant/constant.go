@@ -24,6 +24,7 @@ const (
 	System   Domain = "system"
 	CheckOut Domain = "checkout"
 	Internal Domain = "internal"
+	Provider Domain = "provider"
 )
 
 // Subscription constant
