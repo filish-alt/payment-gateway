@@ -164,6 +164,7 @@ type Wallet interface {
 	ValidateDiscountRedemption(c *gin.Context)
 	TransferBalance(c *gin.Context)
 	UpdateQRCode(c *gin.Context)
+	Deposit(c *gin.Context)
 }
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)
