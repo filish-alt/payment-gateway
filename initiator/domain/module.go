@@ -34,7 +34,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
-	"github.com/go-redis/redis/v8"
+	goredislib "github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 )
 
@@ -69,7 +69,7 @@ type Module struct {
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 	log logit.Logger, platform platform.Layer,
 	promiseConfig promise.RetryParams,
-	state foundation.State, redisClient *redis.Client) Module {
+	state foundation.State, redisClient *goredislib.Client) Module {
 	return Module{
 		UserSubscription: usersubscription.InitUserSubscription(
 			state.TelebirrConfig,

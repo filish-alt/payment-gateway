@@ -13,13 +13,13 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
+	goredislib "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
 type pubsub struct {
-	client          *redis.Client
+	client          *goredislib.Client
 	logger          logit.Logger
 	serverID        uuid.UUID
 	mu              sync.RWMutex
@@ -29,7 +29,7 @@ type pubsub struct {
 	done            chan struct{}
 }
 
-func NewPubSubMock(client *redis.Client, logger logit.Logger,
+func NewPubSubMock(client *goredislib.Client, logger logit.Logger,
 	serverID uuid.UUID, subscribers []string) platform.PubSub {
 	ps := &pubsub{
 		client:          client,
@@ -113,7 +113,7 @@ func (p *pubsub) startPubSub() {
 	}
 }
 
-func (p *pubsub) handleMessage(msg *redis.Message) {
+func (p *pubsub) handleMessage(msg *goredislib.Message) {
 	// Create fresh context with timeout for each message
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
