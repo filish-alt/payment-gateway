@@ -784,6 +784,12 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.ConfirmResetPinRequest:
+    properties:
+      otp:
+        description: One-time password for reset confirmation.
+        type: string
+    type: object
   dto.CreateBankAccount:
     properties:
       account_number:
@@ -2539,6 +2545,18 @@ definitions:
           the QR code.
         type: string
     type: object
+  dto.ResetPinRequest:
+    properties:
+      confirm_pin:
+        description: Confirmation of the new PIN (must match Pin).
+        type: string
+      current_pin:
+        description: The current PIN before reset.
+        type: string
+      pin:
+        description: The new PIN to be set (4 digits).
+        type: string
+    type: object
   dto.SSOTokenRequest:
     properties:
       code:
@@ -2575,6 +2593,15 @@ definitions:
         type: string
       refresh_token:
         description: RefreshToken is the new refresh token.
+        type: string
+    type: object
+  dto.SetPinRequest:
+    properties:
+      confirm_pin:
+        description: Confirmation of the new PIN (must match Pin).
+        type: string
+      pin:
+        description: The new PIN to be set (4 digits).
         type: string
     type: object
   dto.SplitPaymentRule:
@@ -3337,6 +3364,12 @@ definitions:
       phone_number:
         type: string
     type: object
+  dto.VerifyPinRequest:
+    properties:
+      pin:
+        description: The PIN to be verified.
+        type: string
+    type: object
   dto.Wallet:
     properties:
       account_detail:
@@ -3550,6 +3583,140 @@ paths:
       summary: Uploads an asset file to the server storage
       tags:
       - asset
+  /auth/forget-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint updates a user's PIN after verifying the current
+        PIN
+      parameters:
+      - description: Forget Pin Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN updated successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Forget PIN
+      tags:
+      - auth
+  /auth/pin-status:
+    get:
+      consumes:
+      - application/json
+      description: This endpoint returns the status of a user's PIN
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN status retrieved
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get PIN Status
+      tags:
+      - auth
+  /auth/reset-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint resets a user's PIN
+      parameters:
+      - description: Reset Pin Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ResetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN reset successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reset PIN
+      tags:
+      - auth
+  /auth/reset-pin/confirm:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint confirms reset of a user's PIN using OTP
+      parameters:
+      - description: Confirm Reset PIN Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ConfirmResetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN reset confirmed
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Confirm Reset PIN
+      tags:
+      - auth
+  /auth/set-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint sets a new PIN for a user
+      parameters:
+      - description: Set Pin Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: PIN set successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set PIN
+      tags:
+      - auth
   /auth/token:
     post:
       consumes:
@@ -3574,6 +3741,34 @@ paths:
           schema:
             $ref: '#/definitions/dto.SSOTokenResponse'
       summary: fetches a new access token for a user
+      tags:
+      - auth
+  /auth/verify-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint verifies a user's PIN
+      parameters:
+      - description: Verify PIN Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.VerifyPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN verified successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Verify PIN
       tags:
       - auth
   /cbemobile/payment:

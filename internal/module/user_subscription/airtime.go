@@ -78,7 +78,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			`, activeUs.Price.Name),
 			SmsType: "Unicode",
 		}
-		if err := s.sms.Send(ctx, sms, nil); err != nil {
+		if err := s.sms.Send(ctx, sms); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 
@@ -102,7 +102,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			`,
 			SmsType: "Unicode",
 		}
-		if err := s.sms.Send(ctx, sms, nil); err != nil {
+		if err := s.sms.Send(ctx, sms); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 
@@ -158,7 +158,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 				you do not have subscription on %v. Thank You!`, pr.Name),
 				SmsType: "Unicode",
 			}
-			if err := s.sms.Send(ctx, sms, nil); err != nil {
+			if err := s.sms.Send(ctx, sms); err != nil {
 				s.logger.Error(ctx, "failed to send sms",
 					zap.Error(err), zap.Any("sms", sms))
 			}
@@ -242,7 +242,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		SmsType: "Unicode",
 	}
 
-	return s.sms.Send(ctx, sms, nil)
+	return s.sms.Send(ctx, sms)
 }
 func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	us dto.UserSubscription) error {
@@ -412,7 +412,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 					your subscription information.`, pr.Name)
 			}
 
-			err = s.sms.Send(ctx, sms, nil)
+			err = s.sms.Send(ctx, sms)
 			if err != nil {
 				s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 			}
@@ -439,7 +439,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 				pr.Name, effectiveTime, pr.Amount),
 			SmsType: "Unicode",
 		}
-		if err = s.sms.Send(ctx, sms, nil); err != nil {
+		if err = s.sms.Send(ctx, sms); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 	}

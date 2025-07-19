@@ -1,10 +1,14 @@
 package dto
 
 import (
+	"errors"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
+	"github.com/dlclark/regexp2"
+	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 )
 
@@ -25,4 +29,171 @@ type UserPermissions struct {
 type UserInvitation struct {
 	PhoneNumber    string                  `json:"phone_number"`
 	InvitationType constant.InvitationType `json:"invitation_type"`
+}
+
+// SetPinRequest represents the payload for setting a new PIN.
+type SetPinRequest struct {
+	// The new PIN to be set (4 digits).
+	Pin string `json:"pin,omitempty"`
+	// Confirmation of the new PIN (must match Pin).
+	ConfirmPin string `json:"confirm_pin,omitempty"`
+}
+
+// ^\d{4}$
+// Validate performs validation on the SetPinRequest fields.
+// Returns an error if validation fails.
+func (s SetPinRequest) Validate() error {
+	return validation.ValidateStruct(&s,
+		validation.Field(&s.Pin,
+			validation.Required.Error("new PIN is required"),
+			validation.Length(4, 4).Error("PIN must be exactly 4 digits"),
+			validation.By(func(value interface{}) error {
+				pin, ok := value.(string)
+				if !ok {
+					return errors.ErrUnsupported
+				}
+
+				// Enhanced PIN validation with better patterns
+				re := regexp2.MustCompile(
+					`^(?!(\d)\1{3})`+
+						`(?!0123|1234|2345|3456|4567|5678|6789|7890|9876|8765|7654|6543|5432|4321|3210|0987|`+
+						`9876|8765|7654|6543|5432|4321|3210|2109|1098|0987)`+
+						`(?!0000|1111|2222|3333|4444|5555|6666|7777|8888|9999)`+
+						`(?!19\d\d|20\d\d)`+
+						`(?!0[1-9]\d[1-9]|1[0-2]\d[1-9])\d{4}$`,
+					regexp2.None,
+				)
+
+				matched, err := re.MatchString(pin)
+				if err != nil {
+					return fmt.Errorf("failed to validate PIN: %w", err)
+				}
+
+				if !matched {
+					return fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated digits, birth years, or dates")
+				}
+
+				return nil
+			})),
+		validation.Field(&s.ConfirmPin,
+			validation.Required.Error("confirm PIN is required"),
+			validation.By(func(value interface{}) error {
+				confirmNePIN, ok := value.(string)
+				if !ok {
+					return errors.New("confirm new pin must be string type")
+				}
+
+				if confirmNePIN != s.Pin {
+					return errors.New("PINs do not match")
+				}
+
+				return nil
+			}),
+		))
+}
+
+// UpdatePinRequest represents the payload for updating an existing PIN.
+type UpdatePinRequest struct {
+	// One-time password for verification.
+	OTP string `json:"otp,omitempty"`
+	// The new PIN to replace the existing one.
+	Pin string `json:"pin,omitempty"`
+}
+
+// VerifyPinRequest represents the payload for PIN verification.
+type VerifyPinRequest struct {
+	// The PIN to be verified.
+	Pin string `json:"pin"`
+}
+
+// ConfirmResetPinRequest represents the payload for confirming PIN reset.
+type ConfirmResetPinRequest struct {
+	// One-time password for reset confirmation.
+	OTP string `json:"otp,omitempty"`
+}
+
+// ResetPinRequest represents the payload for resetting a PIN.
+type ResetPinRequest struct {
+	// The current PIN before reset.
+	CurrentPin string `json:"current_pin"`
+	// Contains the new PIN and confirmation (embedded SetPinRequest).
+	SetPinRequest
+}
+
+func (r ResetPinRequest) Validate() error {
+	return validation.ValidateStruct(&r,
+		validation.Field(&r.CurrentPin, validation.Required.Error("current PIN is required")),
+		validation.Field(&r.SetPinRequest),
+	)
+}
+
+// Pin represents the state and details of a user's PIN.
+type Pin struct {
+	// Number of failed PIN attempts.
+	Attempts int32 `json:"attempts,omitempty"`
+	// Indicates if the PIN is currently locked.
+	Locked bool `json:"locked"`
+	// Timestamp until which the PIN is locked (if applicable).
+	LockedUntil *time.Time `json:"locked_until,omitempty"`
+}
+type PinData struct {
+	// Indicates whether the user has a PIN set.
+	HasPin bool `json:"has_pin,omitempty"`
+	// Timestamp when the PIN was last set.
+	PinSetAt time.Time `json:"pin_set_at,omitempty"`
+	// Hashed version of the PIN (not exposed in responses).
+	HashedPin string `json:"-,omitempty"`
+}
+
+// PinHistoryRow represents a single entry in the PIN history.
+type PinHistoryRow struct {
+	// The hashed PIN from history.
+	PinHash string `json:"pin_hash"`
+	// Timestamp when this PIN was created.
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// SessionData represents user session information
+type SessionData struct {
+	SessionToken     string     `json:"session_token"`
+	SessionExpiresAt time.Time  `json:"session_expires_at"`
+	LastActivityAt   time.Time  `json:"last_activity_at"`
+	ClientInfo       ClientInfo `json:"client_info,omitempty"`
+	CreatedAt        time.Time  `json:"created_at"`
+}
+
+// ClientInfo represents client information for security validation
+type ClientInfo struct {
+	DeviceFingerprint string `json:"device_fingerprint,omitempty"`
+}
+
+// LoginSecurity represents login security status
+type LoginSecurity struct {
+	FailedAttempts int32      `json:"failed_attempts"`
+	Locked         bool       `json:"locked"`
+	LockedUntil    *time.Time `json:"locked_until"`
+}
+
+// UserSecurityStatus represents comprehensive security status
+type UserSecurityStatus struct {
+	PinSecurity   Pin           `json:"pin_security"`
+	LoginSecurity LoginSecurity `json:"login_security"`
+	SessionData   *SessionData  `json:"session_data,omitempty"`
+}
+
+// LoginAttemptData tracks login attempts for a user
+type LoginAttemptData struct {
+	// UserID      string    `json:"user_id"`
+	Attempts    int32     `json:"attempts"`
+	LastAttempt time.Time `json:"last_attempt"`
+	// Type        string    `json:"type"` // "login" or "pin"
+}
+
+// LockData contains lock information for a user
+type LockData struct {
+	UserID      string    `json:"user_id"`
+	LockedAt    time.Time `json:"locked_at"`
+	LockedUntil time.Time `json:"locked_until"`
+	Reason      string    `json:"reason"`
+	Type        string    `json:"type"` // "login" or "pin"
 }

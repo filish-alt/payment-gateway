@@ -34,6 +34,8 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
+
+	// "github.com/go-redis/redis/v8"
 	"github.com/go-redis/redis/v8"
 	"github.com/spf13/viper"
 )
@@ -153,7 +155,14 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.paymentProvider,
 			persistence.wallet,
 		),
-		Auth: auth.Init(log.Named("auth-module"), platform.SSO, persistence.Users),
+		Auth: auth.Init(
+			log.Named("auth-module"),
+			state.AuthConfig,
+			redisClient,
+			persistence.Users,
+			platform.SSO,
+			platform.SMS,
+		),
 		Discount: discount.INIT(persistence.Discount, persistence.price,
 			persistence.UserSubscription, persistence.PaymentIntent, log.Named("discount-module")),
 		role: role.Init(log.Named("role-module"), platform.Opa),
@@ -161,7 +170,9 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			log.Named("user-module"), platform.Opa, persistence.Users,
 			platform.SSO, platform.SMS, viper.GetString("platforms.inivitation_url_user"),
 			viper.GetString("platforms.inivitation_url_merchant"),
-			viper.GetString("platforms.message")),
+			viper.GetString("platforms.message"),
+		),
+
 		Permission: permission.Init(
 			log.Named("permission-module"), platform.Opa, persistence.merchant, state.AuthDomains),
 		PaymentIntent: paymentintent.Init(log.Named("payment-intent-module"),

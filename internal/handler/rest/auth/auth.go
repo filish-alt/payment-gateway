@@ -8,10 +8,12 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 type auth struct {
@@ -72,4 +74,258 @@ func (a *auth) Token(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, statusCode, token, nil)
+}
+
+// SetPin is used to set a new PIN for a user
+//
+//	@Summary		Set PIN
+//	@Description	This endpoint sets a new PIN for a user
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		dto.SetPinRequest		true	"Set Pin Request"
+//	@Success		201		{object}	doc.SuccessResponse		"PIN set successfully"
+//	@Failure		400		{object}	response.ErrorResponse	"Invalid request"
+//	@Security		BearerAuth
+//	@Router			/auth/set-pin [post]
+func (a *auth) SetPin(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	var req dto.SetPinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		a.logger.Error(ctx, "unable to bind set pin request", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	err := a.authModule.SetPin(ctx, ssoID, req)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, nil, nil)
+}
+
+// VerifyPin is used to verify a user's PIN
+//
+//	@Summary		Verify PIN
+//	@Description	This endpoint verifies a user's PIN
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		dto.VerifyPinRequest	true	"Verify PIN Request"
+//	@Success		200		{object}	doc.SuccessResponse		"PIN verified successfully"
+//	@Failure		400		{object}	response.ErrorResponse	"Invalid request"
+//	@Security		BearerAuth
+//	@Router			/auth/verify-pin [post]
+func (a *auth) VerifyPin(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	var req dto.VerifyPinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		a.logger.Error(ctx, "unable to bind verify pin request", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	err := a.authModule.ValidatePIN(ctx, ssoID, req.Pin)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	sessionData, err := a.authModule.HandleSession(ctx, ssoID, utils.GetClientInfo(c))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, sessionData, nil)
+}
+
+// ForgetPin is used to update a user's PIN
+//
+//	@Summary		Forget PIN
+//	@Description	This endpoint updates a user's PIN after verifying the current PIN
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		dto.SetPinRequest		true	"Forget Pin Request"
+//	@Success		200		{object}	doc.SuccessResponse		"PIN updated successfully"
+//	@Failure		400		{object}	response.ErrorResponse	"Invalid request"
+//	@Security		BearerAuth
+//	@Router			/auth/forget-pin [post]
+func (a *auth) ForgetPin(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	var req dto.SetPinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		a.logger.Error(ctx, "unable to bind update pin request", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	err := a.authModule.ForgetPin(ctx, ssoID, req)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
+
+// ResetPin is used to reset a user's PIN
+//
+//	@Summary		Reset PIN
+//	@Description	This endpoint resets a user's PIN
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		dto.ResetPinRequest		true	"Reset Pin Request"
+//	@Success		200		{object}	doc.SuccessResponse		"PIN reset successfully"
+//	@Failure		400		{object}	response.ErrorResponse	"Invalid request"
+//	@Security		BearerAuth
+//	@Router			/auth/reset-pin [post]
+func (a *auth) ResetPin(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	var req dto.ResetPinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		a.logger.Error(ctx, "unable to bind reset pin request", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	err := a.authModule.ResetPin(ctx, ssoID, req)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
+
+// ConfirmResetPin is used to confirm resetting a user's PIN with OTP
+//
+//	@Summary		Confirm Reset PIN
+//	@Description	This endpoint confirms reset of a user's PIN using OTP
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		dto.ConfirmResetPinRequest	true	"Confirm Reset PIN Request"
+//	@Success		200		{object}	doc.SuccessResponse			"PIN reset confirmed"
+//	@Failure		400		{object}	response.ErrorResponse		"Invalid request"
+//	@Security		BearerAuth
+//	@Router			/auth/reset-pin/confirm [post]
+func (a *auth) ConfirmResetPin(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	var req dto.ConfirmResetPinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		a.logger.Error(ctx, "unable to bind reset pin request", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	err := a.authModule.ApproveResetPin(ctx, ssoID, req)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, nil, nil)
+}
+
+// GetPinStatus returns the status of the user's PIN
+//
+//	@Summary		Get PIN Status
+//	@Description	This endpoint returns the status of a user's PIN
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Success		200	{object}	doc.SuccessResponse		"PIN status retrieved"
+//	@Failure		400	{object}	response.ErrorResponse	"Invalid request"
+//	@Security		BearerAuth
+//	@Router			/auth/status [get]
+func (a *auth) GetUserSecurityStatus(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	status, err := a.authModule.GetUserSecurityStatus(ctx, ssoID, utils.GetClientInfo(c))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, status, nil)
 }

@@ -3,28 +3,75 @@ package auth
 import (
 	"context"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	cache "paymentgateway/platform/redis"
+	"sync"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/go-redis/redis/v8"
 )
 
 type auth struct {
-	log logit.Logger
-	// companyUsersPersistence
-	sso             platform.SSO
+	logger          logit.Logger
+	authConfig      state.AuthConfig
+	redisClient     *redis.Client
+	sessionCache    *cache.CacheService[dto.SessionData]
+	attemptsCache   *cache.CacheService[dto.LoginAttemptData]
+	lockCache       *cache.CacheService[dto.LockData]
+	pinCache        *cache.CacheService[dto.UpdatePinRequest]
+	cleanupTicker   *time.Ticker
+	cleanupDone     chan struct{}
+	done            chan struct{}
 	userPersistence storage.Users
+	sso             platform.SSO
+	sms             platform.SMS
+	mu              sync.RWMutex
 }
 
-func Init(log logit.Logger,
+func Init(
+	logger logit.Logger,
+	authConfig state.AuthConfig,
+	redisClient *redis.Client,
+	userPersistence storage.Users,
 	sso platform.SSO,
-	userPersistence storage.Users) module.Auth {
-	return &auth{
-		log:             log,
-		sso:             sso,
+	sms platform.SMS,
+) module.Auth {
+	manager := &auth{
+		logger:      logger,
+		authConfig:  authConfig,
+		redisClient: redisClient,
+		sessionCache: cache.NewCacheService[dto.SessionData](
+			redisClient,
+			authConfig.SessionTimeout,
+		),
+		attemptsCache: cache.NewCacheService[dto.LoginAttemptData](
+			redisClient,
+			authConfig.LoginLockDuration*2, // Keep attempts data longer than lock duration
+		),
+		lockCache: cache.NewCacheService[dto.LockData](
+			redisClient,
+			authConfig.LoginLockDuration,
+		),
+		pinCache: cache.NewCacheService[dto.UpdatePinRequest](
+			redisClient,
+			authConfig.PinOtpDuration,
+		),
+		cleanupDone:     make(chan struct{}),
+		done:            make(chan struct{}),
 		userPersistence: userPersistence,
+		sso:             sso,
+		sms:             sms,
+		mu:              sync.RWMutex{},
 	}
+
+	// Start cleanup routine
+	manager.startCleanupRoutine()
+
+	return manager
 }
 func (a *auth) Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error) {
 	// get access token from sso

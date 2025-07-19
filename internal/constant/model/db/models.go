@@ -1110,6 +1110,8 @@ type User struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt sql.NullTime
+	PinHash   sql.NullString
+	PinSetAt  sql.NullTime
 }
 
 type UserMandate struct {
@@ -1121,6 +1123,14 @@ type UserMandate struct {
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 	DeletedAt                sql.NullTime
+}
+
+type UserPinHistory struct {
+	ID        uuid.UUID
+	UserSsoID string
+	PinHash   string
+	CreatedAt time.Time
+	DeletedAt sql.NullTime
 }
 
 type UserSubscription struct {

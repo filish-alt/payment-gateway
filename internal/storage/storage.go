@@ -230,6 +230,10 @@ type Users interface {
 	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
 		*response.MetaData, error)
 	UserExists(ctx context.Context, userID uuid.UUID) (bool, error)
+	SetUserPin(ctx context.Context, ssoID string, pinHash string) error
+	GetUserPinData(ctx context.Context, ssoID string) (*dto.PinData, error)
+	AddPinToHistory(ctx context.Context, ssoID string, pinHash string, limit int32) error
+	GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHistoryRow, error)
 }
 type Discount interface {
 	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,

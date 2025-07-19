@@ -173,7 +173,17 @@ func Initiate() {
 
 	g1 := server.Group("/api")
 	// Initiate Routing
-	domain.InitRouter(g1.Group("/v2"), handler, persistence, log, state, platform.Token, platform, wsManager)
+	domain.InitRouter(
+		g1.Group("/v2"),
+		handler,
+		module,
+		persistence,
+		log,
+		state,
+		platform.Token,
+		platform,
+		wsManager,
+	)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
