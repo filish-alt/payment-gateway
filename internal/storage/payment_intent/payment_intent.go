@@ -517,11 +517,13 @@ func (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Cont
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err = errors.ErrNoRecordFound.Wrap(err, "summary not found")
 			p.logger.Error(ctx, "summary not found", zap.Error(err))
+
 			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get summary")
 		p.logger.Error(ctx, "unable to get summary", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -533,6 +535,7 @@ func (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Cont
 				zap.String("payment methods", string(dbSummary.PaymentMethods.Bytes)),
 				zap.Error(err),
 			)
+
 			return nil, errors.ErrInternalServerError.Wrap(err, "invalid payment methods data")
 		}
 	}

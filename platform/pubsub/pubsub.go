@@ -13,13 +13,14 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"github.com/go-redis/redis/v8"
+	"github.com/go-redsync/redsync/v4"
 	"github.com/google/uuid"
+	goredislib "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
 type pubsub struct {
-	client          *redis.Client
+	client          *goredislib.Client
 	logger          logit.Logger
 	serverID        uuid.UUID
 	mu              sync.RWMutex
@@ -27,10 +28,13 @@ type pubsub struct {
 	responseHandler map[string]dto.ResponseHandler
 	wg              sync.WaitGroup
 	done            chan struct{}
+	redSync         *redsync.Redsync
+	processedKeyTTL time.Duration
 }
 
-func NewPubSub(client *redis.Client, logger logit.Logger,
-	serverID uuid.UUID, subscribers []string) platform.PubSub {
+func NewPubSub(client *goredislib.Client, logger logit.Logger,
+	serverID uuid.UUID, subscribers []string,
+	rs *redsync.Redsync) platform.PubSub {
 	ps := &pubsub{
 		client:          client,
 		logger:          logger,
@@ -38,6 +42,8 @@ func NewPubSub(client *redis.Client, logger logit.Logger,
 		subscribers:     subscribers,
 		responseHandler: make(map[string]dto.ResponseHandler),
 		done:            make(chan struct{}),
+		redSync:         rs,
+		processedKeyTTL: 30 * time.Second,
 	}
 
 	ps.startPubSub()
@@ -47,9 +53,10 @@ func NewPubSub(client *redis.Client, logger logit.Logger,
 
 func (p *pubsub) RouteEvent(ctx context.Context, msg dto.PubSubEvent) {
 	p.mu.RLock()
-	defer p.mu.RUnlock()
+	handler, ok := p.responseHandler[msg.Type]
+	p.mu.RUnlock()
 
-	if handler, ok := p.responseHandler[msg.Type]; ok {
+	if ok {
 		handler(ctx, msg.Data)
 	} else {
 		err := errors.ErrRedisPubSubNoHandler.Wrap(
@@ -113,29 +120,25 @@ func (p *pubsub) startPubSub() {
 	}
 }
 
-func (p *pubsub) handleMessage(msg *redis.Message) {
-	// Create fresh context with timeout for each message
+//nolint:nestif
+func (p *pubsub) handleMessage(msg *goredislib.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel == string(constant.PubSubCallbackNotify) {
-		// Handle key expiration with distributed lock
+	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel ==
+		string(constant.PubSubCallbackNotify) {
 		expiredKey := msg.Payload
 		lockKey := fmt.Sprintf("lock:%s", expiredKey)
+		// processedKey := fmt.Sprintf("processed:%s", expiredKey)
 
-		// Attempt to acquire a distributed lock
-		acquired, err := p.client.SetNX(ctx, lockKey, p.serverID.String(), 30*time.Second).Result()
-		if err != nil {
-			p.logger.Error(ctx, "failed to acquire lock",
-				zap.Error(err),
-				zap.String("key", expiredKey),
-				zap.String("channel", msg.Channel),
-			)
+		// Use redsync for distributed locking
+		mutex := p.redSync.NewMutex(lockKey,
+			redsync.WithExpiry(p.processedKeyTTL),
+			redsync.WithTries(3),
+			redsync.WithRetryDelay(100*time.Millisecond),
+		)
 
-			return
-		}
-
-		if !acquired {
+		if err := mutex.LockContext(ctx); err != nil {
 			p.logger.Info(ctx, "lock already acquired by another server, skipping",
 				zap.String("key", expiredKey),
 				zap.String("channel", msg.Channel),
@@ -144,51 +147,83 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 			return
 		}
 
-		// Lock acquired, ensure it’s released after processing
+		// CRITICAL: Set up defer to release lock immediately after acquisition
 		defer func() {
-			if err := p.client.Del(ctx, lockKey).Err(); err != nil {
-				p.logger.Error(ctx, "failed to release lock",
-					zap.Error(err), zap.String("key", lockKey),
-				)
+			// Use a new context for unlocking to ensure it runs even if the original context times out
+			if ok, err := mutex.UnlockContext(context.Background()); !ok || err != nil {
+				p.logger.Error(context.Background(), "failed to release lock",
+					zap.String("key", lockKey), zap.Error(err))
 			}
 		}()
+
+		// Double-check if already processed after getting lock
+		// alreadyProcessed, err := p.client.Exists(ctx, processedKey).Result()
+		// if err != nil {
+		// 	p.logger.Error(ctx, "failed to double-check if key is already processed",
+		// 		zap.String("key", expiredKey),
+		// 		zap.Error(err))
+
+		// 	return
+		// }
+
+		// if alreadyProcessed == 1 {
+		// 	p.logger.Info(ctx, "key already processed by another server after lock acquisition, skipping",
+		// 		zap.String("key", expiredKey))
+		// 	return
+		// }
+
+		// // Mark the key as processed with TTL
+		// if err := p.client.Set(ctx, processedKey, p.serverID.String(), p.processedKeyTTL).Err(); err != nil {
+		// 	p.logger.Error(ctx, "critical: failed to mark key as processed, aborting",
+		// 		zap.String("key", expiredKey),
+		// 		zap.Error(err))
+		// 	// DO NOT continue processing if we can't mark the key.
+		// 	// This prevents duplicate processing. The lock will be released
+		// 	// and another server can retry the entire operation.
+		// 	return
+		// }
+
 		p.logger.Info(ctx, "processing key expiration",
 			zap.String("key", msg.Payload),
 			zap.String("channel", msg.Channel),
 		)
 	}
 
+	// Handle expiration event
 	if msg.Channel == string(constant.PubSubRedisKeyExpired) {
-		// Create event for key expiration
 		eventPtr, err := extractEventTypeAndData(msg.Payload)
 		if err != nil {
 			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to build an event from expired redis key")
 			p.logger.Warn(ctx, "failed to build an event from expired redis key",
 				zap.Error(err), zap.String("key", msg.Payload))
+
 			return
 		}
-		// Skip if this is ephemeral
+
 		if eventPtr.Type == "ephemeral" {
 			p.logger.Debug(ctx, "bypassing ephemeral key expiration",
 				zap.String("key", msg.Payload))
 			return
 		}
+
 		p.RouteEvent(ctx, *eventPtr)
-	} else {
-		// Handle non-expiration messages (unchanged)
-		var event dto.PubSubEvent
-		if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
-			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to unmarshal message")
-			p.logger.Error(ctx, "unmarshal error",
-				zap.Error(err),
-				zap.String("channel", msg.Channel),
-			)
 
-			return
-		}
-
-		p.RouteEvent(ctx, event)
+		return
 	}
+
+	// Handle other message types
+	var event dto.PubSubEvent
+	if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
+		err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to unmarshal message")
+		p.logger.Error(ctx, "unmarshal error",
+			zap.Error(err),
+			zap.String("channel", msg.Channel),
+		)
+
+		return
+	}
+
+	p.RouteEvent(ctx, event)
 }
 
 func (p *pubsub) RegisterHandler(handler dto.ResponseHandler, eventType string) {
@@ -213,6 +248,7 @@ func extractEventTypeAndData(key string) (event *dto.PubSubEvent, err error) {
 		err := fmt.Errorf("redis key does not have expected format")
 		return nil, err
 	}
+
 	return &dto.PubSubEvent{
 		Type: value[0],
 		Data: []byte(value[1]),

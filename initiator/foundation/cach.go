@@ -5,23 +5,26 @@ import (
 	"paymentgateway/internal/constant/state"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"github.com/go-redis/redis/v8"
+	goredislib "github.com/redis/go-redis/v9"
+
+	"github.com/go-redsync/redsync/v4"
+	"github.com/go-redsync/redsync/v4/redis/goredis/v9"
 	"go.uber.org/zap"
 )
 
-func InitRedis(log logit.Logger, config state.RedisConfig) *redis.Client {
+func InitRedis(log logit.Logger, config state.RedisConfig) (*goredislib.Client, *redsync.Redsync) {
 	//url := "redis://user:password@localhost:6379/0?protocol=3"
 	ctx := context.Background()
 
-	opts, err := redis.ParseURL(config.RedisURL)
+	opts, err := goredislib.ParseURL(config.RedisURL)
 	if err != nil {
 		log.Fatal(ctx, "unable to parse redis url",
 			zap.Error(err))
 
-		return nil
+		return nil, nil
 	}
 
-	client := redis.NewClient(opts)
+	client := goredislib.NewClient(opts)
 
 	// Ping the Redis server to check the connection
 	_, err = client.Ping(ctx).Result()
@@ -29,7 +32,7 @@ func InitRedis(log logit.Logger, config state.RedisConfig) *redis.Client {
 		log.Fatal(ctx, "unable to connect to Redis server",
 			zap.Error(err))
 
-		return nil
+		return nil, nil
 	}
 	// Enable keyspace notifications for expired events
 	err = client.ConfigSet(ctx, "notify-keyspace-events", "Ex").Err()
@@ -38,6 +41,9 @@ func InitRedis(log logit.Logger, config state.RedisConfig) *redis.Client {
 	} else {
 		log.Info(ctx, "Keyspace notifications for expiration enabled")
 	}
+	// ⭐ Redsync setup from your existing Redis client
+	pool := goredis.NewPool(client)
+	rs := redsync.New(pool)
 
-	return client
+	return client, rs
 }

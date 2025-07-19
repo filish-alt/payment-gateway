@@ -363,6 +363,7 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(c *gin.Context) {
 		er := errors.ErrBadRequest.Wrap(err, "invalid query parameters")
 		p.logger.Error(ctx, "query binding failed", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 
