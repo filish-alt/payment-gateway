@@ -28,7 +28,7 @@ func TestDistributedLockingMultipleServers(t *testing.T) {
 		Password: "", // no password
 		DB:       0,  // default DB
 	})
-	// ⭐ Redsync setup from your existing Redis client
+	// ⭐️ Redsync setup from your existing Redis client
 	pool := goredis.NewPool(client)
 	rs := redsync.New(pool)
 	// Test Redis connection
@@ -51,6 +51,7 @@ func TestDistributedLockingMultipleServers(t *testing.T) {
 
 	// Track which servers processed messages
 	var processedBy []uuid.UUID
+
 	var mu sync.Mutex
 
 	// Mock handler that records which server processed the message
@@ -58,6 +59,7 @@ func TestDistributedLockingMultipleServers(t *testing.T) {
 		return func(ctx context.Context, data []byte) {
 			mu.Lock()
 			defer mu.Unlock()
+
 			processedBy = append(processedBy, serverID)
 
 			// Simulate some processing time
@@ -85,34 +87,59 @@ func TestDistributedLockingMultipleServers(t *testing.T) {
 
 	// Use WaitGroup to synchronize the test
 	var wg sync.WaitGroup
+
 	wg.Add(3)
 
 	// Simulate all 3 servers receiving the same key expiration message simultaneously
 	go func() {
 		defer wg.Done()
+
 		msg := &goredislib.Message{
 			Channel: string(constant.PubSubRedisKeyExpired),
 			Payload: expiredKey,
 		}
-		pubsub1.(*pubsub).handleMessage(msg)
+
+		pubsub1, ok := pubsub1.(*pubsub)
+		if !ok {
+			t.Errorf("failed to cast pubsub1 to *pubsub")
+			return
+		}
+
+		pubsub1.handleMessage(msg)
 	}()
 
 	go func() {
 		defer wg.Done()
+
 		msg := &goredislib.Message{
 			Channel: string(constant.PubSubRedisKeyExpired),
 			Payload: expiredKey,
 		}
-		pubsub2.(*pubsub).handleMessage(msg)
+
+		pubsub2, ok := pubsub2.(*pubsub)
+		if !ok {
+			t.Errorf("failed to cast pubsub2 to *pubsub")
+			return
+		}
+
+		pubsub2.handleMessage(msg)
 	}()
 
 	go func() {
 		defer wg.Done()
+
 		msg := &goredislib.Message{
 			Channel: string(constant.PubSubRedisKeyExpired),
 			Payload: expiredKey,
 		}
-		pubsub3.(*pubsub).handleMessage(msg)
+
+		pubsub3, ok := pubsub3.(*pubsub)
+		if !ok {
+			t.Errorf("failed to cast pubsub3 to *pubsub")
+			return
+		}
+
+		pubsub3.handleMessage(msg)
 	}()
 
 	// Wait for all goroutines to complete
@@ -125,7 +152,8 @@ func TestDistributedLockingMultipleServers(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	assert.Equal(t, 1, len(processedBy), "Expected exactly one server to process the message, but got %d", len(processedBy))
+	assert.Equal(t, 1, len(processedBy),
+		"Expected exactly one server to process the message, but got %d", len(processedBy))
 
 	if len(processedBy) == 1 {
 		t.Logf("Success: Only server %s processed the message", processedBy[0])
@@ -154,7 +182,7 @@ func TestDistributedLockingSequentialProcessing(t *testing.T) {
 		Password: "", // no password
 		DB:       0,  // default DB
 	})
-	// ⭐ Redsync setup from your existing Redis client
+	// ⭐️ Redsync setup from your existing Redis client
 	pool := goredis.NewPool(client)
 	rs := redsync.New(pool)
 	// Test Redis connection
@@ -179,6 +207,7 @@ func TestDistributedLockingSequentialProcessing(t *testing.T) {
 		serverID uuid.UUID
 		message  string
 	}
+
 	var mu sync.Mutex
 
 	// Mock handler that records which server processed which message
@@ -186,6 +215,7 @@ func TestDistributedLockingSequentialProcessing(t *testing.T) {
 		return func(ctx context.Context, data []byte) {
 			mu.Lock()
 			defer mu.Unlock()
+
 			processedMessages = append(processedMessages, struct {
 				serverID uuid.UUID
 				message  string
@@ -217,7 +247,14 @@ func TestDistributedLockingSequentialProcessing(t *testing.T) {
 			Channel: string(constant.PubSubRedisKeyExpired),
 			Payload: expiredKey,
 		}
-		pubsub1.(*pubsub).handleMessage(msg)
+
+		pubsub1, ok := pubsub1.(*pubsub)
+		if !ok {
+			t.Errorf("failed to cast pubsub1 to *pubsub")
+			return
+		}
+
+		pubsub1.handleMessage(msg)
 
 		// Small delay to ensure sequential processing
 		time.Sleep(50 * time.Millisecond)
@@ -252,7 +289,7 @@ func TestDistributedLockingWithNonExpiredMessages(t *testing.T) {
 		Password: "", // no password
 		DB:       0,  // default DB
 	})
-	// ⭐ Redsync setup from your existing Redis client
+	// ⭐️ Redsync setup from your existing Redis client
 	pool := goredis.NewPool(client)
 	rs := redsync.New(pool)
 	// Test Redis connection
@@ -274,6 +311,7 @@ func TestDistributedLockingWithNonExpiredMessages(t *testing.T) {
 
 	// Track which servers processed messages
 	var processedBy []uuid.UUID
+
 	var mu sync.Mutex
 
 	// Mock handler that records which server processed the message
@@ -281,6 +319,7 @@ func TestDistributedLockingWithNonExpiredMessages(t *testing.T) {
 		return func(ctx context.Context, data []byte) {
 			mu.Lock()
 			defer mu.Unlock()
+
 			processedBy = append(processedBy, serverID)
 		}
 	}
@@ -299,25 +338,42 @@ func TestDistributedLockingWithNonExpiredMessages(t *testing.T) {
 
 	// Use WaitGroup to synchronize the test
 	var wg sync.WaitGroup
+
 	wg.Add(2)
 
 	// Simulate both servers receiving the same regular message
 	go func() {
 		defer wg.Done()
+
 		msg := &goredislib.Message{
 			Channel: "test_channel",
 			Payload: `{"type":"test_event","data":"dGVzdF9kYXRh"}`, // base64 encoded "test_data"
 		}
-		pubsub1.(*pubsub).handleMessage(msg)
+
+		pubsub1, ok := pubsub1.(*pubsub)
+		if !ok {
+			t.Errorf("failed to cast pubsub1 to *pubsub")
+			return
+		}
+
+		pubsub1.handleMessage(msg)
 	}()
 
 	go func() {
 		defer wg.Done()
+
 		msg := &goredislib.Message{
 			Channel: "test_channel",
 			Payload: `{"type":"test_event","data":"dGVzdF9kYXRh"}`, // base64 encoded "test_data"
 		}
-		pubsub2.(*pubsub).handleMessage(msg)
+
+		pubsub2, ok := pubsub2.(*pubsub)
+		if !ok {
+			t.Errorf("failed to cast pubsub2 to *pubsub")
+			return
+		}
+
+		pubsub2.handleMessage(msg)
 	}()
 
 	// Wait for all goroutines to complete
@@ -330,7 +386,8 @@ func TestDistributedLockingWithNonExpiredMessages(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	assert.Equal(t, 2, len(processedBy), "Expected both servers to process regular pub/sub messages, but got %d", len(processedBy))
+	assert.Equal(t, 2, len(processedBy),
+		"Expected both servers to process regular pub/sub messages, but got %d", len(processedBy))
 
 	t.Logf("Success: Both servers processed the regular message: %v", processedBy)
 
