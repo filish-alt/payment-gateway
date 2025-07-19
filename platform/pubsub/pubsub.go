@@ -128,7 +128,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		// Use redsync for distributed locking
 		mutex := p.redSync.NewMutex(lockKey,
 			redsync.WithExpiry(30*time.Second),
-			redsync.WithTries(3),
+			redsync.WithTries(1),
 			redsync.WithRetryDelay(100*time.Millisecond),
 		)
 
