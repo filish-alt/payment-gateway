@@ -231,6 +231,52 @@ func (ns NullMethods) Value() (driver.Value, error) {
 	return string(ns.Methods), nil
 }
 
+type PaymentReason string
+
+const (
+	PaymentReasonWALLETTOPUP     PaymentReason = "WALLET_TOPUP"
+	PaymentReasonMERCHANTPAYMENT PaymentReason = "MERCHANT_PAYMENT"
+	PaymentReasonP2PTRANSFER     PaymentReason = "P2P_TRANSFER"
+	PaymentReasonSUBSCRIPTION    PaymentReason = "SUBSCRIPTION"
+	PaymentReasonREFUND          PaymentReason = "REFUND"
+	PaymentReasonBONUS           PaymentReason = "BONUS"
+)
+
+func (e *PaymentReason) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentReason(s)
+	case string:
+		*e = PaymentReason(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentReason: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentReason struct {
+	PaymentReason PaymentReason
+	Valid         bool // Valid is true if PaymentReason is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentReason) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentReason, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentReason.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentReason) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentReason), nil
+}
+
 type PaymentStatus string
 
 const (
@@ -907,12 +953,14 @@ type PaymentIntent struct {
 	ExpireAt                 sql.NullTime
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
-	MerchantID               uuid.UUID
+	MerchantID               uuid.NullUUID
 	DiscountID               uuid.NullUUID
 	ConfigVersion            sql.NullInt32
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
 	WalletID                 uuid.NullUUID
+	UserID                   sql.NullString
+	PaymentReason            PaymentReason
 }
 
 type PaymentMethod struct {

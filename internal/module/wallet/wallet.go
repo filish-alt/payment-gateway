@@ -48,6 +48,7 @@ type wallet struct {
 	configPersistence        storage.Config
 	currencyPersistence      storage.Currency
 	discountPersistence      storage.Discount
+	userPersistence          storage.Users
 }
 
 func Init(logger logit.Logger,
@@ -62,6 +63,7 @@ func Init(logger logit.Logger,
 	configPersistence storage.Config,
 	currencyPersistence storage.Currency,
 	discountPersistence storage.Discount,
+	userPersistence storage.Users,
 ) module.Wallet {
 	return &wallet{
 		logger:                   logger,
@@ -76,6 +78,7 @@ func Init(logger logit.Logger,
 		configPersistence:        configPersistence,
 		currencyPersistence:      currencyPersistence,
 		discountPersistence:      discountPersistence,
+		userPersistence:          userPersistence,
 	}
 }
 

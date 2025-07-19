@@ -52,6 +52,8 @@ type PaymentIntent struct {
 	SplitPaymentRule  []SplitPaymentRule `json:"split_payment_rule,omitempty"`
 	WalletID          uuid.UUID          `json:"wallet_id,omitempty"`
 	Wallet            Wallet             `json:"wallet,omitempty"`
+	UserID            string
+	PaymentReason     constant.PaymentReason `json:"payment_reason,omitempty"`
 }
 
 type CreateSplitPaymentRule struct {
@@ -112,6 +114,8 @@ type CreatePaymentIntent struct {
 	PaymentMethodList        []uuid.UUID              `json:"payment_method_list,omitempty"`
 	SplitPaymentRules        []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 	WalletID                 uuid.UUID                `json:"wallet_id"`
+	UserID                   string                   `json:"user_id,omitempty"`
+	PaymentReason            constant.PaymentReason   `json:"payment_reason,omitempty"`
 }
 
 type InitPaymentIntent struct {
@@ -152,6 +156,30 @@ type InitPaymentIntent struct {
 	SplitPaymentRules []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 	// WalletID identifies the wallet to be used for the payment
 	WalletID uuid.UUID `json:"wallet_id,omitempty"`
+}
+type InitDeposit struct {
+	// ThirdPartyPaymentID is the identifier from external payment processors
+	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
+	// PaymentType indicates the type of payment being initiated
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
+	// Amount is the total value of the payment
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// CurrencyID specifies the currency for the payment
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	ReturnURL  string    `json:"return_url,omitempty"`
+	// BranchID identifies the specific branch/location for the transaction
+	BranchID uuid.UUID `json:"branch_id,omitempty"`
+	// Description provides details about the payment purpose
+	Description string `json:"description,omitempty"`
+	// Extra contains additional metadata for the payment
+	Extra map[string]interface{} `json:"extra,omitempty"`
+	// BillRefNO is a reference number for billing purposes
+	BillRefNO string `json:"bill_ref_no,omitempty"`
+	// Customer contains payer information
+	Customer Customer `json:"customer,omitempty"`
 }
 
 func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
@@ -232,6 +260,56 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 
 			return sc.Validate()
 		}))),
+	)
+}
+func (c InitDeposit) Validate(pm []PaymentMethod) error {
+	return validation.ValidateStruct(
+
+		&c,
+		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
+			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
+				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
+		validation.Field(&c.CurrencyID, validation.Required.Error("Currency id is required"),
+			validation.Required.Error("currency id is required"),
+			validation.By(func(value interface{}) error {
+				currencyID, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("currency id must be uuid")
+				}
+
+				if currencyID == uuid.Nil {
+					return fmt.Errorf("currency id must be valid uuid")
+				}
+
+				return nil
+			},
+			),
+		),
+		validation.Field(&c.Customer, validation.By(func(value interface{}) error {
+			customer, ok := value.(Customer)
+			if !ok {
+				return fmt.Errorf("invalid customer details")
+			}
+
+			if customer.PhoneNumber == "" {
+				return fmt.Errorf("phone number is required")
+			}
+
+			if emailErr := validation.Validate(customer.Email,
+				validation.When(customer.Email != "",
+					validation.Required.Error("invalid email provided"),
+					is.EmailFormat.Error("invalid email provided"))); emailErr != nil {
+				return emailErr
+			}
+
+			return ValidatePhone(customer.PhoneNumber)
+		})),
+		validation.Field(&c.Description, validation.When(c.Description != "",
+			validation.Match(regexp.MustCompile("^[a-zA-Z0-9 ]+$")).
+				Error("must contain only letters and numbers"),
+		),
+		),
+		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
 	)
 }
 

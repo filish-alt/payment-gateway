@@ -62,11 +62,13 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		CustomerID:               param.CustomerID,
 		SplitBill:                db.StatusBool(param.SplitBill),
 		BillRefNo:                sql.StringOrNull(param.BillRefNO),
-		MerchantID:               param.MerchantID,
+		MerchantID:               sql.UUIDOrNull(param.MerchantID),
 		ConfigVersion:            sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList:        param.PaymentMethodList,
 		WalletID:                 sql.UUIDOrNull(param.WalletID),
+		UserID:                   sql.StringOrNull(param.UserID),
+		PaymentReason:            db.PaymentReason(param.PaymentReason),
 	}, param.SplitPaymentRules)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -107,12 +109,14 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
-		MerchantID:               paymentIntent.MerchantID,
+		MerchantID:               paymentIntent.MerchantID.UUID,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 		PaymentMethodList:        paymentIntent.PaymentMethodList,
 		WalletID:                 paymentIntent.WalletID.UUID,
 		Wallet:                   dto.Wallet{ID: paymentIntent.WalletID.UUID},
+		UserID:                   paymentIntent.UserID.String,
+		PaymentReason:            constant.PaymentReason(paymentIntent.PaymentReason),
 	}, nil
 }
 
@@ -179,10 +183,12 @@ func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
-		MerchantID:               paymentIntent.MerchantID,
+		MerchantID:               paymentIntent.MerchantID.UUID,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 		PaymentMethodList:        paymentIntent.PaymentMethodList,
+		UserID:                   paymentIntent.UserID.String,
+		PaymentReason:            constant.PaymentReason(paymentIntent.PaymentReason),
 	}, nil
 }
 
@@ -296,12 +302,14 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
-		MerchantID:               paymentIntent.MerchantID,
+		MerchantID:               paymentIntent.MerchantID.UUID,
 		Merchant:                 merchant,
 		Currency:                 currency,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 		SplitPaymentRule:         splitRule,
+		UserID:                   paymentIntent.UserID.String,
+		PaymentReason:            constant.PaymentReason(paymentIntent.PaymentReason),
 	}, nil
 }
 
@@ -404,6 +412,8 @@ func (p *paymentIntentPersistence) GetPaymentList(
 			PaymentMethodList:        payment.PaymentMethodList,
 			Wallet:                   wallet,
 			WalletID:                 payment.WalletID,
+			UserID:                   payment.UserID.String,
+			PaymentReason:            constant.PaymentReason(payment.PaymentReason),
 		})
 	}
 
@@ -449,7 +459,7 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 	rows, err := p.persistenceQueries.GetTransactionSummaryWithPeriod(ctx,
 		db.GetTransactionSummaryWithPeriodParams{
 			ComparedBy:  string(comparedBy),
-			MerchantID:  merchantID,
+			MerchantID:  sql.UUIDOrNull(merchantID),
 			StartTime:   startTime,
 			EndTime:     endTime,
 			PaymentType: sql.StringOrNull(string(paymentType)),
@@ -509,7 +519,7 @@ func (p *paymentIntentPersistence) CreateSplitPaymentRule(
 func (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
 	arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error) {
 	dbSummary, err := p.persistenceQueries.PaymentTypeSummaryByMerchant(ctx, db.PaymentTypeSummaryByMerchantParams{
-		MerchantID:      arg.MerchantID,
+		MerchantID:      sql.UUIDOrNull(arg.MerchantID),
 		CurrWindowStart: arg.StartDate,
 		CurrWindowEnd:   arg.EndDate,
 	})
