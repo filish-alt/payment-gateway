@@ -108,7 +108,7 @@ func (s *resetPinTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.apiTest.SetHeader("X-Device-Fingerprint", "test-device-fingerprint")
 		s.apiTest.SetHeader("Content-Type", "application/json")
 
-		return ctx, s.lockCache.InvalidateByPattern(ctx, constant.ResetPinOtpCachePattern)
+		return ctx, s.lockCache.InvalidateByPattern(ctx, constant.AllLocksPattern)
 	})
 	// Clean up after each scenario
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {

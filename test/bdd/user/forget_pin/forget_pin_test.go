@@ -38,6 +38,7 @@ type forgetPinTest struct {
 	forgetInitiated bool
 	otpReceived     bool
 	cacheService    *redis.CacheService[dto.UpdatePinRequest]
+	lockCache       *redis.CacheService[dto.LockData]
 }
 
 func TestForgetPin(t *testing.T) {
@@ -52,6 +53,7 @@ func TestForgetPin(t *testing.T) {
 		DB: m.Conn,
 	}
 	m.cacheService = redis.NewCacheService[dto.UpdatePinRequest](m.RedisClient, 5*time.Minute)
+	m.lockCache = redis.NewCacheService[dto.LockData](m.RedisClient, 5*time.Minute)
 
 	m.apiTest.InitializeServer(m.Server)
 	m.apiTest.RunTest(t, "forget pin test",
@@ -113,6 +115,12 @@ func (s *forgetPinTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.resetTestState()
 
 		return ctx, nil
+	})
+
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
+		s.resetTestState()
+
+		return ctx, s.lockCache.InvalidateByPattern(ctx, constant.ResetPinOtpCachePattern)
 	})
 }
 
