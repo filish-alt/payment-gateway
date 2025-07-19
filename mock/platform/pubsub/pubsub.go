@@ -13,13 +13,13 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
+	goredislib "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
 type pubsub struct {
-	client          *redis.Client
+	client          *goredislib.Client
 	logger          logit.Logger
 	serverID        uuid.UUID
 	mu              sync.RWMutex
@@ -29,7 +29,7 @@ type pubsub struct {
 	done            chan struct{}
 }
 
-func NewPubSubMock(client *redis.Client, logger logit.Logger,
+func NewPubSubMock(client *goredislib.Client, logger logit.Logger,
 	serverID uuid.UUID, subscribers []string) platform.PubSub {
 	ps := &pubsub{
 		client:          client,
@@ -113,7 +113,7 @@ func (p *pubsub) startPubSub() {
 	}
 }
 
-func (p *pubsub) handleMessage(msg *redis.Message) {
+func (p *pubsub) handleMessage(msg *goredislib.Message) {
 	// Create fresh context with timeout for each message
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -125,6 +125,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to build an event from expired redis key")
 			p.logger.Warn(ctx, "failed to build an event from expired redis key",
 				zap.Error(err), zap.String("key", msg.Payload))
+
 			return
 		}
 		// Skip if this is ephemeral
@@ -133,6 +134,7 @@ func (p *pubsub) handleMessage(msg *redis.Message) {
 				zap.String("key", msg.Payload))
 			return
 		}
+
 		p.RouteEvent(ctx, *eventPtr)
 	} else {
 		// Handle non-expiration messages (unchanged)
@@ -173,6 +175,7 @@ func extractEventTypeAndData(key string) (event *dto.PubSubEvent, err error) {
 		err := fmt.Errorf("redis key does not have expected format")
 		return nil, err
 	}
+
 	return &dto.PubSubEvent{
 		Type: value[0],
 		Data: []byte(value[1]),

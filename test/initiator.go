@@ -17,7 +17,8 @@ import (
 
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
-	"github.com/go-redis/redis/v8"
+	goredislib "github.com/redis/go-redis/v9"
+
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -115,7 +116,7 @@ type Instance struct {
 	PersistDB   persistencedb.PersistenceDB
 	Platform    platform.Layer
 	State       foundation.State
-	RedisClient *redis.Client
+	RedisClient *goredislib.Client
 }
 
 func Initiate(path string) (Instance, func() error) {
@@ -188,13 +189,13 @@ func Initiate(path string) (Instance, func() error) {
 		log.Error(context.Background(), "failed to seed sso mock data", zap.Error(err))
 	}
 	// initialize redis connection
-	redisClient := foundation.InitRedis(log, state.RedisConfig)
+	redisClient, rs := foundation.InitRedis(log, state.RedisConfig)
 	//initiate nexuses
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatformMock(state, path+viper.GetString("public_key"),
-		path+viper.GetString("private_key"), log, redisClient)
+		path+viper.GetString("private_key"), log, redisClient, rs)
 
 	log.Info(context.Background(), "initialized platform")
 

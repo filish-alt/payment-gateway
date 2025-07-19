@@ -119,17 +119,17 @@ func (a *account) GetTransactionsList(c *gin.Context) {
 
 		return
 	}
+
 	if mID != "" {
 		if param.Filter != "" {
 			param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"merchant_id\":\"`+
 				mID+`\"}"`)
-
 		} else {
 			param.Filter = pagewave.CreateFilter("detail", "@>", `{\"merchant_id\":\"`+
 				mID+`\"}`)
-
 		}
 	}
+
 	data, er := a.module.ListAllTransactions(ctx, param)
 	if er != nil {
 		_ = c.Error(er)
