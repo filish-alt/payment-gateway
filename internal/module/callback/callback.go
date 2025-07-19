@@ -129,7 +129,9 @@ func (c *callback) SetToRedis(callbackID string, retryTime time.Time) error {
 	} else {
 		nextRetryTime = time.Until(retryTime)
 	}
+
 	callbackKey := fmt.Sprintf("%v%v%v", constant.EventCallbackExpired, constant.SplitterColon, callbackID)
+
 	err := c.redisClient.Set(ctx, callbackKey, callbackKey, nextRetryTime).Err()
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error setting callback to redis")

@@ -137,8 +137,10 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 				zap.String("key", expiredKey),
 				zap.String("channel", msg.Channel),
 			)
+
 			return
 		}
+
 		defer func() {
 			if ok, err := mutex.UnlockContext(ctx); !ok || err != nil {
 				p.logger.Error(ctx, "failed to release lock",
@@ -159,6 +161,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to build an event from expired redis key")
 			p.logger.Warn(ctx, "failed to build an event from expired redis key",
 				zap.Error(err), zap.String("key", msg.Payload))
+
 			return
 		}
 
@@ -169,6 +172,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		}
 
 		p.RouteEvent(ctx, *eventPtr)
+
 		return
 	}
 
@@ -180,6 +184,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 			zap.Error(err),
 			zap.String("channel", msg.Channel),
 		)
+
 		return
 	}
 
@@ -208,6 +213,7 @@ func extractEventTypeAndData(key string) (event *dto.PubSubEvent, err error) {
 		err := fmt.Errorf("redis key does not have expected format")
 		return nil, err
 	}
+
 	return &dto.PubSubEvent{
 		Type: value[0],
 		Data: []byte(value[1]),
