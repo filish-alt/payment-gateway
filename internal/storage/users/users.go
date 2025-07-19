@@ -41,11 +41,13 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 	}
 
 	return &dto.Users{
-		ID:        user.ID,
-		SsoID:     user.SsoID,
-		Status:    constant.Status(user.Status),
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		CreatedAt:            user.CreatedAt,
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }
 
@@ -96,11 +98,13 @@ func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, erro
 	}
 
 	return &dto.Users{
-		ID:        user.ID,
-		SsoID:     user.SsoID,
-		Status:    constant.Status(user.Status),
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		CreatedAt:            user.CreatedAt,
+		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }
 func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
@@ -153,6 +157,34 @@ func (u *Users) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) 
 	}
 
 	return true, nil
+}
+func (u *Users) UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error) {
+	user, err := u.db.UpdateUser(ctx, db.UpdateUserParams{
+		SsoID: req.SsoID,
+		Status: db.NullStatus{
+			Valid:  req.Status != constant.Status(""),
+			Status: db.Status(req.Status),
+		},
+		WalletID:             sql.StringOrNull(req.WalletID),
+		PGReceivableWalletID: sql.StringOrNull(req.PGReceivableWalletID),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user")
+		u.logger.Error(ctx,
+			"unable to update user", zap.Error(err), zap.String("user-id", req.SsoID))
+
+		return nil, err
+	}
+
+	return &dto.Users{
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		CreatedAt:            user.CreatedAt,
+		UpdatedAt:            user.UpdatedAt,
+	}, nil
 }
 
 func (u *Users) SetUserPin(ctx context.Context, ssoID string, pinHash string) error {

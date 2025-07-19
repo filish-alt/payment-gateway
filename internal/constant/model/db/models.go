@@ -1104,14 +1104,16 @@ type Transfer struct {
 }
 
 type User struct {
-	ID        uuid.UUID
-	Status    Status
-	SsoID     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	DeletedAt sql.NullTime
-	PinHash   sql.NullString
-	PinSetAt  sql.NullTime
+	ID                   uuid.UUID
+	Status               Status
+	SsoID                string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	DeletedAt            sql.NullTime
+	WalletID             sql.NullString
+	PgReceivableWalletID sql.NullString
+	PinHash              sql.NullString
+	PinSetAt             sql.NullTime
 }
 
 type UserMandate struct {

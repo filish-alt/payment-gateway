@@ -57,8 +57,8 @@ func (c *CacheService[T]) Set(ctx context.Context, key string, item *T) error {
 }
 
 // Delete removes an item from cache
-func (c *CacheService[T]) Delete(ctx context.Context, key string) error {
-	if err := c.client.Unlink(ctx, key).Err(); err != nil {
+func (c *CacheService[T]) Delete(ctx context.Context, key ...string) error {
+	if err := c.client.Unlink(ctx, key...).Err(); err != nil {
 		return fmt.Errorf("failed to delete item from cache: %w", err)
 	}
 
@@ -83,14 +83,28 @@ func (c *CacheService[T]) SetTTL(ctx context.Context, key string, item *T, ttl t
 
 	return nil
 }
-
 func (c *CacheService[T]) InvalidateByPattern(ctx context.Context, pattern string) error {
 	iter := c.client.Scan(ctx, 0, pattern, 0).Iterator()
+
+	const batchSize = 100
+
+	var keys []string
 
 	var firstErr error
 
 	for iter.Next(ctx) {
-		if err := c.client.Del(ctx, iter.Val()).Err(); err != nil && firstErr == nil {
+		keys = append(keys, iter.Val())
+		if len(keys) >= batchSize {
+			if err := c.unlinkKeys(ctx, keys); err != nil && firstErr == nil {
+				firstErr = err
+			}
+
+			keys = keys[:0]
+		}
+	}
+
+	if len(keys) > 0 {
+		if err := c.unlinkKeys(ctx, keys); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
@@ -101,6 +115,14 @@ func (c *CacheService[T]) InvalidateByPattern(ctx context.Context, pattern strin
 
 	if firstErr != nil {
 		return fmt.Errorf("failed to delete some keys: %w", firstErr)
+	}
+
+	return nil
+}
+
+func (c *CacheService[T]) unlinkKeys(ctx context.Context, keys []string) error {
+	if err := c.client.Unlink(ctx, keys...).Err(); err != nil {
+		return fmt.Errorf("failed to unlink keys: %w", err)
 	}
 
 	return nil

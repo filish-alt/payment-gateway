@@ -17,6 +17,7 @@ import (
 	"paymentgateway/internal/glue/routing/config"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
+	"paymentgateway/internal/glue/routing/deprecated"
 	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
 	paymentprovider "paymentgateway/internal/glue/routing/paymentProvider"
@@ -50,6 +51,7 @@ import (
 
 func InitRouter(
 	group *gin.RouterGroup,
+	deprecatedGroup *gin.RouterGroup,
 	handler Handler,
 	module Module,
 	storage PersistenceLayer,
@@ -162,6 +164,9 @@ func InitRouter(
 		state.AuthDomains,
 		authMiddleware,
 		permissions)
+	deprecated.InitRoute(deprecatedGroup, handler.biller, handler.paymentintent,
+		handler.userSubscription, handler.payout, handler.zemenbank, log.Named("deprecated-routes"),
+		state.AuthDomains, authMiddleware)
 
 	// register permissions
 	var x []opa.RegisterPermission

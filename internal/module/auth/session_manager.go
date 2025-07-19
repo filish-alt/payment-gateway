@@ -553,7 +553,7 @@ func (a *auth) cleanupExpiredSessions(ctx context.Context) error {
 
 	var err error
 
-	var keys []string
+	var keys, exKeys []string
 
 	for {
 		// Scan keys in batches
@@ -574,11 +574,15 @@ func (a *auth) cleanupExpiredSessions(ctx context.Context) error {
 			}
 
 			if sessionData != nil && time.Now().After(sessionData.SessionExpiresAt) {
-				if err := a.sessionCache.Delete(ctx, key); err != nil {
-					a.logger.Warn(ctx, "failed to delete expired session", zap.String("key", key), zap.Error(err))
-				}
+				exKeys = append(exKeys, key)
 			}
 		}
+
+		if err := a.sessionCache.Delete(ctx, exKeys...); err != nil {
+			a.logger.Warn(ctx, "failed to delete expired session", zap.Any("key", exKeys), zap.Error(err))
+		}
+
+		exKeys = exKeys[:0]
 
 		if cursor == 0 {
 			break
@@ -593,7 +597,7 @@ func (a *auth) cleanupExpiredLocks(ctx context.Context) error {
 
 	var err error
 
-	var keys []string
+	var keys, exKeys []string
 
 	for {
 		// Scan keys in batches
@@ -610,11 +614,15 @@ func (a *auth) cleanupExpiredLocks(ctx context.Context) error {
 			}
 
 			if lockData != nil && time.Now().After(lockData.LockedUntil) {
-				if err := a.lockCache.Delete(ctx, key); err != nil {
-					a.logger.Warn(ctx, "failed to delete expired lock", zap.String("key", key), zap.Error(err))
-				}
+				exKeys = append(exKeys, key)
 			}
 		}
+
+		if err := a.lockCache.Delete(ctx, exKeys...); err != nil {
+			a.logger.Warn(ctx, "failed to delete expired lock", zap.Any("key", exKeys), zap.Error(err))
+		}
+
+		exKeys = exKeys[:0]
 
 		if cursor == 0 {
 			break

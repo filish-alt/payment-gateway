@@ -63,6 +63,9 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		Internal: state.Domain{
 			Name: string(constant.Internal),
 		},
+		Provider: state.Domain{
+			Name: string(constant.Provider),
+		},
 	}
 	if err := authDomains.Validate(); err != nil {
 		logger.Fatal(context.Background(), "invalid domain input",
@@ -275,6 +278,12 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 
 		ServiceChargeCustom: viper.GetString(
 			"service.accounting.chart_of_account.service_charge_account_custom",
+		),
+		UserWalletParentAccount: viper.GetString(
+			"service.accounting.chart_of_account.user_wallet_parent_account",
+		),
+		UserPgReceivableAccount: viper.GetString(
+			"service.accounting.chart_of_account.user_pg_receivable_account",
 		),
 	}
 	if err := coa.Validate(); err != nil {

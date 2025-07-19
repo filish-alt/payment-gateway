@@ -400,7 +400,7 @@ func (s *enatbankCallbackTest) theBankSendCallbackForProcessingPayment() error {
 	}
 
 	s.apiTest.Body = string(body)
-	s.apiTest.URL = "/api/v2/subscriptions/enatbank/confirm"
+	s.apiTest.URL = "/api/v2/providers/subscriptions/enatbank/confirm"
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SendRequest()
 

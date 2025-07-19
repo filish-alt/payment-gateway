@@ -171,19 +171,18 @@ func Initiate() {
 
 	log.Info(context.Background(), "initializing router")
 
-	g1 := server.Group("/api")
+	mainGroup := server.Group("/api").Group("/v2")
+	deprecatedGroup := server.Group("/v2")
 	// Initiate Routing
-	domain.InitRouter(
-		g1.Group("/v2"),
+	domain.InitRouter(mainGroup,
+		deprecatedGroup,
 		handler,
 		module,
 		persistence,
 		log,
 		state,
 		platform.Token,
-		platform,
-		wsManager,
-	)
+		platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
@@ -230,6 +229,8 @@ func Initiate() {
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("error while shutting down server: %v", err))
 	}
+
+	module.Auth.Close()
 
 	log.Info(context.Background(), "server shutdown complete")
 }

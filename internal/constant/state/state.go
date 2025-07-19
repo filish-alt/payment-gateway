@@ -13,6 +13,7 @@ type AuthDomains struct {
 	User     Domain
 	CheckOut Domain
 	Internal Domain
+	Provider Domain
 }
 
 // OpaConfigs represents the configuration structure for an Open Policy Agent (OPA) service.
@@ -44,7 +45,8 @@ type Domain struct {
 
 func (a AuthDomains) Validate() error {
 	return validation.Validate([]string{
-		a.Merchant.ID, a.System.ID, a.Merchant.Name, a.System.Name, a.User.Name,
+		a.Merchant.ID, a.System.ID, a.Merchant.Name,
+		a.System.Name, a.User.Name, a.Provider.Name,
 	}, validation.Each(validation.Required))
 }
 
@@ -102,6 +104,11 @@ type AccountingParams struct {
 	// Liability 2000
 	MerchantsAccountParentID string
 	VatAccount               string
+	//User Parent Accounts
+	// this is liability account
+	UserWalletParentAccount string
+	// this is asset account
+	UserPgReceivableAccount string
 
 	// Equity 3000
 	RetainedBalance string
