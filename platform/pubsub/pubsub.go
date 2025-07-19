@@ -159,6 +159,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 			p.logger.Error(ctx, "failed to double-check if key is already processed",
 				zap.String("key", expiredKey),
 				zap.Error(err))
+
 			return
 		}
 
@@ -199,7 +200,8 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 			return
 		}
 
-		p.RouteEvent(ctx, *eventPtr)
+		// Run event routing in a separate goroutine to avoid deadlocks
+		go p.RouteEvent(context.Background(), *eventPtr)
 
 		return
 	}
@@ -216,7 +218,8 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		return
 	}
 
-	p.RouteEvent(ctx, event)
+	// Run event routing in a separate goroutine to avoid deadlocks
+	go p.RouteEvent(context.Background(), event)
 }
 
 func (p *pubsub) RegisterHandler(handler dto.ResponseHandler, eventType string) {
