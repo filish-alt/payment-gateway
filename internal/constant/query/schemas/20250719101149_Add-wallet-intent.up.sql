@@ -1,11 +1,3 @@
--- 1. ENUM: payment_status
-CREATE TYPE payment_status AS ENUM (
-    'PENDING',
-    'PROCESSING',
-    'FAILED',
-    'SUCCEEDED'
-);
-
 -- 2. ENUM: payment_reason
 CREATE TYPE payment_reason AS ENUM (
     'WALLET_TOPUP',
