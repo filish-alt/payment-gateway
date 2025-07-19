@@ -39,6 +39,7 @@ type resetPinTest struct {
 	resetInitiated bool
 	otpReceived    bool
 	cacheService   *redis.CacheService[dto.UpdatePinRequest]
+	lockCache      *redis.CacheService[dto.LockData]
 }
 
 func TestResetPin(t *testing.T) {
@@ -54,6 +55,7 @@ func TestResetPin(t *testing.T) {
 	}
 
 	m.cacheService = redis.NewCacheService[dto.UpdatePinRequest](m.RedisClient, 5*time.Minute)
+	m.lockCache = redis.NewCacheService[dto.LockData](m.RedisClient, 5*time.Minute)
 
 	m.apiTest.InitializeServer(m.Server)
 	m.apiTest.RunTest(t, "reset pin test",
@@ -101,6 +103,13 @@ func (s *resetPinTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the PIN reset approval should fail$`, s.thePINResetApprovalShouldFail)
 	ctx.Step(`^my PIN should be changed to the new PIN$`, s.myPINShouldBeChangedToTheNewPIN)
 
+	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
+		s.resetTestState()
+		s.apiTest.SetHeader("X-Device-Fingerprint", "test-device-fingerprint")
+		s.apiTest.SetHeader("Content-Type", "application/json")
+
+		return ctx, s.lockCache.InvalidateByPattern(ctx, constant.ResetPinOtpCachePattern)
+	})
 	// Clean up after each scenario
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,

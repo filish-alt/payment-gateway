@@ -90,13 +90,13 @@ func Initiate() {
 	}
 
 	// initialize redis connection
-	redisClient := foundation.InitRedis(log, state.RedisConfig)
+	redisClient, redAsync := foundation.InitRedis(log, state.RedisConfig)
 	//initiate Nexus
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatform(log, state,
-		viper.GetString("public_key"), redisClient)
+		viper.GetString("public_key"), redisClient, redAsync)
 
 	log.Info(context.Background(), "initialized platform")
 
