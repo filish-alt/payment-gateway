@@ -29,6 +29,7 @@ type pubsub struct {
 	wg              sync.WaitGroup
 	done            chan struct{}
 	redSync         *redsync.Redsync
+	processedKeyTTL time.Duration
 }
 
 func NewPubSub(client *goredislib.Client, logger logit.Logger,
@@ -42,6 +43,7 @@ func NewPubSub(client *goredislib.Client, logger logit.Logger,
 		responseHandler: make(map[string]dto.ResponseHandler),
 		done:            make(chan struct{}),
 		redSync:         rs,
+		processedKeyTTL: 30 * time.Second,
 	}
 
 	ps.startPubSub()
@@ -121,14 +123,16 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel == string(constant.PubSubCallbackNotify) {
+	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel ==
+		string(constant.PubSubCallbackNotify) {
 		expiredKey := msg.Payload
 		lockKey := fmt.Sprintf("lock:%s", expiredKey)
+		processedKey := fmt.Sprintf("processed:%s", expiredKey)
 
 		// Use redsync for distributed locking
 		mutex := p.redSync.NewMutex(lockKey,
-			redsync.WithExpiry(30*time.Second),
-			redsync.WithTries(1),
+			redsync.WithExpiry(p.processedKeyTTL),
+			redsync.WithTries(3),
 			redsync.WithRetryDelay(100*time.Millisecond),
 		)
 
@@ -141,12 +145,36 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 			return
 		}
 
+		// CRITICAL: Set up defer to release lock immediately after acquisition
 		defer func() {
 			if ok, err := mutex.UnlockContext(ctx); !ok || err != nil {
 				p.logger.Error(ctx, "failed to release lock",
 					zap.String("key", lockKey), zap.Error(err))
 			}
 		}()
+
+		// Double-check if already processed after getting lock
+		alreadyProcessed, err := p.client.Exists(ctx, processedKey).Result()
+		if err != nil {
+			p.logger.Error(ctx, "failed to double-check if key is already processed",
+				zap.String("key", expiredKey),
+				zap.Error(err))
+			return
+		}
+
+		if alreadyProcessed == 1 {
+			p.logger.Info(ctx, "key already processed by another server after lock acquisition, skipping",
+				zap.String("key", expiredKey))
+			return
+		}
+
+		// Mark the key as processed with TTL
+		if err := p.client.Set(ctx, processedKey, p.serverID.String(), p.processedKeyTTL).Err(); err != nil {
+			p.logger.Error(ctx, "failed to mark key as processed",
+				zap.String("key", expiredKey),
+				zap.Error(err))
+			// Continue processing even if we can't mark it
+		}
 
 		p.logger.Info(ctx, "processing key expiration",
 			zap.String("key", msg.Payload),
