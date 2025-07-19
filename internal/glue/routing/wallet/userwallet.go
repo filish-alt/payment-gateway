@@ -25,7 +25,7 @@ func InitUserWalletRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodPost,
 			Handler: handler.Deposit,
-			Path:    "deposit",
+			Path:    "/user/deposit",
 			Domain: []state.Domain{
 				authDomains.User,
 			},

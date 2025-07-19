@@ -316,6 +316,7 @@ type Wallet interface {
 	CreateQRPaymentToken(ctx context.Context, param dto.CreateQRPaymentToken) (*dto.QrPaymentToken, error)
 	ValidateQRPaymentToken(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
 	MarkQRPaymentTokenAsUsed(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
+	CreateTopupPaymentIntent(ctx context.Context, param dto.InitDeposit) (*dto.Deposit, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

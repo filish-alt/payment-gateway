@@ -335,7 +335,7 @@ FROM aggregates
 `
 
 type PaymentTypeSummaryByMerchantParams struct {
-	MerchantID      uuid.NullUUID
+	MerchantID      uuid.UUID
 	CurrWindowStart time.Time
 	CurrWindowEnd   time.Time
 }

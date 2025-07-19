@@ -52,8 +52,6 @@ type PaymentIntent struct {
 	SplitPaymentRule  []SplitPaymentRule `json:"split_payment_rule,omitempty"`
 	WalletID          uuid.UUID          `json:"wallet_id,omitempty"`
 	Wallet            Wallet             `json:"wallet,omitempty"`
-	UserID            string
-	PaymentReason     constant.PaymentReason `json:"payment_reason,omitempty"`
 }
 
 type CreateSplitPaymentRule struct {
@@ -114,8 +112,6 @@ type CreatePaymentIntent struct {
 	PaymentMethodList        []uuid.UUID              `json:"payment_method_list,omitempty"`
 	SplitPaymentRules        []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 	WalletID                 uuid.UUID                `json:"wallet_id"`
-	UserID                   string                   `json:"user_id,omitempty"`
-	PaymentReason            constant.PaymentReason   `json:"payment_reason,omitempty"`
 }
 
 type InitPaymentIntent struct {
@@ -156,30 +152,6 @@ type InitPaymentIntent struct {
 	SplitPaymentRules []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 	// WalletID identifies the wallet to be used for the payment
 	WalletID uuid.UUID `json:"wallet_id,omitempty"`
-}
-type InitDeposit struct {
-	// ThirdPartyPaymentID is the identifier from external payment processors
-	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
-	// PaymentType indicates the type of payment being initiated
-	// Possible values:
-	// * ONETIME
-	// * RECURRING
-	PaymentType constant.PaymentType `json:"payment_type,omitempty"`
-	// Amount is the total value of the payment
-	Amount decimal.Decimal `json:"amount,omitempty"`
-	// CurrencyID specifies the currency for the payment
-	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
-	ReturnURL  string    `json:"return_url,omitempty"`
-	// BranchID identifies the specific branch/location for the transaction
-	BranchID uuid.UUID `json:"branch_id,omitempty"`
-	// Description provides details about the payment purpose
-	Description string `json:"description,omitempty"`
-	// Extra contains additional metadata for the payment
-	Extra map[string]interface{} `json:"extra,omitempty"`
-	// BillRefNO is a reference number for billing purposes
-	BillRefNO string `json:"bill_ref_no,omitempty"`
-	// Customer contains payer information
-	Customer Customer `json:"customer,omitempty"`
 }
 
 func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
@@ -262,10 +234,76 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 		}))),
 	)
 }
-func (c InitDeposit) Validate(pm []PaymentMethod) error {
-	return validation.ValidateStruct(
 
-		&c,
+type Deposit struct {
+	// ID is the unique identifier for the deposit transaction.
+	ID uuid.UUID `json:"id,omitempty"`
+	// ThirdPartyPaymentID is the identifier from external payment processors.
+	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
+	// UserID is the SSO identifier of the user who initiated the deposit.
+	UserID string `json:"user_id,omitempty"`
+	// Amount is the total value of the deposit in decimal format.
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// CurrencyID is the UUID representing the currency in which the deposit is made.
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	// Status indicates the current state of the deposit transaction.
+	Status constant.Status `json:"status,omitempty"`
+	// PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).
+	PaymentReason constant.PaymentReason `json:"payment_reason,omitempty"`
+	// ReasonFailed is an optional description of why the deposit failed, if applicable.
+	ReasonFailed string `json:"reason_failed,omitempty"`
+	// Extra contains any additional metadata or custom data related to the deposit.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+	// ReturnURL is the URL to redirect the user after completing the deposit.
+	ReturnURL string `json:"return_url,omitempty"`
+	// TopayURL is the URL for the user to complete the payment.
+	TopayURL string `json:"topay_url,omitempty"`
+	// Currency contains details about the currency used for the deposit.
+	Currency Currency `json:"currency,omitempty"`
+	// CreatedAt is the timestamp when the deposit was created.
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt is the timestamp when the deposit was last updated.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+}
+
+// InitDeposit contains the input parameters for creating a top-up payment intent.
+type InitDeposit struct {
+	// UserID is the SSO identifier of the user initiating the top-up.
+	UserID string `json:"-"`
+	// Status indicates the current state of the deposit transaction.
+	Status constant.Status `json:"-"`
+	// ThirdPartyPaymentID is the unique identifier of the payment from an external provider.
+	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
+	// Amount is the monetary value of the top-up in decimal format.
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// CurrencyID is the UUID representing the currency in which the top-up is made.
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	// PaymentReason indicates the reason for the payment (e.g., WALLET_TOPUP).
+	PaymentReason string `json:"payment_reason,omitempty"`
+	// Extra contains any additional metadata or custom data related to the payment.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+	// ReturnURL is the URL to redirect the user after completing the payment.
+	ReturnURL string `json:"return_url,omitempty"`
+}
+
+func (c InitDeposit) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.UserID, validation.Required.Error("user id is required"),
+			validation.Required.Error("user id is required"),
+			validation.By(func(value interface{}) error {
+				userID, ok := value.(uuid.UUID)
+				if !ok {
+					return fmt.Errorf("user id must be uuid")
+				}
+
+				if userID == uuid.Nil {
+					return fmt.Errorf("user id must be valid uuid")
+				}
+
+				return nil
+			},
+			),
+		),
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
 				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
@@ -285,31 +323,8 @@ func (c InitDeposit) Validate(pm []PaymentMethod) error {
 			},
 			),
 		),
-		validation.Field(&c.Customer, validation.By(func(value interface{}) error {
-			customer, ok := value.(Customer)
-			if !ok {
-				return fmt.Errorf("invalid customer details")
-			}
-
-			if customer.PhoneNumber == "" {
-				return fmt.Errorf("phone number is required")
-			}
-
-			if emailErr := validation.Validate(customer.Email,
-				validation.When(customer.Email != "",
-					validation.Required.Error("invalid email provided"),
-					is.EmailFormat.Error("invalid email provided"))); emailErr != nil {
-				return emailErr
-			}
-
-			return ValidatePhone(customer.PhoneNumber)
-		})),
-		validation.Field(&c.Description, validation.When(c.Description != "",
-			validation.Match(regexp.MustCompile("^[a-zA-Z0-9 ]+$")).
-				Error("must contain only letters and numbers"),
-		),
-		),
-		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
+		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "",
+			is.URL.Error("invalid return url provided"))),
 	)
 }
 

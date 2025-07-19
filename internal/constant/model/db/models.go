@@ -234,12 +234,9 @@ func (ns NullMethods) Value() (driver.Value, error) {
 type PaymentReason string
 
 const (
-	PaymentReasonWALLETTOPUP     PaymentReason = "WALLET_TOPUP"
-	PaymentReasonMERCHANTPAYMENT PaymentReason = "MERCHANT_PAYMENT"
-	PaymentReasonP2PTRANSFER     PaymentReason = "P2P_TRANSFER"
-	PaymentReasonSUBSCRIPTION    PaymentReason = "SUBSCRIPTION"
-	PaymentReasonREFUND          PaymentReason = "REFUND"
-	PaymentReasonBONUS           PaymentReason = "BONUS"
+	PaymentReasonWALLETTOPUP PaymentReason = "WALLET_TOPUP"
+	PaymentReasonBONUS       PaymentReason = "BONUS"
+	PaymentReasonADMINCREDIT PaymentReason = "ADMIN_CREDIT"
 )
 
 func (e *PaymentReason) Scan(src interface{}) error {
@@ -953,14 +950,12 @@ type PaymentIntent struct {
 	ExpireAt                 sql.NullTime
 	UserSubscriptionMethodID uuid.NullUUID
 	CustomerID               uuid.UUID
-	MerchantID               uuid.NullUUID
+	MerchantID               uuid.UUID
 	DiscountID               uuid.NullUUID
 	ConfigVersion            sql.NullInt32
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
 	WalletID                 uuid.NullUUID
-	UserID                   sql.NullString
-	PaymentReason            PaymentReason
 }
 
 type PaymentMethod struct {
@@ -1112,6 +1107,22 @@ type SplitPaymentRule struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
+}
+
+type TopupPaymentIntent struct {
+	ID                  uuid.UUID
+	ThirdPartyPaymentID string
+	UserID              string
+	Amount              decimal.Decimal
+	CurrencyID          uuid.UUID
+	Status              PaymentStatus
+	PaymentReason       PaymentReason
+	ReasonFailed        sql.NullString
+	Extra               pgtype.JSON
+	ReturnUrl           string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	DeletedAt           sql.NullTime
 }
 
 type Transaction struct {

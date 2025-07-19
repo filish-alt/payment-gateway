@@ -8,40 +8,52 @@ import (
 	"paymentgateway/internal/constant/model/response"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 // Deposit
 //
-//	@Summary		deposit to user wallet
-//	@Description	Deposit funds into a user's wallet.
-//	@Tags			wallets
+//	@Summary		Deposit to User Wallet
+//	@Description	Allows an authenticated user to deposit funds into their wallet.
+//	@Tags			Wallets
 //	@Accept			json
 //	@Produce		json
-//	@param			wallet		body		dto.CreateWalletsParams	true	"wallet detail"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.Wallet,meta_data=interface{}}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
-//	@Router			/deposit [post]
-//	@security		BearerAuth
+//	@Param			depositRequest	body		dto.InitDeposit	true	"Deposit request payload"
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.Deposit,meta_data=interface{}}
+//	@Failure		400				{object}	doc.ErrorResponse	"Invalid request format or missing fields"
+//	@Failure		401				{object}	doc.ErrorResponse	"Unauthorized - user is not authenticated"
+//	@Failure		500				{object}	doc.ErrorResponse	"Internal server error"
+//	@Router			/user/deposit [post]
+//	@Security		BearerAuth
 func (w *wallet) Deposit(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
 	defer cancel()
 
-	wallet := dto.CreateWalletsParams{}
+	var req dto.InitDeposit
 
-	if err := c.ShouldBindJSON(&wallet); err != nil {
-		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
-
-		w.logger.Error(ctx, "error binding request")
-		_ = c.Error(er)
-
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user deposit request payload")
+		w.logger.Error(ctx, "Failed to bind deposit request", zap.Error(err))
+		_ = c.Error(err)
 		return
 	}
 
-	data, err := w.module.Deposit(ctx, wallet)
+	// Extract user ID from context
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok || ssoID == "" {
+		err := errors.ErrInvalidUserInput.New("missing or invalid SSO user ID in context")
+		w.logger.Error(ctx, "Failed to extract SSO user ID", zap.Error(err))
+		_ = c.Error(err)
+		return
+	}
+
+	// Call the business logic to process the deposit
+	data, err := w.module.Deposit(ctx, ssoID, req)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
 
+	// Return success response with HTTP 201 Created
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }

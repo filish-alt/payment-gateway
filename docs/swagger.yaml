@@ -256,6 +256,22 @@ definitions:
     - EtSwitch
     - Airtime
     - CBEMobile
+  constant.PaymentReason:
+    enum:
+    - WALLET_TOPUP
+    - MERCHANT_PAYMENT
+    - P2P_TRANSFER
+    - SUBSCRIPTION
+    - REFUND
+    - BONUS
+    type: string
+    x-enum-varnames:
+    - PaymentReasonWALLETTOPUP
+    - PaymentReasonMERCHANTPAYMENT
+    - PaymentReasonP2PTRANSFER
+    - PaymentReasonSUBSCRIPTION
+    - PaymentReasonREFUND
+    - PaymentReasonBONUS
   constant.PaymentType:
     enum:
     - RECURRING
@@ -1315,6 +1331,59 @@ definitions:
         format: date-time
         type: string
     type: object
+  dto.Deposit:
+    properties:
+      amount:
+        description: Amount is the total value of the deposit in decimal format.
+        type: number
+      created_at:
+        description: CreatedAt is the timestamp when the deposit was created.
+        type: string
+      currency:
+        allOf:
+        - $ref: '#/definitions/dto.Currency'
+        description: Currency contains details about the currency used for the deposit.
+      currency_id:
+        description: CurrencyID is the UUID representing the currency in which the
+          deposit is made.
+        type: string
+      extra:
+        additionalProperties: true
+        description: Extra contains any additional metadata or custom data related
+          to the deposit.
+        type: object
+      id:
+        description: ID is the unique identifier for the deposit transaction.
+        type: string
+      payment_reason:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentReason'
+        description: PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).
+      reason_failed:
+        description: ReasonFailed is an optional description of why the deposit failed,
+          if applicable.
+        type: string
+      return_url:
+        description: ReturnURL is the URL to redirect the user after completing the
+          deposit.
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status indicates the current state of the deposit transaction.
+      third_party_payment_id:
+        description: ThirdPartyPaymentID is the identifier from external payment processors.
+        type: string
+      topay_url:
+        description: TopayURL is the URL for the user to complete the payment.
+        type: string
+      updated_at:
+        description: UpdatedAt is the timestamp when the deposit was last updated.
+        type: string
+      user_id:
+        description: UserID is the SSO identifier of the user who initiated the deposit.
+        type: string
+    type: object
   dto.DeviceInfo:
     properties:
       app_version:
@@ -1646,6 +1715,32 @@ definitions:
         description: Timestamp when the customer was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.InitDeposit:
+    properties:
+      amount:
+        description: Amount is the monetary value of the top-up in decimal format.
+        type: number
+      currency_id:
+        description: CurrencyID is the UUID representing the currency in which the
+          top-up is made.
+        type: string
+      extra:
+        additionalProperties: true
+        description: Extra contains any additional metadata or custom data related
+          to the payment.
+        type: object
+      payment_reason:
+        description: PaymentReason indicates the reason for the payment (e.g., WALLET_TOPUP).
+        type: string
+      return_url:
+        description: ReturnURL is the URL to redirect the user after completing the
+          payment.
+        type: string
+      third_party_payment_id:
+        description: ThirdPartyPaymentID is the unique identifier of the payment from
+          an external provider.
         type: string
     type: object
   dto.InitPaymentIntent:
@@ -11904,6 +11999,48 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
+  /user/deposit:
+    post:
+      consumes:
+      - application/json
+      description: Allows an authenticated user to deposit funds into their wallet.
+      parameters:
+      - description: Deposit request payload
+        in: body
+        name: depositRequest
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitDeposit'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Deposit'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request format or missing fields
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized - user is not authenticated
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Deposit to User Wallet
+      tags:
+      - Wallets
   /users/permissions:
     get:
       consumes:

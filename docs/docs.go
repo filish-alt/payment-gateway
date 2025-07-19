@@ -13540,6 +13540,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/user/deposit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an authenticated user to deposit funds into their wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Deposit to User Wallet",
+                "parameters": [
+                    {
+                        "description": "Deposit request payload",
+                        "name": "depositRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitDeposit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Deposit"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request format or missing fields",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - user is not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/users/permissions": {
             "get": {
                 "security": [
@@ -13948,6 +14018,25 @@ const docTemplate = `{
                 "EtSwitch",
                 "Airtime",
                 "CBEMobile"
+            ]
+        },
+        "constant.PaymentReason": {
+            "type": "string",
+            "enum": [
+                "WALLET_TOPUP",
+                "MERCHANT_PAYMENT",
+                "P2P_TRANSFER",
+                "SUBSCRIPTION",
+                "REFUND",
+                "BONUS"
+            ],
+            "x-enum-varnames": [
+                "PaymentReasonWALLETTOPUP",
+                "PaymentReasonMERCHANTPAYMENT",
+                "PaymentReasonP2PTRANSFER",
+                "PaymentReasonSUBSCRIPTION",
+                "PaymentReasonREFUND",
+                "PaymentReasonBONUS"
             ]
         },
         "constant.PaymentType": {
@@ -15295,6 +15384,80 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.Deposit": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is the total value of the deposit in decimal format.",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt is the timestamp when the deposit was created.",
+                    "type": "string"
+                },
+                "currency": {
+                    "description": "Currency contains details about the currency used for the deposit.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Currency"
+                        }
+                    ]
+                },
+                "currency_id": {
+                    "description": "CurrencyID is the UUID representing the currency in which the deposit is made.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Extra contains any additional metadata or custom data related to the deposit.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "id": {
+                    "description": "ID is the unique identifier for the deposit transaction.",
+                    "type": "string"
+                },
+                "payment_reason": {
+                    "description": "PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentReason"
+                        }
+                    ]
+                },
+                "reason_failed": {
+                    "description": "ReasonFailed is an optional description of why the deposit failed, if applicable.",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "ReturnURL is the URL to redirect the user after completing the deposit.",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status indicates the current state of the deposit transaction.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "third_party_payment_id": {
+                    "description": "ThirdPartyPaymentID is the identifier from external payment processors.",
+                    "type": "string"
+                },
+                "topay_url": {
+                    "description": "TopayURL is the URL for the user to complete the payment.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the timestamp when the deposit was last updated.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "description": "UserID is the SSO identifier of the user who initiated the deposit.",
+                    "type": "string"
+                }
+            }
+        },
         "dto.DeviceInfo": {
             "type": "object",
             "properties": {
@@ -15694,6 +15857,36 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.InitDeposit": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is the monetary value of the top-up in decimal format.",
+                    "type": "number"
+                },
+                "currency_id": {
+                    "description": "CurrencyID is the UUID representing the currency in which the top-up is made.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Extra contains any additional metadata or custom data related to the payment.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "payment_reason": {
+                    "description": "PaymentReason indicates the reason for the payment (e.g., WALLET_TOPUP).",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "ReturnURL is the URL to redirect the user after completing the payment.",
+                    "type": "string"
+                },
+                "third_party_payment_id": {
+                    "description": "ThirdPartyPaymentID is the unique identifier of the payment from an external provider.",
+                    "type": "string"
                 }
             }
         },
