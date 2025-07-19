@@ -53,9 +53,10 @@ func NewPubSub(client *goredislib.Client, logger logit.Logger,
 
 func (p *pubsub) RouteEvent(ctx context.Context, msg dto.PubSubEvent) {
 	p.mu.RLock()
-	defer p.mu.RUnlock()
+	handler, ok := p.responseHandler[msg.Type]
+	p.mu.RUnlock()
 
-	if handler, ok := p.responseHandler[msg.Type]; ok {
+	if ok {
 		handler(ctx, msg.Data)
 	} else {
 		err := errors.ErrRedisPubSubNoHandler.Wrap(
@@ -128,7 +129,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		string(constant.PubSubCallbackNotify) {
 		expiredKey := msg.Payload
 		lockKey := fmt.Sprintf("lock:%s", expiredKey)
-		processedKey := fmt.Sprintf("processed:%s", expiredKey)
+		// processedKey := fmt.Sprintf("processed:%s", expiredKey)
 
 		// Use redsync for distributed locking
 		mutex := p.redSync.NewMutex(lockKey,
@@ -148,35 +149,39 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 
 		// CRITICAL: Set up defer to release lock immediately after acquisition
 		defer func() {
-			if ok, err := mutex.UnlockContext(ctx); !ok || err != nil {
-				p.logger.Error(ctx, "failed to release lock",
+			// Use a new context for unlocking to ensure it runs even if the original context times out
+			if ok, err := mutex.UnlockContext(context.Background()); !ok || err != nil {
+				p.logger.Error(context.Background(), "failed to release lock",
 					zap.String("key", lockKey), zap.Error(err))
 			}
 		}()
 
 		// Double-check if already processed after getting lock
-		alreadyProcessed, err := p.client.Exists(ctx, processedKey).Result()
-		if err != nil {
-			p.logger.Error(ctx, "failed to double-check if key is already processed",
-				zap.String("key", expiredKey),
-				zap.Error(err))
+		// alreadyProcessed, err := p.client.Exists(ctx, processedKey).Result()
+		// if err != nil {
+		// 	p.logger.Error(ctx, "failed to double-check if key is already processed",
+		// 		zap.String("key", expiredKey),
+		// 		zap.Error(err))
 
-			return
-		}
+		// 	return
+		// }
 
-		if alreadyProcessed == 1 {
-			p.logger.Info(ctx, "key already processed by another server after lock acquisition, skipping",
-				zap.String("key", expiredKey))
-			return
-		}
+		// if alreadyProcessed == 1 {
+		// 	p.logger.Info(ctx, "key already processed by another server after lock acquisition, skipping",
+		// 		zap.String("key", expiredKey))
+		// 	return
+		// }
 
-		// Mark the key as processed with TTL
-		if err := p.client.Set(ctx, processedKey, p.serverID.String(), p.processedKeyTTL).Err(); err != nil {
-			p.logger.Error(ctx, "failed to mark key as processed",
-				zap.String("key", expiredKey),
-				zap.Error(err))
-			// Continue processing even if we can't mark it
-		}
+		// // Mark the key as processed with TTL
+		// if err := p.client.Set(ctx, processedKey, p.serverID.String(), p.processedKeyTTL).Err(); err != nil {
+		// 	p.logger.Error(ctx, "critical: failed to mark key as processed, aborting",
+		// 		zap.String("key", expiredKey),
+		// 		zap.Error(err))
+		// 	// DO NOT continue processing if we can't mark the key.
+		// 	// This prevents duplicate processing. The lock will be released
+		// 	// and another server can retry the entire operation.
+		// 	return
+		// }
 
 		p.logger.Info(ctx, "processing key expiration",
 			zap.String("key", msg.Payload),
@@ -201,8 +206,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 			return
 		}
 
-		// Run event routing in a separate goroutine to avoid deadlocks
-		go p.RouteEvent(context.Background(), *eventPtr)
+		p.RouteEvent(ctx, *eventPtr)
 
 		return
 	}
@@ -219,8 +223,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		return
 	}
 
-	// Run event routing in a separate goroutine to avoid deadlocks
-	go p.RouteEvent(context.Background(), event)
+	p.RouteEvent(ctx, event)
 }
 
 func (p *pubsub) RegisterHandler(handler dto.ResponseHandler, eventType string) {
