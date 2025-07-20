@@ -241,7 +241,7 @@ func Initiate(path string) (Instance, func() error) {
 
 	mainGroup := server.Group("/api").Group("/v2")
 	deprecatedGroup := server.Group("/v2")
-	domain.InitRouter(mainGroup, deprecatedGroup, handler, persistence, log,
+	domain.InitRouter(mainGroup, deprecatedGroup, handler, module, persistence, log,
 		state, platform.Token, platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
@@ -265,6 +265,8 @@ func Initiate(path string) (Instance, func() error) {
 
 			testConn.Close()
 			log.Info(context.Background(), fmt.Sprintf("dropped test database %s", dbName))
+
+			module.Auth.Close()
 
 			return nil
 		}

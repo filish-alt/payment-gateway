@@ -4,12 +4,11 @@ import (
 	"context"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/state"
 
 	"go.uber.org/zap"
 )
 
-func (s *sms) Send(ctx context.Context, msg dto.Message, _ *state.SMSCred) error {
+func (s *sms) Send(ctx context.Context, msg dto.Message) error {
 	if err := msg.Validate(); err != nil {
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")

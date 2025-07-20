@@ -19,6 +19,12 @@ type UserSubscription interface {
 }
 type Auth interface {
 	Token(ctx *gin.Context)
+	SetPin(c *gin.Context)
+	ForgetPin(c *gin.Context)
+	VerifyPin(c *gin.Context)
+	ResetPin(c *gin.Context)
+	ConfirmResetPin(c *gin.Context)
+	GetUserSecurityStatus(c *gin.Context)
 }
 type MPesa interface {
 }

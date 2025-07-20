@@ -868,8 +868,6 @@ func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() erro
 		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
 	}
 
-	fmt.Printf("callback trials %v \n", cb.Trials)
-
 	return nil
 }
 func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {

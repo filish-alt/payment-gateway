@@ -893,9 +893,6 @@ func (t *TelebirrSubscription) theMerchantWalletShouldIncrementByTheAmountPaid()
 	expectedBalance := decimal.NewFromInt(1000).Add(amount.Sub(amount.
 		Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))))
 
-	fmt.Printf("opening balance:%v", res.OpeningBalance)
-	fmt.Printf("normal balance:%v", res.NormalBalance)
-
 	if !res.Balance.Equal(expectedBalance) {
 		return fmt.Errorf("merchant wallet balance mismatch: got %v want:%v", res.Balance, expectedBalance)
 	}
