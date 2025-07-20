@@ -148,8 +148,8 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 
 		// CRITICAL: Set up defer to release lock immediately after acquisition
 		defer func() {
-			if ok, err := mutex.UnlockContext(ctx); !ok || err != nil {
-				p.logger.Error(ctx, "failed to release lock",
+			if ok, err := mutex.UnlockContext(context.Background()); !ok || err != nil {
+				p.logger.Error(context.Background(), "failed to release lock",
 					zap.String("key", lockKey), zap.Error(err))
 			}
 		}()
