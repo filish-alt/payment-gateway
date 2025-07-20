@@ -35,9 +35,11 @@ type verifyPinTest struct {
 	hasExistingSession bool
 	sessionExpired     bool
 	failedAttempts     int32
-	attemptsCache      *redis.CacheService[dto.LoginAttemptData]
+	attemptsCache      *redis.CacheService[dto.AttemptData]
 	sessionCache       *redis.CacheService[dto.SessionData]
 	lockCache          *redis.CacheService[dto.LockData]
+	currentSession     *redis.CacheService[string]
+	ssoID              string
 }
 
 func TestVerifyPin(t *testing.T) {
@@ -45,6 +47,14 @@ func TestVerifyPin(t *testing.T) {
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}}
+
+	var ok bool
+
+	m.ssoID, ok = m.user["sso_id"].(string)
+	if !ok {
+		t.Fatalf("sso_id is not a string")
+	}
+
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
 	m.Logger.Named("verify-pin-test")
@@ -52,9 +62,10 @@ func TestVerifyPin(t *testing.T) {
 		DB: m.Conn,
 	}
 
-	m.attemptsCache = redis.NewCacheService[dto.LoginAttemptData](m.RedisClient, 30*time.Minute)
+	m.attemptsCache = redis.NewCacheService[dto.AttemptData](m.RedisClient, 30*time.Minute)
 	m.sessionCache = redis.NewCacheService[dto.SessionData](m.RedisClient, time.Hour)
 	m.lockCache = redis.NewCacheService[dto.LockData](m.RedisClient, 15*time.Minute)
+	m.currentSession = redis.NewCacheService[string](m.RedisClient, 15*time.Minute)
 
 	m.apiTest.InitializeServer(m.Server)
 	m.apiTest.RunTest(t, "verify pin test",
@@ -121,11 +132,24 @@ func (s *verifyPinTest) resetTestState(ctx context.Context) error {
 	s.failedAttempts = 0
 	s.accessToken = ""
 
-	if err := s.lockCache.InvalidateByPattern(ctx, constant.AllLocksPattern); err != nil {
+	if err := s.sessionCache.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.UserSessionKeyPattern,
+			s.ssoID, "*"),
+	); err != nil {
 		return err
 	}
 
-	return s.attemptsCache.InvalidateByPattern(ctx, constant.AllAttemptsPattern)
+	if err := s.attemptsCache.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.UserAttemptsKeyPattern, s.ssoID, "*"),
+	); err != nil {
+		return err
+	}
+
+	if err := s.currentSession.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserCurrentSessionKey, s.ssoID)); err != nil {
+		return err
+	}
+
+	return s.lockCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserLockKeyPattern, s.ssoID, "*"))
 }
 
 func (s *verifyPinTest) iHaveAValidUserAccount() error {
@@ -137,12 +161,7 @@ func (s *verifyPinTest) iHaveAValidUserAccount() error {
 }
 
 func (s *verifyPinTest) iAmAuthenticatedWithAValidJWTToken() error {
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
-	accessToken, err := sso.GetAccessTokenFor(user, &s.Platform.SSO)
+	accessToken, err := sso.GetAccessTokenFor(s.ssoID, &s.Platform.SSO)
 	if err != nil {
 		return err
 	}
@@ -166,19 +185,14 @@ func (s *verifyPinTest) iHaveAlreadySetAPIN(pin string) error {
 		return err
 	}
 
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
 	if err := s.PersistDB.SetUserPin(context.Background(), db.SetUserPinParams{
-		SsoID:   user,
+		SsoID:   s.ssoID,
 		PinHash: sql.StringOrNull(pinHash),
 	}); err != nil {
 		return err
 	}
 
-	return s.PersistDB.AddPinToHistory(context.Background(), user, pinHash, s.State.AuthConfig.TrackedPins)
+	return s.PersistDB.AddPinToHistory(context.Background(), s.ssoID, pinHash, s.State.AuthConfig.TrackedPins)
 }
 
 func (s *verifyPinTest) iDoNotHaveAValidJWTToken() error {
@@ -190,18 +204,13 @@ func (s *verifyPinTest) iDoNotHaveAValidJWTToken() error {
 func (s *verifyPinTest) iHaveMadeFailedPINAttempts(attempts int32) error {
 	s.failedAttempts = attempts
 
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
 	// Simulate failed attempts by setting up attempt cache
-	attemptData := &dto.LoginAttemptData{
+	attemptData := &dto.AttemptData{
 		Attempts:    int32(attempts),
 		LastAttempt: time.Now(),
 	}
 
-	attemptKey := fmt.Sprintf(constant.UserAttemptsKeyPattern, user, constant.LockTypeLogin)
+	attemptKey := fmt.Sprintf(constant.UserAttemptsKeyPattern, s.ssoID, constant.LockTypeLogin)
 
 	return s.attemptsCache.Set(context.Background(), attemptKey, attemptData)
 }
@@ -209,11 +218,6 @@ func (s *verifyPinTest) iHaveMadeFailedPINAttempts(attempts int32) error {
 func (s *verifyPinTest) iHaveAnExistingValidSession() error {
 	s.hasExistingSession = true
 	s.sessionExpired = false
-
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
 
 	// Create a valid session
 	sessionToken := uuid.NewString()
@@ -227,7 +231,7 @@ func (s *verifyPinTest) iHaveAnExistingValidSession() error {
 		},
 	}
 
-	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, user, sessionToken)
+	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, s.ssoID, sessionToken)
 
 	return s.sessionCache.Set(context.Background(), sessionKey, s.sessionData)
 }
@@ -235,11 +239,6 @@ func (s *verifyPinTest) iHaveAnExistingValidSession() error {
 func (s *verifyPinTest) iHaveAnExpiredSessionDueToInactivity() error {
 	s.hasExistingSession = true
 	s.sessionExpired = true
-
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
 
 	// Create an expired session
 	sessionToken := uuid.NewString()
@@ -253,7 +252,7 @@ func (s *verifyPinTest) iHaveAnExpiredSessionDueToInactivity() error {
 		},
 	}
 
-	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, user, sessionToken)
+	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, s.ssoID, sessionToken)
 
 	return s.sessionCache.Set(context.Background(), sessionKey, s.sessionData)
 }

@@ -699,8 +699,6 @@ func (c *generateToken) iShouldSeeSucessPaymentResponse() error {
 		return err
 	}
 
-	fmt.Printf("Biller payment response: %+#v \n", res)
-
 	if res.ResponseCode != "0" ||
 		res.DestinationAPIName != "THIRD PARTY_PAYMENT" ||
 		res.EndToEndTxnID == "" {

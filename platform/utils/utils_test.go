@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"fmt"
 	"testing"
 	"time"
 )
@@ -30,14 +29,12 @@ func TestEATTime(t *testing.T) {
 		t.Errorf("Error calling EATTime: %v", err)
 	}
 
-	fmt.Println("expectedTime", actualTime)
 	// Parse the actual time string using the expected layout
 	parsedTime, err := time.Parse(expectedLayout, actualTime)
 	if err != nil {
 		t.Errorf("Error parsing time: %v", err)
 	}
 
-	fmt.Println("expectedTime", expectedTime)
 	// Compare the parsed time with the expected time
 	if parsedTime.Equal(expectedTime) != true {
 		t.Errorf("Expected time: %v, but got: %v", expectedTime, parsedTime)

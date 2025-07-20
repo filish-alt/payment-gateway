@@ -24,7 +24,7 @@ type auth struct {
 	authConfig      state.AuthConfig
 	redisClient     *redis.Client
 	sessionCache    *cache.CacheService[dto.SessionData]
-	attemptsCache   *cache.CacheService[dto.LoginAttemptData]
+	attemptsCache   *cache.CacheService[dto.AttemptData]
 	lockCache       *cache.CacheService[dto.LockData]
 	pinCache        *cache.CacheService[dto.UpdatePinRequest]
 	cleanupTicker   *time.Ticker
@@ -65,7 +65,7 @@ func Init(
 			redisClient,
 			authConfig.SessionTimeout,
 		),
-		attemptsCache: cache.NewCacheService[dto.LoginAttemptData](
+		attemptsCache: cache.NewCacheService[dto.AttemptData](
 			redisClient,
 			authConfig.LoginLockDuration*2, // Keep attempts data longer than lock duration
 		),

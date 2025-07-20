@@ -270,7 +270,7 @@ func (a *auth) incrementAttempts(ctx context.Context, ssoID string, attemptType 
 	}
 
 	if attemptData == nil {
-		attemptData = &dto.LoginAttemptData{}
+		attemptData = &dto.AttemptData{}
 	}
 
 	// Increment attempts

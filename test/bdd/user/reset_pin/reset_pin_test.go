@@ -40,13 +40,26 @@ type resetPinTest struct {
 	otpReceived    bool
 	cacheService   *redis.CacheService[dto.UpdatePinRequest]
 	lockCache      *redis.CacheService[dto.LockData]
+	attemptsCache  *redis.CacheService[dto.AttemptData]
+	sessionCache   *redis.CacheService[dto.SessionData]
+	currentSession *redis.CacheService[string]
+
+	ssoID string
 }
 
 func TestResetPin(t *testing.T) {
 	m := &resetPinTest{user: map[string]any{
 		"id":     uuid.NewString(),
-		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+		"sso_id": "dffd558e-63c6-4f94-a9ce-03d85f3c462a",
 	}}
+
+	var ok bool
+
+	m.ssoID, ok = m.user["sso_id"].(string)
+	if !ok {
+		t.Fatalf("sso_id is not a string")
+	}
+
 	instance, cleanDB := test.Initiate("../../../../")
 	m.Instance = instance
 	m.Logger.Named("reset-pin-test")
@@ -56,6 +69,9 @@ func TestResetPin(t *testing.T) {
 
 	m.cacheService = redis.NewCacheService[dto.UpdatePinRequest](m.RedisClient, 5*time.Minute)
 	m.lockCache = redis.NewCacheService[dto.LockData](m.RedisClient, 5*time.Minute)
+	m.attemptsCache = redis.NewCacheService[dto.AttemptData](m.RedisClient, 30*time.Minute)
+	m.sessionCache = redis.NewCacheService[dto.SessionData](m.RedisClient, 30*time.Minute)
+	m.currentSession = redis.NewCacheService[string](m.RedisClient, 15*time.Minute)
 
 	m.apiTest.InitializeServer(m.Server)
 	m.apiTest.RunTest(t, "reset pin test",
@@ -103,13 +119,6 @@ func (s *resetPinTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the PIN reset approval should fail$`, s.thePINResetApprovalShouldFail)
 	ctx.Step(`^my PIN should be changed to the new PIN$`, s.myPINShouldBeChangedToTheNewPIN)
 
-	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
-		s.resetTestState()
-		s.apiTest.SetHeader("X-Device-Fingerprint", "test-device-fingerprint")
-		s.apiTest.SetHeader("Content-Type", "application/json")
-
-		return ctx, s.lockCache.InvalidateByPattern(ctx, constant.AllLocksPattern)
-	})
 	// Clean up after each scenario
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
@@ -119,13 +128,12 @@ func (s *resetPinTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			return ctx, err
 		}
 		// Reset test state
-		s.resetTestState()
 
-		return ctx, nil
+		return ctx, s.resetTestState(ctx)
 	})
 }
 
-func (s *resetPinTest) resetTestState() {
+func (s *resetPinTest) resetTestState(ctx context.Context) error {
 	s.currentPin = ""
 	s.newPin = ""
 	s.confirmPin = ""
@@ -136,6 +144,32 @@ func (s *resetPinTest) resetTestState() {
 	s.historyPins = []string{}
 	s.resetInitiated = false
 	s.otpReceived = false
+
+	if err := s.cacheService.InvalidateByPattern(ctx, fmt.Sprintf(constant.ResetPinOtpCacheKey, s.ssoID)); err != nil {
+		return err
+	}
+
+	if err := s.attemptsCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserAttemptsKeyPattern,
+		s.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := s.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionKeyPattern,
+		s.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := s.currentSession.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserCurrentSessionKey, s.ssoID)); err != nil {
+		return err
+	}
+
+	return s.lockCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserLockKeyPattern, s.ssoID, "*"))
 }
 
 func (s *resetPinTest) iHaveAValidUserAccount() error {
@@ -147,19 +181,14 @@ func (s *resetPinTest) iHaveAValidUserAccount() error {
 }
 
 func (s *resetPinTest) iAmAuthenticatedWithAValidJWTToken() error {
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
-	accessToken, err := sso.GetAccessTokenFor(user, &s.Platform.SSO)
+	accessToken, err := sso.GetAccessTokenFor(s.ssoID, &s.Platform.SSO)
 	if err != nil {
 		return err
 	}
 
 	s.accessToken = accessToken
 
-	_, err = s.Module.Auth.HandleSession(context.Background(), user, dto.ClientInfo{
+	_, err = s.Module.Auth.HandleSession(context.Background(), s.ssoID, dto.ClientInfo{
 		DeviceFingerprint: "test-device-fingerprint",
 	})
 
@@ -180,19 +209,14 @@ func (s *resetPinTest) iHaveAlreadySetAPIN(pin string) error {
 		return err
 	}
 
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
 	if err := s.PersistDB.SetUserPin(context.Background(), db.SetUserPinParams{
-		SsoID:   user,
+		SsoID:   s.ssoID,
 		PinHash: sql.StringOrNull(pinHash),
 	}); err != nil {
 		return err
 	}
 
-	return s.PersistDB.AddPinToHistory(context.Background(), user, pinHash, s.State.AuthConfig.TrackedPins)
+	return s.PersistDB.AddPinToHistory(context.Background(), s.ssoID, pinHash, s.State.AuthConfig.TrackedPins)
 }
 
 func (s *resetPinTest) iDoNotHaveAValidJWTToken() error {
@@ -206,14 +230,9 @@ func (s *resetPinTest) iHavePINInMyHistory(pin string) error {
 		return err
 	}
 
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
 	s.historyPins = append(s.historyPins, pin)
 
-	return s.PersistDB.AddPinToHistory(context.Background(), user, pinHash, s.State.AuthConfig.TrackedPins)
+	return s.PersistDB.AddPinToHistory(context.Background(), s.ssoID, pinHash, s.State.AuthConfig.TrackedPins)
 }
 
 func (s *resetPinTest) iHaveInitiatedAPINResetWithNewPIN(newPin string) error {
@@ -243,18 +262,12 @@ func (s *resetPinTest) iHaveReceivedAnOTP(otp string) error {
 
 	s.hashedOtp = hashedOtp
 
-	// Store in cache (simulating the cache storage)
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
 	updatePinRequest := dto.UpdatePinRequest{
 		OTP: hashedOtp,
 		Pin: s.hashedNewPin,
 	}
 
-	key := fmt.Sprintf(constant.ResetPinOtpCacheKey, user)
+	key := fmt.Sprintf(constant.ResetPinOtpCacheKey, s.ssoID)
 
 	return s.cacheService.Set(context.Background(), key, &updatePinRequest)
 }
@@ -350,13 +363,7 @@ func (s *resetPinTest) thePINResetApprovalShouldFail() error {
 }
 
 func (s *resetPinTest) myPINShouldBeChangedToTheNewPIN() error {
-	// Verify that the PIN was actually changed in the database
-	user, ok := s.user["sso_id"].(string)
-	if !ok {
-		return fmt.Errorf("invalid user id")
-	}
-
-	pinData, err := s.PersistDB.GetUserPin(context.Background(), user)
+	pinData, err := s.PersistDB.GetUserPin(context.Background(), s.ssoID)
 	if err != nil {
 		return err
 	}

@@ -91,5 +91,5 @@ Feature: Forget PIN
     Given I have already set a PIN "1357"
     When I try to approve the PIN forget with OTP "2313"
     Then the PIN forget approval should fail
-    And I should receive an error "Incorrect OTP"
+    And I should receive an error "PIN reset not initiated or expired"
 

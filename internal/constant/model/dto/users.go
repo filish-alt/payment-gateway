@@ -47,7 +47,6 @@ type SetPinRequest struct {
 	ConfirmPin string `json:"confirm_pin,omitempty"`
 }
 
-// ^\d{4}$
 // Validate performs validation on the SetPinRequest fields.
 // Returns an error if validation fails.
 func (s SetPinRequest) Validate() error {
@@ -91,8 +90,10 @@ func (s SetPinRequest) Validate() error {
 					return errors.New("confirm new pin must be string type")
 				}
 
-				if confirmNePIN != s.Pin {
-					return errors.New("PINs do not match")
+				if s.Pin != "" {
+					if confirmNePIN != s.Pin {
+						return errors.New("PINs do not match")
+					}
 				}
 
 				return nil
@@ -189,12 +190,10 @@ type UserSecurityStatus struct {
 	SessionData   *SessionData  `json:"session_data,omitempty"`
 }
 
-// LoginAttemptData tracks login attempts for a user
-type LoginAttemptData struct {
-	// UserID      string    `json:"user_id"`
+// AttemptData tracks login attempts for a user
+type AttemptData struct {
 	Attempts    int32     `json:"attempts"`
 	LastAttempt time.Time `json:"last_attempt"`
-	// Type        string    `json:"type"` // "login" or "pin"
 }
 
 // LockData contains lock information for a user

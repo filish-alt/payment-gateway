@@ -83,49 +83,37 @@ func (c *CacheService[T]) SetTTL(ctx context.Context, key string, item *T, ttl t
 
 	return nil
 }
-func (c *CacheService[T]) InvalidateByPattern(ctx context.Context, pattern string) error {
-	iter := c.client.Scan(ctx, 0, pattern, 0).Iterator()
 
+// InvalidateByPattern deletes keys matching the pattern
+func (c *CacheService[T]) InvalidateByPattern(ctx context.Context, pattern string) error {
 	const batchSize = 100
 
-	var keys []string
+	var (
+		keys     []string
+		firstErr error
+		cursor   uint64
+	)
 
-	var firstErr error
+	for {
+		var err error
 
-	for iter.Next(ctx) {
-		keys = append(keys, iter.Val())
-		if len(keys) >= batchSize {
-			if err := c.unlinkKeys(ctx, keys); err != nil && firstErr == nil {
-				firstErr = err
+		keys, cursor, err = c.client.Scan(ctx, cursor, pattern, batchSize).Result()
+		if err != nil {
+			return fmt.Errorf("failed to scan keys: %w", err)
+		}
+
+		if len(keys) > 0 {
+			if err := c.client.Unlink(ctx, keys...).Err(); err != nil && firstErr == nil {
+				firstErr = fmt.Errorf("failed to unlink keys: %w", err)
 			}
+		}
 
-			keys = keys[:0]
+		if cursor == 0 {
+			break
 		}
 	}
 
-	if len(keys) > 0 {
-		if err := c.unlinkKeys(ctx, keys); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-
-	if err := iter.Err(); err != nil {
-		return fmt.Errorf("failed to scan keys: %w", err)
-	}
-
-	if firstErr != nil {
-		return fmt.Errorf("failed to delete some keys: %w", firstErr)
-	}
-
-	return nil
-}
-
-func (c *CacheService[T]) unlinkKeys(ctx context.Context, keys []string) error {
-	if err := c.client.Unlink(ctx, keys...).Err(); err != nil {
-		return fmt.Errorf("failed to unlink keys: %w", err)
-	}
-
-	return nil
+	return firstErr
 }
 
 // InvalidateAll deletes all keys for this cache service (all with the keyPrefix)
