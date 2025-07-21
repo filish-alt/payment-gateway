@@ -5,7 +5,8 @@ import (
 )
 
 func HashingPassword(password string) (string, error) {
-	bytes, err := bcrypt.GenerateFromPassword([]byte(password), 14)
+	// Use bcrypt with higher cost factor for better security
+	bytes, err := bcrypt.GenerateFromPassword([]byte(password), 15)
 	return string(bytes), err
 }
 

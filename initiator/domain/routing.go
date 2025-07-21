@@ -53,6 +53,7 @@ func InitRouter(
 	group *gin.RouterGroup,
 	deprecatedGroup *gin.RouterGroup,
 	handler Handler,
+	module Module,
 	storage PersistenceLayer,
 	log logit.Logger,
 	state foundation.State,
@@ -72,6 +73,8 @@ func InitRouter(
 		},
 		state.SSOConfig.ClientID,
 		storage.PaymentIntent,
+		state.AuthConfig,
+		module.Auth,
 	)
 
 	permissions := perm.GetPermissions(state.AuthDomains)
@@ -125,7 +128,7 @@ func InitRouter(
 		log.Named("payout-route"),
 		state.AuthDomains,
 	)
-	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
+	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains, authMiddleware)
 	discount.InitRoute(group, handler.Discount, log.Named("discount-route"),
 		state.AuthDomains, authMiddleware, permissions)
 	permission.InitRoute(group, handler.Permission, log.Named("permission-route"),

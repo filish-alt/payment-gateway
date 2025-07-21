@@ -48,9 +48,9 @@ var (
 	ErrEnatBankInvalidRequest   = errorx.NewType(badRequest, "parsing service failed")
 	ErrTelebirrError            = errorx.NewType(serverError, "error from telebirr")
 	ErrAirtimeError             = errorx.NewType(serverError, "error from airtime")
-
-	ErrInvalidAccessToken = errorx.NewType(Unauthenticated, "invalid token").
-				ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	ErrForbidden                = errorx.NewType(unauthorized, "forbidden")
+	ErrInvalidAccessToken       = errorx.NewType(Unauthenticated, "invalid token").
+					ApplyModifiers(errorx.TypeModifierOmitStackTrace)
 	ErrAccountingClientError         = errorx.NewType(serverError, "accounting client error")
 	ErrMpesaConn                     = errorx.NewType(mpesaServiceError, "mpesa service failed")
 	ErrAuthError                     = errorx.NewType(unauthorized, "you are not authorized.")
@@ -75,6 +75,7 @@ var (
 
 var ErrorMap = map[*errorx.Type]int{
 	ErrAuthClient:                    http.StatusBadRequest,
+	ErrForbidden:                     http.StatusUnauthorized,
 	ErrRedisPubSubBadPayload:         http.StatusInternalServerError,
 	ErrRedisPubSubMarshalFailed:      http.StatusInternalServerError,
 	ErrRedisPubSubPublishFailed:      http.StatusInternalServerError,

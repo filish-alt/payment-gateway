@@ -49,7 +49,7 @@ func Init(logger logit.Logger, userModule module.User, contextTimeout time.Durat
 //	@Router			/merchants/{merchant_id}/users/{id}/roles [post]
 //	@security		BearerAuth
 func (u *user) AssignRole(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	role := opa.RoleBody{}
@@ -95,7 +95,7 @@ func (u *user) AssignRole(c *gin.Context) {
 //	@Router			/merchants/{merchant_id}/users/{id}/roles [patch]
 //	@security		BearerAuth
 func (u *user) RevokeRole(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	role := opa.RevokeRole{}
@@ -190,7 +190,7 @@ func (u *user) GetUsers(c *gin.Context) {
 //	@Router			/merchants/{merchant_id}/users/phone/{phone} [get]
 //	@security		BearerAuth
 func (u *user) GetUserByPhone(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	userDetail, err := u.userModule.GetUserByPhone(ctx, c.Param("phone"))
@@ -219,7 +219,7 @@ func (u *user) GetUserByPhone(c *gin.Context) {
 //	@Router			/merchants/{merchant_id}/users/invite-users [post]
 //	@security		BearerAuth
 func (u *user) InviteUser(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	var req dto.UserInvitation

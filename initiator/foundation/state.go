@@ -40,6 +40,7 @@ type State struct {
 	QRCode                 state.QRCodeConfig
 	ActivityLog            state.ActivityLogConfig
 	PartnerMerchantConfigs state.PartnerMerchantConfigs
+	AuthConfig             state.AuthConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -427,6 +428,24 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		)
 	}
 
+	authConfig := state.AuthConfig{
+		LoginLockDuration:        viper.GetDuration("auth_config.login_lock_duration"),
+		TrackedPins:              viper.GetInt32("auth_config.tracked_pins"),
+		SessionTimeout:           viper.GetDuration("auth_config.session_timeout"),
+		MaxLoginAttempts:         viper.GetInt32("auth_config.max_login_attempts"),
+		EnableSessionExtension:   viper.GetBool("auth_config.enable_session_extension"),
+		EnforceUniqueSession:     viper.GetBool("auth_config.enforce_unique_session"),
+		EnforceClientConsistency: viper.GetBool("auth_config.enforce_client_consistency"),
+		PinOtpDuration:           viper.GetDuration("auth_config.pin_otp_duration"),
+		IdleTimeout:              viper.GetDuration("auth_config.idle_timeout"),
+		RequirePinAfterIdle:      viper.GetBool("auth_config.require_pin_after_idle"),
+	}
+	if err := authConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some auth configs",
+			zap.Error(err),
+		)
+	}
+
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -460,6 +479,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			MaxResponseBodySize: viper.GetInt64("activity_log.max_response_body_size"),
 		},
 		PartnerMerchantConfigs: partnerMerchantConfigs,
+		AuthConfig:             authConfig,
 	}
 }
 

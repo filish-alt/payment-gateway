@@ -120,7 +120,6 @@ func (p *pubsub) startPubSub() {
 	}
 }
 
-//nolint:nestif
 func (p *pubsub) handleMessage(msg *goredislib.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
