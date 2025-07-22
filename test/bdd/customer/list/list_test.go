@@ -127,15 +127,16 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           s.merchant,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -158,6 +159,7 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test products", zap.Error(err))
+
 			return err
 		}
 	}
@@ -165,7 +167,7 @@ func (s *getCustomersTest) thereAreAListOfRegisteredCustomers(customers *godog.T
 	return nil
 }
 func (s *getCustomersTest) theUserSendsGetCustomersListRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/customers", s.merchant.ID.String())
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/customers", s.merchant.ID.String())
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)

@@ -16,6 +16,7 @@ import (
 	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"strconv"
 	"strings"
 	"time"
@@ -312,6 +313,12 @@ func GetAuthParameters(ctx context.Context) opa.Request {
 	return req
 }
 
+func GetClientInfo(c *gin.Context) dto.ClientInfo {
+	return dto.ClientInfo{
+		DeviceFingerprint: c.GetHeader("X-Device-Fingerprint"),
+	}
+}
+
 func GenerateTime() string {
 	return time.Now().Format("20060102150405")
 }
@@ -350,30 +357,6 @@ func EATTime() (string, error) {
 
 	return time.Now().In(loc).Format("2006-01-02 15:04:05"), nil
 }
-
-func GetMerchantIDFromContext(c *gin.Context, timeout time.Duration) (string, error) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
-	defer cancel()
-
-	domain, ok := ctx.Value("x-domain").(string)
-	if !ok {
-		return uuid.Nil.String(), errors.New("x-domain missing or invalid")
-	}
-
-	switch constant.Domain(domain) {
-	case constant.Merchant, constant.User:
-		if tenant, ok := ctx.Value("x-tenant").(string); ok {
-			return tenant, nil
-		}
-
-		return uuid.Nil.String(), errors.New("x-tenant missing")
-	case constant.CheckOut, constant.System:
-		return c.Param("merchant_id"), nil
-	default:
-		return uuid.Nil.String(), errors.New("invalid domain")
-	}
-}
-
 func GenerateHMAC(data, secret string) string {
 	h := hmac.New(sha256.New, []byte(secret))
 	h.Write([]byte(data))

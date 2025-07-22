@@ -104,6 +104,7 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -132,15 +133,16 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           g.currency,
 	})
-
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -163,15 +165,16 @@ func (g *getPaymentDetail) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           g.branch,
 	})
-
 	if err != nil {
 		g.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -266,7 +269,7 @@ func (g *getPaymentDetail) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 	return nil
 }
 func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequest() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment-intents/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/payment-intents/%v",
 		g.merchant.ID, g.paymentID)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
@@ -276,7 +279,7 @@ func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequest() error {
 	return nil
 }
 func (g *getPaymentDetail) theMerchantSendsGetPaymentDetailsRequestWithUnknownID() error {
-	g.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/payment-intents/%v",
+	g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/payment-intents/%v",
 		g.merchant.ID, uuid.New())
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")

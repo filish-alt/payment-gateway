@@ -70,6 +70,7 @@ func (d *deleteMerchantKey) aMerchantHasBeenRegisteredInTheSystem(merchant *godo
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -134,6 +135,7 @@ func (d *deleteMerchantKey) iHaveMerchantKeyWithTheFollowingDetails(key *godog.T
 	if err := json.Unmarshal([]byte(data), &d.merchantKey); err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to unmarshal merchant key feature file", zap.Error(err))
+
 		return err
 	}
 
@@ -159,7 +161,7 @@ func (d *deleteMerchantKey) iHaveMerchantKeyWithTheFollowingDetails(key *godog.T
 }
 
 func (d *deleteMerchantKey) iSendARequestToDeleteTheMerchantKey() error {
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/merchant_keys/%v", d.merchant.ID, d.merchantKey.ID)
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/merchant_keys/%v", d.merchant.ID, d.merchantKey.ID)
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SetHeader("Content-Type", "application/json")
@@ -193,6 +195,7 @@ func (d *deleteMerchantKey) theMerchantKeyShouldBeDeletedSuccessfully() error {
 	if err := d.Conn.QueryRow(context.Background(), query, d.merchantKey.ID).Scan(&deletedAt); err != nil {
 		d.Logger.Error(context.Background(),
 			"unable to get deleted_at in the merchant_keys table", zap.Error(err))
+
 		return err
 	}
 
@@ -217,7 +220,7 @@ func (d *deleteMerchantKey) merchantLogsShouldBeRegisteredSuccessful() error {
 		return err
 	}
 
-	d.apiTest.URL = fmt.Sprintf("/v2/merchants/%s/activity-log",
+	d.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/activity-log",
 		d.merchant.ID.String())
 	d.apiTest.Method = http.MethodGet
 	d.apiTest.SetHeader("Content-Type", "application/json")

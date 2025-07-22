@@ -45,11 +45,11 @@ func Init(logger logit.Logger, userModule module.User, contextTimeout time.Durat
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/system/users/:id/roles [post]
+//	@Router			/system/users/{id}/roles [post]
 //	@Router			/merchants/{merchant_id}/users/{id}/roles [post]
 //	@security		BearerAuth
 func (u *user) AssignRole(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	role := opa.RoleBody{}
@@ -91,11 +91,11 @@ func (u *user) AssignRole(c *gin.Context) {
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/system/users/:id/roles [patch]
+//	@Router			/system/users/{id}/roles [patch]
 //	@Router			/merchants/{merchant_id}/users/{id}/roles [patch]
 //	@security		BearerAuth
 func (u *user) RevokeRole(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	role := opa.RevokeRole{}
@@ -129,6 +129,7 @@ func (u *user) RevokeRole(c *gin.Context) {
 //	@Tags			users
 //	@Accept			json
 //	@Produce		json
+//	@param			merchant_id		path	string					false	"merchant id"
 //	@param			filter_param	query	doc.PgnFltQueryParams	false	"filters"
 //
 //	@Success		200				"successfully list user role"
@@ -136,6 +137,7 @@ func (u *user) RevokeRole(c *gin.Context) {
 //	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403				{object}	response.ErrorResponse	"access denied"
 //	@Router			/merchants/{merchant_id}/users [get]
+//	@Router			/system/users [get]
 //	@security		BearerAuth
 func (u *user) GetUsers(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
@@ -152,7 +154,17 @@ func (u *user) GetUsers(c *gin.Context) {
 		return
 	}
 
-	data, metadata, err := u.userModule.GetUsers(ctx, param)
+	mID, _, err := utils.GetMerchantIDFromContext(c, u.contextTimeout)
+	if err != nil {
+		u.logger.Error(ctx, "unable to get merchant id from context",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, metadata, err := u.userModule.GetUsers(ctx, param, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -169,17 +181,16 @@ func (u *user) GetUsers(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			phone		path		string					true	"phone"
-//	@param			company_id	path		string					false	"corporate id"
+//	@param			merchant_id	path		string					false	"merchant id"
 //	@Success		200			{object}	dto.UserInfo			"successfully returns user's detail"
 //	@Failure		400			{object}	response.ErrorResponse	"required field error"
 //	@Failure		401			{object}	response.ErrorResponse	"unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"access denied"
-//	@Router			/system/users/phone/:phone [get]
-//	@Router			/corporate/{company_id}/users/phone/:phone [get]
-//	@Router			/users/phone/:phone [get]
+//	@Router			/system/users/phone/{phone} [get]
+//	@Router			/merchants/{merchant_id}/users/phone/{phone} [get]
 //	@security		BearerAuth
 func (u *user) GetUserByPhone(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	userDetail, err := u.userModule.GetUserByPhone(ctx, c.Param("phone"))
@@ -206,8 +217,9 @@ func (u *user) GetUserByPhone(c *gin.Context) {
 //	@Failure		401			{object}	response.ErrorResponse	"Unauthorized"
 //	@Failure		403			{object}	response.ErrorResponse	"Access denied"
 //	@Router			/merchants/{merchant_id}/users/invite-users [post]
+//	@security		BearerAuth
 func (u *user) InviteUser(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), u.contextTimeout)
 	defer cancel()
 
 	var req dto.UserInvitation

@@ -40,10 +40,49 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GetAllCustomers,
 			Path:    "customers",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetActiveSubscribersMetrics,
+			Path:    "/customers/active-subscribers-metrics",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ViewActiveSubscribersMetrics],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetIncomingCustomerMetrics,
+			Path:    "/customers/incoming-metrics",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ViewCustomerMetrics],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetTopSpendingCustomers,
+			Path:    "/customers/top-spenders",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Permission: permissions[prm.ViewTopSpendingCustomers],
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
 			},
 		},
 	}

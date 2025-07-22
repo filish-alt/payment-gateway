@@ -180,17 +180,14 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		}
 	}
 
-	discountvalue := decimal.NewFromInt(0)
-	if param.DiscountCode != "" {
-		discountvalue, err = s.calculateDiscountesubscription(
-			ctx,
-			param.DiscountCode,
-			param.PaymentMethod,
-			*userSubscription,
-		)
-		if err != nil {
-			return nil, err
-		}
+	discountvalue, err := s.calculateDiscountesubscription(
+		ctx,
+		param.DiscountCode,
+		param.PaymentMethod,
+		*userSubscription,
+	)
+	if err != nil {
+		return nil, err
 	}
 
 	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
@@ -198,6 +195,10 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	userSubscription dto.UserSubscription) (decimal.Decimal, error) {
+	if discountCode == "" {
+		// If no discount code is provided, attempt to apply an active automatic discount
+		return s.HandleAutomaticSubscriptionDiscount(ctx, paymentMethodID, userSubscription)
+	}
 	// Validate Discount
 	discount, oK, err := s.Discount.GetActiveSubscriptionDiscount(ctx, dto.FetchActiveDiscountParams{
 		DiscountCode:    discountCode,
@@ -243,4 +244,47 @@ func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	}
 
 	return discountvalue, nil
+}
+
+func (s *userSubscription) HandleAutomaticSubscriptionDiscount(ctx context.Context,
+	paymentMethodID uuid.UUID, sub dto.UserSubscription) (decimal.Decimal, error) {
+	autoDiscount, ok, err := s.Discount.GetActiveAutomaticRecurringDiscount(ctx, dto.FetchActiveDiscountParams{
+		MerchantID:      sub.Customer.MerchantID,
+		PriceID:         sub.Price.ID,
+		PaymentMethodID: paymentMethodID,
+	})
+	if err != nil {
+		return decimal.Zero, err
+	}
+
+	if !ok {
+		return decimal.Zero, nil
+	}
+
+	exist, err := s.userSubscriptionPersistence.CheckDiscountUsage(ctx, dto.CheckDiscountUsageParams{
+		DiscountID: autoDiscount.ID,
+		CustomerID: sub.Customer.ID,
+		PriceID:    sub.Price.ID,
+	})
+	if err != nil {
+		return decimal.Zero, err
+	}
+
+	if !exist {
+		return decimal.Zero, nil
+	}
+
+	// Mark the discount as used by attaching its ID to the user subscription
+	if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
+		ID:         sub.ID,
+		DiscountID: autoDiscount.ID,
+	}); err != nil {
+		return decimal.Zero, err
+	}
+
+	if autoDiscount.DiscountType == constant.AmountTypePercentage {
+		return sub.Price.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100))), nil
+	}
+
+	return autoDiscount.Amount, nil
 }

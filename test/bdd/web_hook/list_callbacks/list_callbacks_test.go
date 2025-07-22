@@ -28,7 +28,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type getProductsTest struct {
+type callbackListTest struct {
 	test.Instance
 	apiTest          src.ApiTest
 	pgxSeeder        seed.DB
@@ -46,8 +46,8 @@ type getProductsTest struct {
 	acc              string
 }
 
-func TestGetProducts(t *testing.T) {
-	p := &getProductsTest{user: map[string]any{
+func TestCallbackList(t *testing.T) {
+	p := &callbackListTest{user: map[string]any{
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}}
@@ -73,7 +73,7 @@ func TestGetProducts(t *testing.T) {
 			})
 		})
 }
-func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
+func (s *callbackListTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
@@ -83,6 +83,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -155,10 +156,10 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		PrimaryKeyName: "id",
 		Data:           merchantKey,
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -184,6 +185,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -209,6 +211,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test payment method", zap.Error(err))
+
 		return err
 	}
 
@@ -236,6 +239,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -257,6 +261,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -276,6 +281,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -300,6 +306,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		CreatedAt:              time.Now(),
 		UpdatedAt:              time.Now(),
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -318,10 +325,10 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 			"immediate_cancel_require": price.ImmediateCancelRequire,
 		},
 	})
-
 	if err != nil {
 		s.Logger.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 
@@ -335,6 +342,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		CallBackURL:  s.merchant.CallbackURL,
 		ReturnURL:    s.merchant.ReturnURL,
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -348,7 +356,6 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 			"return_url":     userSubscription.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		s.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -377,6 +384,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -467,7 +475,7 @@ func (s *getProductsTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	return nil
 }
 
-func (s *getProductsTest) iAmLoggedInAsAMerchantUser() error {
+func (s *callbackListTest) iAmLoggedInAsAMerchantUser() error {
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -487,7 +495,7 @@ func (s *getProductsTest) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 
-func (s *getProductsTest) iHaveThePermission(perm string) error {
+func (s *callbackListTest) iHaveThePermission(perm string) error {
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -499,7 +507,7 @@ func (s *getProductsTest) iHaveThePermission(perm string) error {
 	return err
 }
 
-func (s *getProductsTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Table) error {
+func (s *callbackListTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Table) error {
 	body, err := s.apiTest.ReadRows(callbacks, []src.Type{
 		{
 			Column: "trials",
@@ -552,14 +560,15 @@ func (s *getProductsTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.Ta
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test callbacks", zap.Error(err))
+
 			return err
 		}
 	}
 
 	return nil
 }
-func (s *getProductsTest) theMerchantSendsGetCallbacksRequest() error {
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callbacks", s.merchant.ID)
+func (s *callbackListTest) theMerchantSendsGetCallbacksRequest() error {
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callbacks", s.merchant.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
@@ -567,7 +576,7 @@ func (s *getProductsTest) theMerchantSendsGetCallbacksRequest() error {
 	return nil
 }
 
-func (s *getProductsTest) theMerchantShouldGetTheListOfCallbacks() error {
+func (s *callbackListTest) theMerchantShouldGetTheListOfCallbacks() error {
 	if err := s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
@@ -611,7 +620,7 @@ func (s *getProductsTest) theMerchantShouldGetTheListOfCallbacks() error {
 	return nil
 }
 
-func (s *getProductsTest) InitializeScenario(ctx *godog.ScenarioContext) {
+func (s *callbackListTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")

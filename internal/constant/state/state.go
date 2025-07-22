@@ -1,6 +1,8 @@
 package state
 
 import (
+	"time"
+
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 )
 
@@ -10,6 +12,8 @@ type AuthDomains struct {
 	System   Domain
 	User     Domain
 	CheckOut Domain
+	Internal Domain
+	Provider Domain
 }
 
 // OpaConfigs represents the configuration structure for an Open Policy Agent (OPA) service.
@@ -41,7 +45,8 @@ type Domain struct {
 
 func (a AuthDomains) Validate() error {
 	return validation.Validate([]string{
-		a.Merchant.ID, a.System.ID, a.Merchant.Name, a.System.Name, a.User.Name,
+		a.Merchant.ID, a.System.ID, a.Merchant.Name,
+		a.System.Name, a.User.Name, a.Provider.Name,
 	}, validation.Each(validation.Required))
 }
 
@@ -99,6 +104,11 @@ type AccountingParams struct {
 	// Liability 2000
 	MerchantsAccountParentID string
 	VatAccount               string
+	//User Parent Accounts
+	// this is liability account
+	UserWalletParentAccount string
+	// this is asset account
+	UserPgReceivableAccount string
 
 	// Equity 3000
 	RetainedBalance string
@@ -238,4 +248,54 @@ type ActivityLogConfig struct {
 	ConfidentialFields, SkipPaths, SkipRegexPaths, SkipMethods []string
 	AsyncSave                                                  bool
 	MaxRequestBodySize, MaxResponseBodySize                    int64
+}
+
+type PartnerMerchantConfigs struct {
+	MessageTemplate    string
+	AdminInvitationURL string
+}
+
+func (pm PartnerMerchantConfigs) Validate() error {
+	return validation.ValidateStruct(&pm,
+		validation.Field(&pm.MessageTemplate, validation.Required),
+		validation.Field(&pm.AdminInvitationURL, validation.Required),
+	)
+}
+
+type AuthConfig struct {
+	MaxLoginAttempts         int32
+	TrackedPins              int32
+	SessionTimeout           time.Duration // How long a session is valid
+	IdleTimeout              time.Duration // How long before session expires due to inactivity
+	RequirePinAfterIdle      bool          // Whether to require PIN after idle timeout
+	LoginLockDuration        time.Duration
+	EnableSessionExtension   bool // Whether to extend session on activity
+	EnforceUniqueSession     bool // Whether to enforce single session per user
+	EnforceClientConsistency bool // Whether to enforce client consistency checks
+	PinOtpDuration           time.Duration
+}
+
+func (a AuthConfig) Validate() error {
+	return validation.ValidateStruct(&a,
+		validation.Field(&a.MaxLoginAttempts, validation.Required, validation.Min(1)),
+		validation.Field(&a.TrackedPins, validation.Required, validation.Min(1)),
+		validation.Field(&a.SessionTimeout, validation.Required, validation.By(ValidateDuration)),
+		validation.Field(&a.LoginLockDuration, validation.Required, validation.By(ValidateDuration)),
+		validation.Field(&a.PinOtpDuration, validation.Required, validation.By(ValidateDuration)),
+		validation.Field(&a.IdleTimeout, validation.Required, validation.By(ValidateDuration)),
+		
+	)
+}
+
+func ValidateDuration(t interface{}) error {
+	ttl, ok := t.(time.Duration)
+	if !ok {
+		return validation.ErrDateInvalid
+	}
+
+	if ttl.Minutes() == 0 {
+		return validation.ErrRequired
+	}
+
+	return nil
 }

@@ -17,6 +17,7 @@ import (
 	"paymentgateway/internal/glue/routing/config"
 	"paymentgateway/internal/glue/routing/currency"
 	"paymentgateway/internal/glue/routing/customer"
+	"paymentgateway/internal/glue/routing/deprecated"
 	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
 	paymentprovider "paymentgateway/internal/glue/routing/paymentProvider"
@@ -50,7 +51,9 @@ import (
 
 func InitRouter(
 	group *gin.RouterGroup,
+	deprecatedGroup *gin.RouterGroup,
 	handler Handler,
+	module Module,
 	storage PersistenceLayer,
 	log logit.Logger,
 	state foundation.State,
@@ -70,13 +73,15 @@ func InitRouter(
 		},
 		state.SSOConfig.ClientID,
 		storage.PaymentIntent,
+		state.AuthConfig,
+		module.Auth,
 	)
 
 	permissions := perm.GetPermissions(state.AuthDomains)
 
 	docs.SwaggerInfo.Schemes = viper.GetStringSlice("swagger.schemes")
 	docs.SwaggerInfo.Host = viper.GetString("swagger.host")
-	docs.SwaggerInfo.BasePath = "/v2"
+	docs.SwaggerInfo.BasePath = "/api/v2"
 
 	group.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
@@ -123,7 +128,7 @@ func InitRouter(
 		log.Named("payout-route"),
 		state.AuthDomains,
 	)
-	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains)
+	auth.InitRoute(group, handler.Auth, log.Named("auth-route"), state.AuthDomains, authMiddleware)
 	discount.InitRoute(group, handler.Discount, log.Named("discount-route"),
 		state.AuthDomains, authMiddleware, permissions)
 	permission.InitRoute(group, handler.Permission, log.Named("permission-route"),
@@ -136,7 +141,7 @@ func InitRouter(
 	paymentintent.InitRoute(group, handler.paymentintent,
 		log.Named("payment-intent-routes"), state.AuthDomains, authMiddleware, permissions)
 
-	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains)
+	asset.InitRoute(group, handler.asset, log.Named("asset-routes"), authMiddleware, state.AuthDomains, permissions)
 	paymentprovider.InitRoute(group, handler.paymentProvider,
 		log.Named("paymentProvider-config-routing"), state.AuthDomains, permissions)
 	transfer.InitRoute(group,
@@ -159,6 +164,9 @@ func InitRouter(
 		state.AuthDomains,
 		authMiddleware,
 		permissions)
+	deprecated.InitRoute(deprecatedGroup, handler.biller, handler.paymentintent,
+		handler.userSubscription, handler.payout, handler.zemenbank, log.Named("deprecated-routes"),
+		state.AuthDomains, authMiddleware)
 
 	// register permissions
 	var x []opa.RegisterPermission

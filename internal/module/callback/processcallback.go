@@ -114,6 +114,7 @@ func (s *callback) handleWebhook(
 	if err != nil {
 		s.logger.Error(ctx, "error marshalling webhook event",
 			zap.Error(errors.ErrInternalServerError.Wrap(err, "marshalling error")))
+
 		return err
 	}
 

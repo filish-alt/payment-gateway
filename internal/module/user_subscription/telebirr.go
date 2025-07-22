@@ -35,6 +35,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if mandate.Status == constant.StatusActive {
 		s.logger.Error(ctx, "received create DDM notification for active user mandate",
 			zap.String("mandate_id", mandate.ID.String()))
+
 		return nil
 	}
 
@@ -295,7 +296,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			return err
 		}
 
-		account, err := s.accounting.GetAccount(ctx, pi.MerchantID)
+		account, _, err := s.accounting.GetAccount(ctx, pi.MerchantID, "")
 		if err != nil {
 			return err
 		}

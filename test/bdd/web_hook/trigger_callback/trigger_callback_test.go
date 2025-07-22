@@ -32,7 +32,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type sendWebHookTest struct {
+type triggerCallbackTest struct {
 	instance           test.Instance
 	apiTest            src.ApiTest
 	pgxSeeder          seed.DB
@@ -55,8 +55,8 @@ type sendWebHookTest struct {
 	acc                string
 }
 
-func TestWebhookEvent(t *testing.T) {
-	s := &sendWebHookTest{user: map[string]any{
+func TestTriggerCallback(t *testing.T) {
+	s := &triggerCallbackTest{user: map[string]any{
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 	}}
@@ -97,7 +97,7 @@ func TestWebhookEvent(t *testing.T) {
 		})
 }
 
-func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request) {
+func (s *triggerCallbackTest) verifyCallbacks(w http.ResponseWriter, r *http.Request) {
 	sign := r.Header.Get("X-MP-SIGNATURE")
 	t := r.Header.Get("X-MP-Time")
 	tH := strings.Split(t, "=")
@@ -153,7 +153,7 @@ func (s *sendWebHookTest) verifyCallbacks(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusOK)
 }
 
-func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
+func (s *triggerCallbackTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := s.apiTest.ReadRow(merchant, nil, true)
 	if err != nil {
 		return err
@@ -163,6 +163,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.instance.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -237,10 +238,10 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		PrimaryKeyName: "id",
 		Data:           merchantKey,
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -266,6 +267,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -291,6 +293,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test payment method", zap.Error(err))
+
 		return err
 	}
 
@@ -318,6 +321,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -339,6 +343,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -358,6 +363,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -382,6 +388,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 		CreatedAt:              time.Now(),
 		UpdatedAt:              time.Now(),
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -400,10 +407,10 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 			"immediate_cancel_require": price.ImmediateCancelRequire,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 
@@ -415,7 +422,7 @@ func (s *sendWebHookTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.
 	return nil
 }
 
-func (s *sendWebHookTest) iAmLoggedInAsAMerchantUser() error {
+func (s *triggerCallbackTest) iAmLoggedInAsAMerchantUser() error {
 	err := s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
 		PrimaryKeyName: "id",
@@ -435,7 +442,7 @@ func (s *sendWebHookTest) iAmLoggedInAsAMerchantUser() error {
 	return err
 }
 
-func (s *sendWebHookTest) iHaveThePermission(perm string) error {
+func (s *triggerCallbackTest) iHaveThePermission(perm string) error {
 	user, ok := s.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("invalid user id")
@@ -446,7 +453,7 @@ func (s *sendWebHookTest) iHaveThePermission(perm string) error {
 
 	return err
 }
-func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
+func (s *triggerCallbackTest) thereIsAFailedCallbackEvent() error {
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
@@ -467,10 +474,10 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 			"return_url":     s.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -489,6 +496,7 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
 
 	userSubscriptionPaymentMethods.ID = uuid.New()
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -499,10 +507,10 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 			"status":               constant.StatusProcessing,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -616,10 +624,10 @@ func (s *sendWebHookTest) thereIsAFailedCallbackEvent() error {
 	return nil
 }
 
-func (s *sendWebHookTest) iSendARequestToManuallyTriggerTheCallback() error {
+func (s *triggerCallbackTest) iSendARequestToManuallyTriggerTheCallback() error {
 	var err error
 
-	s.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
+	s.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/callbacks/%v/trigger", s.merchant.ID, s.callback.ID)
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	s.apiTest.SendRequest()
@@ -631,12 +639,12 @@ func (s *sendWebHookTest) iSendARequestToManuallyTriggerTheCallback() error {
 
 	return nil
 }
-func (s *sendWebHookTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error {
+func (s *triggerCallbackTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error {
 	time.Sleep(s.sleep)
+
 	cbdb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
 		ID: s.callback.ID,
 	})
-
 	if err != nil {
 		return err
 	}
@@ -652,7 +660,7 @@ func (s *sendWebHookTest) theWebHookEndpointShouldBeNotifiedSuccessfully() error
 	return nil
 }
 
-func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count int) error {
+func (s *triggerCallbackTest) aCallbackEventExistsWithAManualTriggerCountOf(count int) error {
 	subscription := dto.UserSubscription{}
 
 	//add user subscription
@@ -673,10 +681,10 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 			"return_url":     s.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -695,6 +703,7 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
 
 	userSubscriptionPaymentMethods.ID = uuid.New()
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -705,10 +714,10 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 			"status":               constant.StatusProcessing,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -824,7 +833,7 @@ func (s *sendWebHookTest) aCallbackEventExistsWithAManualTriggerCountOf(count in
 	return nil
 }
 
-func (s *sendWebHookTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded() error {
+func (s *triggerCallbackTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded() error {
 	time.Sleep(s.sleep)
 
 	if err := s.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
@@ -834,7 +843,7 @@ func (s *sendWebHookTest) iShouldReceiveAnErrorMessageIndicatingThatTheManualRet
 	return nil
 }
 
-func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
+func (s *triggerCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodPost
 		s.apiTest.SetHeader("Content-Type", "application/json")
@@ -874,6 +883,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.paymentIntent = nil
 		s.userSubscriptionID = uuid.Nil
 		s.customer = nil
+		s.callback = nil
 		s.acc = ""
 
 		return ctx, nil

@@ -3,8 +3,9 @@ package wallet
 import (
 	"bytes"
 	"context"
-	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"image"
 	"image/png"
@@ -18,7 +19,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/utils"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -390,7 +390,7 @@ func (w *wallet) DeleteWallet(ctx context.Context, merchantID, walletID string) 
 	return w.walletPersistence.DeleteWallet(ctx, merchantIDParsed, walletIDParsed)
 }
 
-func (w *wallet) GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error) {
+func (w *wallet) GenerateQrCode(ctx context.Context, req dto.CreateQrCode, merchantID string) (*dto.QrCode, error) {
 	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid qr code data")
 		w.logger.Error(ctx, "invalid qr code data", zap.Error(err))
@@ -398,42 +398,44 @@ func (w *wallet) GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID,
 		return nil, err
 	}
 
-	walletIDParsed, err := uuid.Parse(qrID)
-	if err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "invalid wallet id")
-
-		w.logger.Error(ctx, "invalid wallet id", zap.String("wallet-id", qrID))
-
-		return nil, err
-	}
-
-	merchantIDParsed, err := uuid.Parse(mID)
+	merchantIDParsed, err := uuid.Parse(merchantID)
 	if err != nil {
 		err = errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 
-		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", mID))
+		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
 
 		return nil, err
 	}
 
-	wallet, err := w.walletPersistence.GetWallet(ctx, walletIDParsed, merchantIDParsed)
+	wallet, err := w.getTargetWallet(ctx, merchantIDParsed, *req.WalletID)
 	if err != nil {
 		return nil, err
 	}
 
+	// Create the QR code
 	qr, err := w.walletPersistence.InsertQRMetaData(ctx, req, wallet.ID)
 	if err != nil {
 		return nil, err
 	}
 
+	// Set wallet association and clear existing QR codes for clean response
 	wallet.QRCodes = nil
 	qr.Wallet = wallet
 
+	// Generate QR code image with logo
 	if err = w.generateQRWithLogo(ctx, qr); err != nil {
 		return nil, err
 	}
 
 	return qr, nil
+}
+
+func (w *wallet) getTargetWallet(ctx context.Context, merchantID, walletID uuid.UUID) (*dto.Wallet, error) {
+	if walletID != uuid.Nil {
+		return w.walletPersistence.GetWallet(ctx, walletID, merchantID)
+	}
+
+	return w.walletPersistence.GetPrimaryWalletByMerchantID(ctx, merchantID)
 }
 
 func (w *wallet) ProcessQrCode(ctx context.Context, qrData string) (string, error) {
@@ -450,66 +452,70 @@ func (w *wallet) ProcessQrCode(ctx context.Context, qrData string) (string, erro
 		return "", err
 	}
 
-	return fmt.Sprintf(w.qRCodeConfig.PaymentURL,
-		url.QueryEscape(w.GeneratePaymentToken(qrID)),
-	), nil
-}
-
-func (w *wallet) GeneratePaymentToken(qrID uuid.UUID) string {
-	expires := time.Now().Add(w.qRCodeConfig.TokenExpireTime).Unix()
-	payload := fmt.Sprintf("%s|%d|%s", qrID, expires, w.qRCodeConfig.Secret)
-
-	return fmt.Sprintf("%s|%d|%s",
-		qrID,
-		expires,
-		utils.GenerateHMAC(payload, w.qRCodeConfig.Secret),
-	)
-}
-
-func (w *wallet) ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error) {
-	// Split token components
-	parts := strings.Split(token, "|")
-	if len(parts) != 3 {
-		err := errors.ErrBadRequest.New("invalid token format")
-		w.logger.Error(ctx, "invalid token format", zap.String("token", token), zap.Error(err))
-
-		return uuid.Nil, err
-	}
-
-	qrID, exp, signature := parts[0], parts[1], parts[2]
-
-	// Check expiration
-	expTime, err := strconv.ParseInt(exp, 10, 64)
-	if err != nil || time.Now().Unix() > expTime {
-		err := errors.ErrBadRequest.New("token expired")
-		w.logger.Error(ctx, "token expired", zap.String("exp", exp), zap.Error(err))
-
-		return uuid.Nil, err
-	}
-
-	// Rebuild payload
-	payload := fmt.Sprintf("%s|%d|%s", qrID, expTime, w.qRCodeConfig.Secret)
-
-	// Verify signature
-	expectedSig := utils.GenerateHMAC(payload, w.qRCodeConfig.Secret)
-
-	if !hmac.Equal([]byte(signature), []byte(expectedSig)) {
-		err := errors.ErrBadRequest.New("invalid signature")
-		w.logger.Error(ctx, "invalid signature", zap.String("signature", signature), zap.Error(err))
-
-		return uuid.Nil, err
-	}
-
-	// Return parsed UUID
-	parsedUUID, err := uuid.Parse(qrID)
+	token, err := w.GeneratePaymentToken(ctx, qrID)
 	if err != nil {
-		err := errors.ErrBadRequest.New("invalid UUID format")
-		w.logger.Error(ctx, "invalid UUID format", zap.String("qrID", qrID), zap.Error(err))
-
-		return uuid.Nil, err
+		return "", errors.ErrInternalServerError.Wrap(err, "unable to generate payment token")
 	}
 
-	return parsedUUID, nil
+	return fmt.Sprintf(w.qRCodeConfig.PaymentURL, url.QueryEscape(token)), nil
+}
+
+func (w *wallet) GeneratePaymentToken(ctx context.Context, qrID uuid.UUID) (string, error) {
+	// Create a JTI (unique identifier for token) using random data
+	jti := utils.GenerateCustomRandomString(utils.SmallLetters+utils.CapitalLetters+utils.Digits, 32)
+
+	// Calculate expiry time
+	expires := time.Now().Add(w.qRCodeConfig.TokenExpireTime)
+
+	// Generate token payload with HMAC
+	payload := fmt.Sprintf("%s|%s|%s", qrID, jti, w.qRCodeConfig.Secret)
+
+	// Generate secure HMAC
+	signature := utils.GenerateHMAC(payload, w.qRCodeConfig.Secret)
+
+	// Create complete token
+	token := fmt.Sprintf("%s|%s|%s", qrID, jti, signature)
+
+	// Hash the token
+	hasher := sha256.New()
+	hasher.Write([]byte(token))
+	tokenHash := hex.EncodeToString(hasher.Sum(nil))
+
+	// Insert token details into the database
+	_, err := w.walletPersistence.CreateQRPaymentToken(ctx, dto.CreateQRPaymentToken{
+		QrCodeID:  qrID,
+		TokenHash: tokenHash,
+		Jti:       jti,
+		ExpiresAt: expires,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return token, nil
+}
+
+func (w *wallet) ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, string, error) {
+	// Hash the incoming token
+	hasher := sha256.New()
+	hasher.Write([]byte(token))
+	tokenHash := hex.EncodeToString(hasher.Sum(nil))
+
+	// Retrieve the token record from the database
+	tokenRecord, err := w.walletPersistence.ValidateQRPaymentToken(ctx, tokenHash)
+	if err != nil {
+		return uuid.Nil, "", err
+	}
+
+	// Check for token usage
+	if tokenRecord.IsUsed {
+		err := errors.ErrBadRequest.New("token has already been used")
+		w.logger.Error(ctx, "token has already been used", zap.String("token", token), zap.Error(err))
+
+		return uuid.Nil, "", err
+	}
+
+	return tokenRecord.QrCodeID, tokenHash, nil
 }
 
 func (w *wallet) generateQRWithLogo(ctx context.Context, q *dto.QrCode) error {
@@ -668,7 +674,7 @@ func (w *wallet) ParseQRData(ctx context.Context, qrData string) (uuid.UUID, str
 }
 
 func (w *wallet) GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error) {
-	qrID, err := w.ValidatePaymentToken(ctx, token)
+	qrID, _, err := w.ValidatePaymentToken(ctx, token)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid token")
 		return nil, err
@@ -701,18 +707,29 @@ func (w *wallet) GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode
 		return nil, err
 	}
 
-	pm, _, err := w.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+	// Check if QR code has specific payment channels
+	qrPaymentChannels, err := w.walletPersistence.GetQRCodePaymentChannels(ctx, qrCode.ID)
 	if err != nil {
-		return nil, err
+		w.logger.Error(ctx, "error getting QR code payment channels", zap.Error(err))
+		// Continue with wallet payment channels if QR-specific channels fail
 	}
 
-	qrCode.Wallet.PaymentChannels = AllowedPaymentMethods(pm, *qrCode.Wallet)
+	if len(qrPaymentChannels) > 0 {
+		qrCode.Wallet.PaymentChannels = qrPaymentChannels
+	} else {
+		pm, _, err := w.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
+		if err != nil {
+			return nil, err
+		}
+
+		qrCode.Wallet.PaymentChannels = AllowedPaymentMethods(pm, *qrCode.Wallet)
+	}
 
 	return qrCode, nil
 }
 
 func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error) {
-	qrID, err := w.ValidatePaymentToken(ctx, token)
+	qrID, token, err := w.ValidatePaymentToken(ctx, token)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid token")
 		return nil, err
@@ -781,7 +798,6 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 		FullName:    param.FullName,
 		Email:       param.Email,
 	})
-
 	if err != nil {
 		return nil, err
 	}
@@ -817,12 +833,86 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 		WalletID:            qr.WalletID,
 		PaymentMethodList:   pc,
 	})
+	if err != nil {
+		return nil, err
+	}
+
 	pay.Customer = customer
 	pay.Merchant = *qr.Wallet.Merchant
 	pay.Currency = *currency
 	pay.Wallet = *qr.Wallet
 
+	// Everything is valid, mark token as used
+	_, err = w.walletPersistence.MarkQRPaymentTokenAsUsed(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+
 	return pay, err
+}
+
+func (w *wallet) UpdateQRCode(
+	ctx context.Context,
+	qrCodeID,
+	merchantID string,
+	param dto.UpdateQrCode,
+) (*dto.QrCode, error) {
+	qrCodeIDParsed, err := uuid.Parse(qrCodeID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid qr code id")
+
+		w.logger.Error(ctx, "invalid qr code id", zap.String("qr-code-id", qrCodeID))
+
+		return nil, err
+	}
+
+	merchantIDParsed, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+		w.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
+		return nil, err
+	}
+
+	// Get current QR code to validate against
+	currentQR, err := w.walletPersistence.GetQRMetaData(ctx, qrCodeIDParsed)
+	if err != nil {
+		return nil, err
+	}
+
+	// Validate the update request against current QR code data
+	if err := param.Validate(currentQR); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid qr code update data")
+		w.logger.Error(ctx, "invalid qr code update data", zap.Error(err))
+
+		return nil, err
+	}
+
+	// Update the QR code
+	qr, err := w.walletPersistence.UpdateQRCode(ctx, qrCodeIDParsed, merchantIDParsed, param)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get the wallet information for response
+	wallet, err := w.walletPersistence.GetWallet(ctx, qr.WalletID, merchantIDParsed)
+	if err != nil {
+		w.logger.Error(ctx, "unable to get wallet", zap.Error(err))
+		// Don't fail the update
+	} else {
+		qr.Wallet = wallet
+	}
+
+	// Generate QR code image if wallet is available
+	if qr.Wallet != nil {
+		if err = w.generateQRWithLogo(ctx, qr); err != nil {
+			w.logger.Error(ctx, "unable to generate QR image", zap.Error(err))
+			// Don't fail the update, just log the error
+		}
+	}
+
+	return qr, nil
 }
 
 func (w *wallet) DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error) {
@@ -850,7 +940,7 @@ func (w *wallet) DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) 
 func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 	token string,
 	param dto.ValidateDiscountRedemption) (*dto.Discount, error) {
-	qrID, err := w.ValidatePaymentToken(ctx, token)
+	qrID, _, err := w.ValidatePaymentToken(ctx, token)
 	if err != nil {
 		return nil, err
 	}
@@ -866,6 +956,10 @@ func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 	qrCode, err := w.walletPersistence.GetQRMetaData(ctx, qrID)
 	if err != nil {
 		return nil, err
+	}
+
+	if qrCode.Type == constant.QrCodeTypeStatic {
+		param.Amount = qrCode.Amount
 	}
 
 	discount, ok, err := w.discountPersistence.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{

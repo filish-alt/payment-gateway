@@ -23,6 +23,8 @@ const (
 	User     Domain = "user"
 	System   Domain = "system"
 	CheckOut Domain = "checkout"
+	Internal Domain = "internal"
+	Provider Domain = "provider"
 )
 
 // Subscription constant
@@ -249,4 +251,40 @@ type QrCodeType string
 const (
 	QrCodeTypeDynamic QrCodeType = "DYNAMIC"
 	QrCodeTypeStatic  QrCodeType = "STATIC"
+)
+
+type Splitter string
+
+const (
+	SplitterColon Splitter = ":"
+)
+
+type EventType string
+
+const (
+	EventCallbackExpired EventType = "callback_key_expired"
+)
+
+// Redis key patterns
+const (
+	UserSessionKeyPattern    = "user:%s:session:%s"      // user:ssoID:session:token
+	UserCurrentSessionKey    = "user:%s:current_session" // user:ssoID:current_session
+	UserAttemptsKeyPattern   = "user:%s:attempts:%s"     // user:ssoID:attempts:type
+	UserLockKeyPattern       = "user:%s:lock:%s"         // user:ssoID:lock:type
+	UserSessionSearchPattern = "user:%s:session:*"       // user:ssoID:session:*
+	AllSessionsPattern       = "user:*:session:*"        // user:*:session:*
+	AllLocksPattern          = "user:*:lock:*"           // user:*:lock:*
+	AllAttemptsPattern       = "user:*:attempts:*"       // user:*:attempts:*
+	ResetPinOtpCacheKey      = "user:%s:reset_pin_otp"   // user:ssoID:reset_pin_otp
+	ResetPinOtpCachePattern  = "user:*:reset_pin_otp"    // user:*:reset_pin_otp
+
+	// Security constants
+	SessionCleanupBatch = 100
+)
+
+type LockType string
+
+const (
+	LockTypeLogin LockType = "login"
+	LockTypePin   LockType = "pin"
 )

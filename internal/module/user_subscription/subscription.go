@@ -5,7 +5,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
-	"paymentgateway/platform/pubsub"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -51,7 +50,7 @@ type userSubscription struct {
 	// TopayURl string
 	topayURL        string
 	manager         nexus.NexusManager
-	pubsub          pubsub.PubSub
+	pubsub          platform.PubSub
 	ExpireTime      string
 	paymentProvider storage.PaymentProvider
 	cleanUp         CleanUpDurationsOptions
@@ -92,7 +91,7 @@ func InitUserSubscription(
 	manager nexus.NexusManager,
 	etSwitchConfig state.EtSwitchConfig,
 	config storage.Config,
-	pubsub pubsub.PubSub,
+	pubsub platform.PubSub,
 	paymentProvider storage.PaymentProvider,
 	cleanUp CleanUpDurationsOptions,
 	accounting storage.Accounts,

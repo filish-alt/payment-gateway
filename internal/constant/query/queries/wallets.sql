@@ -29,6 +29,8 @@ SELECT
         'wallet_id', qr_codes.wallet_id,
         'amount', qr_codes.amount, 
         'type', qr_codes.type,
+        'name', qr_codes.name,
+        'description', qr_codes.description,
         'created_at', qr_codes.created_at,
         'updated_at', qr_codes.updated_at,
         'expires_at', qr_codes.expires_at
@@ -81,6 +83,8 @@ COALESCE(json_agg(
         'wallet_id', qr_codes.wallet_id,
         'amount', qr_codes.amount, 
         'type', qr_codes.type,
+        'name', qr_codes.name,
+        'description', qr_codes.description,
         'created_at', qr_codes.created_at,
         'updated_at', qr_codes.updated_at,
         'expires_at', qr_codes.expires_at
@@ -110,8 +114,8 @@ ON CONFLICT (wallet_id, payment_channel_id) WHERE deleted_at IS NULL DO NOTHING;
 
 -- name: InsertQRMetaData :one
 INSERT INTO qr_codes 
-(wallet_id, amount, type,expires_at)
-VALUES ($1, $2, $3,$4)
+(wallet_id, amount, type, expires_at, name, description)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: GetQRMetaData :one
@@ -196,3 +200,99 @@ AND wallet_id IN (
   AND w.deleted_at IS NULL
 )
 RETURNING qr_codes.*;
+
+-- name: UpdateQRCode :one
+UPDATE qr_codes 
+SET 
+    amount = COALESCE(sqlc.narg('amount'), amount),
+    status = COALESCE(sqlc.narg('status'), status),
+    expires_at = COALESCE(sqlc.narg('expires_at'), expires_at),
+    name = COALESCE(sqlc.narg('name'), name),
+    description = COALESCE(sqlc.narg('description'), description),
+    updated_at = now()
+WHERE 
+    qr_codes.id = $1
+    AND qr_codes.deleted_at IS NULL
+    AND qr_codes.wallet_id IN (
+        SELECT w.id FROM wallets w
+        WHERE w.merchant_id = $2 
+        AND w.deleted_at IS NULL
+    )
+RETURNING *;
+
+-- name: InsertQRCodePaymentChannels :exec
+INSERT INTO qr_code_payment_channels (qr_code_id, payment_channel_id)
+SELECT $1, unnest(@payment_channels::uuid[])
+ON CONFLICT (qr_code_id, payment_channel_id) WHERE deleted_at IS NULL DO NOTHING;
+
+-- name: RemoveQRCodePaymentChannels :exec
+UPDATE qr_code_payment_channels 
+SET deleted_at = now()
+WHERE qr_code_id = $1 AND deleted_at IS NULL
+RETURNING id;
+
+-- name: GetQRCodePaymentChannels :many
+SELECT 
+    pm.*
+FROM qr_code_payment_channels qpc
+JOIN payment_methods pm ON qpc.payment_channel_id = pm.id
+WHERE qpc.qr_code_id = $1 
+    AND qpc.deleted_at IS NULL
+    AND pm.deleted_at IS NULL
+ORDER BY pm.created_at;
+
+-- name: RemoveQRCodeProducts :exec
+UPDATE qr_code_products 
+SET deleted_at = now()
+WHERE qr_code_id = $1 AND deleted_at IS NULL
+RETURNING id;
+
+-- name: GetQRCodeProducts :many
+SELECT 
+    p.*
+FROM qr_code_products qcp
+JOIN products p ON qcp.product_id = p.id
+WHERE qcp.qr_code_id = $1 
+    AND qcp.deleted_at IS NULL
+    AND p.deleted_at IS NULL
+ORDER BY p.created_at;
+
+-- name: InsertQRCodeProducts :exec
+INSERT INTO qr_code_products (qr_code_id, product_id)
+SELECT $1, unnest(@product_ids::uuid[])
+ON CONFLICT (qr_code_id, product_id) WHERE deleted_at IS NULL DO NOTHING;
+
+-- name: CreateQRPaymentToken :one
+INSERT INTO qr_payment_tokens (
+    qr_code_id, token_hash, jti, expires_at
+) VALUES (
+    $1, $2, $3, $4
+) RETURNING *;
+
+-- name: ValidateQRPaymentToken :one
+SELECT * FROM qr_payment_tokens 
+WHERE token_hash = $1 
+    AND deleted_at IS NULL 
+    AND expires_at > now() 
+    AND is_used = false;
+
+-- name: MarkQRPaymentTokenAsUsed :one
+UPDATE qr_payment_tokens 
+SET 
+    is_used = true,
+    used_at = now(),
+    updated_at = now()
+WHERE token_hash = $1 
+    AND deleted_at IS NULL
+RETURNING *;
+
+
+-- name: CleanupExpiredTokens :exec
+UPDATE qr_payment_tokens 
+SET 
+    deleted_at = now(),
+    updated_at = now()
+WHERE expires_at < now() - interval '1 hour'
+    AND deleted_at IS NULL;
+
+

@@ -6,7 +6,6 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform/pubsub"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
@@ -233,7 +232,6 @@ func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
 		},
 		Ledgers: ledgers,
 	})
-
 	if err != nil {
 		p.logger.Error(ctx,
 			"unable to make transaction on accounting system",
@@ -287,7 +285,7 @@ func (p *paymentIntent) finalizePaymentAndNotify(ctx context.Context,
 		MerchantID:      payment.MerchantID,
 		PaymentIntentID: payment.ID,
 		PaymentProvider: paymentProvider,
-		Locked:          constant.StatusBoolYes,
+		Locked:          constant.StatusBoolNO,
 		TransactionID:   transactionID,
 	}, payment)
 }
@@ -365,7 +363,7 @@ func (p *paymentIntent) buildCustomLedgers(ctx context.Context,
 	discountValue, providerCut,
 	serviceFee decimal.Decimal,
 	config *dto.Config) ([]accounting_client.Ledgers, error) {
-	account, err := p.account.GetAccount(ctx, merchant.ID)
+	account, _, err := p.account.GetAccount(ctx, merchant.ID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -515,7 +513,7 @@ func (p *paymentIntent) WsMessage(ctx context.Context, sc dto.PaymentIntent) err
 	}
 
 	_, err = p.pubsub.SendMessage(ctx,
-		pubsub.Event{
+		dto.PubSubEvent{
 			Type: string(constant.PubSubPaymentConfirmation),
 			Data: data,
 		})
@@ -561,7 +559,7 @@ func (p *paymentIntent) HandleOnetimeCallback(ctx context.Context,
 	}
 
 	// publish callback id
-	_, err = p.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = p.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})

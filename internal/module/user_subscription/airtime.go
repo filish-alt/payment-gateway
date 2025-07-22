@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -79,7 +78,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			`, activeUs.Price.Name),
 			SmsType: "Unicode",
 		}
-		if err := s.sms.Send(ctx, sms, nil); err != nil {
+		if err := s.sms.Send(ctx, sms); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 
@@ -103,7 +102,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 			`,
 			SmsType: "Unicode",
 		}
-		if err := s.sms.Send(ctx, sms, nil); err != nil {
+		if err := s.sms.Send(ctx, sms); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 
@@ -159,7 +158,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 				you do not have subscription on %v. Thank You!`, pr.Name),
 				SmsType: "Unicode",
 			}
-			if err := s.sms.Send(ctx, sms, nil); err != nil {
+			if err := s.sms.Send(ctx, sms); err != nil {
 				s.logger.Error(ctx, "failed to send sms",
 					zap.Error(err), zap.Any("sms", sms))
 			}
@@ -230,7 +229,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 			MerchantID:         us.Customer.MerchantID,
 			UserSubscriptionID: us.ID,
 			PaymentProvider:    constant.Airtime,
-			Locked:             constant.StatusBoolYes,
+			Locked:             constant.StatusBoolNO,
 		}); err != nil {
 			return err
 		}
@@ -243,7 +242,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		SmsType: "Unicode",
 	}
 
-	return s.sms.Send(ctx, sms, nil)
+	return s.sms.Send(ctx, sms)
 }
 func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	us dto.UserSubscription) error {
@@ -367,7 +366,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 	}
 
 	if custom {
-		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			return err
 		}
@@ -413,7 +412,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 					your subscription information.`, pr.Name)
 			}
 
-			err = s.sms.Send(ctx, sms, nil)
+			err = s.sms.Send(ctx, sms)
 			if err != nil {
 				s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 			}
@@ -440,7 +439,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 				pr.Name, effectiveTime, pr.Amount),
 			SmsType: "Unicode",
 		}
-		if err = s.sms.Send(ctx, sms, nil); err != nil {
+		if err = s.sms.Send(ctx, sms); err != nil {
 			s.logger.Error(ctx, "failed to send sms", zap.Error(err))
 		}
 	}
@@ -506,7 +505,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	sc.UniqueRefNo = uuid.NewString()
 
 	if custom {
-		account, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			s.logger.Error(ctx, "failed to get account", zap.Error(err))
 			return
@@ -535,7 +534,7 @@ func (s *userSubscription) HandleAirtimeCallback(ctx context.Context, callback d
 	}
 
 	// publish callback id
-	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = s.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})

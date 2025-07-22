@@ -18,7 +18,7 @@ func InitRoute(grp *gin.RouterGroup, payout rest.PayOut, log logit.Logger, authD
 			Path:    "/payout/callbacks/:id",
 			Handler: payout.PayoutCallBack,
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Provider,
 			},
 		},
 	}

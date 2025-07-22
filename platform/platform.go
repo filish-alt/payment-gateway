@@ -117,5 +117,11 @@ type Airtime interface {
 		conf *state.AirtimeConfig) (*airtime.ChargeResponse, error)
 }
 type SMS interface {
-	Send(context.Context, dto.Message, *state.SMSCred) error
+	Send(context.Context, dto.Message) error
+}
+type PubSub interface {
+	SendMessage(ctx context.Context, eventMessage dto.PubSubEvent) (int64, error)
+	RegisterHandler(handler dto.ResponseHandler, eventType string)
+	GetServerID() uuid.UUID
+	Shutdown()
 }

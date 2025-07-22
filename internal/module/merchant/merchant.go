@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 	"paymentgateway/platform/token"
 	"sync"
 	"time"
@@ -27,19 +28,21 @@ import (
 )
 
 type merchant struct {
-	merchantPersistence storage.Merchant
-	paymentMethod       storage.PaymentMethod
-	logger              logit.Logger
-	acc                 accounting_client.AccountingClient
-	tokenKeyconfig      state.TokenKey
-	pasetoToken         token.Maker
-	accConfig           state.AccountingParams
-	opa                 opa.Client
-	opaConfig           state.AuthDomains
-	account             storage.Accounts
-	wg                  *sync.WaitGroup
-	mu                  *sync.Mutex
-	wallet              storage.Wallet
+	merchantPersistence    storage.Merchant
+	paymentMethod          storage.PaymentMethod
+	logger                 logit.Logger
+	acc                    accounting_client.AccountingClient
+	tokenKeyconfig         state.TokenKey
+	pasetoToken            token.Maker
+	accConfig              state.AccountingParams
+	opa                    opa.Client
+	opaConfig              state.AuthDomains
+	account                storage.Accounts
+	wg                     *sync.WaitGroup
+	mu                     *sync.Mutex
+	wallet                 storage.Wallet
+	sms                    platform.SMS
+	partnerMerchantConfigs state.PartnerMerchantConfigs
 }
 
 func InitMerchant(
@@ -54,21 +57,25 @@ func InitMerchant(
 	opaConfig state.AuthDomains,
 	account storage.Accounts,
 	wallet storage.Wallet,
+	sms platform.SMS,
+	partnerMerchantConfigs state.PartnerMerchantConfigs,
 ) module.Merchant {
 	return &merchant{
-		merchantPersistence: merchantPersistence,
-		logger:              logger,
-		acc:                 acc,
-		tokenKeyconfig:      tokenKeyconfig,
-		pasetoToken:         pasetoToken,
-		accConfig:           accConfig,
-		paymentMethod:       paymentMethod,
-		opa:                 opa,
-		opaConfig:           opaConfig,
-		account:             account,
-		wg:                  &sync.WaitGroup{},
-		mu:                  &sync.Mutex{},
-		wallet:              wallet,
+		merchantPersistence:    merchantPersistence,
+		logger:                 logger,
+		acc:                    acc,
+		tokenKeyconfig:         tokenKeyconfig,
+		pasetoToken:            pasetoToken,
+		accConfig:              accConfig,
+		paymentMethod:          paymentMethod,
+		opa:                    opa,
+		opaConfig:              opaConfig,
+		account:                account,
+		wg:                     &sync.WaitGroup{},
+		mu:                     &sync.Mutex{},
+		wallet:                 wallet,
+		sms:                    sms,
+		partnerMerchantConfigs: partnerMerchantConfigs,
 	}
 }
 
@@ -80,7 +87,7 @@ type AccountRequest struct {
 }
 
 func (m *merchant) CreateMerchant(ctx context.Context,
-	param dto.Merchant, isPartner bool) (*dto.Merchant, error) {
+	param dto.Merchant, domain constant.Domain) (*dto.Merchant, error) {
 	pm, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -120,7 +127,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 
 	//tenant creation via opaClient
-	promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[any]{
 		Name: fmt.Sprintf("create-merchant-tenant-%v", merchant.ID),
@@ -142,8 +149,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 		},
 	})
 
-	if domain, ok := ctx.Value("x-domain").(string); ok &&
-		domain == string(constant.User) && !isPartner {
+	if domain == constant.User {
 		userID, ok := ctx.Value("x-user-id").(string)
 		if userID == "" || !ok {
 			err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
@@ -153,7 +159,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			return nil, err
 		}
 
-		promise.PushJob[any](ctx, m.logger, promise.SetParams(promise.RetryParams{
+		promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 			InitialInterval: 1 * time.Minute,
 		}), promise.Job[any]{
 			Name: fmt.Sprintf("assign-merchant-admin-%v", merchant.ID),
@@ -314,7 +320,6 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			}, nil
 		},
 		OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {
-			fmt.Println("Create account start execution")
 			if err := account.Validate(); err != nil {
 				return errors.ErrUnableToCreate.Wrap(err,
 					"Incomplete account creation params")
@@ -602,7 +607,6 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -615,7 +619,7 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 
 func (m *merchant) AddMerchantBankAccount(
 	ctx context.Context,
-	param dto.CreateBankAccount) (*dto.MerchantBankAccount, error) {
+	param dto.CreateBankAccount, mID string) (*dto.MerchantBankAccount, error) {
 	paymentmethods, _, err := m.paymentMethod.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -642,19 +646,10 @@ func (m *merchant) AddMerchantBankAccount(
 		return nil, err
 	}
 
-	mID, ok := ctx.Value("x-tenant").(string)
-	if !ok {
-		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
-
-		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
-
-		return nil, err
-	}
-
 	merchantID, err := uuid.Parse(mID)
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		m.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
+		m.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 
 		return nil, err
 	}
@@ -665,19 +660,11 @@ func (m *merchant) AddMerchantBankAccount(
 func (m *merchant) UpdateMerchantBankAccount(
 	ctx context.Context,
 	id string,
-	param dto.UpdateMerchantBankAccount) (*dto.MerchantBankAccount, error) {
+	param dto.UpdateMerchantBankAccount,
+	mID string) (*dto.MerchantBankAccount, error) {
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input for update merchant bank account")
 		m.logger.Error(ctx, "invalid user input for update merchant bank account", zap.Error(err))
-
-		return nil, err
-	}
-
-	mID, ok := ctx.Value("x-tenant").(string)
-	if !ok {
-		err := errors.ErrInvalidUserInput.New("unable to fetch merchant id")
-
-		m.logger.Error(ctx, "unable to fetch merchant id", zap.String("merchant-id", mID))
 
 		return nil, err
 	}
@@ -773,7 +760,6 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -831,7 +817,6 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		m.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))

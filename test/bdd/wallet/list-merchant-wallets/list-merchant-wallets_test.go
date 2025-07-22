@@ -149,6 +149,7 @@ func (l *listMerchantWalletsTest) aMerchantIsRegisteredInTheSystem(req *godog.Ta
 	if err = l.merchantKey.Feed(); err != nil {
 		l.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -301,7 +302,7 @@ func (l *listMerchantWalletsTest) iRequestAListOfAllGIGWallets() error {
 	l.apiTest.Method = http.MethodGet
 	filter := "?filter=[{\"column_field\":\"type\",\"operator_value\":\"=\",\"value\":\"GIG\"}]" +
 		"&link_operator=AND"
-	l.apiTest.URL = "/v2/merchants/" + l.merchant.ID.String() + "/wallets" + filter
+	l.apiTest.URL = "/api/v2/merchants/" + l.merchant.ID.String() + "/wallets" + filter
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)
 	l.apiTest.SendRequest()
 

@@ -8,7 +8,6 @@ import (
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 	"time"
 
@@ -141,7 +140,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		MerchantID:         us.Customer.MerchantID,
 		UserSubscriptionID: us.ID,
 		PaymentProvider:    paymentMethod.Name,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}); err != nil {
 		return nil, err
 	}
@@ -153,6 +152,7 @@ func (s *userSubscription) CancelSubscription(
 	ctx context.Context,
 	req dto.CancelUserSubscriptions,
 	id string,
+	mID string,
 ) (*dto.UserSubscription, error) {
 	var err error
 	if err := req.Validate(); err != nil {
@@ -163,30 +163,12 @@ func (s *userSubscription) CancelSubscription(
 		return nil, err
 	}
 
-	merchantID := uuid.Nil
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 
-	if domain, ok := ctx.Value("x-domain").(string); ok {
-		switch domain {
-		case string(constant.Merchant):
-			mID, ok := ctx.Value("x-tenant").(string)
-			if !ok {
-				err = errors.ErrInvalidUserInput.New("invalid merchant id")
-				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-
-				return nil, err
-			}
-
-			if merchantID, err = uuid.Parse(mID); err != nil {
-				err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-				s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-
-				return nil, err
-			}
-		case string(constant.User):
-			if merchant, ok := ctx.Value("x-merchant").(dto.Merchant); ok {
-				merchantID = merchant.ID
-			}
-		}
+		return nil, err
 	}
 
 	param := dto.GetUserSubscriptionByIDParams{}
@@ -404,7 +386,7 @@ func (s *userSubscription) HandleCancelCallback(ctx context.Context,
 	}
 
 	// publish callback id
-	_, err = s.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = s.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})

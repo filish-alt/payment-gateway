@@ -8,8 +8,11 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
+	"github.com/shopspring/decimal"
 )
 
 const createCustomer = `-- name: CreateCustomer :one
@@ -45,6 +48,93 @@ func (q *Queries) CreateCustomer(ctx context.Context, arg CreateCustomerParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getActiveSubscribersMetrics = `-- name: GetActiveSubscribersMetrics :one
+WITH aggregates AS (
+  SELECT
+    COUNT(DISTINCT c.id) FILTER (
+      WHERE us.created_at BETWEEN $2 AND $3
+    ) AS count_current,
+
+    COUNT(DISTINCT c.id) FILTER (
+      WHERE us.created_at BETWEEN $4 AND $5
+    ) AS count_previous
+
+  FROM customers c
+  JOIN merchants m
+    ON c.merchant_id = m.id
+   AND m.deleted_at IS NULL
+   AND m.status = 'ACTIVE'
+  JOIN user_subscriptions us
+    ON us.customer_id = c.id
+   AND us.deleted_at IS NULL
+   AND us.status = 'ACTIVE'
+   AND us.cancel_at_period_end = 'NO'
+
+  WHERE c.merchant_id = $1
+    AND c.deleted_at IS NULL
+)
+SELECT
+  a.count_current,
+  a.count_previous,
+
+  -- diff = current – previous
+  (a.count_current - a.count_previous) AS diff,
+
+  -- pct_diff:
+  COALESCE(
+    CASE
+      WHEN a.count_previous = 0
+      THEN (a.count_current * 100)::FLOAT8
+      WHEN (a.count_current - a.count_previous) = 0
+      THEN 0.0
+      ELSE ROUND(
+             (
+               (a.count_current - a.count_previous)::DECIMAL
+               /
+               a.count_previous
+             ) * 100,
+             2
+           )::FLOAT8
+    END,
+    0.0
+  )::FLOAT8 AS pct_diff
+
+FROM aggregates a
+`
+
+type GetActiveSubscribersMetricsParams struct {
+	MerchantID      uuid.UUID
+	CurrWindowStart time.Time
+	CurrWindowEnd   time.Time
+	PrevWindowStart time.Time
+	PrevWindowEnd   time.Time
+}
+
+type GetActiveSubscribersMetricsRow struct {
+	CountCurrent  int64
+	CountPrevious int64
+	Diff          int32
+	PctDiff       float64
+}
+
+func (q *Queries) GetActiveSubscribersMetrics(ctx context.Context, arg GetActiveSubscribersMetricsParams) (GetActiveSubscribersMetricsRow, error) {
+	row := q.db.QueryRow(ctx, getActiveSubscribersMetrics,
+		arg.MerchantID,
+		arg.CurrWindowStart,
+		arg.CurrWindowEnd,
+		arg.PrevWindowStart,
+		arg.PrevWindowEnd,
+	)
+	var i GetActiveSubscribersMetricsRow
+	err := row.Scan(
+		&i.CountCurrent,
+		&i.CountPrevious,
+		&i.Diff,
+		&i.PctDiff,
 	)
 	return i, err
 }
@@ -92,6 +182,185 @@ func (q *Queries) GetCustomerByPhoneNum(ctx context.Context, arg GetCustomerByPh
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getIncomingCustomerMetrics = `-- name: GetIncomingCustomerMetrics :one
+WITH aggregates AS (
+  SELECT
+    COUNT(*) FILTER (
+      WHERE c.created_at BETWEEN $2 AND $3
+    ) AS count_current,
+
+    COUNT(*) FILTER (
+      WHERE c.created_at BETWEEN $4 AND $5
+    ) AS count_previous
+
+  FROM customers c
+  JOIN merchants m
+    ON c.merchant_id = m.id
+   AND m.deleted_at IS NULL
+   AND m.status = 'ACTIVE'
+  WHERE c.merchant_id = $1
+    AND c.deleted_at IS NULL
+)
+SELECT
+  a.count_current,
+  a.count_previous,
+
+  -- diff = current – previous
+  (a.count_current - a.count_previous) AS diff,
+
+  -- pct_diff:
+  COALESCE(
+    CASE
+      WHEN a.count_previous = 0
+      THEN (a.count_current * 100)::FLOAT8
+      WHEN (a.count_current - a.count_previous) = 0
+      THEN 0.0
+      ELSE ROUND(
+             (
+               (a.count_current - a.count_previous)::DECIMAL
+               /
+               a.count_previous
+             ) * 100,
+             2
+           )::FLOAT8
+    END,
+    0.0
+  )::FLOAT8 AS pct_diff
+
+FROM aggregates a
+`
+
+type GetIncomingCustomerMetricsParams struct {
+	MerchantID      uuid.UUID
+	CurrWindowStart time.Time
+	CurrWindowEnd   time.Time
+	PrevWindowStart time.Time
+	PrevWindowEnd   time.Time
+}
+
+type GetIncomingCustomerMetricsRow struct {
+	CountCurrent  int64
+	CountPrevious int64
+	Diff          int32
+	PctDiff       float64
+}
+
+func (q *Queries) GetIncomingCustomerMetrics(ctx context.Context, arg GetIncomingCustomerMetricsParams) (GetIncomingCustomerMetricsRow, error) {
+	row := q.db.QueryRow(ctx, getIncomingCustomerMetrics,
+		arg.MerchantID,
+		arg.CurrWindowStart,
+		arg.CurrWindowEnd,
+		arg.PrevWindowStart,
+		arg.PrevWindowEnd,
+	)
+	var i GetIncomingCustomerMetricsRow
+	err := row.Scan(
+		&i.CountCurrent,
+		&i.CountPrevious,
+		&i.Diff,
+		&i.PctDiff,
+	)
+	return i, err
+}
+
+const paymentTypeSummaryByMerchant = `-- name: PaymentTypeSummaryByMerchant :one
+with payment_data AS (
+  SELECT
+    pi.payment_type,
+    t.payment_method AS method_id,
+    t.amount as amount,
+    pm.name AS method_name
+  FROM payment_intents pi
+  JOIN transactions t ON pi.id = t.payment_id AND t.status = 'SUCCEEDED' AND t.deleted_at IS NULL
+  Join currencies c on pi.currency_id = c.id and c.code='ETB' and c.status='ACTIVE'
+  JOIN payment_methods pm ON t.payment_method = pm.id
+  WHERE pi.merchant_id = $1
+    AND pi.status = 'SUCCEEDED'
+    AND pi.deleted_at IS NULL
+    AND pi.created_at BETWEEN $2 AND $3
+),
+aggregates AS (
+  SELECT
+    COUNT(*) AS total_count,
+    COALESCE(SUM(CASE WHEN payment_type = 'RECURRING' THEN amount END), 0)::DECIMAL AS subscription_total,
+    COALESCE(SUM(CASE WHEN payment_type = 'ONETIME' THEN amount END), 0)::DECIMAL AS onetime_total,
+    COALESCE(SUM(CASE WHEN payment_type = 'BILLER' THEN amount END), 0)::DECIMAL AS biller_total
+  FROM payment_data
+),
+method_counts AS (
+  SELECT
+    method_id,
+    method_name,
+    COUNT(*) AS count,
+    ROUND((COUNT(*) * 100.0) / GREATEST((SELECT total_count FROM aggregates), 1), 2) AS pct
+  FROM payment_data
+  GROUP BY method_id, method_name
+)
+SELECT
+  subscription_total,
+  onetime_total,
+  biller_total,
+  ROUND(
+    CASE
+      WHEN (subscription_total + onetime_total + biller_total) > 0
+      THEN (subscription_total * 100.0) / (subscription_total + onetime_total + biller_total)
+      ELSE 0
+    END
+  , 2)::FLOAT8 AS subscription_pct,
+  ROUND(
+    CASE
+      WHEN (subscription_total + onetime_total + biller_total) > 0
+      THEN (onetime_total * 100.0) / (subscription_total + onetime_total + biller_total)
+      ELSE 0
+    END
+  , 2)::FLOAT8 AS onetime_pct,
+  ROUND(
+    CASE
+      WHEN (subscription_total + onetime_total + biller_total) > 0
+      THEN (biller_total * 100.0) / (subscription_total + onetime_total + biller_total)
+      ELSE 0
+    END
+  , 2)::FLOAT8 AS biller_pct,
+    (SELECT json_agg(json_build_object(
+      'id', method_id,
+      'name', method_name,
+      'count', count,
+      'pct', pct
+    )) FROM method_counts) AS payment_methods
+FROM aggregates
+`
+
+type PaymentTypeSummaryByMerchantParams struct {
+	MerchantID      uuid.UUID
+	CurrWindowStart time.Time
+	CurrWindowEnd   time.Time
+}
+
+type PaymentTypeSummaryByMerchantRow struct {
+	SubscriptionTotal decimal.Decimal
+	OnetimeTotal      decimal.Decimal
+	BillerTotal       decimal.Decimal
+	SubscriptionPct   float64
+	OnetimePct        float64
+	BillerPct         float64
+	PaymentMethods    pgtype.JSON
+}
+
+func (q *Queries) PaymentTypeSummaryByMerchant(ctx context.Context, arg PaymentTypeSummaryByMerchantParams) (PaymentTypeSummaryByMerchantRow, error) {
+	row := q.db.QueryRow(ctx, paymentTypeSummaryByMerchant, arg.MerchantID, arg.CurrWindowStart, arg.CurrWindowEnd)
+	var i PaymentTypeSummaryByMerchantRow
+	err := row.Scan(
+		&i.SubscriptionTotal,
+		&i.OnetimeTotal,
+		&i.BillerTotal,
+		&i.SubscriptionPct,
+		&i.OnetimePct,
+		&i.BillerPct,
+		&i.PaymentMethods,
 	)
 	return i, err
 }

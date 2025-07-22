@@ -39,7 +39,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.CreateDiscount,
 			Path:    "discounts",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -58,7 +58,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.DiscountCodeExists,
 			Path:    "discounts/exists/:discount_code",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -96,7 +96,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GetDiscountListByCodes,
 			Path:    "discounts/:discount_code",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -121,7 +121,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GetDiscountCodesList,
 			Path:    "discounts",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -145,7 +145,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.UpdateDiscount,
 			Path:    "discounts/:id",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -169,7 +169,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GetDiscountByID,
 			Path:    "discount/:id",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
@@ -186,17 +186,6 @@ func InitRoute(grp *gin.RouterGroup,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
-			},
-		},
-		{
-			Method:  http.MethodGet,
-			Handler: handler.GetDiscountByID,
-			Path:    "merchants/merchant_id/discount/:id",
-			Domain: []state.Domain{
-				authDomains.User,
-			},
-			Middlewares: []gin.HandlerFunc{
-				authMiddleware.AuthenticateMerchant(),
 			},
 		},
 	}

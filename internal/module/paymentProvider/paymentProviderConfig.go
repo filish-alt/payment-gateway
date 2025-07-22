@@ -89,7 +89,7 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 		return nil, err
 	}
 
-	account, err := p.account.GetAccount(ctx, merchantIDUUID)
+	account, _, err := p.account.GetAccount(ctx, merchantIDUUID, "")
 	if err != nil {
 		return nil, err
 	}

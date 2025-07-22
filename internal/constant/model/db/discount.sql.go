@@ -14,11 +14,144 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const createMerchantAutomaticDiscount = `-- name: CreateMerchantAutomaticDiscount :one
+WITH inserted_discount_codes AS (
+  INSERT INTO "discount_codes" ("merchant_id","is_automatic","status")
+  VALUES ($1, 'YES','ACTIVE') ON CONFLICT ("is_automatic", "merchant_id") 
+  WHERE is_automatic = 'YES' AND deleted_at IS NULL
+  DO UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at, is_automatic
+),
+inserted_discount AS (
+  INSERT INTO "discounts" ("discount_codes_id","payment_type","payment_method_ids",
+  "max_budget","max_redemption","max_redemption_per_user","effective_to",
+  "effective_from","duration","number_of_cycles","discount_type","amount","currency_id")
+  VALUES (
+    (SELECT id FROM inserted_discount_codes),
+    $2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13
+  ) 
+  RETURNING 
+  "id","payment_type","discount_codes_id","payment_method_ids",
+  "max_budget","max_redemption","max_redemption_per_user","effective_to",
+  "effective_from","duration","number_of_cycles","discount_type","amount",
+  "currency_id","status","created_at","updated_at"
+)
+SELECT
+  md.id AS discount_codes_id,
+  md.is_automatic AS discount_code_automatic,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.status,
+  d.amount,
+  d.created_at,
+  d.updated_at
+FROM inserted_discount AS d
+INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id
+`
+
+type CreateMerchantAutomaticDiscountParams struct {
+	MerchantID           uuid.UUID
+	PaymentType          string
+	PaymentMethodIds     []uuid.UUID
+	MaxBudget            sql.NullInt64
+	MaxRedemption        sql.NullInt64
+	MaxRedemptionPerUser int64
+	EffectiveTo          time.Time
+	EffectiveFrom        time.Time
+	Duration             DurationEnum
+	NumberOfCycles       sql.NullInt64
+	DiscountType         AmountType
+	Amount               decimal.Decimal
+	CurrencyID           uuid.UUID
+}
+
+type CreateMerchantAutomaticDiscountRow struct {
+	DiscountCodesID           uuid.UUID
+	DiscountCodeAutomatic     StatusBool
+	MerchantID                uuid.UUID
+	MerchantDiscountStatus    Status
+	MerchantDiscountCreatedAt time.Time
+	MerchantDiscountUpdatedAt time.Time
+	ID                        uuid.UUID
+	PaymentType               string
+	PaymentMethodIds          []uuid.UUID
+	MaxBudget                 sql.NullInt64
+	MaxRedemption             sql.NullInt64
+	MaxRedemptionPerUser      int64
+	EffectiveTo               time.Time
+	EffectiveFrom             time.Time
+	Duration                  DurationEnum
+	NumberOfCycles            sql.NullInt64
+	DiscountType              AmountType
+	CurrencyID                uuid.UUID
+	Status                    Status
+	Amount                    decimal.Decimal
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+}
+
+func (q *Queries) CreateMerchantAutomaticDiscount(ctx context.Context, arg CreateMerchantAutomaticDiscountParams) (CreateMerchantAutomaticDiscountRow, error) {
+	row := q.db.QueryRow(ctx, createMerchantAutomaticDiscount,
+		arg.MerchantID,
+		arg.PaymentType,
+		arg.PaymentMethodIds,
+		arg.MaxBudget,
+		arg.MaxRedemption,
+		arg.MaxRedemptionPerUser,
+		arg.EffectiveTo,
+		arg.EffectiveFrom,
+		arg.Duration,
+		arg.NumberOfCycles,
+		arg.DiscountType,
+		arg.Amount,
+		arg.CurrencyID,
+	)
+	var i CreateMerchantAutomaticDiscountRow
+	err := row.Scan(
+		&i.DiscountCodesID,
+		&i.DiscountCodeAutomatic,
+		&i.MerchantID,
+		&i.MerchantDiscountStatus,
+		&i.MerchantDiscountCreatedAt,
+		&i.MerchantDiscountUpdatedAt,
+		&i.ID,
+		&i.PaymentType,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.CurrencyID,
+		&i.Status,
+		&i.Amount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createMerchantDiscountnew = `-- name: CreateMerchantDiscountnew :one
 WITH inserted_discount_codes AS (
   INSERT INTO "discount_codes" ("code", "merchant_id","status")
   VALUES ($1, $2,'ACTIVE') ON CONFLICT ("code", "merchant_id") where (deleted_at is null)
-  DO UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at
+  DO UPDATE SET "updated_at" = now() RETURNING id, code, merchant_id, status, created_at, updated_at, deleted_at, is_automatic
 ),
 inserted_discount AS (
   INSERT INTO "discounts" ("discount_codes_id","payment_type","payment_method_ids",
@@ -62,7 +195,7 @@ INNER JOIN inserted_discount_codes AS md ON d.discount_codes_id = md.id
 `
 
 type CreateMerchantDiscountnewParams struct {
-	Code                 string
+	Code                 sql.NullString
 	MerchantID           uuid.UUID
 	PaymentType          string
 	PaymentMethodIds     []uuid.UUID
@@ -80,7 +213,7 @@ type CreateMerchantDiscountnewParams struct {
 
 type CreateMerchantDiscountnewRow struct {
 	DiscountCodesID           uuid.UUID
-	MerchantDiscountCode      string
+	MerchantDiscountCode      sql.NullString
 	MerchantID                uuid.UUID
 	MerchantDiscountStatus    Status
 	MerchantDiscountCreatedAt time.Time
@@ -164,6 +297,222 @@ func (q *Queries) CreatePlanDiscount(ctx context.Context, arg CreatePlanDiscount
 	return err
 }
 
+const getActiveAutomaticOneTimeDiscount = `-- name: GetActiveAutomaticOneTimeDiscount :one
+  SELECT
+  md.id AS discount_codes_id,
+  md.is_automatic AS discount_code_automatic,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.amount,
+  d.status,
+  d.created_at,
+  d.updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+WHERE md.is_automatic = 'YES' AND md.merchant_id = $1
+  AND d.status = 'ACTIVE' and md.status='ACTIVE'
+  And d.payment_type='ONETIME'
+  AND (
+    (d.payment_method_ids IS NULL) OR ($2::uuid IS NULL) OR $2::uuid = ANY(d.payment_method_ids)
+  )
+  AND d.effective_from<now() And d.effective_to>now()
+`
+
+type GetActiveAutomaticOneTimeDiscountParams struct {
+	MerchantID       uuid.UUID
+	PaymentMethodIds uuid.NullUUID
+}
+
+type GetActiveAutomaticOneTimeDiscountRow struct {
+	DiscountCodesID           uuid.UUID
+	DiscountCodeAutomatic     StatusBool
+	MerchantID                uuid.UUID
+	MerchantDiscountStatus    Status
+	MerchantDiscountCreatedAt time.Time
+	MerchantDiscountUpdatedAt time.Time
+	ID                        uuid.UUID
+	PaymentType               string
+	PaymentMethodIds          []uuid.UUID
+	MaxBudget                 sql.NullInt64
+	MaxRedemption             sql.NullInt64
+	MaxRedemptionPerUser      int64
+	EffectiveTo               time.Time
+	EffectiveFrom             time.Time
+	Duration                  DurationEnum
+	NumberOfCycles            sql.NullInt64
+	DiscountType              AmountType
+	CurrencyID                uuid.UUID
+	Amount                    decimal.Decimal
+	Status                    Status
+	CreatedAt                 time.Time
+	UpdatedAt                 time.Time
+}
+
+func (q *Queries) GetActiveAutomaticOneTimeDiscount(ctx context.Context, arg GetActiveAutomaticOneTimeDiscountParams) (GetActiveAutomaticOneTimeDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getActiveAutomaticOneTimeDiscount, arg.MerchantID, arg.PaymentMethodIds)
+	var i GetActiveAutomaticOneTimeDiscountRow
+	err := row.Scan(
+		&i.DiscountCodesID,
+		&i.DiscountCodeAutomatic,
+		&i.MerchantID,
+		&i.MerchantDiscountStatus,
+		&i.MerchantDiscountCreatedAt,
+		&i.MerchantDiscountUpdatedAt,
+		&i.ID,
+		&i.PaymentType,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.CurrencyID,
+		&i.Amount,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getActiveAutomaticRecurringDiscount = `-- name: GetActiveAutomaticRecurringDiscount :one
+SELECT
+  md.id AS discount_codes_id,
+  md.is_automatic AS discount_code_automatic,
+  md.merchant_id As merchant_id,
+  md.status AS merchant_discount_Status,
+  md.created_at AS merchant_discount_created_at,
+  md.updated_at AS merchant_discount_updated_at,
+  d.id,
+  d.payment_type,
+  d.payment_method_ids,
+  d.max_budget,
+  d.max_redemption,
+  d.max_redemption_per_user,
+  d.effective_to,
+  d.effective_from,
+  d.duration,
+  d.number_of_cycles,
+  d.discount_type,
+  d.currency_id,
+  d.status,
+  d.amount,
+  d.created_at,
+  d.updated_at,
+  pd.id as per_subscription_plan_id,
+  pd.amount as per_subscription_plan_amount,
+  pd.price_id as per_subscription_plan_price_id,
+  pd.discount_id as per_subscription_plan_discount_id,
+  pd.created_at as per_subscription_plan_created_at,
+  pd.updated_at as per_subscription_plan_updated_at
+FROM discount_codes md 
+JOIN discounts d ON md.id = d.discount_codes_id
+JOIN plan_discounts pd ON pd.discount_id=d.id
+WHERE md.is_automatic = 'YES'
+  AND md.merchant_id = $1
+  AND d.status = 'ACTIVE'
+  AND md.status = 'ACTIVE'
+  AND d.payment_type = 'RECURRING'
+  AND pd.price_id = $2
+  AND (
+    (d.payment_method_ids IS NULL)
+    OR ($3::uuid IS NULL)
+    OR $3::uuid = ANY(d.payment_method_ids)
+  )
+  AND d.effective_from < now()
+  AND d.effective_to > now()
+`
+
+type GetActiveAutomaticRecurringDiscountParams struct {
+	MerchantID       uuid.UUID
+	PriceID          uuid.UUID
+	PaymentMethodIds uuid.NullUUID
+}
+
+type GetActiveAutomaticRecurringDiscountRow struct {
+	DiscountCodesID               uuid.UUID
+	DiscountCodeAutomatic         StatusBool
+	MerchantID                    uuid.UUID
+	MerchantDiscountStatus        Status
+	MerchantDiscountCreatedAt     time.Time
+	MerchantDiscountUpdatedAt     time.Time
+	ID                            uuid.UUID
+	PaymentType                   string
+	PaymentMethodIds              []uuid.UUID
+	MaxBudget                     sql.NullInt64
+	MaxRedemption                 sql.NullInt64
+	MaxRedemptionPerUser          int64
+	EffectiveTo                   time.Time
+	EffectiveFrom                 time.Time
+	Duration                      DurationEnum
+	NumberOfCycles                sql.NullInt64
+	DiscountType                  AmountType
+	CurrencyID                    uuid.UUID
+	Status                        Status
+	Amount                        decimal.Decimal
+	CreatedAt                     time.Time
+	UpdatedAt                     time.Time
+	PerSubscriptionPlanID         uuid.UUID
+	PerSubscriptionPlanAmount     decimal.Decimal
+	PerSubscriptionPlanPriceID    uuid.UUID
+	PerSubscriptionPlanDiscountID uuid.UUID
+	PerSubscriptionPlanCreatedAt  time.Time
+	PerSubscriptionPlanUpdatedAt  time.Time
+}
+
+func (q *Queries) GetActiveAutomaticRecurringDiscount(ctx context.Context, arg GetActiveAutomaticRecurringDiscountParams) (GetActiveAutomaticRecurringDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getActiveAutomaticRecurringDiscount, arg.MerchantID, arg.PriceID, arg.PaymentMethodIds)
+	var i GetActiveAutomaticRecurringDiscountRow
+	err := row.Scan(
+		&i.DiscountCodesID,
+		&i.DiscountCodeAutomatic,
+		&i.MerchantID,
+		&i.MerchantDiscountStatus,
+		&i.MerchantDiscountCreatedAt,
+		&i.MerchantDiscountUpdatedAt,
+		&i.ID,
+		&i.PaymentType,
+		&i.PaymentMethodIds,
+		&i.MaxBudget,
+		&i.MaxRedemption,
+		&i.MaxRedemptionPerUser,
+		&i.EffectiveTo,
+		&i.EffectiveFrom,
+		&i.Duration,
+		&i.NumberOfCycles,
+		&i.DiscountType,
+		&i.CurrencyID,
+		&i.Status,
+		&i.Amount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PerSubscriptionPlanID,
+		&i.PerSubscriptionPlanAmount,
+		&i.PerSubscriptionPlanPriceID,
+		&i.PerSubscriptionPlanDiscountID,
+		&i.PerSubscriptionPlanCreatedAt,
+		&i.PerSubscriptionPlanUpdatedAt,
+	)
+	return i, err
+}
+
 const getActivePaymentDiscount = `-- name: GetActivePaymentDiscount :one
   SELECT
   md.id AS discount_codes_id,
@@ -200,14 +549,14 @@ WHERE md.code = $1 AND md.merchant_id = $2
 `
 
 type GetActivePaymentDiscountParams struct {
-	Code             string
+	Code             sql.NullString
 	MerchantID       uuid.UUID
 	PaymentMethodIds uuid.NullUUID
 }
 
 type GetActivePaymentDiscountRow struct {
 	DiscountCodesID           uuid.UUID
-	MerchantDiscountCode      string
+	MerchantDiscountCode      sql.NullString
 	MerchantID                uuid.UUID
 	MerchantDiscountStatus    Status
 	MerchantDiscountCreatedAt time.Time
@@ -303,7 +652,7 @@ WHERE md.code = $1 AND md.merchant_id = $2
 `
 
 type GetActiveSubscriptionDiscountParams struct {
-	Code             string
+	Code             sql.NullString
 	MerchantID       uuid.UUID
 	PriceID          uuid.UUID
 	PaymentMethodIds uuid.NullUUID
@@ -311,7 +660,7 @@ type GetActiveSubscriptionDiscountParams struct {
 
 type GetActiveSubscriptionDiscountRow struct {
 	DiscountCodesID               uuid.UUID
-	MerchantDiscountCode          string
+	MerchantDiscountCode          sql.NullString
 	MerchantID                    uuid.UUID
 	MerchantDiscountStatus        Status
 	MerchantDiscountCreatedAt     time.Time
@@ -417,7 +766,7 @@ type GetDiscountByIDParams struct {
 
 type GetDiscountByIDRow struct {
 	DiscountCodesID           uuid.UUID
-	MerchantDiscountCode      string
+	MerchantDiscountCode      sql.NullString
 	MerchantID                uuid.UUID
 	MerchantDiscountStatus    Status
 	MerchantDiscountCreatedAt time.Time
@@ -515,7 +864,7 @@ type GetDiscountByPriceIDParams struct {
 
 type GetDiscountByPriceIDRow struct {
 	DiscountCodesID           uuid.UUID
-	MerchantDiscountCode      string
+	MerchantDiscountCode      sql.NullString
 	MerchantID                uuid.UUID
 	MerchantDiscountStatus    Status
 	MerchantDiscountCreatedAt time.Time
@@ -724,11 +1073,11 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 }
 
 const validateDiscountCode = `-- name: ValidateDiscountCode :one
-SELECT id, code, merchant_id, status, created_at, updated_at, deleted_at FROM discount_codes WHERE code=$1 AND merchant_id=$2
+SELECT id, code, merchant_id, status, created_at, updated_at, deleted_at, is_automatic FROM discount_codes WHERE code=$1 AND merchant_id=$2
 `
 
 type ValidateDiscountCodeParams struct {
-	Code       string
+	Code       sql.NullString
 	MerchantID uuid.UUID
 }
 
@@ -743,6 +1092,7 @@ func (q *Queries) ValidateDiscountCode(ctx context.Context, arg ValidateDiscount
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.IsAutomatic,
 	)
 	return i, err
 }

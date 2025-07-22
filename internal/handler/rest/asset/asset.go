@@ -40,6 +40,9 @@ func Init(log logit.Logger, assetModule module.Asset, timeout time.Duration) res
 //	@param			asset	formData	file	true	"asset"
 //	@Success		200		{object}	doc.SuccessResponse{data=string,meta_data=interface{}}
 //	@Router			/assets [post]
+//
+// @Router			/merchants/{merchant_id}/assets [post]
+// @Router			/system/assets [post]
 func (a *asset) UploadAsset(c *gin.Context) {
 	var uploadRequest dto.UploadAssetRequest
 

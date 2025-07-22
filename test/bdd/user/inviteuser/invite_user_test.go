@@ -68,19 +68,21 @@ func (u *inviteuserbyphone) theMerchantIsRegisteredWithTheFollowingInformation(m
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
 	u.merchant.ID = uuid.New()
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           u.merchant,
 	})
-
 	if err != nil {
 		u.Instance.Logger.Named("Create user invite Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -122,13 +124,12 @@ func (u *inviteuserbyphone) iHaveThePermission(perm string) error {
 }
 
 func (u *inviteuserbyphone) iRequestInvitationToUserWithAndInvitationType(phone string, invitationType string) error {
-	u.apiTest.URL = "/v2/merchants/" + u.merchant.ID.String() + "/users/invite-users"
+	u.apiTest.URL = "/api/v2/merchants/" + u.merchant.ID.String() + "/users/invite-users"
 	u.apiTest.SetHeader("Content-Type", "application/json")
 	u.apiTest.Body = fmt.Sprintf(`{"phone_number": "%s", "invitation_type": "%s"}`, phone, invitationType)
 	u.apiTest.Method = http.MethodPost
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()
-	fmt.Println("Response Status:", u.apiTest.Response.Code)
 
 	return nil
 }

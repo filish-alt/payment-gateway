@@ -11,7 +11,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/token"
 	"time"
 
@@ -40,7 +39,7 @@ type biller struct {
 	acc                      accounting_client.AccountingClient
 	callBack                 storage.CallBack
 	httpClinet               platform.HTTPClient
-	pubsub                   pubsub.PubSub
+	pubsub                   platform.PubSub
 	wallet                   storage.Wallet
 }
 
@@ -58,7 +57,7 @@ func Init(logger logit.Logger, cbemobile state.Cbemobile,
 	acc accounting_client.AccountingClient,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
-	pubsub pubsub.PubSub,
+	pubsub platform.PubSub,
 	wallet storage.Wallet,
 ) module.Biller {
 	return &biller{
@@ -212,7 +211,6 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		return nil, err
 	}
 
-	fmt.Println("payment intent", pay.ID.String())
 	// some code here
 	return &cbemobile.CBEMobileQueryResponse{
 		Status:              "Success",
@@ -319,7 +317,7 @@ func (b *biller) CBEMobilePayment(ctx context.Context, req cbemobile.CBEMobilePa
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
 
-	account, err := b.account.GetAccount(ctx, merchantKey.Merchant.ID)
+	account, _, err := b.account.GetAccount(ctx, merchantKey.Merchant.ID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -455,7 +453,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		serviceFee = merchant.ServiceFee
 	}
 
-	account, err := b.account.GetAccount(ctx, merchant.ID)
+	account, _, err := b.account.GetAccount(ctx, merchant.ID, "")
 	if err != nil {
 		return err
 	}
@@ -539,7 +537,6 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 			},
 			Ledgers: ledgers,
 		})
-
 		if err != nil {
 			err = errors.ErrAccountingClientError.Wrap(err,
 				"unable to make transaction on accounting system")
@@ -578,7 +575,7 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		PaymentIntentID: payment.ID,
 		PaymentProvider: sc.PaymentMethodName,
 		TransactionID:   trX.ID,
-		Locked:          constant.StatusBoolYes,
+		Locked:          constant.StatusBoolNO,
 	}, payment); err != nil {
 		return err
 	}
@@ -617,7 +614,7 @@ func (b *biller) HandleBillerCallback(ctx context.Context,
 	}
 
 	// publish callback id
-	_, err = b.pubsub.SendMessage(ctx, pubsub.Event{
+	_, err = b.pubsub.SendMessage(ctx, dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	})

@@ -47,6 +47,10 @@ func RegisterRoute(
 				endpoint = route.Path
 			case authDomains.CheckOut.Name:
 				endpoint = path.Join("checkout", route.Path)
+			case authDomains.Internal.Name:
+				endpoint = path.Join("internal", route.Path)
+			case authDomains.Provider.Name:
+				endpoint = path.Join("providers", route.Path)
 
 			default:
 				zapLogger.Fatal(context.Background(), fmt.Sprintf("Invalid Domain %s Registered on Route", domain))

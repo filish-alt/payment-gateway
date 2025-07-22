@@ -13,7 +13,6 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -53,7 +52,7 @@ type paymentIntent struct {
 	topayURL        string
 	etSwitch        platform.EtSwitch
 	manager         nexus.NexusManager
-	pubsub          pubsub.PubSub
+	pubsub          platform.PubSub
 	paymentProvider storage.PaymentProvider
 	account         storage.Accounts
 	config          storage.Config
@@ -80,7 +79,7 @@ func Init(logger logit.Logger,
 	etSwitch platform.EtSwitch,
 	topayURL string,
 	manager nexus.NexusManager,
-	pubsub pubsub.PubSub,
+	pubsub platform.PubSub,
 	paymenProvider storage.PaymentProvider,
 	config storage.Config,
 	account storage.Accounts,
@@ -232,86 +231,8 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 	return pay, nil
 }
 
-// getPaymentProviderHost extracts the host from the payment method configuration
-// func (p *paymentIntent) getPaymentProviderHost(ctx context.Context, methodID uuid.UUID) (string, error) {
-// 	method, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, methodID)
-// 	if err != nil {
-// 		return "", err
-// 	}
-
-// 	var host string
-// 	switch method.Name {
-// 	case constant.EnatBank:
-// 		config := p.providerConfig.EnatBank
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.Telebirr:
-// 		config := p.providerConfig.Telebirr
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.Zemen:
-// 		config := p.providerConfig.Zemen
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.MPesa:
-// 		config := p.providerConfig.MPesa
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.AmharaBank:
-// 		config := p.providerConfig.AmharaBank
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	case constant.EtSwitch:
-// 		config := p.providerConfig.EtSwitch
-// 		u, err := url.Parse(config.BaseURL)
-// 		if err != nil {
-// 			return "", errors.ErrInvalidConfiguration.Wrap(err, "invalid bank URL configuration")
-// 		}
-// 		host = u.Host
-// 	default:
-// 		return "", errors.ErrBadRequest.New("unsupported payment method")
-// 	}
-
-// 	return host, nil
-// }
-
 func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 	paymentID string, param dto.ConfirmPaymentIntent) (interface{}, error) {
-	// // Check circuit breaker before any DB operations
-	// host, err := p.getPaymentProviderHost(ctx, param.PaymentMethod)
-	//
-	//	if err != nil {
-	//		return nil, err
-	//	}
-	//
-	// // Check if circuit breaker is open
-	//
-	//	if err := p.httpClient.CheckHealth(ctx, host); err != nil {
-	//		var cbErr *httpclient.CircuitBreakerError
-	//		if errors.As(err, &cbErr) {
-	//			p.logger.Error(ctx, "payment service is unavailable",
-	//				zap.String("host", host),
-	//				zap.String("state", cbErr.State),
-	//				zap.Error(err))
-	//			return nil, errors.ErrServiceUnavailable.New("payment service is temporarily unavailable")
-	//		}
-	//		return nil, err
-	//	}
 	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
 	if err != nil {
 		return nil, err
@@ -618,7 +539,6 @@ func (p *paymentIntent) GetPaymentList(
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		p.logger.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
@@ -665,9 +585,15 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 	}
 
+	automaticDiscount, err := p.ValidateAutomaticWebDiscount(ctx, *pi)
+	if err != nil {
+		return nil, err
+	}
+
 	return &dto.PaymentIntentDetail{
 		PaymentIntent:         *pi,
 		AllowedPaymentMethods: AllowedPaymentMethods(pm, *pi),
+		AutomaticDiscount:     *automaticDiscount,
 	}, err
 }
 
@@ -675,7 +601,8 @@ func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,
 	pi dto.PaymentIntent) (decimal.Decimal, error) {
 	if discountCode == "" {
-		return decimal.Zero, nil
+		// If no discount code is provided, attempt to apply an active automatic discount
+		return p.HandleAutomaticWebDiscount(ctx, paymentMethodID, pi)
 	}
 
 	// Validate Discount
@@ -720,6 +647,98 @@ func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
 	return discount.Amount, nil
 }
 
+func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
+	paymentMethodID uuid.UUID, pi dto.PaymentIntent) (decimal.Decimal, error) {
+	autoDiscount, ok, err := p.discount.GetActiveAutomaticOneTimeDiscount(ctx, dto.FetchActiveDiscountParams{
+		MerchantID:      pi.MerchantID,
+		PaymentMethodID: paymentMethodID,
+	})
+	if err != nil {
+		return decimal.Zero, err
+	}
+
+	if !ok {
+		return decimal.Zero, nil
+	}
+
+	exist, err := p.paymentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
+		ID:         pi.ID,
+		DiscountID: autoDiscount.ID,
+		CustomerID: pi.Customer.ID,
+	})
+	if err != nil {
+		return decimal.Zero, err
+	}
+
+	if !exist {
+		return decimal.Zero, nil
+	}
+
+	// Mark the discount as used by attaching its ID to the payment intent
+	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:         pi.ID,
+		DiscountID: autoDiscount.ID,
+	}); err != nil {
+		return decimal.Zero, err
+	}
+
+	if autoDiscount.DiscountType == constant.AmountTypePercentage {
+		return pi.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100))), nil
+	}
+
+	return autoDiscount.Amount, nil
+}
+
+func (p *paymentIntent) ValidateAutomaticWebDiscount(ctx context.Context,
+	pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error) {
+	autoDiscount, eligible, err := p.discount.GetActiveAutomaticOneTimeDiscount(ctx, dto.FetchActiveDiscountParams{
+		MerchantID: pi.MerchantID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if !eligible {
+		return &dto.DiscountApplicationDetail{
+			Applied: constant.StatusBoolNO,
+			Message: "Discount cannot be applied. It may be expired or has reached its usage limit.",
+		}, nil
+	}
+	// Check if discount is valid for the current payment method
+	if len(pi.PaymentMethodList) > 0 && len(autoDiscount.PaymentMethodIDs) > 0 {
+		validPaymentMethodIDs := make([]uuid.UUID, 0)
+
+		for _, pm := range autoDiscount.PaymentMethodIDs {
+			if utils.Contains(pm, pi.PaymentMethodList) {
+				validPaymentMethodIDs = append(validPaymentMethodIDs, pm)
+			}
+		}
+
+		if len(validPaymentMethodIDs) == 0 {
+			return &dto.DiscountApplicationDetail{
+				Applied: constant.StatusBoolNO,
+				Message: "This discount is not valid for the selected payment method.",
+			}, nil
+		}
+
+		autoDiscount.PaymentMethodIDs = validPaymentMethodIDs
+	}
+
+	discountValue := autoDiscount.Amount
+	if autoDiscount.DiscountType == constant.AmountTypePercentage {
+		discountValue = pi.Amount.Mul(autoDiscount.Amount.Div(decimal.NewFromInt(100)))
+	}
+
+	return &dto.DiscountApplicationDetail{
+		Applied:   constant.StatusBoolYes,
+		Message:   "Discount applied successfully",
+		Discount:  *autoDiscount,
+		OldAmount: pi.Amount,
+		DiscountedAmount: pi.
+			Amount.Sub(discountValue),
+	}, nil
+}
+
 func AllowedPaymentMethods(pm []dto.PaymentMethod,
 	pi dto.PaymentIntent) []dto.PaymentMethod {
 	if pi.PaymentMethodList != nil {
@@ -752,4 +771,92 @@ func (p *paymentIntent) getTargetWallet(ctx context.Context, merchantID, walletI
 	}
 
 	return p.wallet.GetPrimaryWalletByMerchantID(ctx, merchantID)
+}
+
+func (p *paymentIntent) GetTransactionSummary(ctx context.Context,
+	req dto.TransactionComparisonSummaryRequest, merchantID string) (*dto.TransactionSummaryComparisonResponse, error) {
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be a valid UUID")
+		p.logger.Error(ctx, "invalid merchant id",
+			zap.String("merchant-id", merchantID), zap.Error(err))
+
+		return nil, err
+	}
+
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+
+	result1, err := p.paymentPersistence.GetTransactionSummary(ctx,
+		req.ComparedBy,
+		req.PaymentType,
+		req.StartDate1,
+		req.EndDate1,
+		mID)
+	if err != nil {
+		return nil, err
+	}
+
+	result2, err := p.paymentPersistence.GetTransactionSummary(ctx,
+		req.ComparedBy,
+		req.PaymentType,
+		req.StartDate2,
+		req.EndDate2,
+		mID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.TransactionSummaryComparisonResponse{
+		Period1: result1,
+		Period2: result2,
+	}, nil
+}
+
+func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
+	ctx context.Context,
+	merchantID string,
+	req dto.PaymentTypeSummaryByMerchantQuery,
+) (*dto.PaymentTypeSummaryByMerchantResponse, error) {
+	// Validate request
+	if err := req.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
+		p.logger.Error(ctx, "invalid payment summary request",
+			zap.Time("curr_window_start", req.StartDate),
+			zap.Time("curr_window_end", req.EndDate),
+		)
+
+		return nil, err
+	}
+
+	// Parse merchant ID
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
+		return nil, err
+	}
+
+	summary, err := p.paymentPersistence.PaymentTypeSummaryByMerchant(ctx, dto.PaymentTypeSummaryByMerchantParams{
+		MerchantID: mID,
+		StartDate:  req.StartDate,
+		EndDate:    req.EndDate,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Build response
+	return &dto.PaymentTypeSummaryByMerchantResponse{
+		StartDate: req.StartDate,
+		EndDate:   req.EndDate,
+		Summary:   *summary,
+	}, nil
 }

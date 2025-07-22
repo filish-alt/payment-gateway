@@ -191,9 +191,13 @@ func (g *getQrCodeDetailTest) iRequestDetailsForTheQRCode() error {
 		return fmt.Errorf("invalid qr-code id")
 	}
 
-	token := g.Module.Wallet.GeneratePaymentToken(uuid.MustParse(qrCodeID))
+	token, err := g.Module.Wallet.GeneratePaymentToken(context.Background(), uuid.MustParse(qrCodeID))
+	if err != nil {
+		return err
+	}
+
 	g.apiTest.Method = http.MethodGet
-	g.apiTest.URL = fmt.Sprintf("/v2/checkout/qr-codes/%v", token)
+	g.apiTest.URL = fmt.Sprintf("/api/v2/checkout/qr-codes/%v", token)
 	g.apiTest.SendRequest()
 
 	return nil

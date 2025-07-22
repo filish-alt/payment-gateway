@@ -8,12 +8,14 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/argon"
 	"paymentgateway/platform/token"
 	"paymentgateway/platform/utils"
 	"reflect"
 	"strings"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
@@ -22,7 +24,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/gofrs/uuid"
-	"github.com/golang-jwt/jwt"
+	"github.com/golang-jwt/jwt/v4"
 	"go.uber.org/zap"
 )
 
@@ -36,18 +38,22 @@ type AuthMiddleware interface {
 	AddPaymentVerificationID() gin.HandlerFunc
 	AuthenticateThirdParty() gin.HandlerFunc
 	AuthenticateBiller() gin.HandlerFunc
+	AuthenticatePIN() gin.HandlerFunc
+	SessionTimeoutCheck() gin.HandlerFunc
 }
 
 type authMiddleware struct {
-	logger       logit.Logger
-	merchant     storage.Merchant
-	user         storage.Users
-	subscription storage.UserSubscription
-	payment      storage.PaymentIntent
-	maker        token.Maker
-	opa          opa.Client
-	biller       map[constant.PaymentProvider]state.Biller
-	clientID     string
+	logger         logit.Logger
+	merchant       storage.Merchant
+	user           storage.Users
+	subscription   storage.UserSubscription
+	payment        storage.PaymentIntent
+	maker          token.Maker
+	opa            opa.Client
+	biller         map[constant.PaymentProvider]state.Biller
+	clientID       string
+	authConfig     state.AuthConfig
+	sessionManager module.Auth
 }
 
 func InitAuthMiddleware(
@@ -60,18 +66,21 @@ func InitAuthMiddleware(
 	biller map[constant.PaymentProvider]state.Biller,
 	clientID string,
 	payment storage.PaymentIntent,
-
+	authConfig state.AuthConfig,
+	sessionManager module.Auth,
 ) AuthMiddleware {
 	return &authMiddleware{
-		logger:       logger,
-		merchant:     merchant,
-		maker:        maker,
-		biller:       biller,
-		opa:          opa,
-		user:         user,
-		subscription: subscription,
-		clientID:     clientID,
-		payment:      payment,
+		logger:         logger,
+		merchant:       merchant,
+		maker:          maker,
+		biller:         biller,
+		opa:            opa,
+		user:           user,
+		subscription:   subscription,
+		clientID:       clientID,
+		payment:        payment,
+		authConfig:     authConfig,
+		sessionManager: sessionManager,
 	}
 }
 
@@ -115,7 +124,6 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 				"unable to identify third party",
 				zap.Error(err),
 				zap.String("payment-provider-id", ID),
-				zap.String("provided-password", secret),
 			)
 
 			_ = ctx.Error(err)
@@ -130,7 +138,6 @@ func (a *authMiddleware) BasicAuth() gin.HandlerFunc {
 				"unauthorized_service",
 				zap.Error(err),
 				zap.String("payment-provider-id", ID),
-				zap.String("provided-password", secret),
 			)
 
 			_ = ctx.Error(err)
@@ -590,13 +597,12 @@ func (a *authMiddleware) ExtractFields() gin.HandlerFunc {
 func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		c := ctx.Request.Context()
-
 		bearer := "Bearer "
 		authHeader := ctx.GetHeader("Authorization")
 
 		if !strings.HasPrefix(authHeader, bearer) {
 			err := errors.ErrInvalidAccessToken.New("Unauthorized")
-			a.logger.Warn(c, "invalid token was tried", zap.String("invalid-token", authHeader), zap.Error(err))
+			a.logger.Warn(c, "invalid authorization header format", zap.Error(err))
 
 			_ = ctx.Error(err)
 			ctx.Abort()
@@ -609,7 +615,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		valid, claims := a.maker.VerifyJwtToken(jwt.SigningMethodPS512, tokenString)
 		if !valid {
 			err := errors.ErrInvalidAccessToken.New("Unauthorized")
-			a.logger.Error(c, "invalid token was tried", zap.String("invalid-token", tokenString), zap.Error(err))
+			a.logger.Error(c, "invalid token was tried", zap.Error(err))
 
 			_ = ctx.Error(err)
 			ctx.Abort()
@@ -617,7 +623,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			return
 		}
 
-		//check if token is from this client
+		// check if token is from this client
 		if len(claims.Audience) != 0 {
 			if !util.Contains(a.clientID, claims.Audience) { // if this token is not for us
 				// TODO: check scope
@@ -673,5 +679,128 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		)
 
 		ctx.Next()
+	}
+}
+
+// AuthenticatePIN extracts PIN from X-User-PIN header with enhanced security
+func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx := c.Request.Context()
+
+		ssoID, ok := ctx.Value("x-user-id").(string)
+		if !ok {
+			err := errors.ErrAuthError.New("user not authenticated")
+
+			a.logger.Error(ctx, "user not authenticated for PIN verification", zap.String("ip", c.ClientIP()))
+			_ = c.Error(err)
+			c.Abort()
+
+			return
+		}
+
+		// Get PIN from header
+		pin := c.GetHeader("X-User-PIN")
+		if pin == "" {
+			err := errors.ErrBadRequest.New("PIN is required in X-User-PIN header")
+
+			a.logger.Error(ctx, "PIN not provided in header", zap.String("sso_id", ssoID), zap.String("ip", c.ClientIP()))
+			_ = c.Error(err)
+			c.Abort()
+
+			return
+		}
+
+		// Use new session manager to validate PIN
+		err := a.sessionManager.ValidatePIN(ctx, ssoID, pin)
+		if err != nil {
+			_ = c.Error(err)
+			c.Abort()
+
+			return
+		}
+
+		c.Next()
+	}
+}
+
+// SessionTimeoutCheck checks for session timeout and idle timeout
+func (a *authMiddleware) SessionTimeoutCheck() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx := c.Request.Context()
+
+		ssoID, ok := ctx.Value("x-user-id").(string)
+		if !ok {
+			err := errors.ErrAuthError.New("user not authenticated")
+
+			a.logger.Error(ctx, "user not authenticated for session check", zap.String("ip", c.ClientIP()))
+			_ = c.Error(err)
+			c.Abort()
+
+			return
+		}
+
+		// Check if user is locked
+		if locked, lockData, err := a.sessionManager.IsUserLocked(ctx, ssoID, "login"); err != nil {
+			_ = c.Error(err)
+			c.Abort()
+
+			return
+		} else if locked {
+			err := errors.ErrAuthError.New(fmt.Sprintf("Account locked until %v", lockData.LockedUntil))
+			a.logger.Warn(ctx,
+				"Session creation attempt on locked account",
+				zap.String("sso_id", ssoID),
+				zap.Time("locked_until", lockData.LockedUntil),
+			)
+
+			_ = c.Error(err)
+			c.Abort()
+
+			return
+		}
+
+		// Validate session using RedisSessionManager
+		sessionData, err := a.sessionManager.ValidateSession(ctx, ssoID, utils.GetClientInfo(c))
+		if err != nil {
+			c.Header("WWW-Authenticate", "PIN required")
+			a.logger.Warn(ctx,
+				"Session validation failed",
+				zap.String("sso_id", ssoID),
+				zap.Error(err),
+			)
+			c.AbortWithStatusJSON(401, gin.H{"error": "Session expired or invalid"})
+
+			return
+		}
+
+		// Check idle timeout
+		if !sessionData.LastActivityAt.IsZero() {
+			idleTime := time.Since(sessionData.LastActivityAt)
+			if idleTime >= a.authConfig.IdleTimeout {
+				if a.authConfig.RequirePinAfterIdle {
+					c.Header("WWW-Authenticate", "PIN required")
+					a.logger.Warn(ctx,
+						"PIN required due to idle timeout",
+						zap.String("sso_id", ssoID),
+						zap.Duration("idle_time", idleTime),
+					)
+					c.AbortWithStatusJSON(401, gin.H{"error": "PIN required due to idle timeout"})
+
+					return
+				}
+
+				a.logger.Warn(ctx,
+					"Session expired due to inactivity",
+					zap.String("sso_id", ssoID),
+					zap.Duration("idle_time", idleTime),
+				)
+				c.AbortWithStatusJSON(401, gin.H{"error": "Session expired due to inactivity"})
+
+				return
+			}
+		}
+
+		// Continue processing if session is valid
+		c.Next()
 	}
 }

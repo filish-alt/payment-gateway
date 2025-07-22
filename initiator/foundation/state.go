@@ -18,27 +18,29 @@ import (
 )
 
 type State struct {
-	AuthDomains      state.AuthDomains
-	Mpesa            state.MPesaConfig
-	TelebirrConfig   state.TLConfig
-	HTTPConfig       state.HTTPTransport
-	EnatbankConfig   state.EnatBankConfig
-	AmharaBankConfig state.AmharaBankConfig
-	ZemenBankConfig  state.Zemen
-	TokenConfig      state.TokenKey
-	AccountingParams state.AccountingParams
-	Zemen            state.Zemen
-	SSOConfig        state.SSOConfig
-	OpaConfig        state.OpaConfigs
-	UploadParams     state.UploadParams
-	EtSwitch         state.EtSwitchConfig
-	RedisConfig      state.RedisConfig
-	AirtimeConfig    state.AirtimeConfig
-	SMSCred          state.SMSCred
-	Cbemobile        state.Cbemobile
-	CallBackConfig   state.CallBackConfig
-	QRCode           state.QRCodeConfig
-	ActivityLog      state.ActivityLogConfig
+	AuthDomains            state.AuthDomains
+	Mpesa                  state.MPesaConfig
+	TelebirrConfig         state.TLConfig
+	HTTPConfig             state.HTTPTransport
+	EnatbankConfig         state.EnatBankConfig
+	AmharaBankConfig       state.AmharaBankConfig
+	ZemenBankConfig        state.Zemen
+	TokenConfig            state.TokenKey
+	AccountingParams       state.AccountingParams
+	Zemen                  state.Zemen
+	SSOConfig              state.SSOConfig
+	OpaConfig              state.OpaConfigs
+	UploadParams           state.UploadParams
+	EtSwitch               state.EtSwitchConfig
+	RedisConfig            state.RedisConfig
+	AirtimeConfig          state.AirtimeConfig
+	SMSCred                state.SMSCred
+	Cbemobile              state.Cbemobile
+	CallBackConfig         state.CallBackConfig
+	QRCode                 state.QRCodeConfig
+	ActivityLog            state.ActivityLogConfig
+	PartnerMerchantConfigs state.PartnerMerchantConfigs
+	AuthConfig             state.AuthConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -57,6 +59,12 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		},
 		CheckOut: state.Domain{
 			Name: string(constant.CheckOut),
+		},
+		Internal: state.Domain{
+			Name: string(constant.Internal),
+		},
+		Provider: state.Domain{
+			Name: string(constant.Provider),
 		},
 	}
 	if err := authDomains.Validate(); err != nil {
@@ -271,6 +279,12 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		ServiceChargeCustom: viper.GetString(
 			"service.accounting.chart_of_account.service_charge_account_custom",
 		),
+		UserWalletParentAccount: viper.GetString(
+			"service.accounting.chart_of_account.user_wallet_parent_account",
+		),
+		UserPgReceivableAccount: viper.GetString(
+			"service.accounting.chart_of_account.user_pg_receivable_account",
+		),
 	}
 	if err := coa.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some account values",
@@ -404,6 +418,34 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		)
 	}
 
+	partnerMerchantConfigs := state.PartnerMerchantConfigs{
+		MessageTemplate:    viper.GetString("partner_merchant.message_template"),
+		AdminInvitationURL: viper.GetString("partner_merchant.admin_invitation_url"),
+	}
+	if err := partnerMerchantConfigs.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some partner merchant configs",
+			zap.Error(err),
+		)
+	}
+
+	authConfig := state.AuthConfig{
+		LoginLockDuration:        viper.GetDuration("auth_config.login_lock_duration"),
+		TrackedPins:              viper.GetInt32("auth_config.tracked_pins"),
+		SessionTimeout:           viper.GetDuration("auth_config.session_timeout"),
+		MaxLoginAttempts:         viper.GetInt32("auth_config.max_login_attempts"),
+		EnableSessionExtension:   viper.GetBool("auth_config.enable_session_extension"),
+		EnforceUniqueSession:     viper.GetBool("auth_config.enforce_unique_session"),
+		EnforceClientConsistency: viper.GetBool("auth_config.enforce_client_consistency"),
+		PinOtpDuration:           viper.GetDuration("auth_config.pin_otp_duration"),
+		IdleTimeout:              viper.GetDuration("auth_config.idle_timeout"),
+		RequirePinAfterIdle:      viper.GetBool("auth_config.require_pin_after_idle"),
+	}
+	if err := authConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some auth configs",
+			zap.Error(err),
+		)
+	}
+
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -436,6 +478,8 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			MaxRequestBodySize:  viper.GetInt64("activity_log.max_request_body_size"),
 			MaxResponseBodySize: viper.GetInt64("activity_log.max_response_body_size"),
 		},
+		PartnerMerchantConfigs: partnerMerchantConfigs,
+		AuthConfig:             authConfig,
 	}
 }
 

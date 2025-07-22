@@ -104,15 +104,16 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		"merchant_id":    m.ID,
 		"status":         constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchant_keys",
 		PrimaryKeyName: "id",
 		Data:           p.merchantKey,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -132,15 +133,16 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//test currency data
@@ -150,15 +152,16 @@ func (p *initPaymentTest) aMerchantIsRegisteredInTheSystem(merchant *godog.Table
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -208,6 +211,7 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to marshal payment", zap.Error(err))
+
 		return err
 	}
 
@@ -217,7 +221,7 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 }
 
 func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
-	p.apiTest.URL = "/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
+	p.apiTest.URL = "/api/v2/merchants/" + p.merchant.ID.String() + "/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
@@ -226,7 +230,7 @@ func (p *initPaymentTest) iSendRequestToInitializeANewPayment() error {
 }
 
 func (p *initPaymentTest) iSendRequestToInitializePayment() error {
-	p.apiTest.URL = "/v2/payment-intents"
+	p.apiTest.URL = "/api/v2/payment-intents"
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.token)
 

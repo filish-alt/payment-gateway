@@ -239,7 +239,7 @@ func (p *getPermissionsList) iRequestToGetAllPermissionsUnderMyMerchant() error 
 
 	tenant := merchant.ID.String()
 
-	p.apiTest.URL = "/v2/merchants/" + tenant + "/permissions"
+	p.apiTest.URL = "/api/v2/merchants/" + tenant + "/permissions"
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()

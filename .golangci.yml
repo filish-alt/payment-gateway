@@ -18,12 +18,13 @@ linters:
     - revive
     - tagliatelle
     - unparam
-    - wsl           
+    - wsl      
     - whitespace    
     - noctx         
     - errname       
   disable:
     - govet
+    - revive
   presets:
     - comment
     - bugs

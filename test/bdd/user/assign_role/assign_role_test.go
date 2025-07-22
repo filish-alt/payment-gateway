@@ -203,7 +203,7 @@ func (a *assignRole) iAssignTheRoleToUser(_, _ string) error {
 		"role": a.role.ID,
 	})
 
-	a.apiTest.URL = "/v2/merchants/" + tenant + "/users/" + user + "/roles"
+	a.apiTest.URL = "/api/v2/merchants/" + tenant + "/users/" + user + "/roles"
 	a.apiTest.Method = http.MethodPost
 	a.apiTest.SetHeader("Authorization", "Bearer "+a.acc)
 	a.apiTest.SendRequest()

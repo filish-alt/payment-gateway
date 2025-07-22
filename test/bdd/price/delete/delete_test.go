@@ -83,15 +83,16 @@ func (d *deletePriceConfig) thereIsAMerchantInTheSystem() error {
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
+
 	err := d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           d.merchant,
 	})
-
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -117,15 +118,16 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           d.branch,
 	})
-
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -137,6 +139,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Description: "Sewasew music stream",
 		MerchantID:  d.merchant.ID,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -148,10 +151,10 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 			"description": d.product.Description,
 		},
 	})
-
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 	//seed test merchant data
@@ -188,15 +191,16 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = d.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           d.currency,
 	})
-
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -220,7 +224,7 @@ func (d *deletePriceConfig) thereIsRegisteredPriceConfiguration(plan *godog.Tabl
 	})
 }
 func (d *deletePriceConfig) whenTheUserSendsDeletePriceConfigRequest() error {
-	d.apiTest.URL = "/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
+	d.apiTest.URL = "/api/v2/merchants/" + d.merchant.ID.String() + "/prices/" + d.price.ID.String()
 	d.apiTest.Method = http.MethodDelete
 	d.apiTest.SetHeader("Authorization", "Bearer "+d.acc)
 	d.apiTest.SendRequest()
@@ -297,6 +301,7 @@ func (d *deletePriceConfig) PriceConfigShouldBeDeleted() error {
 	if err != nil {
 		d.Logger.Error(context.Background(),
 			"error unable to get deleted price", zap.Error(err), zap.Any("PriceID", d.price.ID))
+
 		return err
 	}
 

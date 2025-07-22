@@ -32,8 +32,16 @@ type user struct {
 	message           string
 }
 
-func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO,
-	sms platform.SMS, inviteURLUser string, inviteURLMerchant string, message string) module.User {
+func Init(logger logit.Logger,
+	opa opa.Client,
+	userPersistence storage.Users,
+	sso platform.SSO,
+	sms platform.SMS,
+	inviteURLUser string,
+	inviteURLMerchant string,
+	message string,
+
+) module.User {
 	return &user{
 		log:               logger,
 		opa:               opa,
@@ -103,6 +111,7 @@ func (u *user) RevokeUserRole(
 func (u *user) GetUsers(
 	ctx context.Context,
 	param pagewave.PgnFltQueryParams,
+	mID string,
 ) ([]dto.Users, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
@@ -183,15 +192,7 @@ func (u *user) GetUsers(
 		return nil, nil, errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 	}
 
-	tenant, ok := ctx.Value("x-tenant").(string)
-	if !ok {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		u.log.Error(ctx, "invalid merchant id", zap.Any("merchant-id", ctx.Value("x-tenant")), zap.Error(err))
-
-		return nil, nil, err
-	}
-
-	return u.userPersistence.GetUsers(ctx, filter, tenant)
+	return u.userPersistence.GetUsers(ctx, filter, mID)
 }
 
 func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error) {
@@ -248,7 +249,6 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 	}
 
 	user, err := u.sso.GetUserByPhone(ctx, phone)
-
 	if err != nil && !strings.Contains(err.Error(), "user not found") {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to check user existence")
 		u.log.Error(ctx, "failed to check user existence",
@@ -289,7 +289,7 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 		SmsType: "Unicode",
 	}
 
-	if err := u.sms.Send(ctx, msg, nil); err != nil {
+	if err := u.sms.Send(ctx, msg); err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to send invitation SMS")
 		u.log.Error(ctx, "failed to send invitation SMS",
 			zap.String("phone", phone),

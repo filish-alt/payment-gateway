@@ -1,4 +1,4 @@
-package sendwebhookevents_test
+package sendwebhookevents
 
 import (
 	"context"
@@ -13,7 +13,6 @@ import (
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-	"paymentgateway/platform/pubsub"
 	"paymentgateway/test"
 	"strconv"
 	"strings"
@@ -21,6 +20,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
@@ -166,10 +166,10 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 			"return_url":     s.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -186,6 +186,7 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
 
 	userSubscriptionPaymentMethods.ID = uuid.New()
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -196,10 +197,10 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 			"status":               constant.StatusProcessing,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -215,7 +216,6 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 			ErrorCode:        "0",
 			ErrorDescription: "success",
 		})
-
 	if err != nil {
 		return err
 	}
@@ -232,17 +232,27 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEvent() error {
 
 func (s *sendWebHookTest) theWebHookEndpointShouldBeNotified() error {
 	time.Sleep(s.sleep)
+
 	cbdb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
 		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
 		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
 	})
-
 	if err != nil {
 		return err
 	}
 
 	if string(cbdb.Status) != string(constant.StatusSucceeded) {
 		return fmt.Errorf("call back is invalid state. got %v want %v", cbdb.Status, constant.StatusSucceeded)
+	}
+
+	history, _, err := s.instance.PersistDB.GetCallbackHistoryList(context.Background(),
+		pagewave.FilterParams{})
+	if err != nil {
+		return err
+	}
+
+	if len(history) != 1 {
+		return fmt.Errorf("callback history not expected out of 1")
 	}
 
 	return nil
@@ -271,16 +281,17 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 			"return_url":     s.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
 	userSubscriptionPaymentMethods := dto.UserSubscriptionPaymentMethod{}
 
 	userSubscriptionPaymentMethods.ID = uuid.New()
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -291,10 +302,10 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 			"status":               constant.StatusProcessing,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -310,7 +321,6 @@ func (s *sendWebHookTest) thereIsASuccessfulUserSubscriptionEventWithInvalidCall
 			ErrorCode:        "0",
 			ErrorDescription: "success",
 		})
-
 	if err != nil {
 		return err
 	}
@@ -331,7 +341,6 @@ func (s *sendWebHookTest) theMerchantServiceIsDown() error {
 	_, err := s.instance.Conn.Exec(
 		context.Background(),
 		"update payment_intents set callback_url = $1 where id = $2", c, s.paymentID)
-
 	if err != nil {
 		return err
 	}
@@ -346,7 +355,6 @@ func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescriptio
 		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
 		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
 	})
-
 	if err != nil {
 		return err
 	}
@@ -370,25 +378,6 @@ func (s *sendWebHookTest) theCallBackWithActionStatusShouldBe(callBackDescriptio
 	return nil
 }
 
-func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() error {
-	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
-		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
-		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
-	})
-
-	if err != nil {
-		return err
-	}
-
-	if cb.Trials < 2 {
-		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
-	}
-
-	fmt.Printf("callback trials %v \n", cb.Trials)
-
-	return nil
-}
-
 func (s *sendWebHookTest) theCancelWebHookEventProcessingStarts() error {
 	callback := dto.CreateCallbackParams{
 		URL:                s.merchant.CallbackURL,
@@ -400,7 +389,7 @@ func (s *sendWebHookTest) theCancelWebHookEventProcessingStarts() error {
 		MerchantID:         s.merchant.ID,
 		UserSubscriptionID: s.userSubscriptionID,
 		PaymentProvider:    s.method.Name,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}
 	if err := callback.Validate(nil); err != nil {
 		return err
@@ -411,7 +400,7 @@ func (s *sendWebHookTest) theCancelWebHookEventProcessingStarts() error {
 		return err
 	}
 
-	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	}); err != nil {
@@ -448,10 +437,10 @@ func (s *sendWebHookTest) thereIsUserSubscriptionWith(userSubStatus string) erro
 			"status":         userSubStatus,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"unable to seed user subscription data", zap.Error(err))
+
 		return err
 	}
 
@@ -471,7 +460,7 @@ func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
 		MerchantID:         s.merchant.ID,
 		UserSubscriptionID: s.userSubscriptionID,
 		PaymentProvider:    s.method.Name,
-		Locked:             constant.StatusBoolYes,
+		Locked:             constant.StatusBoolNO,
 	}
 	if err := callback.Validate(nil); err != nil {
 		return err
@@ -482,7 +471,7 @@ func (s *sendWebHookTest) theCancellationWebHookEventProcessingStarts() error {
 		return err
 	}
 
-	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	}); err != nil {
@@ -569,7 +558,7 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 		PaymentIntentID: s.paymentID,
 		PaymentProvider: s.method.Name,
 		TransactionID:   s.transactionID,
-		Locked:          constant.StatusBoolYes,
+		Locked:          constant.StatusBoolNO,
 	}
 	if err := callback.Validate(s.paymentIntent); err != nil {
 		return err
@@ -580,7 +569,7 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 		return err
 	}
 
-	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), pubsub.Event{
+	if _, err := s.instance.Platform.Pubsub.SendMessage(context.Background(), dto.PubSubEvent{
 		Type: string(constant.PubSubCallbackNotify),
 		Data: []byte(cb.ID.String()),
 	}); err != nil {
@@ -621,10 +610,10 @@ func (s *sendWebHookTest) Seed() error {
 		PrimaryKeyName: "id",
 		Data:           merchant,
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -640,7 +629,7 @@ func (s *sendWebHookTest) Seed() error {
 	}
 
 	_, err = s.instance.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              merchant.ID,
+		MerchantID:              s.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
 		EquityAccountID:         "30001",
@@ -682,10 +671,10 @@ func (s *sendWebHookTest) Seed() error {
 		PrimaryKeyName: "id",
 		Data:           merchantKey,
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -711,6 +700,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -736,6 +726,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test payment method", zap.Error(err))
+
 		return err
 	}
 
@@ -763,6 +754,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -784,6 +776,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -803,6 +796,7 @@ func (s *sendWebHookTest) Seed() error {
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -827,6 +821,7 @@ func (s *sendWebHookTest) Seed() error {
 		CreatedAt:              time.Now(),
 		UpdatedAt:              time.Now(),
 	}
+
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "prices",
 		PrimaryKeyName: "id",
@@ -845,10 +840,10 @@ func (s *sendWebHookTest) Seed() error {
 			"immediate_cancel_require": price.ImmediateCancelRequire,
 		},
 	})
-
 	if err != nil {
 		s.log.Error(context.Background(),
 			"error unable to seed test prices", zap.Error(err))
+
 		return err
 	}
 
@@ -860,7 +855,21 @@ func (s *sendWebHookTest) Seed() error {
 
 	return nil
 }
+func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() error {
+	cb, err := s.instance.PersistDB.GetCallBackByID(context.Background(), db.GetCallBackByIDParams{
+		PaymentIntentID:    sql.UUIDOrNull(s.paymentID),
+		UserSubscriptionID: sql.UUIDOrNull(s.userSubscriptionID),
+	})
+	if err != nil {
+		return err
+	}
 
+	if cb.Trials <= 1 {
+		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
+	}
+
+	return nil
+}
 func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		err := s.Seed()

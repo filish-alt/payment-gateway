@@ -23,7 +23,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.GenerateBillerToken,
 			Path:    "cbemobile/token",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Provider,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateThirdParty(),
@@ -34,7 +34,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.CBEMobileQuery,
 			Path:    "cbemobile/query",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Provider,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateBiller(),
@@ -45,7 +45,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.CBEMobilePayment,
 			Path:    "cbemobile/payment",
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Provider,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateBiller(),

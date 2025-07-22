@@ -71,19 +71,21 @@ func (r *revokeMerchantKeyTest) theMerchantRegistersWithTheFollowingInformation(
 	if err != nil {
 		r.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
 	r.merchant.ID = uuid.New()
+
 	err = r.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "merchants",
 		PrimaryKeyName: "id",
 		Data:           r.merchant,
 	})
-
 	if err != nil {
 		r.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -154,7 +156,7 @@ func (r *revokeMerchantKeyTest) aMerchantKeyExists() error {
 }
 
 func (r *revokeMerchantKeyTest) iSendARequestToRevokeTheAPIKey() error {
-	r.apiTest.URL = fmt.Sprintf("/v2/merchants/%v/revoke-key", r.merchant.ID)
+	r.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%v/revoke-key", r.merchant.ID)
 	r.apiTest.Method = http.MethodDelete
 	r.apiTest.SetHeader("Content-Type", "application/json")
 	r.apiTest.SetHeader("Authorization", "Bearer "+r.acc)

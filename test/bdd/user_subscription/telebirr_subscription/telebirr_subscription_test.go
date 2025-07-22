@@ -156,6 +156,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -217,15 +218,16 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           t.branch,
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 	//seed test product data
@@ -236,6 +238,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Description: "Sewasew music stream",
 		MerchantID:  t.merchant.ID,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
@@ -247,10 +250,10 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"description": "Sewasew music stream",
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test product", zap.Error(err))
+
 		return err
 	}
 
@@ -263,15 +266,16 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "customers",
 		PrimaryKeyName: "id",
 		Data:           &t.customer,
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test customer", zap.Error(err))
+
 		return err
 	}
 
@@ -282,15 +286,16 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           t.currency,
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -301,6 +306,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		t.price[i].ID = uuid.New()
 		t.price[i].GracePeriod = "1 day 2 hour"
 		t.price[i].SurchargeMerchant = constant.StatusBoolNO
+
 		err = t.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
 			PrimaryKeyName: "id",
@@ -320,10 +326,10 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 				"surcharge_merchant":       t.price[i].SurchargeMerchant,
 			},
 		})
-
 		if err != nil {
 			t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 				"error unable to seed test prices", zap.Error(err))
+
 			return err
 		}
 	}
@@ -335,6 +341,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		Logo:  "tele",
 		// Status: dto.StatusBoolYES,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_methods",
 		PrimaryKeyName: "id",
@@ -345,10 +352,10 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 			"logo":  t.paymentMethod.Logo,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -376,6 +383,7 @@ func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
 		Status:       constant.StatusPending,
 		ThirdPartyID: uuid.NewString(),
 	}
+
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -389,7 +397,6 @@ func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
 			"return_url":     t.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -414,7 +421,7 @@ func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 
 	t.apiTest.Body = string(body)
 
-	t.apiTest.URL = fmt.Sprintf("/v2/checkout/subscriptions/%v/checkout", t.userSubscription.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/checkout/subscriptions/%v/checkout", t.userSubscription.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
@@ -469,7 +476,7 @@ func (t *TelebirrSubscription) callBacknotificationIsSentFromTelebirr() error {
 		"telebirr.DDMResult", "0", "Test successful")
 	t.apiTest.Body = createDDMRes
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/providers/subscriptions/telebirrddm/callbacks/%v/create", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -484,7 +491,7 @@ func (t *TelebirrSubscription) initTransactionCallBacknotificationIsSentSuccessf
 		"0", "Test successful")
 	t.apiTest.Body = InitTransaction
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/providers/subscriptions/telebirrddm/callbacks/%v/init", t.paymentIntent.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -566,6 +573,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 		Status:       constant.StatusProcessing,
 		ThirdPartyID: uuid.NewString(),
 	}
+
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -579,7 +587,6 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 			"return_url":     t.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -594,6 +601,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 		PaymentMethodID:    t.paymentMethod.ID,
 		Status:             constant.StatusProcessing,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -604,10 +612,10 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 			"status":               t.userSubscriptionPaymentMethod.Status,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -616,6 +624,7 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 		PaymentMethodID: t.userSubscriptionPaymentMethod.ID,
 		Status:          constant.StatusProcessing,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_mandate",
 		PrimaryKeyName: "id",
@@ -625,10 +634,10 @@ func (t *TelebirrSubscription) theUserCreatesMandateWithTelebirrSuccessfully() e
 			"status":            t.usermandate.Status,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -697,6 +706,7 @@ func (t *TelebirrSubscription,
 		Customer: dto.Customer{ID: t.customer.ID},
 		Status:   constant.StatusProcessing,
 	}
+
 	err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscriptions",
 		PrimaryKeyName: "id",
@@ -710,7 +720,6 @@ func (t *TelebirrSubscription,
 			"return_url":     t.merchant.ReturnURL,
 		},
 	})
-
 	if err != nil {
 		er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 		t.Instance.Logger.Named("Create User Subscription Mandate Test").Error(context.Background(),
@@ -725,6 +734,7 @@ func (t *TelebirrSubscription,
 		PaymentMethodID:    t.paymentMethod.ID,
 		Status:             constant.StatusProcessing,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_subscription_payment_methods",
 		PrimaryKeyName: "id",
@@ -735,10 +745,10 @@ func (t *TelebirrSubscription,
 			"status":               t.userSubscriptionPaymentMethod.Status,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -748,6 +758,7 @@ func (t *TelebirrSubscription,
 		Status:          constant.StatusActive,
 		PayerRefID:      uuid.New(),
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_mandate",
 		PrimaryKeyName: "id",
@@ -758,10 +769,10 @@ func (t *TelebirrSubscription,
 			"payer_ref_id":      t.usermandate.PayerRefID,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -794,6 +805,7 @@ func (t *TelebirrSubscription,
 		ProviderCut:              decimal.NewFromInt(t.State.TelebirrConfig.RecurringCut),
 		WalletID:                 wallet.ID,
 	}
+
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -817,10 +829,10 @@ func (t *TelebirrSubscription,
 			"wallet_id":                   t.paymentIntent.WalletID,
 		},
 	})
-
 	if err != nil {
 		t.Instance.Logger.Named("Create Payment Intent Test").Error(context.Background(),
 			"error unable to seed test paymentMethod", zap.Error(err))
+
 		return err
 	}
 
@@ -833,7 +845,7 @@ func (t *TelebirrSubscription) dDMQueryCallBacknotificationIsSentSuccessfully() 
 		t.usermandate.PaymentProviderMandateID)
 	t.apiTest.Body = QueryDDmCallback
 
-	t.apiTest.URL = fmt.Sprintf("/v2/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/providers/subscriptions/telebirrddm/callbacks/%v/query", t.usermandate.ID)
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "text/xml")
 
@@ -860,7 +872,7 @@ func (t *TelebirrSubscription) theUserMandatesPaymentProviderthirdpartyidStatusS
 	return nil
 }
 func (t *TelebirrSubscription) theMerchantWalletShouldIncrementByTheAmountPaid() error {
-	t.apiTest.URL = "/v2/merchants/" + t.merchant.ID.String() + "/accounts"
+	t.apiTest.URL = "/api/v2/merchants/" + t.merchant.ID.String() + "/accounts"
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SetHeader("Authorization", "Bearer "+t.acc)
 	t.apiTest.Method = http.MethodGet
@@ -880,9 +892,6 @@ func (t *TelebirrSubscription) theMerchantWalletShouldIncrementByTheAmountPaid()
 	amount := t.price[0].Amount.Add(t.price[0].Amount.Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100))))
 	expectedBalance := decimal.NewFromInt(1000).Add(amount.Sub(amount.
 		Mul(t.config.ServiceFee.Div(decimal.NewFromInt(100)))))
-
-	fmt.Printf("opening balance:%v", res.OpeningBalance)
-	fmt.Printf("normal balance:%v", res.NormalBalance)
 
 	if !res.Balance.Equal(expectedBalance) {
 		return fmt.Errorf("merchant wallet balance mismatch: got %v want:%v", res.Balance, expectedBalance)

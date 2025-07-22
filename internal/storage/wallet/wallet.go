@@ -323,12 +323,7 @@ func (w *wallet) DeleteWallet(ctx context.Context, merchantID, walletID uuid.UUI
 func (w *wallet) InsertQRMetaData(ctx context.Context,
 	param dto.CreateQrCode,
 	walletID uuid.UUID) (*dto.QrCode, error) {
-	qr, err := w.persistenceQueries.InsertQRMetaData(ctx, db.InsertQRMetaDataParams{
-		WalletID:  walletID,
-		Amount:    sql.DecimalOrNull(param.Amount),
-		Type:      db.QrCodesType(param.Type),
-		ExpiresAt: sql.TimeOrNull(param.ExpiresAt),
-	})
+	qr, err := w.persistenceQueries.InsertQRMetaData(ctx, param, walletID)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create qr meta data")
 		w.logger.Error(ctx, "unable to create qr meta data", zap.String("wallet-id", walletID.String()), zap.Error(err))
@@ -337,14 +332,16 @@ func (w *wallet) InsertQRMetaData(ctx context.Context,
 	}
 
 	return &dto.QrCode{
-		ID:        qr.ID,
-		WalletID:  qr.WalletID,
-		Type:      constant.QrCodeType(qr.Type),
-		CreatedAt: qr.CreatedAt,
-		UpdatedAt: qr.UpdatedAt,
-		Status:    constant.Status(qr.Status),
-		Amount:    qr.Amount.Decimal,
-		ExpiresAt: qr.ExpiresAt.Time,
+		ID:          qr.ID,
+		WalletID:    qr.WalletID,
+		Type:        constant.QrCodeType(qr.Type),
+		CreatedAt:   qr.CreatedAt,
+		UpdatedAt:   qr.UpdatedAt,
+		Status:      constant.Status(qr.Status),
+		Amount:      qr.Amount.Decimal,
+		ExpiresAt:   qr.ExpiresAt.Time,
+		Name:        qr.Name.String,
+		Description: qr.Description.String,
 	}, nil
 }
 func (w *wallet) GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, error) {
@@ -380,15 +377,61 @@ func (w *wallet) GetQRMetaData(ctx context.Context, id uuid.UUID) (*dto.QrCode, 
 	}
 
 	return &dto.QrCode{
-		ID:        qr.ID,
-		WalletID:  qr.WalletID,
-		Type:      constant.QrCodeType(qr.Type),
-		Wallet:    &wallet,
-		CreatedAt: qr.CreatedAt,
-		UpdatedAt: qr.UpdatedAt,
-		Status:    constant.Status(qr.Status),
-		Amount:    qr.Amount.Decimal,
-		ExpiresAt: qr.ExpiresAt.Time,
+		ID:          qr.ID,
+		WalletID:    qr.WalletID,
+		Type:        constant.QrCodeType(qr.Type),
+		Wallet:      &wallet,
+		CreatedAt:   qr.CreatedAt,
+		UpdatedAt:   qr.UpdatedAt,
+		Status:      constant.Status(qr.Status),
+		Amount:      qr.Amount.Decimal,
+		ExpiresAt:   qr.ExpiresAt.Time,
+		Name:        qr.Name.String,
+		Description: qr.Description.String,
+	}, nil
+}
+
+func (w *wallet) UpdateQRCode(
+	ctx context.Context,
+	qrCodeID,
+	merchantID uuid.UUID,
+	param dto.UpdateQrCode,
+) (*dto.QrCode, error) {
+	qr, err := w.persistenceQueries.UpdateQRCode(ctx, qrCodeID, merchantID, param)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "qr-code not found")
+			w.logger.Error(ctx,
+				"qr-code not found",
+				zap.Error(err),
+				zap.String("qr-code-id", qrCodeID.String()),
+			)
+
+			return nil, err
+		}
+
+		err := errors.ErrUnableToUpdate.Wrap(err, "error updating the qr-code")
+		w.logger.Error(ctx,
+			"unable to update the qr-code",
+			zap.Error(err),
+			zap.Any("qr-code-id", qrCodeID),
+			zap.Any("merchant-id", merchantID),
+		)
+
+		return nil, err
+	}
+
+	return &dto.QrCode{
+		ID:          qr.ID,
+		WalletID:    qr.WalletID,
+		Type:        constant.QrCodeType(qr.Type),
+		CreatedAt:   qr.CreatedAt,
+		UpdatedAt:   qr.UpdatedAt,
+		Status:      constant.Status(qr.Status),
+		Amount:      qr.Amount.Decimal,
+		ExpiresAt:   qr.ExpiresAt.Time,
+		Name:        qr.Name.String,
+		Description: qr.Description.String,
 	}, nil
 }
 
@@ -421,14 +464,16 @@ func (w *wallet) DeleteQRCode(ctx context.Context, merchantID, qrCodeID uuid.UUI
 	}
 
 	return &dto.QrCode{
-		ID:        qr.ID,
-		WalletID:  qr.WalletID,
-		Type:      constant.QrCodeType(qr.Type),
-		CreatedAt: qr.CreatedAt,
-		UpdatedAt: qr.UpdatedAt,
-		Status:    constant.Status(qr.Status),
-		Amount:    qr.Amount.Decimal,
-		ExpiresAt: qr.ExpiresAt.Time,
+		ID:          qr.ID,
+		WalletID:    qr.WalletID,
+		Type:        constant.QrCodeType(qr.Type),
+		CreatedAt:   qr.CreatedAt,
+		UpdatedAt:   qr.UpdatedAt,
+		Status:      constant.Status(qr.Status),
+		Amount:      qr.Amount.Decimal,
+		ExpiresAt:   qr.ExpiresAt.Time,
+		Name:        qr.Name.String,
+		Description: qr.Description.String,
 	}, nil
 }
 
@@ -536,5 +581,114 @@ func (w *wallet) UpdateWalletTransfer(ctx context.Context, param dto.WalletTrans
 		UpdatedAt:            transfer.UpdatedAt,
 		TransactionID:        transfer.TransactionID.UUID,
 		ReferenceKey:         transfer.ReferenceKey,
+	}, nil
+}
+
+// GetQRCodePaymentChannels retrieves payment channels for a QR code
+func (w *wallet) GetQRCodePaymentChannels(ctx context.Context, qrCodeID uuid.UUID) ([]dto.PaymentMethod, error) {
+	paymentMethods, err := w.persistenceQueries.GetQRCodePaymentChannels(ctx, qrCodeID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "Unable to get QR code payment channels")
+		w.logger.Error(ctx, "Error getting QR code payment channels", zap.Error(err))
+
+		return nil, err
+	}
+
+	pms := make([]dto.PaymentMethod, len(paymentMethods))
+	for i, pm := range paymentMethods {
+		pms[i] = dto.PaymentMethod{
+			ID:                       pm.ID,
+			Label:                    pm.Label,
+			Name:                     constant.PaymentProvider(pm.Name),
+			Logo:                     pm.Logo,
+			Status:                   constant.Status(pm.Status),
+			WebSupport:               constant.StatusBool(pm.WebSupport),
+			BillSupport:              constant.StatusBool(pm.BillSupport),
+			RecurringSupport:         constant.StatusBool(pm.RecurringSupport),
+			PayoutSupport:            constant.StatusBool(pm.PayoutSupport),
+			RequirePaymentInitiation: constant.StatusBool(pm.RequirePaymentInitiation),
+			RequireAccount:           constant.StatusBool(pm.RequireAccount),
+			CreatedAt:                pm.CreatedAt,
+			UpdatedAt:                pm.UpdatedAt,
+		}
+	}
+
+	return pms, nil
+}
+
+// QR Payment Token management methods
+func (w *wallet) CreateQRPaymentToken(
+	ctx context.Context,
+	param dto.CreateQRPaymentToken,
+) (*dto.QrPaymentToken, error) {
+	tokenRecord, err := w.persistenceQueries.CreateQRPaymentToken(ctx, db.CreateQRPaymentTokenParams(param))
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to create QR payment token")
+		w.logger.Error(ctx, "unable to create QR payment token", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.QrPaymentToken{
+		ID:        tokenRecord.ID,
+		QrCodeID:  tokenRecord.QrCodeID,
+		TokenHash: tokenRecord.TokenHash,
+		CreatedAt: tokenRecord.CreatedAt,
+		Jti:       tokenRecord.Jti,
+		ExpiresAt: tokenRecord.ExpiresAt,
+		UsedAt:    tokenRecord.UsedAt.Time,
+		IsUsed:    tokenRecord.IsUsed,
+		UpdatedAt: tokenRecord.UpdatedAt,
+	}, nil
+}
+
+func (w *wallet) ValidateQRPaymentToken(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error) {
+	tokenRecord, err := w.persistenceQueries.ValidateQRPaymentToken(ctx, tokenHash)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "invalid or expired token")
+			w.logger.Error(ctx, "invalid or expired token", zap.Error(err))
+
+			return nil, err
+		}
+
+		err := errors.ErrUnableToGet.Wrap(err, "unable to validate token")
+		w.logger.Error(ctx, "unable to validate token", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.QrPaymentToken{
+		ID:        tokenRecord.ID,
+		QrCodeID:  tokenRecord.QrCodeID,
+		TokenHash: tokenRecord.TokenHash,
+		CreatedAt: tokenRecord.CreatedAt,
+		Jti:       tokenRecord.Jti,
+		ExpiresAt: tokenRecord.ExpiresAt,
+		UsedAt:    tokenRecord.UsedAt.Time,
+		IsUsed:    tokenRecord.IsUsed,
+		UpdatedAt: tokenRecord.UpdatedAt,
+	}, nil
+}
+
+func (w *wallet) MarkQRPaymentTokenAsUsed(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error) {
+	tokenRecord, err := w.persistenceQueries.MarkQRPaymentTokenAsUsed(ctx, tokenHash)
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to mark token as used")
+		w.logger.Error(ctx, "unable to mark token as used", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.QrPaymentToken{
+		ID:        tokenRecord.ID,
+		QrCodeID:  tokenRecord.QrCodeID,
+		TokenHash: tokenRecord.TokenHash,
+		CreatedAt: tokenRecord.CreatedAt,
+		Jti:       tokenRecord.Jti,
+		ExpiresAt: tokenRecord.ExpiresAt,
+		UsedAt:    tokenRecord.UsedAt.Time,
+		IsUsed:    tokenRecord.IsUsed,
+		UpdatedAt: tokenRecord.UpdatedAt,
 	}, nil
 }

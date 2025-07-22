@@ -90,13 +90,13 @@ func Initiate() {
 	}
 
 	// initialize redis connection
-	redisClient := foundation.InitRedis(log, state.RedisConfig)
+	redisClient, redAsync := foundation.InitRedis(log, state.RedisConfig)
 	//initiate Nexus
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
 	platform := platform.InitPlatform(log, state,
-		viper.GetString("public_key"), redisClient)
+		viper.GetString("public_key"), redisClient, redAsync)
 
 	log.Info(context.Background(), "initialized platform")
 
@@ -171,8 +171,18 @@ func Initiate() {
 
 	log.Info(context.Background(), "initializing router")
 
+	mainGroup := server.Group("/api").Group("/v2")
+	deprecatedGroup := server.Group("/v2")
 	// Initiate Routing
-	domain.InitRouter(server.Group("/v2"), handler, persistence, log, state, platform.Token, platform, wsManager)
+	domain.InitRouter(mainGroup,
+		deprecatedGroup,
+		handler,
+		module,
+		persistence,
+		log,
+		state,
+		platform.Token,
+		platform, wsManager)
 	log.Info(context.Background(), "router initialized")
 
 	// http server configuration
@@ -208,6 +218,7 @@ func Initiate() {
 
 	ctx, cancel := context.WithTimeout(context.Background(), viper.GetDuration("server.timeout"))
 	defer cancel()
+
 	log.Info(ctx, "shutting down server")
 
 	err = srv.Shutdown(ctx)
@@ -218,6 +229,8 @@ func Initiate() {
 	if err != nil {
 		log.Fatal(context.Background(), fmt.Sprintf("error while shutting down server: %v", err))
 	}
+
+	module.Auth.Close()
 
 	log.Info(context.Background(), "server shutdown complete")
 }
