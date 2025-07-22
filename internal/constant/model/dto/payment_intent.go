@@ -284,6 +284,8 @@ type InitDeposit struct {
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// ReturnURL is the URL to redirect the user after completing the payment.
 	ReturnURL string `json:"return_url,omitempty"`
+	// paymentMethod to deposit from
+	PaymentMethod uuid.UUID `json:"payment_method,omitempty"`
 }
 
 func (c InitDeposit) Validate() error {
