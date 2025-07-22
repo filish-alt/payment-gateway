@@ -235,6 +235,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.config,
 			persistence.currency,
 			persistence.Discount,
+			persistence.Users,
 		),
 		ActivityLog: activitylog.InitActivityLog(log.Named("activity-log-module"), persistence.activityLog),
 	}

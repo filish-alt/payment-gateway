@@ -2,6 +2,7 @@ package wallet
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -33,7 +34,7 @@ func (w *wallet) Deposit(ctx context.Context,
 		Amount:              param.Amount,
 		CurrencyID:          param.CurrencyID,
 		Status:              constant.StatusPending,
-		PaymentReason:       param.PaymentReason,
+		PaymentReason:       string(constant.PaymentReasonWALLETTOPUP),
 		Extra:               param.Extra,
 		ReturnURL:           param.ReturnURL,
 	})
@@ -42,8 +43,6 @@ func (w *wallet) Deposit(ctx context.Context,
 	}
 
 	pay.Currency = *currency
-	// Todo: set topay URL
-	// pay.TopayURL = fmt.Sprintf(w.topayURL, pay.ID.String())
-
+	pay.TopayURL = fmt.Sprintf(w.topayURL, pay.ID.String())
 	return pay, nil
 }

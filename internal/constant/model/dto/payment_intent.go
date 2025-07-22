@@ -279,7 +279,7 @@ type InitDeposit struct {
 	// CurrencyID is the UUID representing the currency in which the top-up is made.
 	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 	// PaymentReason indicates the reason for the payment (e.g., WALLET_TOPUP).
-	PaymentReason string `json:"payment_reason,omitempty"`
+	PaymentReason string `json:"-"`
 	// Extra contains any additional metadata or custom data related to the payment.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// ReturnURL is the URL to redirect the user after completing the payment.
