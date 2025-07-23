@@ -265,7 +265,6 @@ const (
 	EventCallbackExpired EventType = "callback_key_expired"
 )
 
-<<<<<<< HEAD
 type PaymentReason string
 
 const (
@@ -275,7 +274,8 @@ const (
 	PaymentReasonSUBSCRIPTION    PaymentReason = "SUBSCRIPTION"
 	PaymentReasonREFUND          PaymentReason = "REFUND"
 	PaymentReasonBONUS           PaymentReason = "BONUS"
-=======
+)
+
 // Redis key patterns
 const (
 	UserSessionKeyPattern    = "user:%s:session:%s"      // user:ssoID:session:token
@@ -298,5 +298,4 @@ type LockType string
 const (
 	LockTypeLogin LockType = "login"
 	LockTypePin   LockType = "pin"
->>>>>>> origin/main
 )
