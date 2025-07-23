@@ -231,5 +231,19 @@ func (c *customerPersistence) GetTopSpendingCustomers(
 		return nil, nil, err
 	}
 
-	return topCustomers, metadata, nil
+	result := []dto.GetTopSpendingCustomersRow{}
+	for _, v := range topCustomers {
+		result = append(result, dto.GetTopSpendingCustomersRow{
+			Customer: dto.Customer{
+				ID:          v.ID,
+				FullName:    v.FullName.String,
+				PhoneNumber: v.PhoneNumber,
+				Email:       v.Email.String,
+			},
+			TotalSpending: v.TotalSpending,
+			LastPurchase:  v.LastPurchase,
+		})
+	}
+
+	return result, metadata, nil
 }
