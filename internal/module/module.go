@@ -55,6 +55,18 @@ type UserSubscription interface {
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
+	SetPin(ctx context.Context, ssoID string, param dto.SetPinRequest) error
+	ResetPin(ctx context.Context, ssoID string, param dto.ResetPinRequest) error
+	ForgetPin(ctx context.Context, ssoID string, param dto.SetPinRequest) error
+	ApproveResetPin(ctx context.Context, ssoID string, req dto.ConfirmResetPinRequest) error
+	ClearUserSessions(ctx context.Context, ssoID string) error
+	Close()
+	GetUserSecurityStatus(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.UserSecurityStatus, error)
+	IsUserLocked(ctx context.Context, ssoID string, lockType constant.LockType) (bool, *dto.LockData, error)
+	UnlockUser(ctx context.Context, ssoID string, lockType constant.LockType) error
+	ValidatePIN(ctx context.Context, ssoID string, pin string) error
+	ValidateSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
+	HandleSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
 }
 
 type Product interface {

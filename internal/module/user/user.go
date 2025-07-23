@@ -32,8 +32,16 @@ type user struct {
 	message           string
 }
 
-func Init(logger logit.Logger, opa opa.Client, userPersistence storage.Users, sso platform.SSO,
-	sms platform.SMS, inviteURLUser string, inviteURLMerchant string, message string) module.User {
+func Init(logger logit.Logger,
+	opa opa.Client,
+	userPersistence storage.Users,
+	sso platform.SSO,
+	sms platform.SMS,
+	inviteURLUser string,
+	inviteURLMerchant string,
+	message string,
+
+) module.User {
 	return &user{
 		log:               logger,
 		opa:               opa,
@@ -281,7 +289,7 @@ func (u *user) InviteUser(ctx context.Context, param string, invitationType cons
 		SmsType: "Unicode",
 	}
 
-	if err := u.sms.Send(ctx, msg, nil); err != nil {
+	if err := u.sms.Send(ctx, msg); err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to send invitation SMS")
 		u.log.Error(ctx, "failed to send invitation SMS",
 			zap.String("phone", phone),

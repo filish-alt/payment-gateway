@@ -211,7 +211,6 @@ func (b *biller) CBEMobileQuery(ctx context.Context, req cbemobile.CBEMobileQuer
 		return nil, err
 	}
 
-	fmt.Println("payment intent", pay.ID.String())
 	// some code here
 	return &cbemobile.CBEMobileQueryResponse{
 		Status:              "Success",

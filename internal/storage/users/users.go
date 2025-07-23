@@ -186,3 +186,83 @@ func (u *Users) UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users
 		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }
+
+func (u *Users) SetUserPin(ctx context.Context, ssoID string, pinHash string) error {
+	err := u.db.SetUserPin(ctx, db.SetUserPinParams{
+		SsoID:   ssoID,
+		PinHash: sql.StringOrNull(pinHash),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to set user pin")
+		u.logger.Error(ctx, "unable to set user pin",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return err
+	}
+
+	return nil
+}
+
+func (u *Users) GetUserPinData(ctx context.Context, ssoID string) (*dto.PinData, error) {
+	pinData, err := u.db.GetUserPin(ctx, ssoID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user not found")
+			u.logger.Error(ctx, "user not found",
+				zap.Error(err),
+				zap.String("sso-id", ssoID))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user pin data")
+		u.logger.Error(ctx, "unable to get user pin data",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return nil, err
+	}
+
+	return &dto.PinData{
+		HasPin:    pinData.PinHash.Valid,
+		PinSetAt:  pinData.PinSetAt.Time,
+		HashedPin: pinData.PinHash.String,
+	}, nil
+}
+
+func (u *Users) AddPinToHistory(ctx context.Context, ssoID, pinHash string, limit int32) error {
+	err := u.db.AddPinToHistory(ctx, ssoID, pinHash, limit)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to add pin to history")
+		u.logger.Error(ctx, "unable to add pin to history",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return err
+	}
+
+	return nil
+}
+
+func (u *Users) GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHistoryRow, error) {
+	historyRows, err := u.db.GetPinHistory(ctx, ssoID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get pin history")
+		u.logger.Error(ctx, "unable to get pin history",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return nil, err
+	}
+
+	pinHistory := []dto.PinHistoryRow{}
+	for _, row := range historyRows {
+		pinHistory = append(pinHistory, dto.PinHistoryRow{
+			PinHash:   row.PinHash,
+			CreatedAt: row.CreatedAt,
+		})
+	}
+
+	return pinHistory, nil
+}
