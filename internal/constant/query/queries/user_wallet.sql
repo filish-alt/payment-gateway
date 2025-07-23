@@ -13,3 +13,16 @@ VALUES (
   $1, $2, $3, $4, $5, $6, $7, $8
 )
 RETURNING *;
+-- name: UpdateTopupPaymentIntent :one
+UPDATE
+  "topup_payment_intents"
+SET
+  "amount" = COALESCE(sqlc.narg('amount'), amount),
+  "payment_reason" = COALESCE(sqlc.narg('payment_reason'), payment_reason),
+  "status" = COALESCE(sqlc.narg('status'), status),
+  "extra" = COALESCE(sqlc.narg('extra'), extra),
+  "updated_at" = NOW()
+WHERE
+  id = $1
+  AND deleted_at IS NULL 
+RETURNING *;

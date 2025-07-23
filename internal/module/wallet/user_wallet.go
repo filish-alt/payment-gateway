@@ -76,13 +76,12 @@ func (w *wallet) Deposit(ctx context.Context,
 	}
 	res, err := py(ctx, *pay, *paymentMethod, *user)
 	if err != nil {
-		// if _, err := w.walletPersistence.Upda(ctx, dto.CreatePaymentIntent{
-		// 	ID:           pay.ID,
-		// 	Status:       constant.StatusFailed,
-		// 	ReasonFailed: err.Error(),
-		// }); err != nil {
-		// 	return nil, err
-		// }
+		if _, err := w.walletPersistence.UpdateTopupPaymentIntent(ctx, pay.ID, dto.InitDeposit{
+			Status:        constant.StatusFailed,
+			PaymentReason: err.Error(),
+		}); err != nil {
+			return nil, err
+		}
 
 		return nil, err
 	}

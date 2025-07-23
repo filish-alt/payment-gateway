@@ -70,3 +70,53 @@ func (q *Queries) CreateTopupPaymentIntent(ctx context.Context, arg CreateTopupP
 	)
 	return i, err
 }
+
+const updateTopupPaymentIntent = `-- name: UpdateTopupPaymentIntent :one
+UPDATE
+  "topup_payment_intents"
+SET
+  "amount" = COALESCE($2, amount),
+  "payment_reason" = COALESCE($3, payment_reason),
+  "status" = COALESCE($4, status),
+  "extra" = COALESCE($5, extra),
+  "updated_at" = NOW()
+WHERE
+  id = $1
+  AND deleted_at IS NULL 
+RETURNING id, third_party_payment_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
+`
+
+type UpdateTopupPaymentIntentParams struct {
+	ID            uuid.UUID
+	Amount        decimal.NullDecimal
+	PaymentReason NullPaymentReason
+	Status        NullPaymentStatus
+	Extra         pgtype.JSON
+}
+
+func (q *Queries) UpdateTopupPaymentIntent(ctx context.Context, arg UpdateTopupPaymentIntentParams) (TopupPaymentIntent, error) {
+	row := q.db.QueryRow(ctx, updateTopupPaymentIntent,
+		arg.ID,
+		arg.Amount,
+		arg.PaymentReason,
+		arg.Status,
+		arg.Extra,
+	)
+	var i TopupPaymentIntent
+	err := row.Scan(
+		&i.ID,
+		&i.ThirdPartyPaymentID,
+		&i.UserID,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.Status,
+		&i.PaymentReason,
+		&i.ReasonFailed,
+		&i.Extra,
+		&i.ReturnUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
