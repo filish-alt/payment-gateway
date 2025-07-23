@@ -21,6 +21,7 @@ SET
   "payment_reason" = COALESCE(sqlc.narg('payment_reason'), payment_reason),
   "status" = COALESCE(sqlc.narg('status'), status),
   "extra" = COALESCE(sqlc.narg('extra'), extra),
+  "reason_failed" = COALESCE(sqlc.narg('reason_failed'), reason_failed),
   "updated_at" = NOW()
 WHERE
   id = $1

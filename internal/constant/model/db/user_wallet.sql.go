@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
@@ -79,6 +80,7 @@ SET
   "payment_reason" = COALESCE($3, payment_reason),
   "status" = COALESCE($4, status),
   "extra" = COALESCE($5, extra),
+  "reason_failed" = COALESCE($6, reason_failed),
   "updated_at" = NOW()
 WHERE
   id = $1
@@ -92,6 +94,7 @@ type UpdateTopupPaymentIntentParams struct {
 	PaymentReason NullPaymentReason
 	Status        NullPaymentStatus
 	Extra         pgtype.JSON
+	ReasonFailed  sql.NullString
 }
 
 func (q *Queries) UpdateTopupPaymentIntent(ctx context.Context, arg UpdateTopupPaymentIntentParams) (TopupPaymentIntent, error) {
@@ -101,6 +104,7 @@ func (q *Queries) UpdateTopupPaymentIntent(ctx context.Context, arg UpdateTopupP
 		arg.PaymentReason,
 		arg.Status,
 		arg.Extra,
+		arg.ReasonFailed,
 	)
 	var i TopupPaymentIntent
 	err := row.Scan(

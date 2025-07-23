@@ -88,7 +88,8 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 			PaymentStatus: db.PaymentStatus(param.Status),
 			Valid:         param.Status != constant.Status(""),
 		},
-		Extra: utils.MapJSONOrNull(extra),
+		Extra:        utils.MapJSONOrNull(extra),
+		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to update topup payment intent")
@@ -121,6 +122,7 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 		PaymentReason:       constant.PaymentReason(payment.PaymentReason),
 		Extra:               extraMap,
 		ReturnURL:           payment.ReturnUrl,
+		ReasonFailed:        payment.ReasonFailed.String,
 		CreatedAt:           payment.CreatedAt,
 		UpdatedAt:           payment.UpdatedAt,
 	}, nil

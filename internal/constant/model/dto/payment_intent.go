@@ -286,6 +286,8 @@ type InitDeposit struct {
 	ReturnURL string `json:"return_url,omitempty"`
 	// paymentMethod to deposit from
 	PaymentMethod uuid.UUID `json:"payment_method,omitempty"`
+	// ReasonFailed is an optional description of why the deposit failed, if applicable.
+	ReasonFailed string `json:"-"`
 }
 
 func (c InitDeposit) Validate() error {
