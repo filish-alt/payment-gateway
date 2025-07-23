@@ -35,7 +35,9 @@ type UserSubscription interface {
 	CancelSubscription(ctx context.Context,
 		req dto.CancelUserSubscriptions,
 		mID string,
-		id string) (*dto.UserSubscription, error)
+		id string,
+		domain string,
+	) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
