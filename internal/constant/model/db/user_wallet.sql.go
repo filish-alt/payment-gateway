@@ -14,6 +14,22 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const checkTopupPaymentIntentExists = `-- name: CheckTopupPaymentIntentExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM topup_payment_intents
+  WHERE id = $1
+    AND deleted_at IS NULL
+)
+`
+
+func (q *Queries) CheckTopupPaymentIntentExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, checkTopupPaymentIntentExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const createTopupPaymentIntent = `-- name: CreateTopupPaymentIntent :one
 INSERT INTO topup_payment_intents (
   third_party_payment_id,
@@ -53,6 +69,34 @@ func (q *Queries) CreateTopupPaymentIntent(ctx context.Context, arg CreateTopupP
 		arg.Extra,
 		arg.ReturnUrl,
 	)
+	var i TopupPaymentIntent
+	err := row.Scan(
+		&i.ID,
+		&i.ThirdPartyPaymentID,
+		&i.UserID,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.Status,
+		&i.PaymentReason,
+		&i.ReasonFailed,
+		&i.Extra,
+		&i.ReturnUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const getTopupPaymentIntentByID = `-- name: GetTopupPaymentIntentByID :one
+SELECT id, third_party_payment_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
+FROM topup_payment_intents
+WHERE id = $1 
+  AND deleted_at IS NULL
+`
+
+func (q *Queries) GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (TopupPaymentIntent, error) {
+	row := q.db.QueryRow(ctx, getTopupPaymentIntentByID, id)
 	var i TopupPaymentIntent
 	err := row.Scan(
 		&i.ID,

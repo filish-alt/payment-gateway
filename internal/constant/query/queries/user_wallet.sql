@@ -27,3 +27,16 @@ WHERE
   id = $1
   AND deleted_at IS NULL 
 RETURNING *;
+-- name: CheckTopupPaymentIntentExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM topup_payment_intents
+  WHERE id = $1
+    AND deleted_at IS NULL
+);
+-- name: GetTopupPaymentIntentByID :one
+SELECT *
+FROM topup_payment_intents
+WHERE id = $1 
+  AND deleted_at IS NULL;
+

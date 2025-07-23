@@ -127,3 +127,54 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 		UpdatedAt:           payment.UpdatedAt,
 	}, nil
 }
+
+func (w *wallet) CheckTopupPaymentIntentExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	exists, err := w.persistenceQueries.CheckTopupPaymentIntentExists(ctx, id)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "failed to query top-up payment intent with ID: %s", id)
+		w.logger.Error(ctx, "database error while checking top-up payment intent existence",
+			zap.String("topup_payment_intent_id", id.String()),
+			zap.Error(err))
+		return false, err
+	}
+
+	return exists, nil
+}
+
+func (w *wallet) GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (*dto.Deposit, error) {
+	payment, err := w.persistenceQueries.GetTopupPaymentIntentByID(ctx, id)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "failed to retrieve top-up payment intent (id: %s)", id)
+		w.logger.Error(ctx, "database error while retrieving top-up payment intent",
+			zap.String("topup_payment_intent_id", id.String()),
+			zap.Error(err))
+		return nil, err
+	}
+
+	extraMap := make(map[string]any)
+	if payment.Extra.Bytes != nil {
+		if err := json.Unmarshal(payment.Extra.Bytes, &extraMap); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "failed to parse 'extra' JSON field for top-up intent (id: %s)", id)
+			w.logger.Error(ctx, "JSON unmarshal error on 'extra' field of top-up payment intent",
+				zap.String("topup_payment_intent_id", id.String()),
+				zap.ByteString("raw_extra", payment.Extra.Bytes),
+				zap.Error(err))
+			return nil, err
+		}
+	}
+
+	return &dto.Deposit{
+		ID:                  payment.ID,
+		UserID:              payment.UserID,
+		ThirdPartyPaymentID: payment.ThirdPartyPaymentID,
+		Amount:              payment.Amount,
+		CurrencyID:          payment.CurrencyID,
+		Status:              constant.Status(payment.Status),
+		PaymentReason:       constant.PaymentReason(payment.PaymentReason),
+		Extra:               extraMap,
+		ReturnURL:           payment.ReturnUrl,
+		ReasonFailed:        payment.ReasonFailed.String,
+		CreatedAt:           payment.CreatedAt,
+		UpdatedAt:           payment.UpdatedAt,
+	}, nil
+}
