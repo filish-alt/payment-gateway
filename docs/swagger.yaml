@@ -1731,8 +1731,8 @@ definitions:
         description: Extra contains any additional metadata or custom data related
           to the payment.
         type: object
-      payment_reason:
-        description: PaymentReason indicates the reason for the payment (e.g., WALLET_TOPUP).
+      payment_method:
+        description: paymentMethod to deposit from
         type: string
       return_url:
         description: ReturnURL is the URL to redirect the user after completing the

@@ -15876,8 +15876,8 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": true
                 },
-                "payment_reason": {
-                    "description": "PaymentReason indicates the reason for the payment (e.g., WALLET_TOPUP).",
+                "payment_method": {
+                    "description": "paymentMethod to deposit from",
                     "type": "string"
                 },
                 "return_url": {

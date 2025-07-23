@@ -154,6 +154,8 @@ func InitRouter(
 		state.AuthDomains, authMiddleware)
 	account.InitRoute(group, handler.account, log.Named("account-routes"), state.AuthDomains, permissions, authMiddleware)
 	wallet.InitRoute(group, handler.wallet, log.Named("wallet-routes"), state.AuthDomains, permissions, authMiddleware)
+	wallet.InitUserWalletRoute(group, handler.wallet, log.Named("user-wallet-routes"),
+		state.AuthDomains, permissions, authMiddleware)
 	callback.InitRoute(group, handler.callback,
 		log.Named("callback-routes"),
 		state.AuthDomains,

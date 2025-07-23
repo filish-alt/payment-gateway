@@ -26,7 +26,7 @@ import (
 //	@Router			/user/deposit [post]
 //	@Security		BearerAuth
 func (w *wallet) Deposit(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), w.contextTimeout)
 	defer cancel()
 
 	var req dto.InitDeposit

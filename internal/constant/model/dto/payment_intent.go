@@ -290,35 +290,14 @@ type InitDeposit struct {
 
 func (c InitDeposit) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.UserID, validation.Required.Error("user id is required"),
-			validation.Required.Error("user id is required"),
-			validation.By(func(value interface{}) error {
-				userID, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("user id must be uuid")
-				}
-
-				if userID == uuid.Nil {
-					return fmt.Errorf("user id must be valid uuid")
-				}
-
-				return nil
-			},
-			),
-		),
 		validation.Field(&c.Amount, validation.Required.Error("Amount is required"),
 			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
 				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
 		validation.Field(&c.CurrencyID, validation.Required.Error("Currency id is required"),
-			validation.Required.Error("currency id is required"),
 			validation.By(func(value interface{}) error {
 				currencyID, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("currency id must be uuid")
-				}
-
-				if currencyID == uuid.Nil {
-					return fmt.Errorf("currency id must be valid uuid")
+				if !ok || currencyID == uuid.Nil {
+					return fmt.Errorf("currency id must be a valid non-empty UUID")
 				}
 
 				return nil
@@ -327,6 +306,16 @@ func (c InitDeposit) Validate() error {
 		),
 		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "",
 			is.URL.Error("invalid return url provided"))),
+		validation.Field(&c.PaymentMethod, validation.Required.Error("payment method id is required"),
+			validation.By(func(value interface{}) error {
+				paymentMethodID, ok := value.(uuid.UUID)
+				if !ok || paymentMethodID == uuid.Nil {
+					return fmt.Errorf("payment method id must be a valid non-empty UUID")
+				}
+				return nil
+			},
+			),
+		),
 	)
 }
 
