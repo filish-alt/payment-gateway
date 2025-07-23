@@ -233,3 +233,34 @@ func (c *customerPersistence) GetTopSpendingCustomers(
 
 	return topCustomers, metadata, nil
 }
+
+func (c *customerPersistence) GetCustomerByPhoneNumNoMerchant(ctx context.Context,
+	phone string) (*dto.Customer, error) {
+	cDB, err := c.persistenceQueries.GetCustomerByPhoneNumNoMerchant(ctx, phone)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
+			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get customer")
+		c.logger.Error(ctx, "unable to find customer due to db error", zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.Customer{
+		ID:          cDB.ID,
+		MerchantID:  cDB.MerchantID,
+		FullName:    cDB.FullName.String,
+		PhoneNumber: cDB.PhoneNumber,
+		Email:       cDB.Email.String,
+		Status:      constant.Status(cDB.Status),
+		CreatedAt:   cDB.CreatedAt,
+		UpdatedAt:   cDB.UpdatedAt,
+	}, nil
+}
+
+

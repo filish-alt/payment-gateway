@@ -387,3 +387,8 @@ type GetTopSpendingCustomersRow struct {
 	// UTC timestamp of most recent successful payment
 	LastPurchase time.Time `json:"last_purchase"`
 }
+
+type GetCustomerTransactionVolumesRow struct {
+	OnetimeTotal   decimal.Decimal
+	RecurringTotal decimal.Decimal
+}

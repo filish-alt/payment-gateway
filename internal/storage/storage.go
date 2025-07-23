@@ -85,6 +85,8 @@ type Customer interface {
 		arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error)
 	GetTopSpendingCustomers(ctx context.Context, merchantID uuid.UUID,
 		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
+	GetCustomerByPhoneNumNoMerchant(ctx context.Context,
+		phone string) (*dto.Customer, error)
 }
 
 type Merchant interface {

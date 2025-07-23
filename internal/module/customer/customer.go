@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
@@ -18,6 +19,7 @@ import (
 type customer struct {
 	log             logit.Logger
 	customerStorage storage.Customer
+	sso             platform.SSO
 }
 
 func Init(log logit.Logger, customerStorage storage.Customer) module.Customer {
@@ -267,4 +269,27 @@ func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
 	}
 
 	return c.customerStorage.GetTopSpendingCustomers(ctx, merchantID, param)
+}
+
+
+func (c *customer) GetCustomerByPhoneNum(ctx context.Context,ssoID string) error{
+	id, err := uuid.Parse(ssoID)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "invalid id")
+		c.log.Error(ctx, "error while parese user id", zap.Error(err),
+			zap.Any("user-id", id))
+
+		return err
+	}
+
+	userdata, err := c.sso.GetUserByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+   customer, err := c.customerStorage.GetCustomerByPhoneNumNoMerchant(ctx, userdata.Phone)
+	if err != nil {
+		// handle error
+	}	
+	customer.ID
 }
