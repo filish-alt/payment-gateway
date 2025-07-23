@@ -220,3 +220,27 @@ WHERE d.id =  @discount_id
       ((ca.amount * d.amount / 100) * 
       (COALESCE((SELECT total_usage_count FROM discount_usage), 0) + 1))
   ));
+
+-- name: GetTransactionSummaryWithPeriod :many
+WITH time_periods AS (
+  SELECT
+    CASE
+      WHEN sqlc.arg(compared_by) = 'DAY' THEN DATE_TRUNC('day',created_at)
+      WHEN sqlc.arg(compared_by) = 'WEEK' THEN DATE_TRUNC('week', created_at)
+      WHEN sqlc.arg(compared_by) = 'MONTH' THEN DATE_TRUNC('month', created_at)
+      WHEN sqlc.arg(compared_by) = 'YEAR' THEN DATE_TRUNC('year', created_at)
+  END AS period,
+      amount
+  FROM payment_intents
+  WHERE payment_type = COALESCE(sqlc.narg('payment_type'),payment_type)
+    AND merchant_id = sqlc.arg(merchant_id)
+    AND created_at BETWEEN sqlc.arg(start_time) AND sqlc.arg(end_time)
+    AND status='SUCCEEDED'
+)
+SELECT
+  period::TIMESTAMPTZ,
+  COUNT(*) AS transaction_count,
+  COALESCE(SUM(amount), 0)::DECIMAL AS total_amount
+FROM time_periods
+GROUP BY period
+ORDER BY period desc;

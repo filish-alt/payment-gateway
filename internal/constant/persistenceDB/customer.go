@@ -128,7 +128,7 @@ func (q *PersistenceDB) GetTopSpendingCustomers(
 	args := []any{merchantID} // $1
 
 	// Time window
-	whereClauses = append(whereClauses, fmt.Sprintf("(pi.created_at >= $%d AND pi.created_at < $%d)",
+	whereClauses = append(whereClauses, fmt.Sprintf("(pi.created_at BETWEEN $%d AND $%d)",
 		len(args)+1, len(args)+2))
 
 	args = append(args, param.StartTime, param.EndTime) // $2, $3
@@ -158,14 +158,10 @@ WITH filtered_customers AS (
 		c.email,
 		c.merchant_id
 	FROM customers c
-	INNER JOIN merchants m
-		ON c.merchant_id = m.id
-		AND m.id = $1
-		AND m.deleted_at IS NULL
-		AND m.status = 'ACTIVE'
 	WHERE
 		c.deleted_at IS NULL
 		AND c.status = 'ACTIVE'
+		AND c.merchant_id = $1
 ),
 payment_aggregates AS (
 	SELECT
@@ -175,7 +171,6 @@ payment_aggregates AS (
 	FROM payment_intents pi
 	INNER JOIN filtered_customers fc
 		ON pi.customer_id = fc.id
-		AND pi.merchant_id = fc.merchant_id
 	INNER JOIN currencies cu
 		ON pi.currency_id = cu.id
 		AND cu.code ILIKE 'ETB'  -- Case-insensitive match
@@ -186,10 +181,6 @@ payment_aggregates AS (
 		AND pi.status = 'SUCCEEDED'
 		%s
 	GROUP BY pi.customer_id
-),
-total_count AS (
-	SELECT COUNT(*) AS total_count
-	FROM payment_aggregates
 )
 SELECT
 	fc.id AS id,
@@ -198,10 +189,9 @@ SELECT
 	fc.email,
 	pa.total_spending,
 	pa.last_purchase,
-	tc.total_count
+    COUNT(*) OVER() AS total_count
 FROM payment_aggregates pa
 JOIN filtered_customers fc ON pa.customer_id = fc.id
-CROSS JOIN total_count tc
 ORDER BY pa.total_spending DESC
 LIMIT $%d
 OFFSET $%d

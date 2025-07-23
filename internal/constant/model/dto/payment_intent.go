@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"errors"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"regexp"
@@ -14,8 +15,9 @@ import (
 )
 
 type PaymentIntentDetail struct {
-	PaymentIntent         PaymentIntent   `json:"payment_intent"`
-	AllowedPaymentMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
+	PaymentIntent         PaymentIntent             `json:"payment_intent"`
+	AllowedPaymentMethods []PaymentMethod           `json:"allowed_payment_methods,omitempty"`
+	AutomaticDiscount     DiscountApplicationDetail `json:"automatic_discount,omitempty"`
 }
 type PaymentIntent struct {
 	ID                       uuid.UUID              `json:"id,omitempty"`
@@ -280,4 +282,165 @@ type ValidateDiscountRedemption struct {
 	PhoneNumber  string          `json:"phone_number,omitempty"`
 	Amount       decimal.Decimal `json:"amount,omitempty"`
 	DiscountCode string          `json:"discount_code,omitempty"`
+}
+
+type TransactionSummaryRow struct {
+	Period           time.Time       `json:"period"`
+	TransactionCount int64           `json:"transaction_count"`
+	TotalAmount      decimal.Decimal `json:"total_amount"`
+}
+
+type TransactionSummaryComparisonResponse struct {
+	Period1 []TransactionSummaryRow `json:"period1"`
+	Period2 []TransactionSummaryRow `json:"period2"`
+}
+
+type TransactionComparisonSummaryRequest struct {
+	StartDate1  time.Time            `form:"start_date1" json:"start_date1"`
+	EndDate1    time.Time            `form:"end_date1" json:"end_date1"`
+	StartDate2  time.Time            `form:"start_date2" json:"start_date2"`
+	EndDate2    time.Time            `form:"end_date2" json:"end_date2"`
+	MerchantID  uuid.UUID            `form:"merchant_id" json:"merchant_id"`
+	PaymentType constant.PaymentType `form:"payment_type" json:"payment_type"`
+	ComparedBy  constant.Frequency   `form:"compared_by" json:"compared_by"`
+}
+
+func (t TransactionComparisonSummaryRequest) Validate() error {
+	return validation.ValidateStruct(&t,
+		validation.Field(&t.ComparedBy,
+			validation.Required.Error("compared_by is required"),
+			validation.In(
+				constant.FrequencyDaily,
+				constant.FrequencyWeekly,
+				constant.FrequencyMonthly,
+				constant.FrequencyYearly,
+			).Error("frequency must be among DAY, WEEK, MONTH and YEAR"),
+		),
+		validation.Field(&t.StartDate1,
+			validation.Required.Error("start_date_1 is required"),
+			validation.By(func(value any) error {
+				date, ok := value.(time.Time)
+				if !ok || date.IsZero() {
+					return fmt.Errorf("start_date_1 must be a valid date")
+				}
+
+				return nil
+			}),
+		),
+		validation.Field(&t.EndDate1,
+			validation.Required.Error("end_date_1 is required"),
+			validation.By(func(_ any) error {
+				if t.StartDate1.After(t.EndDate1) {
+					return fmt.Errorf("start_date_1 cannot be after end_date_1")
+				}
+
+				if t.EndDate1.IsZero() {
+					return fmt.Errorf("end_date_1 must be a valid date")
+				}
+
+				return nil
+			}),
+		),
+		validation.Field(&t.StartDate2,
+			validation.Required.Error("start_date_2 is required"),
+			validation.By(func(value any) error {
+				date, ok := value.(time.Time)
+				if !ok || date.IsZero() {
+					return fmt.Errorf("start_date_2 must be a valid date")
+				}
+
+				return nil
+			}),
+		),
+		validation.Field(&t.EndDate2,
+			validation.Required.Error("end_date_2 is required"),
+			validation.By(func(_ any) error {
+				if t.StartDate2.After(t.EndDate2) {
+					return fmt.Errorf("start_date_2 cannot be after end_date_2")
+				}
+
+				if t.EndDate2.IsZero() {
+					return fmt.Errorf("end_date_2 must be a valid date")
+				}
+
+				if !t.EndDate1.Before(t.StartDate2) && !t.EndDate2.Before(t.StartDate1) {
+					return fmt.Errorf("periods should not overlap")
+				}
+
+				return nil
+			}),
+		),
+	)
+}
+
+// PaymentMethodSummary represents a payment method's transaction summary
+type PaymentMethodSummary struct {
+	ID    string  `json:"id"`    // Payment method identifier (e.g., "card")
+	Name  string  `json:"name"`  // Human-readable name (e.g., "Credit Card")
+	Count int64   `json:"count"` // Number of transactions
+	Pct   float64 `json:"pct"`   // Percentage of total transactions (0-100)
+}
+
+// PaymentTypeSummary represents aggregated payment analytics for a merchant
+type PaymentTypeSummary struct {
+	SubscriptionTotal decimal.Decimal        `json:"subscription_total"` // Total recurring payments in ETB
+	OnetimeTotal      decimal.Decimal        `json:"onetime_total"`      // Total one-time payments in ETB
+	BillerTotal       decimal.Decimal        `json:"biller_total"`       // Total biller payments in ETB
+	SubscriptionPct   float64                `json:"subscription_pct"`   // Percentage of recurring payments (0-100)
+	OnetimePct        float64                `json:"onetime_pct"`        // Percentage of one-time payments (0-100)
+	BillerPct         float64                `json:"biller_pct"`         // Percentage of biller payments (0-100)
+	PaymentMethods    []PaymentMethodSummary `json:"payment_methods"`    // Breakdown by payment method
+}
+
+// PaymentTypeSummaryByMerchantQuery defines the query parameters
+type PaymentTypeSummaryByMerchantQuery struct {
+	StartDate time.Time `form:"start_date,omitempty" json:"start_date,omitempty"`
+	EndDate   time.Time `form:"end_date,omitempty" json:"end_date,omitempty"`
+}
+
+// PaymentTypeSummaryByMerchantResponse defines the API response
+type PaymentTypeSummaryByMerchantResponse struct {
+	StartDate time.Time          `json:"start_date,omitempty"`
+	EndDate   time.Time          `json:"end_date,omitempty"`
+	Summary   PaymentTypeSummary `json:"summary"`
+}
+
+// PaymentTypeSummaryByMerchantParams contains parameters for fetching payment summary
+type PaymentTypeSummaryByMerchantParams struct {
+	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+	StartDate  time.Time `json:"start_date,omitempty"`
+	EndDate    time.Time `json:"end_date,omitempty"`
+}
+
+// Validate ensures the payment summary request has valid time windows
+func (r PaymentTypeSummaryByMerchantQuery) Validate() error {
+	return validation.ValidateStruct(&r,
+		validation.Field(&r.StartDate,
+			validation.Required.Error("start date is required"),
+			validation.By(func(value any) error {
+				date, ok := value.(time.Time)
+
+				if !ok || date.IsZero() {
+					return errors.New("start date must be a valid date")
+				}
+
+				return nil
+			}),
+		),
+		validation.Field(&r.EndDate,
+			validation.Required.Error("end date is required"),
+			validation.By(func(value interface{}) error {
+				date, ok := value.(time.Time)
+				if !ok || date.IsZero() {
+					return errors.New("end date must be a valid date")
+				}
+
+				if !date.After(r.StartDate) {
+					return errors.New("end date must be after start date")
+				}
+
+				return nil
+			}),
+		),
+	)
 }

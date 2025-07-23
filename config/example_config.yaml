@@ -5,6 +5,7 @@ database:
   idle_conn_timeout: 8
 redis:
   redis_url: "redis://redis:6379/0"
+  pin_ttl: "10m" # TTL for PIN reset/forget OTP cache
   subscriber: "payment_confirmation"
 test_database:
   user: root
@@ -69,6 +70,8 @@ service:
       merchant_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
       vat_account: "2000-67d3f3d0-5cf2-4852-a2ca-7437d84909cc"
       tax_account: "1000-feab249f-35b7-47d0-8637-363add8c6768"
+      user_wallet_parent_account: "2000-121c6671-fb0b-418b-8a8b-22972c535d9e"
+      user_pg_receivable_account: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
       bank:
         in: "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058"
         out: "1000-143049da-27d6-469b-84bd-19e57b601e1e"
@@ -281,7 +284,7 @@ digital_ocean:
 callback:
   max_delay: 259200
   base_delay: 10
-  trigger_limit: 10 
+  trigger_limit: 10
 qr_code:
   secret: "some-secret"
   process_url: "https://g2i71qil9s7u.share.zrok.io/v2/process/qr_%s_%s"
@@ -316,3 +319,15 @@ retry_config:
   max_delay: 24h
   base_delay: 1h
   max_attempts: 10
+auth_config:
+  max_login_attempts: 5
+  tracked_pins: 10
+  session_timeout: 4h
+  idle_timeout: 15m
+  require_pin_after_idle: true
+  login_lock_duration: 30m
+  enable_session_extension: true
+  enforce_unique_session: true
+  enforce_client_consistency: true
+  pin_otp_duration: 5m
+

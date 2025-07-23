@@ -655,12 +655,22 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 	}
 
 	return &dto.UserSubscriptionDetail{
-		ID:                 sub.ID,
-		Price:              prices,
-		ThirdPartyID:       sub.ThirdPartyID,
-		Status:             constant.Status(sub.Status),
-		CreatedAt:          sub.CreatedAt,
-		Currency:           currency,
+		ID:           sub.ID,
+		Price:        prices,
+		ThirdPartyID: sub.ThirdPartyID,
+		Status:       constant.Status(sub.Status),
+		CreatedAt:    sub.CreatedAt,
+		Currency:     currency,
+		Customer: dto.Customer{
+			ID:          sub.CustomerID,
+			MerchantID:  sub.MerchantID,
+			FullName:    sub.CustomerFullName.String,
+			PhoneNumber: sub.CustomerPhone,
+			Email:       sub.CustomerEmail.String,
+			Status:      constant.Status(sub.CustomerStatus),
+			CreatedAt:   sub.CustomerCreatedAt,
+			UpdatedAt:   sub.CustomerUpdatedAt,
+		},
 		Merchant:           merchant,
 		Product:            product,
 		Remark:             sub.Remark.String,

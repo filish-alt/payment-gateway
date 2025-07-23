@@ -41,18 +41,18 @@ func INIT(persistence storage.Discount,
 
 func (d *discount) CreateDiscounts(ctx context.Context,
 	mID string, req dto.CreateDiscountParams) (*dto.Discount, error) {
-	merchantID, err := uuid.Parse(mID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		d.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
+	if err := validation.Validate(req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		d.logger.Error(ctx,
+			"Invalid Input", zap.Error(err), zap.String("merchant-id", mID))
 
 		return nil, err
 	}
 
-	if err := validation.Validate(req); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
-		d.logger.Error(ctx,
-			"Invalid Input", zap.Error(err), zap.String("merchant-id", merchantID.String()))
+	merchantID, err := uuid.Parse(mID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+		d.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 
 		return nil, err
 	}
@@ -71,6 +71,10 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 			}); err != nil {
 			return nil, err
 		}
+	}
+
+	if req.IsAutomatic {
+		return d.discountPersistence.CreateAutomaticDiscount(ctx, merchantID, req)
 	}
 
 	return d.discountPersistence.CreateDiscounts(ctx, req, merchantID)

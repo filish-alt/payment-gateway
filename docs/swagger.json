@@ -63,6 +63,220 @@
                 }
             }
         },
+        "/auth/forget-pin": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint updates a user's PIN after verifying the current PIN",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Forget PIN",
+                "parameters": [
+                    {
+                        "description": "Forget Pin Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SetPinRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PIN updated successfully",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/pin-status": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint returns the status of a user's PIN",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Get PIN Status",
+                "responses": {
+                    "200": {
+                        "description": "PIN status retrieved",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/reset-pin": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint resets a user's PIN",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Reset PIN",
+                "parameters": [
+                    {
+                        "description": "Reset Pin Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResetPinRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PIN reset successfully",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/reset-pin/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint confirms reset of a user's PIN using OTP",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Confirm Reset PIN",
+                "parameters": [
+                    {
+                        "description": "Confirm Reset PIN Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ConfirmResetPinRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PIN reset confirmed",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/set-pin": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint sets a new PIN for a user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Set PIN",
+                "parameters": [
+                    {
+                        "description": "Set Pin Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SetPinRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "PIN set successfully",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/token": {
             "post": {
                 "description": "fetches a new access token for a user logged on the sso",
@@ -98,6 +312,51 @@
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/dto.SSOTokenResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/verify-pin": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint verifies a user's PIN",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Verify PIN",
+                "parameters": [
+                    {
+                        "description": "Verify PIN Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.VerifyPinRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PIN verified successfully",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
                         }
                     }
                 }
@@ -860,7 +1119,7 @@
                     "application/json"
                 ],
                 "tags": [
-                    "wallets"
+                    "qr-codes"
                 ],
                 "summary": "validate Discount redemption",
                 "parameters": [
@@ -870,6 +1129,15 @@
                         "name": "qr_data",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "wallet detail",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ValidateDiscountRedemption"
+                        }
                     }
                 ],
                 "responses": {
@@ -884,7 +1152,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.ValidateDiscountRedemption"
+                                            "$ref": "#/definitions/dto.Discount"
                                         },
                                         "meta_data": {}
                                     }
@@ -3029,7 +3297,158 @@
                 }
             }
         },
+        "/internal/qr-codes": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a new QR code for payments",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Create QR Code",
+                "parameters": [
+                    {
+                        "description": "QR Code creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/internal/qr-codes/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing QR code's properties",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Update QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "QR Code update request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -3927,83 +4346,6 @@
                 }
             }
         },
-        "/internal/wallets/{id}/qr-codes": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Generate a new QR code for payments",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "qr-codes"
-                ],
-                "summary": "Create QR Code",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "wallet ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "QR Code creation request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateQrCode"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.QrCode"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/merchant/{merchant_id}/callbacks/{callback_id}/trigger": {
             "post": {
                 "security": [
@@ -4060,19 +4402,19 @@
                         }
                     },
                     "400": {
-                        "description": "bad request",
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "bad request",
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "bad request",
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -7120,6 +7462,88 @@
                 }
             }
         },
+        "/merchants/{merchant_id}/payments/summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns payment type distribution summary for a merchant",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Get payment type summary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window start (RFC3339)",
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Current window end (RFC3339)",
+                        "name": "end_date",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentTypeSummaryByMerchantResponse"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/permissions": {
             "get": {
                 "security": [
@@ -7954,7 +8378,178 @@
                 }
             }
         },
+        "/merchants/{merchant_id}/qr-codes": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a new QR code for payments",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Create QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "wallet ID (optional, use merchant's main wallet if not provided)",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
+                        "description": "QR Code creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/qr-codes/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing QR code's properties",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "qr-codes"
+                ],
+                "summary": "Update QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "QR Code ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "QR Code update request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateQrCode"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.QrCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Unauthorized | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -8789,6 +9384,107 @@
                         "description": "access denied",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/transactions/summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns transaction summaries for two different periods based on comparedBy (DAY, MONTH, YEAR)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Compare Transaction Summary Between Two Periods",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Comparison frequency: DAY, MONTH, YEAR",
+                        "name": "compared_by",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time for first period (ISO 8601 format)",
+                        "name": "start_date1",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Payment type payment type: ONETIIME, RECURRING, BILLER",
+                        "name": "payment_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time for first period (ISO 8601 format)",
+                        "name": "end_date1",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time for second period (ISO 8601 format)",
+                        "name": "start_date2",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time for second period (ISO 8601 format)",
+                        "name": "end_date2",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.TransactionSummaryComparisonResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     }
                 }
@@ -9735,90 +10431,6 @@
                 }
             }
         },
-        "/merchants/{merchant_id}/wallets/{id}/qr-codes": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Generate a new QR code for payments",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "qr-codes"
-                ],
-                "summary": "Create QR Code",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Merchant ID",
-                        "name": "merchant_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "wallet ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "QR Code creation request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.CreateQrCode"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.QrCode"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Invalid input | Server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/payment-intents/enatbank/confirm": {
             "post": {
                 "description": "Enat bank callback notification",
@@ -10429,19 +11041,19 @@
                         }
                     },
                     "400": {
-                        "description": "bad request",
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "bad request",
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "bad request",
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -14266,6 +14878,15 @@
                 }
             }
         },
+        "dto.ConfirmResetPinRequest": {
+            "type": "object",
+            "properties": {
+                "otp": {
+                    "description": "One-time password for reset confirmation.",
+                    "type": "string"
+                }
+            }
+        },
         "dto.CreateBankAccount": {
             "type": "object",
             "properties": {
@@ -14348,6 +14969,10 @@
                 "effective_to": {
                     "description": "EffectiveTo is the time the discount ends to be applied",
                     "type": "string"
+                },
+                "is_automatic": {
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "type": "boolean"
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -14584,9 +15209,31 @@
                     "description": "Amount represents the monetary value associated with the QR code.",
                     "type": "number"
                 },
+                "description": {
+                    "description": "Description provides additional details about the QR code",
+                    "type": "string"
+                },
                 "expires_at": {
                     "description": "ExpiresAt is the timestamp when the QR code will expire.",
                     "type": "string"
+                },
+                "name": {
+                    "description": "Name is an optional name/description for the QR code",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of payment methods for this QR code\nIf not provided, will use the wallet's payment methods",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "product_ids": {
+                    "description": "ProductIDs is a list of products this QR code can be used for",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "type": {
                     "description": "Type specifies the type of the wallet.\nTypes of the wallet\n* DYNAMIC\n* STATIC",
@@ -14595,6 +15242,10 @@
                             "$ref": "#/definitions/constant.QrCodeType"
                         }
                     ]
+                },
+                "wallet_id": {
+                    "description": "WalletID is the optional wallet ID to link the QR code to\nIf not provided, will use the merchant's main wallet",
+                    "type": "string"
                 }
             }
         },
@@ -14993,6 +15644,9 @@
                     "description": "ID is unique identifier for the Discount",
                     "type": "string"
                 },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
                     "type": "integer"
@@ -15113,6 +15767,9 @@
                 "id": {
                     "description": "ID is unique identifier for the Discount",
                     "type": "string"
+                },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -15566,6 +16223,9 @@
                     "description": "ID is unique identifier for the merchant discount",
                     "type": "string"
                 },
+                "is_automatic": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",
                     "type": "string"
@@ -15906,6 +16566,27 @@
                 }
             }
         },
+        "dto.PaymentMethodSummary": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "description": "Number of transactions",
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Payment method identifier (e.g., \"card\")",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Human-readable name (e.g., \"Credit Card\")",
+                    "type": "string"
+                },
+                "pct": {
+                    "description": "Percentage of total transactions (0-100)",
+                    "type": "number"
+                }
+            }
+        },
         "dto.PaymentPlatform": {
             "type": "string",
             "enum": [
@@ -15938,6 +16619,56 @@
                 },
                 "updatedAt": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.PaymentTypeSummary": {
+            "type": "object",
+            "properties": {
+                "biller_pct": {
+                    "description": "Percentage of biller payments (0-100)",
+                    "type": "number"
+                },
+                "biller_total": {
+                    "description": "Total biller payments in ETB",
+                    "type": "number"
+                },
+                "onetime_pct": {
+                    "description": "Percentage of one-time payments (0-100)",
+                    "type": "number"
+                },
+                "onetime_total": {
+                    "description": "Total one-time payments in ETB",
+                    "type": "number"
+                },
+                "payment_methods": {
+                    "description": "Breakdown by payment method",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethodSummary"
+                    }
+                },
+                "subscription_pct": {
+                    "description": "Percentage of recurring payments (0-100)",
+                    "type": "number"
+                },
+                "subscription_total": {
+                    "description": "Total recurring payments in ETB",
+                    "type": "number"
+                }
+            }
+        },
+        "dto.PaymentTypeSummaryByMerchantResponse": {
+            "type": "object",
+            "properties": {
+                "end_date": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "summary": {
+                    "$ref": "#/definitions/dto.PaymentTypeSummary"
                 }
             }
         },
@@ -16315,6 +17046,10 @@
                     "description": "CreatedAt is the timestamp when the QR code was created.",
                     "type": "string"
                 },
+                "description": {
+                    "description": "Description provides additional details about the QR code",
+                    "type": "string"
+                },
                 "expires_at": {
                     "description": "ExpiresAt is the timestamp when the QR code will expire.",
                     "type": "string"
@@ -16326,6 +17061,24 @@
                 "image_data": {
                     "description": "ImageData contains the base64-encoded image data of the QR code.",
                     "type": "string"
+                },
+                "name": {
+                    "description": "Name is an optional name/description for the QR code",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of payment methods for this QR code",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethod"
+                    }
+                },
+                "products": {
+                    "description": "Products is a list of products this QR code can be used for",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.Product"
+                    }
                 },
                 "status": {
                     "description": "Status indicates the current status of the QR code.\nPossible values:\n* ACTIVE: The QR code is active and can be used.\n* INACTIVE: The QR code is inactive and cannot be used.",
@@ -16357,6 +17110,23 @@
                 },
                 "wallet_id": {
                     "description": "WalletID is the unique identifier of the wallet associated with the QR code.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ResetPinRequest": {
+            "type": "object",
+            "properties": {
+                "confirm_pin": {
+                    "description": "Confirmation of the new PIN (must match Pin).",
+                    "type": "string"
+                },
+                "current_pin": {
+                    "description": "The current PIN before reset.",
+                    "type": "string"
+                },
+                "pin": {
+                    "description": "The new PIN to be set (4 digits).",
                     "type": "string"
                 }
             }
@@ -16393,8 +17163,25 @@
                     "description": "IdToken is the identification token for the user.",
                     "type": "string"
                 },
+                "is_new_user": {
+                    "description": "is new user",
+                    "type": "boolean"
+                },
                 "refresh_token": {
                     "description": "RefreshToken is the new refresh token.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SetPinRequest": {
+            "type": "object",
+            "properties": {
+                "confirm_pin": {
+                    "description": "Confirmation of the new PIN (must match Pin).",
+                    "type": "string"
+                },
+                "pin": {
+                    "description": "The new PIN to be set (4 digits).",
                     "type": "string"
                 }
             }
@@ -16428,6 +17215,37 @@
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.TransactionSummaryComparisonResponse": {
+            "type": "object",
+            "properties": {
+                "period1": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TransactionSummaryRow"
+                    }
+                },
+                "period2": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TransactionSummaryRow"
+                    }
+                }
+            }
+        },
+        "dto.TransactionSummaryRow": {
+            "type": "object",
+            "properties": {
+                "period": {
+                    "type": "string"
+                },
+                "total_amount": {
+                    "type": "number"
+                },
+                "transaction_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -16773,6 +17591,49 @@
                         }
                     ],
                     "example": "ADDED"
+                }
+            }
+        },
+        "dto.UpdateQrCode": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount represents the monetary value associated with the QR code.\nFor STATIC QR codes, this updates the fixed amount.\nFor DYNAMIC QR codes, this should remain zero.",
+                    "type": "number"
+                },
+                "description": {
+                    "description": "Description provides additional details about the QR code",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "description": "ExpiresAt is the timestamp when the QR code will expire.",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name is an optional name/description for the QR code",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels is a list of payment methods for this QR code\nIf provided, replaces the existing payment channels",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "product_ids": {
+                    "description": "ProductIDs is a list of products this QR code can be used for\nIf provided, replaces the existing product associations",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "description": "Status indicates the current status of the QR code.\nPossible values:\n* ACTIVE: The QR code is active and can be used.\n* INACTIVE: The QR code is inactive and cannot be used.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
                 }
             }
         },
@@ -17290,6 +18151,15 @@
                     "type": "string"
                 },
                 "phone_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.VerifyPinRequest": {
+            "type": "object",
+            "properties": {
+                "pin": {
+                    "description": "The PIN to be verified.",
                     "type": "string"
                 }
             }

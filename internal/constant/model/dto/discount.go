@@ -28,7 +28,8 @@ type PlanDiscount struct {
 }
 type MerchantDiscount struct {
 	// ID is unique identifier for the merchant discount
-	ID uuid.UUID `json:"id"`
+	ID          uuid.UUID           `json:"id"`
+	IsAutomatic constant.StatusBool `json:"is_automatic"`
 	// Didcount code to be viewed by the end user
 	Code string `json:"code"`
 	// merchant_id refers merchant owns the discount
@@ -92,6 +93,8 @@ func (v ValidateDiscount) Validate() error {
 }
 
 type CreateDiscountParams struct {
+	// IsAutomatic indicates whether the discount is an automatic (non-code) discount.
+	IsAutomatic bool `json:"is_automatic"`
 	// DiscountCode code to be viewed by the end user
 	DiscountCode string `json:"discount_code,omitempty"`
 	//PaymentMethodIDs refer payment methods selected to apply the discount eg. CBE,TELEBIRR
@@ -188,15 +191,30 @@ type DiscountedSubscriptionDetail struct {
 
 func (c CreateDiscountParams) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.DiscountCode, validation.Required.Error("discount_code is required")),
+		validation.Field(&c.DiscountCode,
+			// If IsAutomatic is true, DiscountCode must be empty
+			validation.When(c.IsAutomatic,
+				validation.Empty.Error("you cannot set both a discount code and automatic discount"),
+			),
+			// If IsAutomatic is false, DiscountCode must be provided
+			validation.When(!c.IsAutomatic,
+				validation.Required.Error("discount_code is required"),
+			),
+		),
+		validation.Field(&c.IsAutomatic,
+			validation.When(c.DiscountCode != "",
+				validation.In(false).Error("you cannot set both a discount code and automatic discount"),
+			),
+			validation.When(c.DiscountCode == "",
+				validation.In(true).Error("automatic discount must be true if no discount code is provided"),
+			),
+		),
 		validation.Field(&c.EffectiveTo,
 			validation.By(func(value interface{}) error {
 				time, ok := value.(time.Time)
 				if !ok {
 					return fmt.Errorf("effective_to could be time type")
 				}
-
-				fmt.Printf("Effective_to: %v\n", time)
 
 				if time.IsZero() {
 					return fmt.Errorf("effective_to is required")
@@ -390,6 +408,19 @@ func (c UpdateDiscountParams) Validate(d Discount) error {
 				})),
 		),
 	)
+}
+
+type DiscountApplicationDetail struct {
+	// Applied indicates whether the discount was successfully applied.
+	Applied constant.StatusBool `json:"applied,omitempty"`
+	// Message provides feedback to the user (e.g., success or reason for failure).
+	Message string `json:"message,omitempty"`
+	// Discount contains details of the applied discount.
+	Discount Discount `json:"discount,omitempty"`
+	// OldAmount is the amount before the discount was applied.
+	OldAmount decimal.Decimal `json:"old_amount,omitempty"`
+	// DiscountedAmount is the amount after the discount was applied.
+	DiscountedAmount decimal.Decimal `json:"discounted_amount,omitempty"`
 }
 
 // type GetDiscountByID struct {

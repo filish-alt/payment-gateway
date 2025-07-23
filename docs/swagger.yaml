@@ -784,6 +784,12 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.ConfirmResetPinRequest:
+    properties:
+      otp:
+        description: One-time password for reset confirmation.
+        type: string
+    type: object
   dto.CreateBankAccount:
     properties:
       account_number:
@@ -849,6 +855,10 @@ definitions:
       effective_to:
         description: EffectiveTo is the time the discount ends to be applied
         type: string
+      is_automatic:
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
+        type: boolean
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1041,9 +1051,27 @@ definitions:
       amount:
         description: Amount represents the monetary value associated with the QR code.
         type: number
+      description:
+        description: Description provides additional details about the QR code
+        type: string
       expires_at:
         description: ExpiresAt is the timestamp when the QR code will expire.
         type: string
+      name:
+        description: Name is an optional name/description for the QR code
+        type: string
+      payment_channels:
+        description: |-
+          PaymentChannels is a list of payment methods for this QR code
+          If not provided, will use the wallet's payment methods
+        items:
+          type: string
+        type: array
+      product_ids:
+        description: ProductIDs is a list of products this QR code can be used for
+        items:
+          type: string
+        type: array
       type:
         allOf:
         - $ref: '#/definitions/constant.QrCodeType'
@@ -1052,6 +1080,11 @@ definitions:
           Types of the wallet
           * DYNAMIC
           * STATIC
+      wallet_id:
+        description: |-
+          WalletID is the optional wallet ID to link the QR code to
+          If not provided, will use the merchant's main wallet
+        type: string
     type: object
   dto.CreateSplitPaymentRule:
     properties:
@@ -1374,6 +1407,8 @@ definitions:
       id:
         description: ID is unique identifier for the Discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1473,6 +1508,8 @@ definitions:
       id:
         description: ID is unique identifier for the Discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1821,6 +1858,8 @@ definitions:
       id:
         description: ID is unique identifier for the merchant discount
         type: string
+      is_automatic:
+        $ref: '#/definitions/constant.StatusBool'
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
@@ -2072,6 +2111,21 @@ definitions:
           * YES
           * NO
     type: object
+  dto.PaymentMethodSummary:
+    properties:
+      count:
+        description: Number of transactions
+        type: integer
+      id:
+        description: Payment method identifier (e.g., "card")
+        type: string
+      name:
+        description: Human-readable name (e.g., "Credit Card")
+        type: string
+      pct:
+        description: Percentage of total transactions (0-100)
+        type: number
+    type: object
   dto.PaymentPlatform:
     enum:
     - SDK
@@ -2095,6 +2149,41 @@ definitions:
         $ref: '#/definitions/constant.Status'
       updatedAt:
         type: string
+    type: object
+  dto.PaymentTypeSummary:
+    properties:
+      biller_pct:
+        description: Percentage of biller payments (0-100)
+        type: number
+      biller_total:
+        description: Total biller payments in ETB
+        type: number
+      onetime_pct:
+        description: Percentage of one-time payments (0-100)
+        type: number
+      onetime_total:
+        description: Total one-time payments in ETB
+        type: number
+      payment_methods:
+        description: Breakdown by payment method
+        items:
+          $ref: '#/definitions/dto.PaymentMethodSummary'
+        type: array
+      subscription_pct:
+        description: Percentage of recurring payments (0-100)
+        type: number
+      subscription_total:
+        description: Total recurring payments in ETB
+        type: number
+    type: object
+  dto.PaymentTypeSummaryByMerchantResponse:
+    properties:
+      end_date:
+        type: string
+      start_date:
+        type: string
+      summary:
+        $ref: '#/definitions/dto.PaymentTypeSummary'
     type: object
   dto.PlanDiscount:
     properties:
@@ -2402,6 +2491,9 @@ definitions:
       created_at:
         description: CreatedAt is the timestamp when the QR code was created.
         type: string
+      description:
+        description: Description provides additional details about the QR code
+        type: string
       expires_at:
         description: ExpiresAt is the timestamp when the QR code will expire.
         type: string
@@ -2411,6 +2503,19 @@ definitions:
       image_data:
         description: ImageData contains the base64-encoded image data of the QR code.
         type: string
+      name:
+        description: Name is an optional name/description for the QR code
+        type: string
+      payment_channels:
+        description: PaymentChannels is a list of payment methods for this QR code
+        items:
+          $ref: '#/definitions/dto.PaymentMethod'
+        type: array
+      products:
+        description: Products is a list of products this QR code can be used for
+        items:
+          $ref: '#/definitions/dto.Product'
+        type: array
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -2438,6 +2543,18 @@ definitions:
       wallet_id:
         description: WalletID is the unique identifier of the wallet associated with
           the QR code.
+        type: string
+    type: object
+  dto.ResetPinRequest:
+    properties:
+      confirm_pin:
+        description: Confirmation of the new PIN (must match Pin).
+        type: string
+      current_pin:
+        description: The current PIN before reset.
+        type: string
+      pin:
+        description: The new PIN to be set (4 digits).
         type: string
     type: object
   dto.SSOTokenRequest:
@@ -2474,8 +2591,20 @@ definitions:
       id_token:
         description: IdToken is the identification token for the user.
         type: string
+      is_new_user:
+        description: is new user
+        type: boolean
       refresh_token:
         description: RefreshToken is the new refresh token.
+        type: string
+    type: object
+  dto.SetPinRequest:
+    properties:
+      confirm_pin:
+        description: Confirmation of the new PIN (must match Pin).
+        type: string
+      pin:
+        description: The new PIN to be set (4 digits).
         type: string
     type: object
   dto.SplitPaymentRule:
@@ -2498,6 +2627,26 @@ definitions:
         $ref: '#/definitions/constant.Status'
       updated_at:
         type: string
+    type: object
+  dto.TransactionSummaryComparisonResponse:
+    properties:
+      period1:
+        items:
+          $ref: '#/definitions/dto.TransactionSummaryRow'
+        type: array
+      period2:
+        items:
+          $ref: '#/definitions/dto.TransactionSummaryRow'
+        type: array
+    type: object
+  dto.TransactionSummaryRow:
+    properties:
+      period:
+        type: string
+      total_amount:
+        type: number
+      transaction_count:
+        type: integer
     type: object
   dto.Transfer:
     properties:
@@ -2785,6 +2934,46 @@ definitions:
           * ADDED
           * CANCELED
         example: ADDED
+    type: object
+  dto.UpdateQrCode:
+    properties:
+      amount:
+        description: |-
+          Amount represents the monetary value associated with the QR code.
+          For STATIC QR codes, this updates the fixed amount.
+          For DYNAMIC QR codes, this should remain zero.
+        type: number
+      description:
+        description: Description provides additional details about the QR code
+        type: string
+      expires_at:
+        description: ExpiresAt is the timestamp when the QR code will expire.
+        type: string
+      name:
+        description: Name is an optional name/description for the QR code
+        type: string
+      payment_channels:
+        description: |-
+          PaymentChannels is a list of payment methods for this QR code
+          If provided, replaces the existing payment channels
+        items:
+          type: string
+        type: array
+      product_ids:
+        description: |-
+          ProductIDs is a list of products this QR code can be used for
+          If provided, replaces the existing product associations
+        items:
+          type: string
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: |-
+          Status indicates the current status of the QR code.
+          Possible values:
+          * ACTIVE: The QR code is active and can be used.
+          * INACTIVE: The QR code is inactive and cannot be used.
     type: object
   dto.UpdateWallet:
     properties:
@@ -3178,6 +3367,12 @@ definitions:
       phone_number:
         type: string
     type: object
+  dto.VerifyPinRequest:
+    properties:
+      pin:
+        description: The PIN to be verified.
+        type: string
+    type: object
   dto.Wallet:
     properties:
       account_detail:
@@ -3391,6 +3586,140 @@ paths:
       summary: Uploads an asset file to the server storage
       tags:
       - asset
+  /auth/forget-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint updates a user's PIN after verifying the current
+        PIN
+      parameters:
+      - description: Forget Pin Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN updated successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Forget PIN
+      tags:
+      - auth
+  /auth/pin-status:
+    get:
+      consumes:
+      - application/json
+      description: This endpoint returns the status of a user's PIN
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN status retrieved
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get PIN Status
+      tags:
+      - auth
+  /auth/reset-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint resets a user's PIN
+      parameters:
+      - description: Reset Pin Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ResetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN reset successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reset PIN
+      tags:
+      - auth
+  /auth/reset-pin/confirm:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint confirms reset of a user's PIN using OTP
+      parameters:
+      - description: Confirm Reset PIN Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ConfirmResetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN reset confirmed
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Confirm Reset PIN
+      tags:
+      - auth
+  /auth/set-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint sets a new PIN for a user
+      parameters:
+      - description: Set Pin Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SetPinRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: PIN set successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set PIN
+      tags:
+      - auth
   /auth/token:
     post:
       consumes:
@@ -3415,6 +3744,34 @@ paths:
           schema:
             $ref: '#/definitions/dto.SSOTokenResponse'
       summary: fetches a new access token for a user
+      tags:
+      - auth
+  /auth/verify-pin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint verifies a user's PIN
+      parameters:
+      - description: Verify PIN Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.VerifyPinRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN verified successfully
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Verify PIN
       tags:
       - auth
   /cbemobile/payment:
@@ -3887,6 +4244,12 @@ paths:
         name: qr_data
         required: true
         type: string
+      - description: wallet detail
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ValidateDiscountRedemption'
       produces:
       - application/json
       responses:
@@ -3897,7 +4260,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.ValidateDiscountRedemption'
+                  $ref: '#/definitions/dto.Discount'
                 meta_data: {}
               type: object
         "400":
@@ -3916,7 +4279,7 @@ paths:
       - BearerAuth: []
       summary: validate Discount redemption
       tags:
-      - wallets
+      - qr-codes
   /checkout/qr-codes/{qr_data}/pay:
     post:
       consumes:
@@ -5220,6 +5583,48 @@ paths:
       summary: Get List of prices
       tags:
       - pricing
+  /internal/qr-codes:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new QR code for payments
+      parameters:
+      - description: QR Code creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateQrCode'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create QR Code
+      tags:
+      - qr-codes
   /internal/qr-codes/{id}:
     delete:
       consumes:
@@ -5259,6 +5664,56 @@ paths:
       security:
       - BearerAuth: []
       summary: Deletes qr code
+      tags:
+      - qr-codes
+    put:
+      consumes:
+      - application/json
+      description: Update an existing QR code's properties
+      parameters:
+      - description: QR Code ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: QR Code update request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateQrCode'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update QR Code
       tags:
       - qr-codes
   /internal/subscriptions:
@@ -5723,53 +6178,6 @@ paths:
       summary: Get Wallet
       tags:
       - wallets
-  /internal/wallets/{id}/qr-codes:
-    post:
-      consumes:
-      - application/json
-      description: Generate a new QR code for payments
-      parameters:
-      - description: wallet ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: QR Code creation request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateQrCode'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
-              type: object
-        "400":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create QR Code
-      tags:
-      - qr-codes
   /internal/wallets/transfer:
     post:
       consumes:
@@ -5842,15 +6250,15 @@ paths:
                   $ref: '#/definitions/doc.MetaData'
               type: object
         "400":
-          description: bad request
+          description: Bad Request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: bad request
+          description: Unauthorized
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: bad request
+          description: Internal Server Error
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
@@ -7743,6 +8151,57 @@ paths:
       summary: Create payment provider Configuration
       tags:
       - paymentProviderConfig
+  /merchants/{merchant_id}/payments/summary:
+    get:
+      consumes:
+      - application/json
+      description: Returns payment type distribution summary for a merchant
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: Current window start (RFC3339)
+        in: query
+        name: start_date
+        required: true
+        type: string
+      - description: Current window end (RFC3339)
+        in: query
+        name: end_date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentTypeSummaryByMerchantResponse'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payment type summary
+      tags:
+      - payments
   /merchants/{merchant_id}/permissions:
     get:
       consumes:
@@ -8263,6 +8722,57 @@ paths:
       summary: Create Price Configuration
       tags:
       - pricing
+  /merchants/{merchant_id}/qr-codes:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new QR code for payments
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: wallet ID (optional, use merchant's main wallet if not provided)
+        in: path
+        name: id
+        type: string
+      - description: QR Code creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateQrCode'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create QR Code
+      tags:
+      - qr-codes
   /merchants/{merchant_id}/qr-codes/{id}:
     delete:
       consumes:
@@ -8307,6 +8817,61 @@ paths:
       security:
       - BearerAuth: []
       summary: Deletes qr code
+      tags:
+      - qr-codes
+    put:
+      consumes:
+      - application/json
+      description: Update an existing QR code's properties
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: QR Code ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: QR Code update request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateQrCode'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.QrCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Unauthorized | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update QR Code
       tags:
       - qr-codes
   /merchants/{merchant_id}/revoke-key:
@@ -8787,6 +9352,71 @@ paths:
       summary: Get list of all transactions
       tags:
       - Transaction
+  /merchants/{merchant_id}/transactions/summary:
+    get:
+      consumes:
+      - application/json
+      description: Returns transaction summaries for two different periods based on
+        comparedBy (DAY, MONTH, YEAR)
+      parameters:
+      - description: 'Comparison frequency: DAY, MONTH, YEAR'
+        in: query
+        name: compared_by
+        required: true
+        type: string
+      - description: Start time for first period (ISO 8601 format)
+        in: query
+        name: start_date1
+        required: true
+        type: string
+      - description: 'Payment type payment type: ONETIIME, RECURRING, BILLER'
+        in: query
+        name: payment_type
+        type: string
+      - description: End time for first period (ISO 8601 format)
+        in: query
+        name: end_date1
+        required: true
+        type: string
+      - description: Start time for second period (ISO 8601 format)
+        in: query
+        name: start_date2
+        required: true
+        type: string
+      - description: End time for second period (ISO 8601 format)
+        in: query
+        name: end_date2
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.TransactionSummaryComparisonResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Compare Transaction Summary Between Two Periods
+      tags:
+      - payments
   /merchants/{merchant_id}/transfers:
     post:
       consumes:
@@ -9331,58 +9961,6 @@ paths:
       summary: Update Wallet
       tags:
       - wallets
-  /merchants/{merchant_id}/wallets/{id}/qr-codes:
-    post:
-      consumes:
-      - application/json
-      description: Generate a new QR code for payments
-      parameters:
-      - description: Merchant ID
-        in: path
-        name: merchant_id
-        required: true
-        type: string
-      - description: wallet ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: QR Code creation request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateQrCode'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
-              type: object
-        "400":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: Invalid input | Server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create QR Code
-      tags:
-      - qr-codes
   /merchants/{merchant_id}/wallets/transfer:
     post:
       consumes:
@@ -9804,15 +10382,15 @@ paths:
                   $ref: '#/definitions/doc.MetaData'
               type: object
         "400":
-          description: bad request
+          description: Bad Request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: bad request
+          description: Unauthorized
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: bad request
+          description: Internal Server Error
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:

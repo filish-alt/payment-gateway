@@ -143,6 +143,30 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodPut,
+			Handler: handler.UpdateQRCode,
+			Path:    "qr-codes/:id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.UpdateQRCode],
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+		},
+		{
+			Method:  http.MethodPut,
+			Handler: handler.UpdateQRCode,
+			Path:    "qr-codes/:id",
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+			Domain: []state.Domain{
+				authDomains.Internal,
+			},
+		},
+		{
 			Method:  http.MethodDelete,
 			Handler: handler.DeleteQRCode,
 			Path:    "qr-codes/:id",
@@ -193,7 +217,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodPost,
 			Handler: handler.CreateQRCode,
-			Path:    "/wallets/:id/qr-codes",
+			Path:    "/qr-codes",
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
@@ -206,7 +230,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodPost,
 			Handler: handler.CreateQRCode,
-			Path:    "/wallets/:id/qr-codes",
+			Path:    "/qr-codes",
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
 			},

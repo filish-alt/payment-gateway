@@ -50,9 +50,23 @@ type UserSubscription interface {
 	CleanUpExpiredMandates(ctx context.Context)
 	AirtimeDataSync(ctx context.Context, req airtime.Envelope) error
 	AirtimeRecurringFirstPayment(ctx context.Context)
+	ValidateAutomaticSubscriptionDiscount(ctx context.Context,
+		sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
+	SetPin(ctx context.Context, ssoID string, param dto.SetPinRequest) error
+	ResetPin(ctx context.Context, ssoID string, param dto.ResetPinRequest) error
+	ForgetPin(ctx context.Context, ssoID string, param dto.SetPinRequest) error
+	ApproveResetPin(ctx context.Context, ssoID string, req dto.ConfirmResetPinRequest) error
+	ClearUserSessions(ctx context.Context, ssoID string) error
+	Close()
+	GetUserSecurityStatus(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.UserSecurityStatus, error)
+	IsUserLocked(ctx context.Context, ssoID string, lockType constant.LockType) (bool, *dto.LockData, error)
+	UnlockUser(ctx context.Context, ssoID string, lockType constant.LockType) error
+	ValidatePIN(ctx context.Context, ssoID string, pin string) error
+	ValidateSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
+	HandleSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
 }
 
 type Product interface {
@@ -204,6 +218,18 @@ type PaymentIntent interface {
 	MpesaCallback(ctx context.Context, param dto.Envelope, paymentID string) error
 	EnatbankCallBackNotification(ctx context.Context,
 		param enatbank.WebPayConfirmation) (*enatbank.WebPayConfirmationResponse, error)
+	GetTransactionSummary(
+		ctx context.Context,
+		req dto.TransactionComparisonSummaryRequest,
+		merchantID string,
+	) (*dto.TransactionSummaryComparisonResponse, error)
+	ValidateAutomaticWebDiscount(ctx context.Context,
+		pi dto.PaymentIntent) (*dto.DiscountApplicationDetail, error)
+	GetPaymentTypeSummaryByMerchant(
+		ctx context.Context,
+		merchantID string,
+		req dto.PaymentTypeSummaryByMerchantQuery,
+	) (*dto.PaymentTypeSummaryByMerchantResponse, error)
 }
 
 type Asset interface {
@@ -244,7 +270,8 @@ type Callback interface {
 	TiggerCallbackByID(ctx context.Context, callbackID, domain string) error
 }
 type Account interface {
-	GetAccountDetail(ctx context.Context, merchantID string) (*dto.AccountDetail, error)
+	GetAccountDetail(ctx context.Context, merchantID, domain,
+		userID string) (*dto.AccountDetail, error)
 	ListAllTransactions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) (*response.Response, error)
 }
@@ -257,12 +284,13 @@ type Wallet interface {
 		param pagewave.PgnFltQueryParams,
 		merchantID string) ([]dto.Wallet, *response.MetaData, error)
 	DeleteWallet(ctx context.Context, merchantID, walletID string) (*dto.Wallet, error)
-	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, qrID, mID string) (*dto.QrCode, error)
+	GenerateQrCode(ctx context.Context, req dto.CreateQrCode, mID string) (*dto.QrCode, error)
 	ProcessQrCode(ctx context.Context, qrData string) (string, error)
 	GetQRCodeDetail(ctx context.Context, token string) (*dto.QrCode, error)
+	UpdateQRCode(ctx context.Context, qrCodeID, merchantID string, param dto.UpdateQrCode) (*dto.QrCode, error)
 	QRPayment(ctx context.Context, token string, param dto.QRPayment) (*dto.PaymentIntent, error)
-	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, error)
-	GeneratePaymentToken(qrID uuid.UUID) string
+	ValidatePaymentToken(ctx context.Context, token string) (uuid.UUID, string, error)
+	GeneratePaymentToken(ctx context.Context, qrID uuid.UUID) (string, error)
 	DeleteQRCode(ctx context.Context, merchantID, qrCodeID string) (*dto.QrCode, error)
 	ValidateDiscountRedemption(ctx context.Context,
 		token string,

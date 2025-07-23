@@ -1,4 +1,4 @@
-package utils //nolint:all
+package utils
 
 import (
 	"bytes"
@@ -16,6 +16,7 @@ import (
 	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"strconv"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
+	"github.com/gin-gonic/gin"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
@@ -309,6 +311,12 @@ func GetAuthParameters(ctx context.Context) opa.Request {
 	}
 
 	return req
+}
+
+func GetClientInfo(c *gin.Context) dto.ClientInfo {
+	return dto.ClientInfo{
+		DeviceFingerprint: c.GetHeader("X-Device-Fingerprint"),
+	}
 }
 
 func GenerateTime() string {

@@ -180,7 +180,7 @@ func (g *GetDiscountList) theMerchantHasDiscountsWithTheFollowingDetails(discoun
 
 		discount, err := g.PersistDB.CreateMerchantDiscountnew(context.Background(),
 			db.CreateMerchantDiscountnewParams{
-				Code:                 d.DiscountCode,
+				Code:                 sql.StringOrNull(d.DiscountCode),
 				MerchantID:           mid,
 				PaymentMethodIds:     nil,
 				MaxBudget:            sql.Int64OrNull(d.MaxBudget),
@@ -418,7 +418,7 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountsOfTheMerchant() erro
 	count := 0
 
 	for _, d := range g.discountCreated {
-		if d.MerchantDiscountCode == g.Discount[0].DiscountCode {
+		if d.MerchantDiscountCode.String == g.Discount[0].DiscountCode {
 			count++
 		}
 	}

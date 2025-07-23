@@ -110,7 +110,7 @@ func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload tel
 
 	var account *dto.Account
 	if Ok {
-		account, err = p.account.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err = p.account.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			return err
 		}

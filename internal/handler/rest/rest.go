@@ -19,6 +19,12 @@ type UserSubscription interface {
 }
 type Auth interface {
 	Token(ctx *gin.Context)
+	SetPin(c *gin.Context)
+	ForgetPin(c *gin.Context)
+	VerifyPin(c *gin.Context)
+	ResetPin(c *gin.Context)
+	ConfirmResetPin(c *gin.Context)
+	GetUserSecurityStatus(c *gin.Context)
 }
 type MPesa interface {
 }
@@ -119,6 +125,8 @@ type PaymentIntent interface {
 	MpesaConfirm(ctx *gin.Context)
 	MpesaCallback(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
+	GetTransactionSummary(c *gin.Context)
+	GetPaymentTypeSummaryByMerchant(c *gin.Context)
 }
 
 type Asset interface {
@@ -161,6 +169,7 @@ type Wallet interface {
 	DeleteQRCode(c *gin.Context)
 	ValidateDiscountRedemption(c *gin.Context)
 	TransferBalance(c *gin.Context)
+	UpdateQRCode(c *gin.Context)
 }
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)

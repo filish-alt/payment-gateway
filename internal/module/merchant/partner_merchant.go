@@ -113,7 +113,7 @@ func (m merchant) CreatePartnerMerchant(ctx context.Context,
 			),
 			SmsType: "Unicode",
 		}
-		if err := m.sms.Send(ctx, msg, nil); err != nil {
+		if err := m.sms.Send(ctx, msg); err != nil {
 			err := errors.ErrInternalServerError.Wrap(err, "failed to send partner merchant admin invitation SMS")
 			m.logger.Error(ctx, "failed to send partner merchant admin invitation SMS",
 				zap.String("phone", req.AdminPhoneNumber),

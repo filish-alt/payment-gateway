@@ -2,6 +2,7 @@ package callback
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -15,8 +16,8 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
-	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
+	goredislib "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -32,7 +33,7 @@ type callback struct {
 	discount                    storage.Discount
 	callBack                    storage.CallBack
 	httpClinet                  platform.HTTPClient
-	redisClient                 *redis.Client
+	redisClient                 *goredislib.Client
 	promiseConfig               promise.RetryParams
 	callBackConfig              state.CallBackConfig
 }
@@ -48,7 +49,7 @@ func NewCallback(logger logit.Logger,
 	discount storage.Discount,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
-	redisClient *redis.Client,
+	redisClient *goredislib.Client,
 	promiseConfig promise.RetryParams,
 	callBackConfig state.CallBackConfig,
 ) module.Callback {
@@ -87,6 +88,33 @@ func (c *callback) CallBackHandler(ctx context.Context, payload []byte) {
 		return
 	}
 
+	if cb.Locked == constant.StatusBoolYes {
+		err = errors.ErrBadRequest.New("callback is currently locked and cannot be triggered")
+		c.logger.Warn(ctx, "callback is currently locked and cannot be triggered",
+			zap.Error(err), zap.String("callback-id", cb.ID.String()))
+
+		return
+	}
+
+	if cb.Status == string(constant.StatusSucceeded) {
+		err = errors.ErrInternalServerError.New("callback is already succeeded")
+		c.logger.Error(ctx, "callback is already succeeded", zap.Error(err),
+			zap.String("callback-status", cb.Status))
+
+		return
+	}
+
+	cb, err = c.callBack.UpdateCallBack(ctx, dto.CallBack{
+		ID:     cb.ID,
+		Locked: constant.StatusBoolYes,
+	})
+	if err != nil {
+		err = errors.ErrInternalServerError.Wrap(err, "error updating callback")
+		c.logger.Error(ctx, "error updating callback ", zap.Error(err))
+
+		return
+	}
+
 	if err := c.ProcessCallBack(ctx, cb); err != nil {
 		return
 	}
@@ -102,7 +130,9 @@ func (c *callback) SetToRedis(callbackID string, retryTime time.Time) error {
 		nextRetryTime = time.Until(retryTime)
 	}
 
-	err := c.redisClient.Set(ctx, callbackID, callbackID, nextRetryTime).Err()
+	callbackKey := fmt.Sprintf("%v%v%v", constant.EventCallbackExpired, constant.SplitterColon, callbackID)
+
+	err := c.redisClient.Set(ctx, callbackKey, callbackKey, nextRetryTime).Err()
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error setting callback to redis")
 		c.logger.Error(ctx, "error setting callback to redis", zap.Error(err))

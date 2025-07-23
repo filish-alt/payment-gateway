@@ -152,11 +152,11 @@ func (c *customerPersistence) GetAllCustomers(ctx context.Context,
 func (c *customerPersistence) GetActiveSubscribersMetrics(ctx context.Context,
 	arg dto.GetActiveSubscribersMetricsParams) (*dto.GetActiveSubscribersMetrics, error) {
 	ic, err := c.persistenceQueries.GetActiveSubscribersMetrics(ctx, db.GetActiveSubscribersMetricsParams{
-		MerchantID:  arg.MerchantID,
-		CreatedAt:   arg.CurrWindowStart,
-		CreatedAt_2: arg.CurrWindowEnd,
-		CreatedAt_3: arg.PrevWindowStart,
-		CreatedAt_4: arg.PrevWindowEnd,
+		MerchantID:      arg.MerchantID,
+		CurrWindowStart: arg.CurrWindowStart,
+		CurrWindowEnd:   arg.CurrWindowEnd,
+		PrevWindowStart: arg.PrevWindowStart,
+		PrevWindowEnd:   arg.PrevWindowEnd,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -183,11 +183,11 @@ func (c *customerPersistence) GetActiveSubscribersMetrics(ctx context.Context,
 func (c *customerPersistence) GetIncomingCustomerMetrics(ctx context.Context,
 	arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error) {
 	ic, err := c.persistenceQueries.GetIncomingCustomerMetrics(ctx, db.GetIncomingCustomerMetricsParams{
-		MerchantID:  arg.MerchantID,
-		CreatedAt:   arg.CurrWindowStart,
-		CreatedAt_2: arg.CurrWindowEnd,
-		CreatedAt_3: arg.PrevWindowStart,
-		CreatedAt_4: arg.PrevWindowEnd,
+		MerchantID:      arg.MerchantID,
+		CurrWindowStart: arg.CurrWindowStart,
+		CurrWindowEnd:   arg.CurrWindowEnd,
+		PrevWindowStart: arg.PrevWindowStart,
+		PrevWindowEnd:   arg.PrevWindowEnd,
 	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {

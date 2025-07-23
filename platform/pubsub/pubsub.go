@@ -6,49 +6,44 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform"
+	"strings"
 	"sync"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"github.com/go-redis/redis/v8"
+	"github.com/go-redsync/redsync/v4"
 	"github.com/google/uuid"
+	goredislib "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
-type Event struct {
-	Type string `json:"type"`
-	Data []byte `json:"data"`
-}
-
-type responseHandler func(ctx context.Context, response []byte)
-
-type PubSub interface {
-	SendMessage(ctx context.Context, eventMessage Event) (int64, error)
-	RegisterHandler(handler responseHandler, eventType string)
-	GetServerID() uuid.UUID
-	Shutdown()
-}
-
 type pubsub struct {
-	client          *redis.Client
+	client          *goredislib.Client
 	logger          logit.Logger
 	serverID        uuid.UUID
 	mu              sync.RWMutex
 	subscribers     []string
-	responseHandler map[string]responseHandler
+	responseHandler map[string]dto.ResponseHandler
 	wg              sync.WaitGroup
 	done            chan struct{}
+	redSync         *redsync.Redsync
+	processedKeyTTL time.Duration
 }
 
-func NewSubPub(client *redis.Client, logger logit.Logger,
-	serverID uuid.UUID, subscribers []string) PubSub {
+func NewPubSub(client *goredislib.Client, logger logit.Logger,
+	serverID uuid.UUID, subscribers []string,
+	rs *redsync.Redsync) platform.PubSub {
 	ps := &pubsub{
 		client:          client,
 		logger:          logger,
 		serverID:        serverID,
 		subscribers:     subscribers,
-		responseHandler: make(map[string]responseHandler),
+		responseHandler: make(map[string]dto.ResponseHandler),
 		done:            make(chan struct{}),
+		redSync:         rs,
+		processedKeyTTL: 30 * time.Second,
 	}
 
 	ps.startPubSub()
@@ -56,11 +51,12 @@ func NewSubPub(client *redis.Client, logger logit.Logger,
 	return ps
 }
 
-func (p *pubsub) RouteEvent(ctx context.Context, msg Event) {
+func (p *pubsub) RouteEvent(ctx context.Context, msg dto.PubSubEvent) {
 	p.mu.RLock()
-	defer p.mu.RUnlock()
+	handler, ok := p.responseHandler[msg.Type]
+	p.mu.RUnlock()
 
-	if handler, ok := p.responseHandler[msg.Type]; ok {
+	if ok {
 		handler(ctx, msg.Data)
 	} else {
 		err := errors.ErrRedisPubSubNoHandler.Wrap(
@@ -74,7 +70,7 @@ func (p *pubsub) RouteEvent(ctx context.Context, msg Event) {
 	}
 }
 
-func (p *pubsub) SendMessage(ctx context.Context, eventMessage Event) (int64, error) {
+func (p *pubsub) SendMessage(ctx context.Context, eventMessage dto.PubSubEvent) (int64, error) {
 	message, err := json.Marshal(eventMessage)
 	if err != nil {
 		err = errors.ErrRedisPubSubMarshalFailed.Wrap(err, "failed to marshal event message")
@@ -124,33 +120,82 @@ func (p *pubsub) startPubSub() {
 	}
 }
 
-func (p *pubsub) handleMessage(msg *redis.Message) {
-	// Create fresh context with timeout for each message
+func (p *pubsub) handleMessage(msg *goredislib.Message) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	var event Event
-	if msg.Channel == string(constant.PubSubRedisKeyExpired) {
-		event = Event{
-			Type: string(constant.PubSubRedisKeyExpired),
-			Data: []byte(msg.Payload),
-		}
-	} else {
-		if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
-			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to unmarshal message")
-			p.logger.Error(ctx, "unmarshal error",
-				zap.Error(err),
+	if msg.Channel == string(constant.PubSubRedisKeyExpired) || msg.Channel ==
+		string(constant.PubSubCallbackNotify) {
+		expiredKey := msg.Payload
+		lockKey := fmt.Sprintf("lock:%s", expiredKey)
+		// processedKey := fmt.Sprintf("processed:%s", expiredKey)
+
+		// Use redsync for distributed locking
+		mutex := p.redSync.NewMutex(lockKey,
+			redsync.WithExpiry(p.processedKeyTTL),
+			redsync.WithTries(1),
+			redsync.WithRetryDelay(10*time.Millisecond),
+		)
+
+		if err := mutex.LockContext(ctx); err != nil {
+			p.logger.Info(ctx, "lock already acquired by another server, skipping",
+				zap.String("key", expiredKey),
 				zap.String("channel", msg.Channel),
 			)
 
 			return
 		}
+
+		// CRITICAL: Set up defer to release lock immediately after acquisition
+		defer func() {
+			if ok, err := mutex.UnlockContext(context.Background()); !ok || err != nil {
+				p.logger.Error(context.Background(), "failed to release lock",
+					zap.String("key", lockKey), zap.Error(err))
+			}
+		}()
+		p.logger.Info(ctx, "processing key expiration",
+			zap.String("key", msg.Payload),
+			zap.String("channel", msg.Channel),
+		)
+	}
+
+	// Handle expiration event
+	if msg.Channel == string(constant.PubSubRedisKeyExpired) {
+		eventPtr, err := extractEventTypeAndData(msg.Payload)
+		if err != nil {
+			err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to build an event from expired redis key")
+			p.logger.Warn(ctx, "failed to build an event from expired redis key",
+				zap.Error(err), zap.String("key", msg.Payload))
+
+			return
+		}
+
+		if eventPtr.Type == "ephemeral" {
+			p.logger.Debug(ctx, "bypassing ephemeral key expiration",
+				zap.String("key", msg.Payload))
+			return
+		}
+
+		p.RouteEvent(ctx, *eventPtr)
+
+		return
+	}
+	// Handle other message types
+	var event dto.PubSubEvent
+	if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
+		err = errors.ErrRedisPubSubBadPayload.Wrap(err, "failed to unmarshal message")
+		p.logger.Error(ctx, "unmarshal error",
+			zap.Error(err),
+			zap.String("channel", msg.Channel),
+		)
+
+		return
 	}
 
 	p.RouteEvent(ctx, event)
 }
 
-func (p *pubsub) RegisterHandler(handler responseHandler, eventType string) {
+func (p *pubsub) RegisterHandler(handler dto.ResponseHandler, eventType string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -164,4 +209,17 @@ func (p *pubsub) GetServerID() uuid.UUID {
 func (p *pubsub) Shutdown() {
 	close(p.done) // Signal all subscribers to stop
 	p.wg.Wait()   // Wait for all goroutines to finish
+}
+
+func extractEventTypeAndData(key string) (event *dto.PubSubEvent, err error) {
+	value := strings.Split(key, string(constant.SplitterColon))
+	if len(value) != 2 {
+		err := fmt.Errorf("redis key does not have expected format")
+		return nil, err
+	}
+
+	return &dto.PubSubEvent{
+		Type: value[0],
+		Data: []byte(value[1]),
+	}, nil
 }

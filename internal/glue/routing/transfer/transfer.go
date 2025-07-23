@@ -74,7 +74,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/transfers/callbacks/:id",
 			Handler: transfer.PayoutCallBack,
 			Domain: []state.Domain{
-				authDomains.User, //ToDo: this should be internal domain later
+				authDomains.Provider,
 			},
 		},
 	}

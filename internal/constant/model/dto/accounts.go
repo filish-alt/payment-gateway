@@ -120,7 +120,7 @@ type CreateAccountsParams struct {
 
 func (v CreateAccountsParams) Validate() error {
 	return validation.ValidateStruct(&v,
-		validation.Field(&v.MerchantID, validation.Required.Error("discount code is required")),
+		validation.Field(&v.MerchantID, validation.Required.Error("merchant ID is required")),
 		validation.Field(&v.AssetAccountID, validation.Required.Error("discount code is required")),
 		validation.Field(&v.LiabilityAccountID, validation.Required.Error("discount code is required")),
 		validation.Field(&v.EquityAccountID, validation.Required.Error("discount code is required")),
@@ -136,8 +136,7 @@ func (v CreateAccountsParams) Validate() error {
 		validation.Field(&v.ReimbursementAccount, validation.Required.Error("discount code is required")),
 		validation.Field(&v.GiftAccount, validation.Required.Error("discount code is required")),
 		validation.Field(&v.OperationalCostAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.PgPayable, validation.Required.Error("discount code is required")),
-	)
+		validation.Field(&v.PgPayable, validation.Required.Error("discount code is required")))
 }
 
 type UpdateAccountsParams struct {

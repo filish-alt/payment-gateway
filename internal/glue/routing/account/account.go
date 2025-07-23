@@ -36,6 +36,17 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
+			Handler: handler.GetAccountDetails,
+			Path:    "accounts",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
 			Handler: handler.GetTransactionsList,
 			Path:    "transactions",
 			Domain: []state.Domain{

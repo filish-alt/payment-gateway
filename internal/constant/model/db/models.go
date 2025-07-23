@@ -802,13 +802,14 @@ type Discount struct {
 }
 
 type DiscountCode struct {
-	ID         uuid.UUID
-	Code       string
-	MerchantID uuid.UUID
-	Status     Status
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	DeletedAt  sql.NullTime
+	ID          uuid.UUID
+	Code        sql.NullString
+	MerchantID  uuid.UUID
+	Status      Status
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   sql.NullTime
+	IsAutomatic StatusBool
 }
 
 type Merchant struct {
@@ -1003,12 +1004,45 @@ type Product struct {
 }
 
 type QrCode struct {
+	ID          uuid.UUID
+	WalletID    uuid.UUID
+	Amount      decimal.NullDecimal
+	Type        QrCodesType
+	Status      Status
+	ExpiresAt   sql.NullTime
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	DeletedAt   sql.NullTime
+	Name        sql.NullString
+	Description sql.NullString
+}
+
+type QrCodePaymentChannel struct {
+	ID               uuid.UUID
+	QrCodeID         uuid.UUID
+	PaymentChannelID uuid.UUID
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	DeletedAt        sql.NullTime
+}
+
+type QrCodeProduct struct {
 	ID        uuid.UUID
-	WalletID  uuid.UUID
-	Amount    decimal.NullDecimal
-	Type      QrCodesType
-	Status    Status
-	ExpiresAt sql.NullTime
+	QrCodeID  uuid.UUID
+	ProductID uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt sql.NullTime
+}
+
+type QrPaymentToken struct {
+	ID        uuid.UUID
+	QrCodeID  uuid.UUID
+	TokenHash string
+	Jti       string
+	ExpiresAt time.Time
+	UsedAt    sql.NullTime
+	IsUsed    bool
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt sql.NullTime
@@ -1070,12 +1104,16 @@ type Transfer struct {
 }
 
 type User struct {
-	ID        uuid.UUID
-	Status    Status
-	SsoID     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	DeletedAt sql.NullTime
+	ID                   uuid.UUID
+	Status               Status
+	SsoID                string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	DeletedAt            sql.NullTime
+	WalletID             sql.NullString
+	PgReceivableWalletID sql.NullString
+	PinHash              sql.NullString
+	PinSetAt             sql.NullTime
 }
 
 type UserMandate struct {
@@ -1087,6 +1125,14 @@ type UserMandate struct {
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 	DeletedAt                sql.NullTime
+}
+
+type UserPinHistory struct {
+	ID        uuid.UUID
+	UserSsoID string
+	PinHash   string
+	CreatedAt time.Time
+	DeletedAt sql.NullTime
 }
 
 type UserSubscription struct {

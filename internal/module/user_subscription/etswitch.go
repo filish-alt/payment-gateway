@@ -140,7 +140,7 @@ func (u *userSubscription) etSwitchCheckout(
 	}
 
 	if Ok {
-		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			return nil, err
 		}
@@ -221,7 +221,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	}
 
 	if custom {
-		account, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err := u.accounting.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			return
 		}
