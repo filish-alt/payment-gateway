@@ -16,8 +16,8 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
-	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
+	goredislib "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -33,7 +33,7 @@ type callback struct {
 	discount                    storage.Discount
 	callBack                    storage.CallBack
 	httpClinet                  platform.HTTPClient
-	redisClient                 *redis.Client
+	redisClient                 *goredislib.Client
 	promiseConfig               promise.RetryParams
 	callBackConfig              state.CallBackConfig
 }
@@ -49,7 +49,7 @@ func NewCallback(logger logit.Logger,
 	discount storage.Discount,
 	callBack storage.CallBack,
 	httpClinet platform.HTTPClient,
-	redisClient *redis.Client,
+	redisClient *goredislib.Client,
 	promiseConfig promise.RetryParams,
 	callBackConfig state.CallBackConfig,
 ) module.Callback {
@@ -129,7 +129,9 @@ func (c *callback) SetToRedis(callbackID string, retryTime time.Time) error {
 	} else {
 		nextRetryTime = time.Until(retryTime)
 	}
+
 	callbackKey := fmt.Sprintf("%v%v%v", constant.EventCallbackExpired, constant.SplitterColon, callbackID)
+
 	err := c.redisClient.Set(ctx, callbackKey, callbackKey, nextRetryTime).Err()
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "error setting callback to redis")

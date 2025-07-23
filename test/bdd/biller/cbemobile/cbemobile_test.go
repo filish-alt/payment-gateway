@@ -296,7 +296,7 @@ func (c *generateToken) iRequestToGenerateBillerToken() error {
 	formBody := body.Encode()
 	c.apiTest.Body = formBody
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/cbemobile/token"
+	c.apiTest.URL = "/api/v2/providers/cbemobile/token"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SendRequest()
 
@@ -335,7 +335,7 @@ func (c *generateToken) iSendQueryRequest() error {
 
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/cbemobile/query"
+	c.apiTest.URL = "/api/v2/providers/cbemobile/query"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -376,7 +376,7 @@ func (c *generateToken) iSendPaymentRequest() error {
 
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/cbemobile/payment"
+	c.apiTest.URL = "/api/v2/providers/cbemobile/payment"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -422,7 +422,7 @@ func (c *generateToken) iSendQueryRequestWithInvalidToken() error {
 
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/cbemobile/query"
+	c.apiTest.URL = "/api/v2/providers/cbemobile/query"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+token)
 	c.apiTest.SendRequest()
@@ -454,7 +454,7 @@ func (c *generateToken) iRequestToGenerateBillerTokenWithTheFollowingDetails(tok
 	formBody := body.Encode()
 	c.apiTest.Body = formBody
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/cbemobile/token"
+	c.apiTest.URL = "/api/v2/providers/cbemobile/token"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SendRequest()
 
@@ -497,7 +497,7 @@ func (c *generateToken) iSendQueryRequestWithTheFollowingDetails(query *godog.Ta
 
 	c.apiTest.Body = string(jbody)
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/cbemobile/query"
+	c.apiTest.URL = "/api/v2/providers/cbemobile/query"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -552,7 +552,7 @@ func (c *generateToken) iSendPaymentRequestWithTheFollowingDetails(payment *godo
 
 	c.apiTest.Body = string(body)
 	c.apiTest.Method = http.MethodPost
-	c.apiTest.URL = "/api/v2/cbemobile/payment"
+	c.apiTest.URL = "/api/v2/providers/cbemobile/payment"
 	c.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)
 	c.apiTest.SendRequest()
@@ -698,8 +698,6 @@ func (c *generateToken) iShouldSeeSucessPaymentResponse() error {
 	if err := c.apiTest.UnmarshalJSON(c.apiTest.ResponseBody, &res); err != nil {
 		return err
 	}
-
-	fmt.Printf("Biller payment response: %+#v \n", res)
 
 	if res.ResponseCode != "0" ||
 		res.DestinationAPIName != "THIRD PARTY_PAYMENT" ||

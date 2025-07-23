@@ -216,8 +216,6 @@ func (c CreateDiscountParams) Validate() error {
 					return fmt.Errorf("effective_to could be time type")
 				}
 
-				fmt.Printf("Effective_to: %v\n", time)
-
 				if time.IsZero() {
 					return fmt.Errorf("effective_to is required")
 				}

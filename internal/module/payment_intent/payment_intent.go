@@ -823,7 +823,6 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
 	merchantID string,
 	req dto.PaymentTypeSummaryByMerchantQuery,
 ) (*dto.PaymentTypeSummaryByMerchantResponse, error) {
-
 	// Validate request
 	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, err.Error())
@@ -831,6 +830,7 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
 			zap.Time("curr_window_start", req.StartDate),
 			zap.Time("curr_window_end", req.EndDate),
 		)
+
 		return nil, err
 	}
 
@@ -838,7 +838,9 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
 	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
 		return nil, err
 	}
 
