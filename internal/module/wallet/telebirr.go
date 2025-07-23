@@ -15,7 +15,6 @@ import (
 func (p *wallet) confirmPaymentWithTeleBirr(
 	ctx context.Context,
 	paymentIntent dto.Deposit,
-	paymentMethod dto.PaymentMethod,
 	_ dto.Users,
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with tele birr",

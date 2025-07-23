@@ -127,7 +127,6 @@ func (w *walletDepositTest) theCurrencyExistInTheSystem(currency string) error {
 	}
 
 	return nil
-
 }
 
 func (w *walletDepositTest) theFollowingPaymentMethodsAreAvailable(paymentMethods *godog.Table) error {
@@ -157,6 +156,7 @@ func (w *walletDepositTest) theFollowingPaymentMethodsAreAvailable(paymentMethod
 				"payout_support":    constant.StatusBool(pm.PayoutSupport),
 			},
 		})
+
 		if err != nil {
 			w.Logger.Error(context.Background(),
 				"error unable to seed test payment method", zap.Error(err))
@@ -209,6 +209,7 @@ func (w *walletDepositTest) iHaveFilledTheWalletDepositFormWith(deposit *godog.T
 	}
 
 	pmID := uuid.Nil
+
 	for _, pm := range w.paymentMethods {
 		if pm.Name == constant.PaymentProvider(w.depositForm.PaymentMethod) {
 			pmID = pm.ID
@@ -248,6 +249,7 @@ func (w *walletDepositTest) iSendRequestToDepositToMyWallet() error {
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.acc)
 
 	w.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -265,6 +267,7 @@ func (w *walletDepositTest) thePaymentStatusShouldBeSetTo(expectedStatus string)
 	if !ok {
 		return errors.New("invalid user id type")
 	}
+
 	rows, err := w.Conn.Query(context.Background(),
 		`select status from topup_payment_intents where third_party_payment_id=$1 AND user_id=$2 LIMIT 1`,
 		w.initDeposit.ThirdPartyPaymentID, userID)

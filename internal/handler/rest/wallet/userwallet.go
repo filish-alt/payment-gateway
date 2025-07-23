@@ -35,6 +35,7 @@ func (w *wallet) Deposit(c *gin.Context) {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user deposit request payload")
 		w.logger.Error(ctx, "Failed to bind deposit request", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 
@@ -44,6 +45,7 @@ func (w *wallet) Deposit(c *gin.Context) {
 		err := errors.ErrInvalidUserInput.New("missing or invalid SSO user ID in context")
 		w.logger.Error(ctx, "Failed to extract SSO user ID", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
 

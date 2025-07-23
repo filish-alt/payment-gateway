@@ -23,6 +23,7 @@ func (w *wallet) CreateTopupPaymentIntent(ctx context.Context,
 
 		return nil, err
 	}
+
 	payment, err := w.persistenceQueries.CreateTopupPaymentIntent(ctx, db.CreateTopupPaymentIntentParams{
 		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
 		UserID:              param.UserID,
@@ -77,6 +78,7 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 
 		return nil, err
 	}
+
 	payment, err := w.persistenceQueries.UpdateTopupPaymentIntent(ctx, db.UpdateTopupPaymentIntentParams{
 		ID:     id,
 		Amount: sql.DecimalOrNull(param.Amount),
@@ -135,6 +137,7 @@ func (w *wallet) CheckTopupPaymentIntentExists(ctx context.Context, id uuid.UUID
 		w.logger.Error(ctx, "database error while checking top-up payment intent existence",
 			zap.String("topup_payment_intent_id", id.String()),
 			zap.Error(err))
+
 		return false, err
 	}
 
@@ -148,6 +151,7 @@ func (w *wallet) GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (*
 		w.logger.Error(ctx, "database error while retrieving top-up payment intent",
 			zap.String("topup_payment_intent_id", id.String()),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -159,6 +163,7 @@ func (w *wallet) GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (*
 				zap.String("topup_payment_intent_id", id.String()),
 				zap.ByteString("raw_extra", payment.Extra.Bytes),
 				zap.Error(err))
+
 			return nil, err
 		}
 	}
