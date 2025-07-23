@@ -59,7 +59,6 @@ func TestGetTransactionSummary(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (g *getTransactionSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := g.apiTest.ReadRow(merchant, nil, true)
@@ -143,7 +142,6 @@ func (g *getTransactionSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	}
 
 	return nil
-
 }
 func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(payment *godog.Table) error {
 	body, err := g.apiTest.ReadRows(payment, []src.Type{
@@ -184,12 +182,14 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 	if err != nil {
 		return err
 	}
+
 	for inx, p := range g.payment {
 		cID := uuid.New()
 
 		p.CallBackURL = g.merchant.CallbackURL
 
 		g.payment[inx] = p
+
 		err = g.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
@@ -204,12 +204,14 @@ func (g *getTransactionSummary) theMerchantHasPaymentWithTheFollowingDetails(pay
 		if err != nil {
 			return err
 		}
+
 		pID := uuid.New()
 
 		wallet, err := g.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), g.merchant.ID)
 		if err != nil {
 			return err
 		}
+
 		err = g.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
 			PrimaryKeyName: "id",
@@ -288,6 +290,7 @@ func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonR
 	}
 
 	var rows []map[string]any
+
 	err = json.Unmarshal([]byte(body), &rows)
 	if err != nil {
 		return err
@@ -314,6 +317,7 @@ func (g *getTransactionSummary) theMerchantSendsGetTransactionSummaryComparisonR
 		if !ok {
 			return fmt.Errorf("unexpected query param: %v", key)
 		}
+
 		valueStr := fmt.Sprintf("%v", value)
 		g.apiTest.SetQueryParam(mappedKey, valueStr)
 	}
@@ -330,18 +334,19 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 	if g.apiTest.Response.Code != http.StatusOK {
 		return fmt.Errorf("expected status 200 but got %d", g.apiTest.Response.Code)
 	}
+
 	var resp struct {
 		Data struct {
 			Period1 []dto.TransactionSummaryRow `json:"period1"`
 			Period2 []dto.TransactionSummaryRow `json:"period2"`
 		} `json:"data"`
 	}
+
 	err := json.Unmarshal(g.apiTest.ResponseBody, &resp)
 	if err != nil {
 		return fmt.Errorf("failed to parse response: %w", err)
 	}
-	fmt.Println("🔴 Server response body:")
-	fmt.Println(string(g.apiTest.ResponseBody))
+
 	if len(resp.Data.Period1) == 0 && len(resp.Data.Period2) == 0 {
 		return fmt.Errorf("both period summaries are empty")
 	}

@@ -235,7 +235,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.AuthenticateMerchant(),
 			},
 			Domain: []state.Domain{
-				authDomains.User,
+				authDomains.Internal,
 			},
 		},
 		{

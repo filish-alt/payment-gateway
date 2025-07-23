@@ -11,7 +11,7 @@ import (
 )
 
 const createUsers = `-- name: CreateUsers :one
-INSERT INTO users (sso_id) VALUES($1) returning id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id
+INSERT INTO users (sso_id) VALUES($1) returning id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id, pin_hash, pin_set_at
 `
 
 func (q *Queries) CreateUsers(ctx context.Context, ssoID string) (User, error) {
@@ -26,12 +26,14 @@ func (q *Queries) CreateUsers(ctx context.Context, ssoID string) (User, error) {
 		&i.DeletedAt,
 		&i.WalletID,
 		&i.PgReceivableWalletID,
+		&i.PinHash,
+		&i.PinSetAt,
 	)
 	return i, err
 }
 
 const getUsersBySSOID = `-- name: GetUsersBySSOID :one
-select id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id from users where sso_id =$1
+select id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id, pin_hash, pin_set_at from users where sso_id =$1
 `
 
 func (q *Queries) GetUsersBySSOID(ctx context.Context, ssoID string) (User, error) {
@@ -46,6 +48,8 @@ func (q *Queries) GetUsersBySSOID(ctx context.Context, ssoID string) (User, erro
 		&i.DeletedAt,
 		&i.WalletID,
 		&i.PgReceivableWalletID,
+		&i.PinHash,
+		&i.PinSetAt,
 	)
 	return i, err
 }
@@ -60,7 +64,7 @@ SET
 WHERE
     sso_id = $1
     AND deleted_at IS NULL
-RETURNING id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id
+RETURNING id, status, sso_id, created_at, updated_at, deleted_at, wallet_id, pg_receivable_wallet_id, pin_hash, pin_set_at
 `
 
 type UpdateUserParams struct {
@@ -87,6 +91,8 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.DeletedAt,
 		&i.WalletID,
 		&i.PgReceivableWalletID,
+		&i.PinHash,
+		&i.PinSetAt,
 	)
 	return i, err
 }

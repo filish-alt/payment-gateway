@@ -130,7 +130,6 @@ func (u *inviteuserbyphone) iRequestInvitationToUserWithAndInvitationType(phone 
 	u.apiTest.Method = http.MethodPost
 	u.apiTest.SetHeader("Authorization", "Bearer "+u.acc)
 	u.apiTest.SendRequest()
-	fmt.Println("Response Status:", u.apiTest.Response.Code)
 
 	return nil
 }

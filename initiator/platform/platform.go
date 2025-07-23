@@ -13,7 +13,8 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/opa.git/mock"
-	"github.com/go-redis/redis/v8"
+	"github.com/go-redsync/redsync/v4"
+	goredislib "github.com/redis/go-redis/v9"
 	"github.com/spf13/viper"
 
 	"go.uber.org/zap"
@@ -37,7 +38,8 @@ type Layer struct {
 	SMS        platform.SMS
 }
 
-func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string, redisClient *redis.Client) Layer {
+func InitPlatform(log logit.Logger, state foundation.State,
+	publicKeyPath string, redisClient *goredislib.Client, rs *redsync.Redsync) Layer {
 	httpClient := InitHTTPClient(state.HTTPConfig, log)
 
 	tokenPublicKey, err := utils.PublicKey(publicKeyPath)
@@ -63,7 +65,7 @@ func InitPlatform(log logit.Logger, state foundation.State, publicKeyPath string
 			viper.GetString("digital_ocean.space.bucket"),
 		),
 		EtSwitch: InitEtSwitch(httpClient, log.Named("etswith"), state.EtSwitch),
-		Pubsub:   InitPubSub(redisClient, log.Named("pubsub-client")),
+		Pubsub:   InitPubSub(redisClient, rs, log.Named("pubsub-client")),
 		Airtime:  InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 	}
@@ -74,7 +76,7 @@ func InitPlatformMock(
 	publicKeyPath,
 	privateKeyPath string,
 	log logit.Logger,
-	redisClient *redis.Client) Layer {
+	redisClient *goredislib.Client, _ *redsync.Redsync) Layer {
 	httpClient := InitHTTPClient(state.HTTPConfig, log)
 
 	tokenPublicKey, err := utils.PublicKey(publicKeyPath)
