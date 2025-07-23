@@ -30,7 +30,8 @@ func Init(log logit.Logger, productStorage storage.Product,
 	}
 }
 
-func (p *product) CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error) {
+func (p *product) CreateProduct(ctx context.Context, id string,
+	param dto.CreateProduct) (*dto.Product, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.log.Error(ctx,
