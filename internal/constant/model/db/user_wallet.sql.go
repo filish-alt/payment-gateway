@@ -48,7 +48,7 @@ RETURNING id, third_party_payment_id, user_id, amount, currency_id, status, paym
 `
 
 type CreateTopupPaymentIntentParams struct {
-	ThirdPartyPaymentID string
+	ThirdPartyPaymentID sql.NullString
 	UserID              string
 	Amount              decimal.Decimal
 	CurrencyID          uuid.UUID

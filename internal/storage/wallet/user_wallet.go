@@ -24,7 +24,7 @@ func (w *wallet) CreateTopupPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 	payment, err := w.persistenceQueries.CreateTopupPaymentIntent(ctx, db.CreateTopupPaymentIntentParams{
-		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
+		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
 		UserID:              param.UserID,
 		Amount:              param.Amount,
 		CurrencyID:          param.CurrencyID,
@@ -56,7 +56,7 @@ func (w *wallet) CreateTopupPaymentIntent(ctx context.Context,
 	return &dto.Deposit{
 		ID:                  payment.ID,
 		UserID:              payment.UserID,
-		ThirdPartyPaymentID: payment.ThirdPartyPaymentID,
+		ThirdPartyPaymentID: payment.ThirdPartyPaymentID.String,
 		Amount:              payment.Amount,
 		CurrencyID:          payment.CurrencyID,
 		Status:              constant.Status(payment.Status),
@@ -115,7 +115,7 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 	return &dto.Deposit{
 		ID:                  payment.ID,
 		UserID:              payment.UserID,
-		ThirdPartyPaymentID: payment.ThirdPartyPaymentID,
+		ThirdPartyPaymentID: payment.ThirdPartyPaymentID.String,
 		Amount:              payment.Amount,
 		CurrencyID:          payment.CurrencyID,
 		Status:              constant.Status(payment.Status),
@@ -166,7 +166,7 @@ func (w *wallet) GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (*
 	return &dto.Deposit{
 		ID:                  payment.ID,
 		UserID:              payment.UserID,
-		ThirdPartyPaymentID: payment.ThirdPartyPaymentID,
+		ThirdPartyPaymentID: payment.ThirdPartyPaymentID.String,
 		Amount:              payment.Amount,
 		CurrencyID:          payment.CurrencyID,
 		Status:              constant.Status(payment.Status),

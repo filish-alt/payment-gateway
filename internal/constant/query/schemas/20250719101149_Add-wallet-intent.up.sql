@@ -8,7 +8,7 @@ CREATE TYPE payment_reason AS ENUM (
 -- 3. Create topup_payment_intents table
 CREATE TABLE topup_payment_intents (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    third_party_payment_id STRING NOT NULL,
+    third_party_payment_id STRING NULL,
     user_id STRING NOT NULL, -- references users.sso_id
     amount DECIMAL NOT NULL,
     currency_id UUID NOT NULL,

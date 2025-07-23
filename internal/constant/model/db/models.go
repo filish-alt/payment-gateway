@@ -1111,7 +1111,7 @@ type SplitPaymentRule struct {
 
 type TopupPaymentIntent struct {
 	ID                  uuid.UUID
-	ThirdPartyPaymentID string
+	ThirdPartyPaymentID sql.NullString
 	UserID              string
 	Amount              decimal.Decimal
 	CurrencyID          uuid.UUID
