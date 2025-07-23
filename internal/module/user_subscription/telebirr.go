@@ -296,7 +296,7 @@ func (s *userSubscription) ConfirmInitTransDDMCallback(ctx context.Context, res 
 			return err
 		}
 
-		account, err := s.accounting.GetAccount(ctx, pi.MerchantID)
+		account, _, err := s.accounting.GetAccount(ctx, pi.MerchantID, "")
 		if err != nil {
 			return err
 		}

@@ -5,16 +5,11 @@ import (
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/state"
 
 	"go.uber.org/zap"
 )
 
-func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) error {
-	if cred == nil {
-		cred = &s.config
-	}
-
+func (s *sms) Send(ctx context.Context, msg dto.Message) error {
 	if err := msg.Validate(); err != nil {
 		err := errors.ErrAirtimeInvalidRequest.Wrap(err,
 			"All fields are required")
@@ -26,10 +21,10 @@ func (s *sms) Send(ctx context.Context, msg dto.Message, cred *state.SMSCred) er
 	res, err := s.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		cred.URL,
+		s.config.URL,
 		"Application/json",
 		func(r *http.Request) {
-			r.Header.Add("Authorization", "Bearer "+cred.Token)
+			r.Header.Add("Authorization", "Bearer "+s.config.Token)
 		},
 		msg,
 		nil,

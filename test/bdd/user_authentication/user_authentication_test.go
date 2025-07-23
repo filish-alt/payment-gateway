@@ -154,7 +154,7 @@ func (u *userAuthenticationTest) InitializeScenario(ctx *godog.ScenarioContext) 
 	ctx.Step(`^My account exists on payment gateway$`, u.myAccountExistsOnPaymentGateway)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := u.PersistDB.TruncateTable(context.Background(), u.Logger,
-			[]string{"users"})
+			[]string{"accounts", "users"})
 		if err != nil {
 			u.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

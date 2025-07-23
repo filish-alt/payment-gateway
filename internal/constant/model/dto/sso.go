@@ -41,6 +41,8 @@ type SSOTokenResponse struct {
 	RefreshToken string `json:"refresh_token"`
 	// IdToken is the identification token for the user.
 	IDToken string `json:"id_token"`
+	// is new user
+	IsNewUser bool `json:"is_new_user"`
 }
 
 // UserInfo is the user data that is returned from the sso server on the `userinfo` endpoint

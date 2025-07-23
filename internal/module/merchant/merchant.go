@@ -320,7 +320,6 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			}, nil
 		},
 		OnSuccess: func(ctx context.Context, account *dto.CreateAccountsParams) error {
-			fmt.Println("Create account start execution")
 			if err := account.Validate(); err != nil {
 				return errors.ErrUnableToCreate.Wrap(err,
 					"Incomplete account creation params")

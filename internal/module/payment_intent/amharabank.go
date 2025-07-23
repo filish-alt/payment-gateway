@@ -51,7 +51,7 @@ func (p *paymentIntent) confirmPaymentWithAmharaBank(
 	}
 
 	if Ok {
-		account, err := p.account.GetAccount(ctx, paymentIntent.MerchantID)
+		account, _, err := p.account.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
 			return nil, err
 		}

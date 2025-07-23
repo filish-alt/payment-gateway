@@ -138,7 +138,7 @@ func (s *userSubscription) ConfirmCallBack(
 	}
 
 	if Ok {
-		account, err := s.accounting.GetAccount(ctx, product.MerchantID)
+		account, _, err := s.accounting.GetAccount(ctx, product.MerchantID, "")
 		if err != nil {
 			return nil, err
 		}

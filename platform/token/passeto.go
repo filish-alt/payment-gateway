@@ -92,13 +92,39 @@ func (maker *tokenMaker) CreatePasetoToken(MerchantID, thirdPartyID uuid.UUID,
 func (maker *tokenMaker) VerifyPasetoToken(token string) (*Payload, error) {
 	payload := &Payload{}
 
+	// Validate token is not empty
+	if token == "" {
+		return nil, errors.ErrAuthError.New("token is required")
+	}
+
+	// Decrypt token
 	err := maker.paseto.Decrypt(token, maker.symmetricKey, payload, nil)
 	if err != nil {
 		return nil, errors.ErrAuthError.Wrap(err, "token is invalid")
 	}
 
+	// Validate payload structure
+	if payload.TokenID == (uuid.UUID{}) {
+		return nil, errors.ErrAuthError.New("invalid token: missing token ID")
+	}
+
+	if payload.MerchantID == (uuid.UUID{}) {
+		return nil, errors.ErrAuthError.New("invalid token: missing merchant ID")
+	}
+
+	// Check if token is expired
 	if payload.ExpiresAt.IsZero() || payload.ExpiresAt.Before(time.Now()) {
 		return nil, errors.ErrAuthError.New("token is expired")
+	}
+
+	// Check if token is issued in the future
+	if payload.IssuedAt.After(time.Now().Add(5 * time.Minute)) {
+		return nil, errors.ErrAuthError.New("token issued in the future")
+	}
+
+	// Check if token has valid issuer
+	if payload.Issuer != maker.Issuer {
+		return nil, errors.ErrAuthError.New("invalid token issuer")
 	}
 
 	return payload, nil

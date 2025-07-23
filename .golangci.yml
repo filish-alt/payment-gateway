@@ -24,6 +24,7 @@ linters:
     - errname       
   disable:
     - govet
+    - revive
   presets:
     - comment
     - bugs

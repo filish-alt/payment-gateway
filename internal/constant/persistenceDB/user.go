@@ -4,12 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 type SystemUsers struct {
@@ -208,4 +211,43 @@ func (q *PersistenceDB) GetUserByID(ctx context.Context, id uuid.UUID) (UserWith
 	)
 
 	return i, err
+}
+
+func (q *PersistenceDB) AddPinToHistory(ctx context.Context, ssoID string, pinHash string, limit int32) error {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+
+	if err := tQ.AddPinToHistory(ctx, db.AddPinToHistoryParams{
+		UserSsoID: ssoID,
+		PinHash:   pinHash,
+	}); err != nil {
+		return err
+	}
+
+	if err := tQ.CleanUpOldPinHistory(ctx, db.CleanUpOldPinHistoryParams{
+		UserSsoID: ssoID,
+		Limit:     limit,
+	}); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
 }

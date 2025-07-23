@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
+	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -12,6 +13,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -39,11 +41,13 @@ func (u *Users) CreateUsers(ctx context.Context, SSOID string) (*dto.Users, erro
 	}
 
 	return &dto.Users{
-		ID:        user.ID,
-		SsoID:     user.SsoID,
-		Status:    constant.Status(user.Status),
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		CreatedAt:            user.CreatedAt,
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }
 
@@ -94,11 +98,13 @@ func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, erro
 	}
 
 	return &dto.Users{
-		ID:        user.ID,
-		SsoID:     user.SsoID,
-		Status:    constant.Status(user.Status),
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		CreatedAt:            user.CreatedAt,
+		UpdatedAt:            user.UpdatedAt,
 	}, nil
 }
 func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
@@ -151,4 +157,112 @@ func (u *Users) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) 
 	}
 
 	return true, nil
+}
+func (u *Users) UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error) {
+	user, err := u.db.UpdateUser(ctx, db.UpdateUserParams{
+		SsoID: req.SsoID,
+		Status: db.NullStatus{
+			Valid:  req.Status != constant.Status(""),
+			Status: db.Status(req.Status),
+		},
+		WalletID:             sql.StringOrNull(req.WalletID),
+		PGReceivableWalletID: sql.StringOrNull(req.PGReceivableWalletID),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update user")
+		u.logger.Error(ctx,
+			"unable to update user", zap.Error(err), zap.String("user-id", req.SsoID))
+
+		return nil, err
+	}
+
+	return &dto.Users{
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+		CreatedAt:            user.CreatedAt,
+		UpdatedAt:            user.UpdatedAt,
+	}, nil
+}
+
+func (u *Users) SetUserPin(ctx context.Context, ssoID string, pinHash string) error {
+	err := u.db.SetUserPin(ctx, db.SetUserPinParams{
+		SsoID:   ssoID,
+		PinHash: sql.StringOrNull(pinHash),
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to set user pin")
+		u.logger.Error(ctx, "unable to set user pin",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return err
+	}
+
+	return nil
+}
+
+func (u *Users) GetUserPinData(ctx context.Context, ssoID string) (*dto.PinData, error) {
+	pinData, err := u.db.GetUserPin(ctx, ssoID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user not found")
+			u.logger.Error(ctx, "user not found",
+				zap.Error(err),
+				zap.String("sso-id", ssoID))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user pin data")
+		u.logger.Error(ctx, "unable to get user pin data",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return nil, err
+	}
+
+	return &dto.PinData{
+		HasPin:    pinData.PinHash.Valid,
+		PinSetAt:  pinData.PinSetAt.Time,
+		HashedPin: pinData.PinHash.String,
+	}, nil
+}
+
+func (u *Users) AddPinToHistory(ctx context.Context, ssoID, pinHash string, limit int32) error {
+	err := u.db.AddPinToHistory(ctx, ssoID, pinHash, limit)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "unable to add pin to history")
+		u.logger.Error(ctx, "unable to add pin to history",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return err
+	}
+
+	return nil
+}
+
+func (u *Users) GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHistoryRow, error) {
+	historyRows, err := u.db.GetPinHistory(ctx, ssoID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get pin history")
+		u.logger.Error(ctx, "unable to get pin history",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return nil, err
+	}
+
+	pinHistory := []dto.PinHistoryRow{}
+	for _, row := range historyRows {
+		pinHistory = append(pinHistory, dto.PinHistoryRow{
+			PinHash:   row.PinHash,
+			CreatedAt: row.CreatedAt,
+		})
+	}
+
+	return pinHistory, nil
 }

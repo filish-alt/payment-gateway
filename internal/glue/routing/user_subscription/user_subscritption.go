@@ -51,13 +51,13 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/create",
 			Handler: handler.TeleDDMCreateCallback,
-			Domain:  []state.Domain{authDomains.User}, //Todo: update to Internal when ready
+			Domain:  []state.Domain{authDomains.Provider},
 		},
 		{
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/init",
 			Handler: handler.TeleDDMInitTransCallback,
-			Domain:  []state.Domain{authDomains.User}, //Todo: update to Internal when ready
+			Domain:  []state.Domain{authDomains.Provider},
 		},
 		{
 			Method:  http.MethodPatch,
@@ -84,14 +84,14 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/cancel",
 			Handler: handler.TeleDDMCancelSubscriptionCallback,
 			Domain: []state.Domain{
-				authDomains.User, //Todo: update to Internal when ready
+				authDomains.Provider,
 			},
 		},
 		{
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/query",
 			Handler: handler.TeleDDMQueryCallback,
-			Domain:  []state.Domain{authDomains.User},
+			Domain:  []state.Domain{authDomains.Provider},
 		},
 		{
 			Method:  http.MethodGet,
@@ -123,7 +123,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Method:  http.MethodPost,
 			Path:    "/subscriptions/enatbank/confirm",
 			Handler: handler.EnatbankCallBackNotification,
-			Domain:  []state.Domain{authDomains.User}, //Todo: update to Internal when ready
+			Domain:  []state.Domain{authDomains.Provider},
 		},
 		{
 			Method:  http.MethodGet,
@@ -151,7 +151,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Path:    "/airtime/confirm",
 			Handler: handler.AirtimeSubscription,
 			Domain: []state.Domain{
-				authDomains.User, //Todo: update to Internal when ready
+				authDomains.Provider,
 			},
 		},
 	}

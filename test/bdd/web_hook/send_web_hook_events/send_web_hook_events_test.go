@@ -629,7 +629,7 @@ func (s *sendWebHookTest) Seed() error {
 	}
 
 	_, err = s.instance.PersistDB.CreateAccounts(context.Background(), db.CreateAccountsParams{
-		MerchantID:              merchant.ID,
+		MerchantID:              s.merchant.ID,
 		AssetAccountID:          "10001",
 		LiabilityAccountID:      "20001",
 		EquityAccountID:         "30001",
@@ -867,8 +867,6 @@ func (s *sendWebHookTest) theNumberOfCallbackTrialsShouldBeGreaterThanOne() erro
 	if cb.Trials <= 1 {
 		return fmt.Errorf("callback trials need to be greater than one, but got %v", cb.Trials)
 	}
-
-	fmt.Printf("callback trials %v \n", cb.Trials)
 
 	return nil
 }

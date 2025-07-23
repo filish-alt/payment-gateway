@@ -347,9 +347,6 @@ func (g *getTransactionSummary) theResponseShouldContainTransactionSummariesForB
 		return fmt.Errorf("failed to parse response: %w", err)
 	}
 
-	fmt.Println("🔴 Server response body:")
-	fmt.Println(string(g.apiTest.ResponseBody))
-
 	if len(resp.Data.Period1) == 0 && len(resp.Data.Period2) == 0 {
 		return fmt.Errorf("both period summaries are empty")
 	}
