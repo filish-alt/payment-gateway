@@ -154,7 +154,31 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 }
 
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
-	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error) {
+	param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error) {
+
+	if constant.Domain(strDomain) == constant.User {
+		ssoID, ok := ctx.Value("x-user-id").(string)
+		if !ok {
+			err := errors.ErrAuthError.New("user sso id not found")
+			s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+			return nil, nil, err
+		}
+		ssoUUID, err := uuid.Parse(ssoID)
+		if err != nil {
+			err = errors.ErrAuthError.Wrap(err, "invalid sso id")
+			s.logger.Error(ctx, "invalid sso id", zap.Error(err))
+			return nil, nil, err
+		}
+		ssoUserInfo, err := s.sso.GetUserByID(ctx, ssoUUID)
+		if err != nil {
+			err = errors.ErrInternalServerError.Wrap(err, "unable to get sso user info")
+			s.logger.Error(ctx, "unable to get sso user info", zap.Error(err))
+			return nil, nil, err
+		}
+		param = pagewave.PgnFltQueryParams{}
+		param.Filter = pagewave.CreateFilter("customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
+	}
+
 	params := []pagewave.FieldType{
 		{
 			Name: "status",

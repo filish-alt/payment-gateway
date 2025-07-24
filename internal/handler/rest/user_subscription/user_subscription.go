@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -244,7 +245,34 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 		return
 	}
 
-	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param)
+	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param, domain)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}
+
+// GetListOfCustomerSubscriptions
+//
+//	@Summary		Get List of customer subscriptions
+//	@Description	Retrieve a list of customer subscriptions.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/customer-subscriptions [get]
+//	@security		BearerAuth
+func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+	domain := string(constant.User)
+
+	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param, domain)
 	if err != nil {
 		_ = c.Error(err)
 		return

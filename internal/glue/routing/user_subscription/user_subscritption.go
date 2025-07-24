@@ -147,6 +147,17 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "/customer-subscriptions",
+			Handler: handler.GetListOfCustomerSubscriptions,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+		},
+		{
 			Method:  http.MethodPost,
 			Path:    "/airtime/confirm",
 			Handler: handler.AirtimeSubscription,
