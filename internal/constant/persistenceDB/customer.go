@@ -12,6 +12,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 type Customer struct {
@@ -23,6 +24,15 @@ type Customer struct {
 	Status      db.Status
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+// GetTopSpendingCustomersRow represents a customer's spending summary for reporting
+type GetTopSpendingCustomersRow struct {
+	Customer
+	// Sum of all successful payments in ETB
+	TotalSpending decimal.Decimal `json:"total_spending"`
+	// UTC timestamp of most recent successful payment
+	LastPurchase time.Time `json:"last_purchase"`
 }
 
 func (q *PersistenceDB) GetAllCustomers(ctx context.Context,
@@ -113,7 +123,7 @@ func (q *PersistenceDB) GetTopSpendingCustomers(
 	ctx context.Context,
 	merchantID uuid.UUID,
 	param dto.TopSpendingCustomersQueryParams,
-) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error) {
+) ([]GetTopSpendingCustomersRow, *response.MetaData, error) {
 	whereClauses := []string{}
 	args := []any{merchantID} // $1
 
@@ -195,12 +205,12 @@ OFFSET $%d
 	}
 	defer rows.Close()
 
-	var items []dto.GetTopSpendingCustomersRow
+	var items []GetTopSpendingCustomersRow
 
 	var count int
 
 	for rows.Next() {
-		var i dto.GetTopSpendingCustomersRow
+		var i GetTopSpendingCustomersRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.FullName,
