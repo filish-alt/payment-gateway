@@ -46,8 +46,6 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 	p.config_version,
 	p.payment_method_list,
 	p.wallet_id,
-	p.user_id,
-	p.payment_reason,
     jsonb_build_object(
         'id', cu.id, 
         'full_name', cu.full_name,
@@ -161,8 +159,6 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.ConfigVersion,
 			&i.PaymentMethodList,
 			&i.WalletID,
-			&i.UserID,
-			&i.PaymentReason,
 			&i.Customer,
 			&i.Currency,
 			&i.Merchant,
@@ -210,8 +206,6 @@ type GetPaymentListRow struct {
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
 	WalletID                 uuid.UUID
-	UserID                   sql.NullString
-	PaymentReason            db.PaymentReason
 }
 
 func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,

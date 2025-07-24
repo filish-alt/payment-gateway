@@ -14,8 +14,10 @@ func (w *wallet) Deposit(ctx context.Context,
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		w.logger.Error(ctx, "invalid Input", zap.Error(err))
+
 		return nil, err
 	}
+
 	paymentMethod, err := w.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
 	if err != nil {
 		return nil, err
@@ -38,6 +40,7 @@ func (w *wallet) Deposit(ctx context.Context,
 
 		return nil, err
 	}
+
 	user, err := w.userPersistence.GetUserByID(ctx, ssoID)
 	if err != nil {
 		return nil, err
@@ -55,10 +58,10 @@ func (w *wallet) Deposit(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		paymentIntent dto.Deposit,
-		paymentMethod dto.PaymentMethod,
 		user dto.Users,
 	) (interface{}, error){
 		constant.EnatBank: w.confirmPaymentWithEnatBank,
@@ -73,7 +76,8 @@ func (w *wallet) Deposit(ctx context.Context,
 
 		return nil, err
 	}
-	res, err := py(ctx, *pay, *paymentMethod, *user)
+
+	res, err := py(ctx, *pay, *user)
 	if err != nil {
 		if _, err := w.walletPersistence.UpdateTopupPaymentIntent(ctx,
 			dto.UpdateTopupPaymentIntent{
@@ -86,5 +90,6 @@ func (w *wallet) Deposit(ctx context.Context,
 
 		return nil, err
 	}
+
 	return res, nil
 }
