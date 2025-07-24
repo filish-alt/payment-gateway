@@ -69,7 +69,7 @@ func (w *wallet) CreateTopupPaymentIntent(ctx context.Context,
 }
 
 func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
-	id uuid.UUID, param dto.InitDeposit) (*dto.Deposit, error) {
+	param dto.UpdateTopupPaymentIntent) (*dto.Deposit, error) {
 	extra, err := json.Marshal(param.Extra)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "error marshalling column extra")
@@ -78,7 +78,7 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 	payment, err := w.persistenceQueries.UpdateTopupPaymentIntent(ctx, db.UpdateTopupPaymentIntentParams{
-		ID:     id,
+		ID:     param.ID,
 		Amount: sql.DecimalOrNull(param.Amount),
 		PaymentReason: db.NullPaymentReason{
 			PaymentReason: db.PaymentReason(param.PaymentReason),
@@ -88,13 +88,14 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 			PaymentStatus: db.PaymentStatus(param.Status),
 			Valid:         param.Status != constant.Status(""),
 		},
-		Extra:        utils.MapJSONOrNull(extra),
-		ReasonFailed: sql.StringOrNull(param.ReasonFailed),
+		Extra:               utils.MapJSONOrNull(extra),
+		ThirdPartyPaymentID: sql.StringOrNull(param.ThirdPartyPaymentID),
+		ReasonFailed:        sql.StringOrNull(param.ReasonFailed),
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to update topup payment intent")
 		w.logger.Error(ctx, "unable to update topup payment intent",
-			zap.String("topup-payment-intent-id", id.String()),
+			zap.String("topup-payment-intent-id", param.ID.String()),
 			zap.Error(err))
 
 		return nil, err
