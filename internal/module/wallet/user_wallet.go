@@ -44,14 +44,13 @@ func (w *wallet) Deposit(ctx context.Context,
 	}
 
 	pay, err := w.walletPersistence.CreateTopupPaymentIntent(ctx, dto.InitDeposit{
-		UserID:              ssoID,
-		ThirdPartyPaymentID: param.ThirdPartyPaymentID,
-		Amount:              param.Amount,
-		CurrencyID:          param.CurrencyID,
-		Status:              constant.StatusProcessing,
-		PaymentReason:       string(constant.PaymentReasonWALLETTOPUP),
-		Extra:               param.Extra,
-		ReturnURL:           param.ReturnURL,
+		UserID:        ssoID,
+		Amount:        param.Amount,
+		CurrencyID:    param.CurrencyID,
+		Status:        constant.StatusProcessing,
+		PaymentReason: string(constant.PaymentReasonWALLETTOPUP),
+		Extra:         param.Extra,
+		ReturnURL:     param.ReturnURL,
 	})
 	if err != nil {
 		return nil, err
@@ -76,10 +75,12 @@ func (w *wallet) Deposit(ctx context.Context,
 	}
 	res, err := py(ctx, *pay, *paymentMethod, *user)
 	if err != nil {
-		if _, err := w.walletPersistence.UpdateTopupPaymentIntent(ctx, pay.ID, dto.InitDeposit{
-			Status:       constant.StatusFailed,
-			ReasonFailed: err.Error(),
-		}); err != nil {
+		if _, err := w.walletPersistence.UpdateTopupPaymentIntent(ctx,
+			dto.UpdateTopupPaymentIntent{
+				ID:           pay.ID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: err.Error(),
+			}); err != nil {
 			return nil, err
 		}
 
