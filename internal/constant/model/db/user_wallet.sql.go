@@ -125,6 +125,7 @@ SET
   "status" = COALESCE($4, status),
   "extra" = COALESCE($5, extra),
   "reason_failed" = COALESCE($6, reason_failed),
+  "third_party_payment_id" = COALESCE($7, third_party_payment_id),
   "updated_at" = NOW()
 WHERE
   id = $1
@@ -133,12 +134,13 @@ RETURNING id, third_party_payment_id, user_id, amount, currency_id, status, paym
 `
 
 type UpdateTopupPaymentIntentParams struct {
-	ID            uuid.UUID
-	Amount        decimal.NullDecimal
-	PaymentReason NullPaymentReason
-	Status        NullPaymentStatus
-	Extra         pgtype.JSON
-	ReasonFailed  sql.NullString
+	ID                  uuid.UUID
+	Amount              decimal.NullDecimal
+	PaymentReason       NullPaymentReason
+	Status              NullPaymentStatus
+	Extra               pgtype.JSON
+	ReasonFailed        sql.NullString
+	ThirdPartyPaymentID sql.NullString
 }
 
 func (q *Queries) UpdateTopupPaymentIntent(ctx context.Context, arg UpdateTopupPaymentIntentParams) (TopupPaymentIntent, error) {
@@ -149,6 +151,7 @@ func (q *Queries) UpdateTopupPaymentIntent(ctx context.Context, arg UpdateTopupP
 		arg.Status,
 		arg.Extra,
 		arg.ReasonFailed,
+		arg.ThirdPartyPaymentID,
 	)
 	var i TopupPaymentIntent
 	err := row.Scan(
