@@ -22,6 +22,7 @@ SET
   "status" = COALESCE(sqlc.narg('status'), status),
   "extra" = COALESCE(sqlc.narg('extra'), extra),
   "reason_failed" = COALESCE(sqlc.narg('reason_failed'), reason_failed),
+  "third_party_payment_id" = COALESCE(sqlc.narg('third_party_payment_id'), third_party_payment_id),
   "updated_at" = NOW()
 WHERE
   id = $1
