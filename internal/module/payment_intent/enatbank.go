@@ -80,7 +80,7 @@ func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	if !exists {
+	if exists {
 		return p.EnatbankWalletCallBackNotification(ctx, param, pID)
 	}
 	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)

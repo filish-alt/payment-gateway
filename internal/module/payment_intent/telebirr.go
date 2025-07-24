@@ -88,7 +88,7 @@ func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload tel
 	if err != nil {
 		return err
 	}
-	if !exists {
+	if exists {
 		return p.teleBirrWalletWebNotification(ctx, payload, pID)
 	}
 	paymentIntent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)

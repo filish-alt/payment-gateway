@@ -1744,10 +1744,6 @@ definitions:
         description: ReturnURL is the URL to redirect the user after completing the
           payment.
         type: string
-      third_party_payment_id:
-        description: ThirdPartyPaymentID is the unique identifier of the payment from
-          an external provider.
-        type: string
     type: object
   dto.InitPaymentIntent:
     properties:
@@ -3710,27 +3706,6 @@ paths:
       summary: Forget PIN
       tags:
       - auth
-  /auth/pin-status:
-    get:
-      consumes:
-      - application/json
-      description: This endpoint returns the status of a user's PIN
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: PIN status retrieved
-          schema:
-            $ref: '#/definitions/doc.SuccessResponse'
-        "400":
-          description: Invalid request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get PIN Status
-      tags:
-      - auth
   /auth/reset-pin:
     post:
       consumes:
@@ -3813,6 +3788,27 @@ paths:
       security:
       - BearerAuth: []
       summary: Set PIN
+      tags:
+      - auth
+  /auth/status:
+    get:
+      consumes:
+      - application/json
+      description: This endpoint returns the status of a user's PIN
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN status retrieved
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get PIN Status
       tags:
       - auth
   /auth/token:

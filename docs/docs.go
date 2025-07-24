@@ -116,40 +116,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/auth/pin-status": {
-            "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "This endpoint returns the status of a user's PIN",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "Get PIN Status",
-                "responses": {
-                    "200": {
-                        "description": "PIN status retrieved",
-                        "schema": {
-                            "$ref": "#/definitions/doc.SuccessResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/auth/reset-pin": {
             "post": {
                 "security": [
@@ -272,6 +238,40 @@ const docTemplate = `{
                 "responses": {
                     "201": {
                         "description": "PIN set successfully",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/status": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint returns the status of a user's PIN",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Get PIN Status",
+                "responses": {
+                    "200": {
+                        "description": "PIN status retrieved",
                         "schema": {
                             "$ref": "#/definitions/doc.SuccessResponse"
                         }
@@ -16150,10 +16150,6 @@ const docTemplate = `{
                 },
                 "return_url": {
                     "description": "ReturnURL is the URL to redirect the user after completing the payment.",
-                    "type": "string"
-                },
-                "third_party_payment_id": {
-                    "description": "ThirdPartyPaymentID is the unique identifier of the payment from an external provider.",
                     "type": "string"
                 }
             }

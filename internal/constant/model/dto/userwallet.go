@@ -49,7 +49,7 @@ type InitDeposit struct {
 	// Status indicates the current state of the deposit transaction.
 	Status constant.Status `json:"-"`
 	// ThirdPartyPaymentID is the unique identifier of the payment from an external provider.
-	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
+	ThirdPartyPaymentID string `json:"-"`
 	// Amount is the monetary value of the top-up in decimal format.
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// CurrencyID is the UUID representing the currency in which the top-up is made.
