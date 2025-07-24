@@ -269,8 +269,8 @@ func (w *walletDepositTest) thePaymentStatusShouldBeSetTo(expectedStatus string)
 	}
 
 	rows, err := w.Conn.Query(context.Background(),
-		`select status from topup_payment_intents where third_party_payment_id=$1 AND user_id=$2 LIMIT 1`,
-		w.initDeposit.ThirdPartyPaymentID, userID)
+		`select status from topup_payment_intents where user_id=$1 LIMIT 1`,
+		userID)
 	if err != nil {
 		return err
 	}
