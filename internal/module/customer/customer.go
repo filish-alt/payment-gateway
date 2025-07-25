@@ -75,9 +75,10 @@ func (c *customer) GetAllCustomers(ctx context.Context,
 			DBName: "m.status",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "m.id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "m.id",
+			DisableSearch: true,
 		},
 		{
 			Name:   "merchant_updated_at",
