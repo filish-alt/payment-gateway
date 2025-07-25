@@ -274,6 +274,7 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 		} else {
 			phone = "2519" + utils.GenerateRandomDigits(8)
 		}
+
 		s.customer[i].MerchantID = s.merchant.ID
 		s.customer[i].FullName = "abebe kebede"
 		s.customer[i].PhoneNumber = phone
@@ -448,7 +449,8 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^the response status code should be (\d+)$`, s.theResponseStatusCodeShouldBe)
 	ctx.Step(`^the user send get list of user subscriptions request$`, s.theUserSendGetListOfUserSubscriptionsRequest)
 	ctx.Step(`^I am logged in as a customer user$`, s.iAmLoggedInAsACustomerUser)
-	ctx.Step(`^the user send get list of customer subscriptions request$`, s.theUserSendGetListOfCustomerSubscriptionsRequest)
+	ctx.Step(`^the user send get list of customer subscriptions request$`,
+		s.theUserSendGetListOfCustomerSubscriptionsRequest)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		s.userSubscriptionPaymentMethod = nil
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
@@ -464,6 +466,7 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 				"merchants",
 				"users",
 			})
+
 		if err != nil {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

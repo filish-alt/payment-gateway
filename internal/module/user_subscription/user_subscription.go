@@ -152,37 +152,46 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 		AutomaticDiscount:      *automaticDiscount,
 	}, nil
 }
+func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.PgnFltQueryParams) error {
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrAuthError.New("user sso id not found")
+		s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+		return err
+	}
 
+	ssoUUID, err := uuid.Parse(ssoID)
+	if err != nil {
+		err = errors.ErrAuthError.Wrap(err, "invalid sso id")
+		s.logger.Error(ctx, "invalid sso id", zap.Error(err))
+		return err
+	}
+
+	ssoUserInfo, err := s.sso.GetUserByID(ctx, ssoUUID)
+	if err != nil {
+		err = errors.ErrInternalServerError.Wrap(err, "unable to get sso user info")
+		s.logger.Error(ctx, "unable to get sso user info", zap.Error(err))
+		return err
+	}
+
+	parsedPhone := phonenumber.Parse(ssoUserInfo.Phone, "ET")
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(
+			param.Filter, "customer_phone_number", "=", parsedPhone)
+	} else {
+		param.Filter = pagewave.CreateFilter(
+			"customer_phone_number", "=", parsedPhone)
+	}
+
+	return nil
+}
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 	param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error) {
 
 	if constant.Domain(strDomain) == constant.User {
-		ssoID, ok := ctx.Value("x-user-id").(string)
-		if !ok {
-			err := errors.ErrAuthError.New("user sso id not found")
-			s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+		if err := s.handleUserDomain(ctx, param); err != nil {
 			return nil, nil, err
 		}
-		ssoUUID, err := uuid.Parse(ssoID)
-		if err != nil {
-			err = errors.ErrAuthError.Wrap(err, "invalid sso id")
-			s.logger.Error(ctx, "invalid sso id", zap.Error(err))
-			return nil, nil, err
-		}
-		ssoUserInfo, err := s.sso.GetUserByID(ctx, ssoUUID)
-		if err != nil {
-			err = errors.ErrInternalServerError.Wrap(err, "unable to get sso user info")
-			s.logger.Error(ctx, "unable to get sso user info", zap.Error(err))
-			return nil, nil, err
-		}
-		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(
-				param.Filter, "customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
-		} else {
-			param.Filter = pagewave.CreateFilter(
-				"customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
-		}
-
 	}
 
 	params := []pagewave.FieldType{
