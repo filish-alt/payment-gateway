@@ -250,6 +250,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.Users,
 			platform.Enatbank,
 			platform.Telebirr,
+			platform.MPesa,
 		),
 		ActivityLog: activitylog.InitActivityLog(log.Named("activity-log-module"), persistence.activityLog),
 	}
