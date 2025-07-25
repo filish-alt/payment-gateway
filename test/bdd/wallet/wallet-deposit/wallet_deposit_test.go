@@ -222,11 +222,10 @@ func (w *walletDepositTest) iHaveFilledTheWalletDepositFormWith(deposit *godog.T
 	}
 
 	w.initDeposit = dto.InitDeposit{
-		ThirdPartyPaymentID: w.depositForm.ThirdPartyPaymentID,
-		Amount:              w.depositForm.Amount,
-		CurrencyID:          CurrencyID,
-		ReturnURL:           w.depositForm.ReturnURL,
-		PaymentMethod:       pmID,
+		Amount:        w.depositForm.Amount,
+		CurrencyID:    CurrencyID,
+		ReturnURL:     w.depositForm.ReturnURL,
+		PaymentMethod: pmID,
 	}
 
 	return nil
@@ -235,11 +234,10 @@ func (w *walletDepositTest) iHaveFilledTheWalletDepositFormWith(deposit *godog.T
 // When steps
 func (w *walletDepositTest) iSendRequestToDepositToMyWallet() error {
 	requestBody := map[string]interface{}{
-		"amount":                 w.initDeposit.Amount,
-		"third_party_payment_id": w.initDeposit.ThirdPartyPaymentID,
-		"currency_id":            w.initDeposit.CurrencyID,
-		"return_url":             w.initDeposit.ReturnURL,
-		"payment_method":         w.initDeposit.PaymentMethod,
+		"amount":         w.initDeposit.Amount,
+		"currency_id":    w.initDeposit.CurrencyID,
+		"return_url":     w.initDeposit.ReturnURL,
+		"payment_method": w.initDeposit.PaymentMethod,
 	}
 
 	w.apiTest.SetBodyMap(requestBody)

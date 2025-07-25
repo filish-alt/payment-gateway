@@ -47,22 +47,22 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 
 		return err
 	}
-	if checkPayment.ThirdPartyPaymentID != "" {
+	if checkPayment.ProviderID != "" {
 		err := errors.ErrBadRequest.New(
 			"payment is already processed by third party by this unique id")
 		b.logger.Error(ctx,
 			"invalid payment status",
 			zap.Error(err),
 			zap.String("", string(checkPayment.Status)),
-			zap.String("third-party-payment-id", checkPayment.ThirdPartyPaymentID),
+			zap.String("third-party-payment-id", checkPayment.ProviderID),
 		)
 	}
 
 	if _, err := b.userWalletPersistence.UpdateTopupPaymentIntent(ctx,
 		dto.UpdateTopupPaymentIntent{
-			ID:                  checkPayment.ID,
-			Status:              constant.StatusAccountingTransactionPending,
-			ThirdPartyPaymentID: sc.UniqueRefNo,
+			ID:         checkPayment.ID,
+			Status:     constant.StatusAccountingTransactionPending,
+			ProviderID: sc.UniqueRefNo,
 		}); err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 	}...)
 	_, err = b.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
-			Type:                   accounting_client.TransactionTypeTransfer,
+			Type:                   accounting_client.TransactionTypeDeposit,
 			ProductPaymentID:       checkPayment.ID.String(),
 			Note:                   string(checkPayment.PaymentReason),
 			PaymentReferenceNumber: sc.UniqueRefNo,
