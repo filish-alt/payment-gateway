@@ -63,7 +63,7 @@ func (p *pubsub) RouteEvent(ctx context.Context, msg dto.PubSubEvent) {
 			fmt.Errorf("handler not found for event type: %s", msg.Type),
 			"unroutable event",
 		)
-		p.logger.Error(ctx, "unable to route event",
+		p.logger.Warn(ctx, "unable to route event",
 			zap.Error(err),
 			zap.String("event_type", msg.Type),
 		)
