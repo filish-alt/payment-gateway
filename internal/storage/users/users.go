@@ -208,9 +208,12 @@ func (u *Users) GetUserPinData(ctx context.Context, ssoID string) (*dto.PinData,
 	pinData, err := u.db.GetUserPin(ctx, ssoID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			return &dto.PinData{
-				HasPin: false,
-			}, nil
+			err := errors.ErrNoRecordFound.Wrap(err, "user not found")
+			u.logger.Error(ctx, "user not found",
+				zap.Error(err),
+				zap.String("sso-id", ssoID))
+
+			return nil, err
 		}
 
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get user pin data")
