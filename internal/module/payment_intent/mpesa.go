@@ -84,13 +84,16 @@ func (p *paymentIntent) MpesaCallback(ctx context.Context,
 
 		return err
 	}
+
 	exists, err := p.userWalletPersistence.CheckTopupPaymentIntentExists(ctx, pID)
 	if err != nil {
 		return err
 	}
+
 	if exists {
 		return p.MpesaWalletCallback(ctx, param, pID)
 	}
+
 	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err

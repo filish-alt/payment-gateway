@@ -76,13 +76,16 @@ func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	exists, err := p.userWalletPersistence.CheckTopupPaymentIntentExists(ctx, pID)
 	if err != nil {
 		return nil, err
 	}
+
 	if exists {
 		return p.EnatbankWalletCallBackNotification(ctx, param, pID)
 	}
+
 	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
@@ -136,16 +139,17 @@ func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,
 func (p *paymentIntent) EnatbankWalletCallBackNotification(ctx context.Context,
 	param enatbank.WebPayConfirmation,
 	pID uuid.UUID) (*enatbank.WebPayConfirmationResponse, error) {
-
 	paymentIntent, err := p.userWalletPersistence.GetTopupPaymentIntentByID(ctx, pID)
 	if err != nil {
 		return nil, err
 	}
+
 	if paymentIntent.Status == constant.StatusSucceeded {
 		return &enatbank.WebPayConfirmationResponse{
 			AcknowledgementID: paymentIntent.ID,
 		}, nil
 	}
+
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
 		PaymentMethodName:      constant.EnatBank,
@@ -158,6 +162,7 @@ func (p *paymentIntent) EnatbankWalletCallBackNotification(ctx context.Context,
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.ErrorDescription
 	}
+
 	confirmation, err := p.webPaymentConfirmation(ctx, sc)
 	if err != nil {
 		return nil, err

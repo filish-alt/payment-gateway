@@ -137,10 +137,12 @@ func (t *telebirrCallBack) aUserHasInitiatedAWalletDepositWithTheFollowingDetail
 	}
 
 	t.paymentID = uuid.New()
+
 	ssoID, ok := t.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("sso id not found in the user table")
 	}
+
 	t.userID = ssoID
 	if err := t.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "topup_payment_intents",

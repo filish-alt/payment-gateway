@@ -26,10 +26,12 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 		// Todo: send failed callback
 		return nil
 	}
+
 	pm, err := b.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
 	if err != nil {
 		return err
 	}
+
 	checkPayment, err := b.userWalletPersistence.GetTopupPaymentIntentByID(ctx, sc.PaymentID)
 	if err != nil {
 		return err
@@ -47,6 +49,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 
 		return err
 	}
+
 	if checkPayment.ProviderID != "" {
 		err := errors.ErrBadRequest.New(
 			"payment is already processed by third party by this unique id")
@@ -66,6 +69,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 		}); err != nil {
 		return err
 	}
+
 	uID, err := uuid.Parse(checkPayment.UserID)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "invalid id")
@@ -74,10 +78,12 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 
 		return err
 	}
+
 	userSSO, err := b.sso.GetUserByID(ctx, uID)
 	if err != nil {
 		return err
 	}
+
 	user, err := b.userPersistence.GetUserByID(ctx, checkPayment.UserID)
 	if err != nil {
 		return err
@@ -98,6 +104,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 			Amount:               cash,
 		},
 	}...)
+
 	_, err = b.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeDeposit,
@@ -126,6 +133,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 
 		return err
 	}
+
 	payment, err := b.userWalletPersistence.UpdateTopupPaymentIntent(ctx,
 		dto.UpdateTopupPaymentIntent{
 			ID:     checkPayment.ID,
@@ -134,6 +142,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 	if err != nil {
 		return err
 	}
+
 	b.sendWebsocketMessage(ctx, payment.ID, constant.StatusSucceeded)
 
 	return nil

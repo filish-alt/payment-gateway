@@ -84,13 +84,16 @@ func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload tel
 
 		return err
 	}
+
 	exists, err := p.userWalletPersistence.CheckTopupPaymentIntentExists(ctx, pID)
 	if err != nil {
 		return err
 	}
+
 	if exists {
 		return p.teleBirrWalletWebNotification(ctx, payload, pID)
 	}
+
 	paymentIntent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
@@ -167,11 +170,13 @@ func (p *paymentIntent) teleBirrWalletWebNotification(ctx context.Context,
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = "Payment Failed"
 	}
+
 	err = p.userWalletPaymentConfirmation(ctx, sc)
 	if err != nil {
 		p.logger.Error(ctx, "failed to confirm telebirr payment",
 			zap.String("payment_id", pID.String()), zap.Error(err))
 		return err
 	}
+
 	return nil
 }

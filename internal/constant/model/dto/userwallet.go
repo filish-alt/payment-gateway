@@ -107,6 +107,7 @@ func (c InitDeposit) Validate() error {
 				if !ok || paymentMethodID == uuid.Nil {
 					return fmt.Errorf("payment method id must be a valid non-empty UUID")
 				}
+
 				return nil
 			},
 			),
