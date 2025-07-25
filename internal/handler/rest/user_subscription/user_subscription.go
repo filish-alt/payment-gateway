@@ -263,7 +263,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 //	@Produce		json
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
-//	@Router			/customer-subscriptions [get]
+//	@Router			/subscriptions [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)

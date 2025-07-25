@@ -148,7 +148,7 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
-			Path:    "/customer-subscriptions",
+			Path:    "/subscriptions",
 			Handler: handler.GetListOfCustomerSubscriptions,
 			Domain: []state.Domain{
 				authDomains.User,
