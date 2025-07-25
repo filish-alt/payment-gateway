@@ -361,9 +361,6 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 	if err != nil {
 		return nil, errors.ErrInternalServerError.Wrap(nil, "user not found in SSO (nil returned)")
 	}
-	if userdata == nil {
-		return nil, errors.ErrInternalServerError.Wrap(nil, "user not found in SSO (nil returned)")
-	}
 
 	cuPhone := userdata.Phone
 	if cuPhone != "" {
@@ -386,7 +383,10 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 	}
 	var transactions = []accounting_client.Transactions{}
 	for _, v := range resp.Data {
-		merchantIDStr := v.Transaction.Detail["merchant_id"].(string)
+		merchantIDStr, ok := v.Transaction.Detail["merchant_id"].(string)
+		if !ok {
+			return nil, errors.ErrInvalidUserInput.New("merchant_id not found in transaction detail")
+		}
 		merchantID, err := uuid.Parse(merchantIDStr)
 		if err != nil {
 			return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid merchant_id format")

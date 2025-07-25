@@ -257,7 +257,7 @@ func (c *customerPersistence) GetCustomerTransactions(ctx context.Context,
 		return nil, nil, err
 	}
 
-	var transactions []dto.GetCustomerTransactionsRow
+	transactions := make([]dto.GetCustomerTransactionsRow, 0, len(rows))
 	for _, row := range rows {
 		transactions = append(transactions, dto.GetCustomerTransactionsRow{
 			PaymentType:  constant.PaymentType(row.PaymentType),

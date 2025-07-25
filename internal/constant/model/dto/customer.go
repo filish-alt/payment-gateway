@@ -395,5 +395,5 @@ type GetCustomerTransactionsRow struct {
 	CreatedAt    time.Time            `json:"created_at"`
 	MerchantID   uuid.UUID            `json:"merchant_id"`
 	MerchantName string               `json:"merchant_name"`
-	MerchantLogo string               `json:"merchant_logo "`
+	MerchantLogo string               `json:"merchant_logo"`
 }
