@@ -388,7 +388,12 @@ type GetTopSpendingCustomersRow struct {
 	LastPurchase time.Time `json:"last_purchase"`
 }
 
-type GetCustomerTransactionVolumesRow struct {
-	OnetimeTotal   decimal.Decimal
-	RecurringTotal decimal.Decimal
+type GetCustomerTransactionsRow struct {
+	PaymentType  constant.PaymentType `json:"payment_type"`
+	Status       constant.Status      `json:"status"`
+	Amount       decimal.Decimal      `json:"amount"`
+	CreatedAt    time.Time            `json:"created_at"`
+	MerchantID   uuid.UUID            `json:"merchant_id"`
+	MerchantName string               `json:"merchant_name"`
+	MerchantLogo string               `json:"merchant_logo "`
 }

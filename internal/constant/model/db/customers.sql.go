@@ -186,48 +186,6 @@ func (q *Queries) GetCustomerByPhoneNum(ctx context.Context, arg GetCustomerByPh
 	return i, err
 }
 
-const getCustomerByPhoneNumNoMerchant = `-- name: GetCustomerByPhoneNumNoMerchant :one
-SELECT id, merchant_id, full_name, phone_number, email, status, created_at, updated_at, deleted_at from customers where phone_number = $1
-`
-
-func (q *Queries) GetCustomerByPhoneNumNoMerchant(ctx context.Context, phoneNumber string) (Customer, error) {
-	row := q.db.QueryRow(ctx, getCustomerByPhoneNumNoMerchant, phoneNumber)
-	var i Customer
-	err := row.Scan(
-		&i.ID,
-		&i.MerchantID,
-		&i.FullName,
-		&i.PhoneNumber,
-		&i.Email,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-	)
-	return i, err
-}
-
-const getCustomerTransactionVolumes = `-- name: GetCustomerTransactionVolumes :one
-SELECT
-  COALESCE(SUM(CASE WHEN payment_type = 'ONETIME' THEN amount ELSE 0 END), 0)::DECIMAL AS onetime_total,
-  COALESCE(SUM(CASE WHEN payment_type = 'RECURRING' THEN amount ELSE 0 END), 0)::DECIMAL AS recurring_total
-FROM payment_intents
-WHERE customer_id = $1
-  AND status = 'SUCCEEDED'
-`
-
-type GetCustomerTransactionVolumesRow struct {
-	OnetimeTotal   decimal.Decimal
-	RecurringTotal decimal.Decimal
-}
-
-func (q *Queries) GetCustomerTransactionVolumes(ctx context.Context, customerID uuid.UUID) (GetCustomerTransactionVolumesRow, error) {
-	row := q.db.QueryRow(ctx, getCustomerTransactionVolumes, customerID)
-	var i GetCustomerTransactionVolumesRow
-	err := row.Scan(&i.OnetimeTotal, &i.RecurringTotal)
-	return i, err
-}
-
 const getIncomingCustomerMetrics = `-- name: GetIncomingCustomerMetrics :one
 WITH aggregates AS (
   SELECT

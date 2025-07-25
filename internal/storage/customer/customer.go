@@ -234,33 +234,27 @@ func (c *customerPersistence) GetTopSpendingCustomers(
 	return topCustomers, metadata, nil
 }
 
-func (c *customerPersistence) GetCustomerByPhoneNumNoMerchant(ctx context.Context,
-	phone string) (*dto.Customer, error) {
-	cDB, err := c.persistenceQueries.GetCustomerByPhoneNumNoMerchant(ctx, phone)
+func (c *customerPersistence) GetCustomerTransactions(ctx context.Context,
+	phone string, param pagewave.FilterParams) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error) {
+	rows, metadata, err := c.persistenceQueries.GetCustomerTransactions(ctx, phone, param)
 	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err = errors.ErrNoRecordFound.Wrap(err, "customer not found")
-			c.logger.Error(ctx, "customer not found with this ID", zap.Error(err))
-
-			return nil, err
-		}
-
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get customer")
-		c.logger.Error(ctx, "unable to find customer due to db error", zap.Error(err))
-
-		return nil, err
+		c.logger.Error(ctx, "failed to fetch customer transactions", zap.Error(err),
+			zap.String("customer_phone", phone))
+		return nil, nil, err
 	}
 
-	return &dto.Customer{
-		ID:          cDB.ID,
-		MerchantID:  cDB.MerchantID,
-		FullName:    cDB.FullName.String,
-		PhoneNumber: cDB.PhoneNumber,
-		Email:       cDB.Email.String,
-		Status:      constant.Status(cDB.Status),
-		CreatedAt:   cDB.CreatedAt,
-		UpdatedAt:   cDB.UpdatedAt,
-	}, nil
+	var transactions []dto.GetCustomerTransactionsRow
+	for _, row := range rows {
+		transactions = append(transactions, dto.GetCustomerTransactionsRow{
+			PaymentType:  constant.PaymentType(row.PaymentType),
+			Status:       constant.Status(row.Status),
+			Amount:       row.Amount,
+			CreatedAt:    row.CreatedAt,
+			MerchantID:   row.MerchantID,
+			MerchantName: row.MerchantName,
+			MerchantLogo: row.MerchantLogo,
+		})
+	}
+
+	return transactions, metadata, nil
 }
-
-

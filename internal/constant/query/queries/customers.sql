@@ -179,5 +179,4 @@ SELECT
 FROM aggregates;
 
 
--- name: GetCustomerByPhoneNumNoMerchant :one
-SELECT * from customers where phone_number = $1;
+

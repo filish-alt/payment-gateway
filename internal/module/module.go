@@ -150,6 +150,10 @@ type Customer interface {
 	) (*dto.GetIncomingCustomerMetricsResponse, error)
 	GetTopSpendingCustomers(ctx context.Context, mID string,
 		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
+	GetCustomerTransactions(ctx context.Context,
+		ssoID string, param pagewave.PgnFltQueryParams) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error)
+	ListAllTransactionsCustomer(ctx context.Context,
+		param pagewave.PgnFltQueryParams, ssoID string) (*response.Response, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
