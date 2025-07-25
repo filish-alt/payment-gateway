@@ -15,6 +15,7 @@ CREATE TABLE topup_payment_intents (
     status payment_status NOT NULL DEFAULT 'PENDING',
     payment_reason payment_reason NOT NULL DEFAULT 'WALLET_TOPUP',
     reason_failed STRING NULL,
+    payment_method_id UUID NOT NULL,
     extra JSON NULL,
     return_url STRING NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -31,3 +32,7 @@ FOREIGN KEY (user_id) REFERENCES users(sso_id) ON DELETE CASCADE;
 ALTER TABLE topup_payment_intents
 ADD CONSTRAINT fk_topup_currency_id 
 FOREIGN KEY (currency_id) REFERENCES currencies(id) ON DELETE CASCADE;
+-- 6. Foreign key: payment_method → payment_methods(id)
+ALTER TABLE topup_payment_intents 
+ADD CONSTRAINT topup_payment_method_fkey 
+FOREIGN KEY (payment_method_id) REFERENCES payment_methods(id) ON DELETE CASCADE;
