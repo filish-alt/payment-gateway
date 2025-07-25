@@ -14304,13 +14304,15 @@ const docTemplate = `{
                 "RECURRING",
                 "ONETIME",
                 "BILLER",
-                "CANCEL"
+                "CANCEL",
+                "TOPUP"
             ],
             "x-enum-varnames": [
                 "PaymentTypeRecurring",
                 "PaymentTypeOneTime",
                 "PaymentTypeBiller",
-                "PaymentTypeCancel"
+                "PaymentTypeCancel",
+                "PaymentTypeTopUp"
             ]
         },
         "constant.QrCodeType": {
@@ -15684,6 +15686,10 @@ const docTemplate = `{
                     "description": "ID is the unique identifier for the deposit transaction.",
                     "type": "string"
                 },
+                "payment_method_id": {
+                    "description": "PaymentMethodID is the identifier for the payment method used in the deposit.",
+                    "type": "string"
+                },
                 "payment_reason": {
                     "description": "PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).",
                     "allOf": [
@@ -15691,6 +15697,10 @@ const docTemplate = `{
                             "$ref": "#/definitions/constant.PaymentReason"
                         }
                     ]
+                },
+                "provider_id": {
+                    "description": "ProviderID is the identifier from external payment processors.",
+                    "type": "string"
                 },
                 "reason_failed": {
                     "description": "ReasonFailed is an optional description of why the deposit failed, if applicable.",
@@ -15707,10 +15717,6 @@ const docTemplate = `{
                             "$ref": "#/definitions/constant.Status"
                         }
                     ]
-                },
-                "third_party_payment_id": {
-                    "description": "ThirdPartyPaymentID is the identifier from external payment processors.",
-                    "type": "string"
                 },
                 "topay_url": {
                     "description": "TopayURL is the URL for the user to complete the payment.",
@@ -16146,6 +16152,10 @@ const docTemplate = `{
                 },
                 "payment_method": {
                     "description": "paymentMethod to deposit from",
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "description": "PaymentMethodID is the identifier for the payment method used in the deposit.",
                     "type": "string"
                 },
                 "return_url": {

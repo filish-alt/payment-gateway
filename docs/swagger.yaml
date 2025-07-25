@@ -278,12 +278,14 @@ definitions:
     - ONETIME
     - BILLER
     - CANCEL
+    - TOPUP
     type: string
     x-enum-varnames:
     - PaymentTypeRecurring
     - PaymentTypeOneTime
     - PaymentTypeBiller
     - PaymentTypeCancel
+    - PaymentTypeTopUp
   constant.QrCodeType:
     enum:
     - DYNAMIC
@@ -1361,10 +1363,17 @@ definitions:
       id:
         description: ID is the unique identifier for the deposit transaction.
         type: string
+      payment_method_id:
+        description: PaymentMethodID is the identifier for the payment method used
+          in the deposit.
+        type: string
       payment_reason:
         allOf:
         - $ref: '#/definitions/constant.PaymentReason'
         description: PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).
+      provider_id:
+        description: ProviderID is the identifier from external payment processors.
+        type: string
       reason_failed:
         description: ReasonFailed is an optional description of why the deposit failed,
           if applicable.
@@ -1377,9 +1386,6 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.Status'
         description: Status indicates the current state of the deposit transaction.
-      third_party_payment_id:
-        description: ThirdPartyPaymentID is the identifier from external payment processors.
-        type: string
       topay_url:
         description: TopayURL is the URL for the user to complete the payment.
         type: string
@@ -1739,6 +1745,10 @@ definitions:
         type: object
       payment_method:
         description: paymentMethod to deposit from
+        type: string
+      payment_method_id:
+        description: PaymentMethodID is the identifier for the payment method used
+          in the deposit.
         type: string
       return_url:
         description: ReturnURL is the URL to redirect the user after completing the
