@@ -176,9 +176,11 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			return nil, nil, err
 		}
 		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(param.Filter, "customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
+			param.Filter = pagewave.AddFilter(
+				param.Filter, "customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
 		} else {
-			param.Filter = pagewave.CreateFilter("customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
+			param.Filter = pagewave.CreateFilter(
+				"customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
 		}
 
 	}
