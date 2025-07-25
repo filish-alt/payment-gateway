@@ -1001,6 +1001,7 @@ type Product struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
+	PictureUrl    sql.NullString
 }
 
 type QrCode struct {

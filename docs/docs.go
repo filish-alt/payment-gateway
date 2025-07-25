@@ -273,6 +273,53 @@ const docTemplate = `{
                     "200": {
                         "description": "PIN status retrieved",
                         "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSecurityStatus"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/status": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint returns the status of a user's PIN",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Get PIN Status",
+                "responses": {
+                    "200": {
+                        "description": "PIN status retrieved",
+                        "schema": {
                             "$ref": "#/definitions/doc.SuccessResponse"
                         }
                     },
@@ -358,7 +405,20 @@ const docTemplate = `{
                     "200": {
                         "description": "PIN verified successfully",
                         "schema": {
-                            "$ref": "#/definitions/doc.SuccessResponse"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.SessionData"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
@@ -10684,6 +10744,88 @@ const docTemplate = `{
                 }
             }
         },
+        "/subscriptions/{id}/cancel": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Cancel an active subscription.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-subscriptions"
+                ],
+                "summary": "Cancel Subscription",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
+                        "description": "cancel user subscrption detail",
+                        "name": "subscription",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CancelUserSubscriptions"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSubscription"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/activity-log": {
             "get": {
                 "description": "Retrieve a list of activity logs.",
@@ -14870,6 +15012,14 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ClientInfo": {
+            "type": "object",
+            "properties": {
+                "device_fingerprint": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Config": {
             "type": "object",
             "properties": {
@@ -16127,6 +16277,20 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.LoginSecurity": {
+            "type": "object",
+            "properties": {
+                "failed_attempts": {
+                    "type": "integer"
+                },
+                "locked": {
+                    "type": "boolean"
+                },
+                "locked_until": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Merchant": {
             "type": "object",
             "properties": {
@@ -16758,6 +16922,36 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.Pin": {
+            "type": "object",
+            "properties": {
+                "attempts": {
+                    "description": "Number of failed PIN attempts.",
+                    "type": "integer"
+                },
+                "locked": {
+                    "description": "Indicates if the PIN is currently locked.",
+                    "type": "boolean"
+                },
+                "locked_until": {
+                    "description": "Timestamp until which the PIN is locked (if applicable).",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PinData": {
+            "type": "object",
+            "properties": {
+                "has_pin": {
+                    "description": "Indicates whether the user has a PIN set.",
+                    "type": "boolean"
+                },
+                "pin_set_at": {
+                    "description": "Timestamp when the PIN was last set.",
+                    "type": "string"
+                }
+            }
+        },
         "dto.PlanDiscount": {
             "type": "object",
             "properties": {
@@ -17255,6 +17449,26 @@ const docTemplate = `{
                 },
                 "refresh_token": {
                     "description": "RefreshToken is the new refresh token.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SessionData": {
+            "type": "object",
+            "properties": {
+                "client_info": {
+                    "$ref": "#/definitions/dto.ClientInfo"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "type": "string"
+                },
+                "session_expires_at": {
+                    "type": "string"
+                },
+                "session_token": {
                     "type": "string"
                 }
             }
@@ -17804,6 +18018,23 @@ const docTemplate = `{
                 },
                 "phone_number": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.UserSecurityStatus": {
+            "type": "object",
+            "properties": {
+                "login_security": {
+                    "$ref": "#/definitions/dto.LoginSecurity"
+                },
+                "pin_data": {
+                    "$ref": "#/definitions/dto.PinData"
+                },
+                "pin_security": {
+                    "$ref": "#/definitions/dto.Pin"
+                },
+                "session_data": {
+                    "$ref": "#/definitions/dto.SessionData"
                 }
             }
         },
