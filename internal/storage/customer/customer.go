@@ -247,3 +247,28 @@ func (c *customerPersistence) GetTopSpendingCustomers(
 
 	return result, metadata, nil
 }
+
+func (c *customerPersistence) GetCustomerTransactions(ctx context.Context,
+	phone string, param pagewave.FilterParams) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error) {
+	rows, metadata, err := c.persistenceQueries.GetCustomerTransactions(ctx, phone, param)
+	if err != nil {
+		c.logger.Error(ctx, "failed to fetch customer transactions", zap.Error(err),
+			zap.String("customer_phone", phone))
+		return nil, nil, err
+	}
+
+	transactions := make([]dto.GetCustomerTransactionsRow, 0, len(rows))
+	for _, row := range rows {
+		transactions = append(transactions, dto.GetCustomerTransactionsRow{
+			PaymentType:  constant.PaymentType(row.PaymentType),
+			Status:       constant.Status(row.Status),
+			Amount:       row.Amount,
+			CreatedAt:    row.CreatedAt,
+			MerchantID:   row.MerchantID,
+			MerchantName: row.MerchantName,
+			MerchantLogo: row.MerchantLogo,
+		})
+	}
+
+	return transactions, metadata, nil
+}

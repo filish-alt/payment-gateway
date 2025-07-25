@@ -85,6 +85,17 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authorize(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Handler: handler.GetCustomerTransactionsListFromAccounting,
+			Path:    "/customer/transaction",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, customerRoutes, zapLogger, authDomains)

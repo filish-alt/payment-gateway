@@ -13,6 +13,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
+	
 )
 
 type Customer struct {
@@ -237,5 +238,71 @@ OFFSET $%d
 		},
 		Total: count,
 		Extra: param,
+	}, nil
+}
+
+func (q *PersistenceDB) GetCustomerTransactions(
+	ctx context.Context,
+	phone string,
+	param pagewave.FilterParams,
+) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error) {
+
+	baseWhere := "p.customer_id IN (SELECT id FROM customers WHERE phone = $1)"
+	filterParam := pagewave.GetFilterSQLWithCustomWhere(baseWhere, param)
+
+	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
+		`
+		p.payment_type,
+		p.status,
+		p.amount,
+		p.created_at,
+		p.merchant_id,
+		m.name AS merchant_name,
+		m.logo AS merchant_logo
+		`,
+	}, pagewave.Table{
+		Name:  "payment_intents",
+		Alias: "p",
+	}, []pagewave.JOIN{
+		{
+			Table:    pagewave.Table{Name: "merchants", Alias: "m"},
+			JoinType: "JOIN",
+			On:       "p.merchant_id = m.id",
+		},
+	}, filterParam)
+
+	rows, err := q.pool.Query(ctx, sql, phone)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+
+	var count int
+	var result []dto.GetCustomerTransactionsRow
+
+	for rows.Next() {
+		var i dto.GetCustomerTransactionsRow
+		if err := rows.Scan(
+			&i.PaymentType,
+			&i.Status,
+			&i.Amount,
+			&i.CreatedAt,
+			&i.MerchantID,
+			&i.MerchantName,
+			&i.MerchantLogo,
+			&count,
+		); err != nil {
+			return nil, nil, err
+		}
+		result = append(result, i)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	return result, &response.MetaData{
+		Total:        count,
+		FilterParams: param,
 	}, nil
 }

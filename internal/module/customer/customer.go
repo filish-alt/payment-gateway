@@ -2,13 +2,16 @@ package customer
 
 import (
 	"context"
+
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 
+	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
@@ -18,12 +21,21 @@ import (
 type customer struct {
 	log             logit.Logger
 	customerStorage storage.Customer
+	merchantStorage storage.Merchant
+	sso             platform.SSO
+	acc             accounting_client.AccountingClient
 }
 
-func Init(log logit.Logger, customerStorage storage.Customer) module.Customer {
+func Init(log logit.Logger, customerStorage storage.Customer,
+	merchantStorage storage.Merchant,
+	sso platform.SSO,
+	acc accounting_client.AccountingClient) module.Customer {
 	return &customer{
 		log:             log,
 		customerStorage: customerStorage,
+		merchantStorage: merchantStorage,
+		sso:             sso,
+		acc:             acc,
 	}
 }
 
@@ -268,4 +280,130 @@ func (c *customer) GetTopSpendingCustomers(ctx context.Context, mID string,
 	}
 
 	return c.customerStorage.GetTopSpendingCustomers(ctx, merchantID, param)
+}
+
+func (c *customer) GetCustomerTransactions(ctx context.Context,
+	ssoID string, param pagewave.PgnFltQueryParams) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error) {
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "p.payment_type",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+			DBName: "p.status",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "p.merchant_id",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		c.log.Error(ctx, "invalid filed provided for filter param", zap.Error(err))
+
+		return nil, nil, err
+	}
+	id, err := uuid.Parse(ssoID)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "invalid id")
+		c.log.Error(ctx, "error while parese user id", zap.Error(err),
+			zap.Any("user-id", id))
+
+		return nil, nil, err
+	}
+	userdata, err := c.sso.GetUserByID(ctx, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	return c.customerStorage.GetCustomerTransactions(ctx, userdata.Phone, filter)
+}
+
+func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
+	param pagewave.PgnFltQueryParams, ssoID string) (*response.Response, error) {
+	id, err := uuid.Parse(ssoID)
+	if err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "invalid id")
+		c.log.Error(ctx, "error while parese user id", zap.Error(err),
+			zap.Any("user-id", id))
+
+		return nil, err
+	}
+
+	userdata, err := c.sso.GetUserByID(ctx, id)
+	if err != nil {
+		return nil, errors.ErrInternalServerError.Wrap(nil, "user not found in SSO (nil returned)")
+	}
+
+	cuPhone := userdata.Phone
+	if cuPhone != "" {
+		if param.Filter != "" {
+			param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"customer_phone\":\"`+
+				cuPhone+`\"}"`)
+		} else {
+			param.Filter = pagewave.CreateFilter("detail", "@>", `{\"customer_phone\":\"`+
+				cuPhone+`\"}`)
+		}
+	}
+
+	resp, err := c.acc.GetTransactions(ctx, param)
+	if err != nil {
+		err = errors.ErrAccountingError.Wrap(err, "unable to get transactions")
+		c.log.Error(context.Background(),
+			"Error Transaction Module, unable to get accounting transactions", zap.Error(err))
+
+		return nil, err
+	}
+	var transactions = []accounting_client.Transactions{}
+	for _, v := range resp.Data {
+		merchantIDStr, ok := v.Transaction.Detail["merchant_id"].(string)
+		if !ok {
+			return nil, errors.ErrInvalidUserInput.New("merchant_id not found in transaction detail")
+		}
+		merchantID, err := uuid.Parse(merchantIDStr)
+		if err != nil {
+			return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid merchant_id format")
+		}
+
+		merchant, err := c.merchantStorage.GetMerchantByID(ctx, merchantID)
+		if err != nil {
+			return nil, err
+		}
+		v.Transaction.Detail["merchant_name"] = merchant.MerchantName
+		v.Transaction.Detail["merchant_logo"] = merchant.Logo
+		transactions = append(transactions, *v.Transaction)
+	}
+
+	return &response.Response{
+		OK:       true,
+		MetaData: (*response.MetaData)(resp.MetaData),
+		Data:     transactions,
+	}, nil
 }
