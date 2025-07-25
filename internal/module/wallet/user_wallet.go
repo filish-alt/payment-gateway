@@ -47,13 +47,14 @@ func (w *wallet) Deposit(ctx context.Context,
 	}
 
 	pay, err := w.walletPersistence.CreateTopupPaymentIntent(ctx, dto.InitDeposit{
-		UserID:        ssoID,
-		Amount:        param.Amount,
-		CurrencyID:    param.CurrencyID,
-		Status:        constant.StatusProcessing,
-		PaymentReason: string(constant.PaymentReasonWALLETTOPUP),
-		Extra:         param.Extra,
-		ReturnURL:     param.ReturnURL,
+		UserID:          ssoID,
+		Amount:          param.Amount,
+		CurrencyID:      param.CurrencyID,
+		Status:          constant.StatusProcessing,
+		PaymentReason:   string(constant.PaymentReasonWALLETTOPUP),
+		PaymentMethodID: param.PaymentMethod,
+		Extra:           param.Extra,
+		ReturnURL:       param.ReturnURL,
 	})
 	if err != nil {
 		return nil, err

@@ -16,6 +16,8 @@ type Deposit struct {
 	ID uuid.UUID `json:"id,omitempty"`
 	// ProviderID is the identifier from external payment processors.
 	ProviderID string `json:"provider_id,omitempty"`
+	// PaymentMethodID is the identifier for the payment method used in the deposit.
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 	// UserID is the SSO identifier of the user who initiated the deposit.
 	UserID string `json:"user_id,omitempty"`
 	// Amount is the total value of the deposit in decimal format.
@@ -48,6 +50,8 @@ type InitDeposit struct {
 	UserID string `json:"-"`
 	// Status indicates the current state of the deposit transaction.
 	Status constant.Status `json:"-"`
+	// PaymentMethodID is the identifier for the payment method used in the deposit.
+	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 	// Amount is the monetary value of the top-up in decimal format.
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// CurrencyID is the UUID representing the currency in which the top-up is made.

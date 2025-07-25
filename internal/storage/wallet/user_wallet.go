@@ -25,13 +25,14 @@ func (w *wallet) CreateTopupPaymentIntent(ctx context.Context,
 	}
 
 	payment, err := w.persistenceQueries.CreateTopupPaymentIntent(ctx, db.CreateTopupPaymentIntentParams{
-		UserID:        param.UserID,
-		Amount:        param.Amount,
-		CurrencyID:    param.CurrencyID,
-		Status:        db.PaymentStatus(param.Status),
-		PaymentReason: db.PaymentReason(param.PaymentReason),
-		Extra:         utils.MapJSONOrNull(extra),
-		ReturnUrl:     param.ReturnURL,
+		UserID:          param.UserID,
+		Amount:          param.Amount,
+		CurrencyID:      param.CurrencyID,
+		Status:          db.PaymentStatus(param.Status),
+		PaymentReason:   db.PaymentReason(param.PaymentReason),
+		Extra:           utils.MapJSONOrNull(extra),
+		ReturnUrl:       param.ReturnURL,
+		PaymentMethodID: param.PaymentMethodID,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create topup payment intent")
@@ -54,17 +55,18 @@ func (w *wallet) CreateTopupPaymentIntent(ctx context.Context,
 	}
 
 	return &dto.Deposit{
-		ID:            payment.ID,
-		UserID:        payment.UserID,
-		ProviderID:    payment.ProviderID.String,
-		Amount:        payment.Amount,
-		CurrencyID:    payment.CurrencyID,
-		Status:        constant.Status(payment.Status),
-		PaymentReason: constant.PaymentReason(payment.PaymentReason),
-		Extra:         extraMap,
-		ReturnURL:     payment.ReturnUrl,
-		CreatedAt:     payment.CreatedAt,
-		UpdatedAt:     payment.UpdatedAt,
+		ID:              payment.ID,
+		UserID:          payment.UserID,
+		ProviderID:      payment.ProviderID.String,
+		Amount:          payment.Amount,
+		CurrencyID:      payment.CurrencyID,
+		Status:          constant.Status(payment.Status),
+		PaymentReason:   constant.PaymentReason(payment.PaymentReason),
+		PaymentMethodID: payment.PaymentMethodID,
+		Extra:           extraMap,
+		ReturnURL:       payment.ReturnUrl,
+		CreatedAt:       payment.CreatedAt,
+		UpdatedAt:       payment.UpdatedAt,
 	}, nil
 }
 
@@ -115,18 +117,19 @@ func (w *wallet) UpdateTopupPaymentIntent(ctx context.Context,
 	}
 
 	return &dto.Deposit{
-		ID:            payment.ID,
-		UserID:        payment.UserID,
-		ProviderID:    payment.ProviderID.String,
-		Amount:        payment.Amount,
-		CurrencyID:    payment.CurrencyID,
-		Status:        constant.Status(payment.Status),
-		PaymentReason: constant.PaymentReason(payment.PaymentReason),
-		Extra:         extraMap,
-		ReturnURL:     payment.ReturnUrl,
-		ReasonFailed:  payment.ReasonFailed.String,
-		CreatedAt:     payment.CreatedAt,
-		UpdatedAt:     payment.UpdatedAt,
+		ID:              payment.ID,
+		UserID:          payment.UserID,
+		ProviderID:      payment.ProviderID.String,
+		Amount:          payment.Amount,
+		CurrencyID:      payment.CurrencyID,
+		Status:          constant.Status(payment.Status),
+		PaymentReason:   constant.PaymentReason(payment.PaymentReason),
+		PaymentMethodID: payment.PaymentMethodID,
+		Extra:           extraMap,
+		ReturnURL:       payment.ReturnUrl,
+		ReasonFailed:    payment.ReasonFailed.String,
+		CreatedAt:       payment.CreatedAt,
+		UpdatedAt:       payment.UpdatedAt,
 	}, nil
 }
 
@@ -169,17 +172,18 @@ func (w *wallet) GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (*
 	}
 
 	return &dto.Deposit{
-		ID:            payment.ID,
-		UserID:        payment.UserID,
-		ProviderID:    payment.ProviderID.String,
-		Amount:        payment.Amount,
-		CurrencyID:    payment.CurrencyID,
-		Status:        constant.Status(payment.Status),
-		PaymentReason: constant.PaymentReason(payment.PaymentReason),
-		Extra:         extraMap,
-		ReturnURL:     payment.ReturnUrl,
-		ReasonFailed:  payment.ReasonFailed.String,
-		CreatedAt:     payment.CreatedAt,
-		UpdatedAt:     payment.UpdatedAt,
+		ID:              payment.ID,
+		UserID:          payment.UserID,
+		ProviderID:      payment.ProviderID.String,
+		Amount:          payment.Amount,
+		CurrencyID:      payment.CurrencyID,
+		Status:          constant.Status(payment.Status),
+		PaymentReason:   constant.PaymentReason(payment.PaymentReason),
+		PaymentMethodID: payment.PaymentMethodID,
+		Extra:           extraMap,
+		ReturnURL:       payment.ReturnUrl,
+		ReasonFailed:    payment.ReasonFailed.String,
+		CreatedAt:       payment.CreatedAt,
+		UpdatedAt:       payment.UpdatedAt,
 	}, nil
 }
