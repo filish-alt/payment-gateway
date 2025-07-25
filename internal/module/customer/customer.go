@@ -393,11 +393,11 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 		}
 
 		merchant, err := c.merchantStorage.GetMerchantByID(ctx, merchantID)
-		v.Transaction.Detail["merchant_name"] = merchant.MerchantName
-		v.Transaction.Detail["merchant_logo"] = merchant.Logo
 		if err != nil {
 			return nil, err
 		}
+		v.Transaction.Detail["merchant_name"] = merchant.MerchantName
+		v.Transaction.Detail["merchant_logo"] = merchant.Logo
 		transactions = append(transactions, *v.Transaction)
 	}
 
