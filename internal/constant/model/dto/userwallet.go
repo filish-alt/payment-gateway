@@ -14,8 +14,8 @@ import (
 type Deposit struct {
 	// ID is the unique identifier for the deposit transaction.
 	ID uuid.UUID `json:"id,omitempty"`
-	// ThirdPartyPaymentID is the identifier from external payment processors.
-	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
+	// ProviderID is the identifier from external payment processors.
+	ProviderID string `json:"provider_id,omitempty"`
 	// UserID is the SSO identifier of the user who initiated the deposit.
 	UserID string `json:"user_id,omitempty"`
 	// Amount is the total value of the deposit in decimal format.
@@ -48,8 +48,6 @@ type InitDeposit struct {
 	UserID string `json:"-"`
 	// Status indicates the current state of the deposit transaction.
 	Status constant.Status `json:"-"`
-	// ThirdPartyPaymentID is the unique identifier of the payment from an external provider.
-	ThirdPartyPaymentID string `json:"-"`
 	// Amount is the monetary value of the top-up in decimal format.
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// CurrencyID is the UUID representing the currency in which the top-up is made.
@@ -73,8 +71,8 @@ type UpdateTopupPaymentIntent struct {
 	// ReasonFailed is an optional description of why the top-up payment intent failed, if applicable
 	Amount        decimal.Decimal `json:"amount,omitempty"`
 	PaymentReason constant.PaymentReason
-	// ThirdPartyPaymentID is the identifier from external payment processors.
-	ThirdPartyPaymentID string `json:"third_party_payment_id,omitempty"`
+	// ProviderID is the identifier from external payment processors.
+	ProviderID string `json:"provider_id,omitempty"`
 	// Extra contains any additional metadata or custom data related to the top-up payment intent.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// ReasonFailed is an optional description of why the top-up payment intent failed, if applicable

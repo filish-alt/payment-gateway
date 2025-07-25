@@ -32,7 +32,7 @@ func (q *Queries) CheckTopupPaymentIntentExists(ctx context.Context, id uuid.UUI
 
 const createTopupPaymentIntent = `-- name: CreateTopupPaymentIntent :one
 INSERT INTO topup_payment_intents (
-  third_party_payment_id,
+  provider_id,
   user_id,
   amount,
   currency_id,
@@ -44,23 +44,23 @@ INSERT INTO topup_payment_intents (
 VALUES (
   $1, $2, $3, $4, $5, $6, $7, $8
 )
-RETURNING id, third_party_payment_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
+RETURNING id, provider_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
 `
 
 type CreateTopupPaymentIntentParams struct {
-	ThirdPartyPaymentID sql.NullString
-	UserID              string
-	Amount              decimal.Decimal
-	CurrencyID          uuid.UUID
-	Status              PaymentStatus
-	PaymentReason       PaymentReason
-	Extra               pgtype.JSON
-	ReturnUrl           string
+	ProviderID    sql.NullString
+	UserID        string
+	Amount        decimal.Decimal
+	CurrencyID    uuid.UUID
+	Status        PaymentStatus
+	PaymentReason PaymentReason
+	Extra         pgtype.JSON
+	ReturnUrl     string
 }
 
 func (q *Queries) CreateTopupPaymentIntent(ctx context.Context, arg CreateTopupPaymentIntentParams) (TopupPaymentIntent, error) {
 	row := q.db.QueryRow(ctx, createTopupPaymentIntent,
-		arg.ThirdPartyPaymentID,
+		arg.ProviderID,
 		arg.UserID,
 		arg.Amount,
 		arg.CurrencyID,
@@ -72,7 +72,7 @@ func (q *Queries) CreateTopupPaymentIntent(ctx context.Context, arg CreateTopupP
 	var i TopupPaymentIntent
 	err := row.Scan(
 		&i.ID,
-		&i.ThirdPartyPaymentID,
+		&i.ProviderID,
 		&i.UserID,
 		&i.Amount,
 		&i.CurrencyID,
@@ -89,7 +89,7 @@ func (q *Queries) CreateTopupPaymentIntent(ctx context.Context, arg CreateTopupP
 }
 
 const getTopupPaymentIntentByID = `-- name: GetTopupPaymentIntentByID :one
-SELECT id, third_party_payment_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
+SELECT id, provider_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
 FROM topup_payment_intents
 WHERE id = $1 
   AND deleted_at IS NULL
@@ -100,7 +100,7 @@ func (q *Queries) GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (
 	var i TopupPaymentIntent
 	err := row.Scan(
 		&i.ID,
-		&i.ThirdPartyPaymentID,
+		&i.ProviderID,
 		&i.UserID,
 		&i.Amount,
 		&i.CurrencyID,
@@ -125,22 +125,22 @@ SET
   "status" = COALESCE($4, status),
   "extra" = COALESCE($5, extra),
   "reason_failed" = COALESCE($6, reason_failed),
-  "third_party_payment_id" = COALESCE($7, third_party_payment_id),
+  "provider_id" = COALESCE($7, provider_id),
   "updated_at" = NOW()
 WHERE
   id = $1
   AND deleted_at IS NULL 
-RETURNING id, third_party_payment_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
+RETURNING id, provider_id, user_id, amount, currency_id, status, payment_reason, reason_failed, extra, return_url, created_at, updated_at, deleted_at
 `
 
 type UpdateTopupPaymentIntentParams struct {
-	ID                  uuid.UUID
-	Amount              decimal.NullDecimal
-	PaymentReason       NullPaymentReason
-	Status              NullPaymentStatus
-	Extra               pgtype.JSON
-	ReasonFailed        sql.NullString
-	ThirdPartyPaymentID sql.NullString
+	ID            uuid.UUID
+	Amount        decimal.NullDecimal
+	PaymentReason NullPaymentReason
+	Status        NullPaymentStatus
+	Extra         pgtype.JSON
+	ReasonFailed  sql.NullString
+	ProviderID    sql.NullString
 }
 
 func (q *Queries) UpdateTopupPaymentIntent(ctx context.Context, arg UpdateTopupPaymentIntentParams) (TopupPaymentIntent, error) {
@@ -151,12 +151,12 @@ func (q *Queries) UpdateTopupPaymentIntent(ctx context.Context, arg UpdateTopupP
 		arg.Status,
 		arg.Extra,
 		arg.ReasonFailed,
-		arg.ThirdPartyPaymentID,
+		arg.ProviderID,
 	)
 	var i TopupPaymentIntent
 	err := row.Scan(
 		&i.ID,
-		&i.ThirdPartyPaymentID,
+		&i.ProviderID,
 		&i.UserID,
 		&i.Amount,
 		&i.CurrencyID,
