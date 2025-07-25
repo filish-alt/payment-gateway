@@ -3615,27 +3615,6 @@ paths:
       summary: Forget PIN
       tags:
       - auth
-  /auth/pin-status:
-    get:
-      consumes:
-      - application/json
-      description: This endpoint returns the status of a user's PIN
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: PIN status retrieved
-          schema:
-            $ref: '#/definitions/doc.SuccessResponse'
-        "400":
-          description: Invalid request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get PIN Status
-      tags:
-      - auth
   /auth/reset-pin:
     post:
       consumes:
@@ -3718,6 +3697,27 @@ paths:
       security:
       - BearerAuth: []
       summary: Set PIN
+      tags:
+      - auth
+  /auth/status:
+    get:
+      consumes:
+      - application/json
+      description: This endpoint returns the status of a user's PIN
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: PIN status retrieved
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get PIN Status
       tags:
       - auth
   /auth/token:
@@ -10111,6 +10111,44 @@ paths:
       summary: Get List of payment methods
       tags:
       - payment-methods
+  /subscriptions:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of customer subscriptions.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.UserSubscriptionDetail'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get List of customer subscriptions
+      tags:
+      - user-subscriptions
   /system/activity-log:
     get:
       consumes:

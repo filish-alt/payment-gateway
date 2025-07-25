@@ -261,8 +261,8 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
-//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Success		200			{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
