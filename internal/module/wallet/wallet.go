@@ -52,6 +52,7 @@ type wallet struct {
 	userPersistence          storage.Users
 	enatBankPlatform         platform.EnatBank
 	telebirrPlatform         platform.Telebirr
+	mpesaPlatform            platform.MPesa
 }
 
 func Init(logger logit.Logger,
@@ -69,6 +70,7 @@ func Init(logger logit.Logger,
 	userPersistence storage.Users,
 	enatBankPlatform platform.EnatBank,
 	telebirrPlatform platform.Telebirr,
+	mpesaPlatform platform.MPesa,
 ) module.Wallet {
 	return &wallet{
 		logger:                   logger,
@@ -86,6 +88,7 @@ func Init(logger logit.Logger,
 		userPersistence:          userPersistence,
 		enatBankPlatform:         enatBankPlatform,
 		telebirrPlatform:         telebirrPlatform,
+		mpesaPlatform:            mpesaPlatform,
 	}
 }
 
