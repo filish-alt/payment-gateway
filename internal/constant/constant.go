@@ -139,6 +139,7 @@ const (
 	PaymentTypeOneTime   PaymentType = "ONETIME"
 	PaymentTypeBiller    PaymentType = "BILLER"
 	PaymentTypeCancel    PaymentType = "CANCEL"
+	PaymentTypeTopUp     PaymentType = "TOPUP"
 )
 
 type TransactionType string
