@@ -126,9 +126,9 @@ func (a *auth) SetPin(c *gin.Context) {
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
-//	@Param			request	body		dto.VerifyPinRequest	true	"Verify PIN Request"
-//	@Success		200		{object}	doc.SuccessResponse		"PIN verified successfully"
-//	@Failure		400		{object}	response.ErrorResponse	"Invalid request"
+//	@Param			request	body		dto.VerifyPinRequest											true	"Verify PIN Request"
+//	@Success		200		{object}	doc.SuccessResponse{data=dto.SessionData,meta_data=interface{}}	"PIN verified successfully"
+//	@Failure		400		{object}	response.ErrorResponse											"Invalid request"
 //	@Security		BearerAuth
 //	@Router			/auth/verify-pin [post]
 func (a *auth) VerifyPin(c *gin.Context) {
@@ -304,8 +304,8 @@ func (a *auth) ConfirmResetPin(c *gin.Context) {
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
-//	@Success		200	{object}	doc.SuccessResponse		"PIN status retrieved"
-//	@Failure		400	{object}	response.ErrorResponse	"Invalid request"
+//	@Success		200	{object}	doc.SuccessResponse{data=dto.UserSecurityStatus,meta_data=interface{}}	"PIN status retrieved"
+//	@Failure		400	{object}	response.ErrorResponse													"Invalid request"
 //	@Security		BearerAuth
 //	@Router			/auth/status [get]
 func (a *auth) GetUserSecurityStatus(c *gin.Context) {
