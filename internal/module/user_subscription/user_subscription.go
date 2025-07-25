@@ -175,8 +175,12 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 			s.logger.Error(ctx, "unable to get sso user info", zap.Error(err))
 			return nil, nil, err
 		}
-		param = pagewave.PgnFltQueryParams{}
-		param.Filter = pagewave.CreateFilter("customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
+		if param.Filter != "" {
+			param.Filter = pagewave.AddFilter(param.Filter, "customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
+		} else {
+			param.Filter = pagewave.CreateFilter("customer_phone_number", "=", phonenumber.Parse(ssoUserInfo.Phone, "ET"))
+		}
+
 	}
 
 	params := []pagewave.FieldType{

@@ -261,8 +261,9 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@Success		200			{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
@@ -270,6 +271,16 @@ func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
 	defer cancel()
 
 	param := pagewave.PgnFltQueryParams{}
+
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		s.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
 	domain := string(constant.User)
 
 	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param, domain)
