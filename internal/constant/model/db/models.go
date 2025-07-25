@@ -1110,19 +1110,20 @@ type SplitPaymentRule struct {
 }
 
 type TopupPaymentIntent struct {
-	ID            uuid.UUID
-	ProviderID    sql.NullString
-	UserID        string
-	Amount        decimal.Decimal
-	CurrencyID    uuid.UUID
-	Status        PaymentStatus
-	PaymentReason PaymentReason
-	ReasonFailed  sql.NullString
-	Extra         pgtype.JSON
-	ReturnUrl     string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	DeletedAt     sql.NullTime
+	ID              uuid.UUID
+	ProviderID      sql.NullString
+	UserID          string
+	Amount          decimal.Decimal
+	CurrencyID      uuid.UUID
+	Status          PaymentStatus
+	PaymentReason   PaymentReason
+	ReasonFailed    sql.NullString
+	PaymentMethodID uuid.UUID
+	Extra           pgtype.JSON
+	ReturnUrl       string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
 }
 
 type Transaction struct {
