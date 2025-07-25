@@ -1,6 +1,6 @@
 -- name: CreateTopupPaymentIntent :one
 INSERT INTO topup_payment_intents (
-  third_party_payment_id,
+  provider_id,
   user_id,
   amount,
   currency_id,
@@ -22,7 +22,7 @@ SET
   "status" = COALESCE(sqlc.narg('status'), status),
   "extra" = COALESCE(sqlc.narg('extra'), extra),
   "reason_failed" = COALESCE(sqlc.narg('reason_failed'), reason_failed),
-  "third_party_payment_id" = COALESCE(sqlc.narg('third_party_payment_id'), third_party_payment_id),
+  "provider_id" = COALESCE(sqlc.narg('provider_id'), provider_id),
   "updated_at" = NOW()
 WHERE
   id = $1
