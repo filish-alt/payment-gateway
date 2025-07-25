@@ -278,12 +278,14 @@ definitions:
     - ONETIME
     - BILLER
     - CANCEL
+    - TOPUP
     type: string
     x-enum-varnames:
     - PaymentTypeRecurring
     - PaymentTypeOneTime
     - PaymentTypeBiller
     - PaymentTypeCancel
+    - PaymentTypeTopUp
   constant.QrCodeType:
     enum:
     - DYNAMIC
@@ -1361,10 +1363,17 @@ definitions:
       id:
         description: ID is the unique identifier for the deposit transaction.
         type: string
+      payment_method_id:
+        description: PaymentMethodID is the identifier for the payment method used
+          in the deposit.
+        type: string
       payment_reason:
         allOf:
         - $ref: '#/definitions/constant.PaymentReason'
         description: PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).
+      provider_id:
+        description: ProviderID is the identifier from external payment processors.
+        type: string
       reason_failed:
         description: ReasonFailed is an optional description of why the deposit failed,
           if applicable.
@@ -1377,9 +1386,6 @@ definitions:
         allOf:
         - $ref: '#/definitions/constant.Status'
         description: Status indicates the current state of the deposit transaction.
-      third_party_payment_id:
-        description: ThirdPartyPaymentID is the identifier from external payment processors.
-        type: string
       topay_url:
         description: TopayURL is the URL for the user to complete the payment.
         type: string
@@ -1739,6 +1745,10 @@ definitions:
         type: object
       payment_method:
         description: paymentMethod to deposit from
+        type: string
+      payment_method_id:
+        description: PaymentMethodID is the identifier for the payment method used
+          in the deposit.
         type: string
       return_url:
         description: ReturnURL is the URL to redirect the user after completing the
@@ -3672,7 +3682,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
       summary: Uploads an asset file to the server storage
       tags:
@@ -3888,7 +3899,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobilePaymentResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3930,7 +3942,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.CBEMobileQueryResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -3972,7 +3985,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/cbemobile.TokenResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4075,7 +4089,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.DiscountedSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4114,7 +4129,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4162,8 +4178,10 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
-                meta_data: {}
+                data:
+                  type: object
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4307,7 +4325,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid qr_data | Not found | Server error
@@ -4352,7 +4371,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4399,7 +4419,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Unauthorized | Server error
@@ -4465,7 +4486,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4512,7 +4534,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4553,7 +4576,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -4782,7 +4806,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5052,7 +5077,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5162,7 +5188,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5202,7 +5229,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/constant.StatusBool'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5242,7 +5270,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5277,7 +5306,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5322,7 +5352,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5430,7 +5461,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5475,7 +5507,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5523,8 +5556,10 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
-                meta_data: {}
+                data:
+                  type: object
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5697,7 +5732,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Server error
@@ -5738,7 +5774,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5784,7 +5821,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Unauthorized | Not found | Server error
@@ -5892,7 +5930,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5927,7 +5966,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -5973,7 +6013,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6024,7 +6065,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6066,7 +6108,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6106,7 +6149,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6210,7 +6254,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6250,7 +6295,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6292,7 +6338,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.WalletTransfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6380,7 +6427,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6421,7 +6469,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6471,7 +6520,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6555,7 +6605,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6607,7 +6658,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.MerchantBankAccount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -6758,7 +6810,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
       summary: Uploads an asset file to the server storage
       tags:
@@ -6954,7 +7007,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PartnerMerchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7148,7 +7202,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.GetActiveSubscribersMetricsResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7214,7 +7269,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.GetIncomingCustomerMetricsResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7436,7 +7492,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7555,7 +7612,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Discount'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7599,7 +7657,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/constant.StatusBool'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7638,7 +7697,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7685,7 +7745,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7790,7 +7851,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -7895,7 +7957,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8007,7 +8070,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8056,7 +8120,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8167,7 +8232,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8219,7 +8285,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentProviderConfig'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8274,7 +8341,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentTypeSummaryByMerchantResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8399,7 +8467,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Price'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Bad Request
@@ -8516,7 +8585,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8562,7 +8632,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8606,7 +8677,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8661,7 +8733,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8790,7 +8863,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PriceConfig'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8845,7 +8919,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Server error
@@ -8891,7 +8966,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -8942,7 +9018,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.QrCode'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid input | Unauthorized | Not found | Server error
@@ -8985,8 +9062,10 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
-                meta_data: {}
+                data:
+                  type: object
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9286,7 +9365,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscriptionDetail'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9336,7 +9416,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9386,7 +9467,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9535,7 +9617,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9579,7 +9662,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Transfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9937,7 +10021,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -9982,7 +10067,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10033,7 +10119,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10079,7 +10166,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.WalletTransfer'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10290,7 +10378,8 @@ paths:
             - properties:
                 data:
                   type: string
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
       summary: Uploads an asset file to the server storage
       tags:
@@ -10574,7 +10663,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Config'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10933,7 +11023,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -10974,7 +11065,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -11024,7 +11116,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Merchant'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -11152,7 +11245,8 @@ paths:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -11266,7 +11360,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Wallet'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -11370,7 +11465,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.PaymentIntent'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -11566,7 +11662,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Product'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request
@@ -12108,7 +12205,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/telebirr.CallBackResponse'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Bad Request
@@ -12213,7 +12311,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.Deposit'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid request format or missing fields
