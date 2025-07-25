@@ -509,6 +509,13 @@ func (a *auth) GetUserSecurityStatus(ctx context.Context,
 		}
 	}
 
+	pinData, err := a.userPersistence.GetUserPinData(ctx, ssoID)
+	if err != nil {
+		return nil, err
+	}
+
+	status.PinData = *pinData
+
 	return status, nil
 }
 

@@ -35,46 +35,40 @@ func (q *Queries) CheckIfProductExist(ctx context.Context, arg CheckIfProductExi
 }
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO "products" ("merchant_id", "name", "description", "branch_id")
-VALUES ($1, $2, $3, $4) 
-RETURNING id,merchant_id,name,description,branch_id,created_at,updated_at,status
+INSERT INTO "products" ("merchant_id","picture_url", "name", "description", "branch_id")
+VALUES ($1, $2, $3, $4,$5) 
+RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url
 `
 
 type CreateProductParams struct {
 	MerchantID  uuid.UUID
+	PictureUrl  sql.NullString
 	Name        string
 	Description sql.NullString
 	BranchID    uuid.NullUUID
 }
 
-type CreateProductRow struct {
-	ID          uuid.UUID
-	MerchantID  uuid.UUID
-	Name        string
-	Description sql.NullString
-	BranchID    uuid.NullUUID
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	Status      Status
-}
-
-func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (CreateProductRow, error) {
+func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
 	row := q.db.QueryRow(ctx, createProduct,
 		arg.MerchantID,
+		arg.PictureUrl,
 		arg.Name,
 		arg.Description,
 		arg.BranchID,
 	)
-	var i CreateProductRow
+	var i Product
 	err := row.Scan(
 		&i.ID,
-		&i.MerchantID,
 		&i.Name,
-		&i.Description,
 		&i.BranchID,
+		&i.MerchantID,
+		&i.Description,
+		&i.Status,
+		&i.UpgradePolicy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Status,
+		&i.DeletedAt,
+		&i.PictureUrl,
 	)
 	return i, err
 }
@@ -84,33 +78,12 @@ UPDATE "products" as us
 SET
 "deleted_at"=now()
 WHERE id = $1
-RETURNING 
-id, 
-name,
-branch_id,
-merchant_id,
-description,
-status,
-upgrade_policy,
-updated_at,
-created_at
+RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url
 `
 
-type DeleteProductRow struct {
-	ID            uuid.UUID
-	Name          string
-	BranchID      uuid.NullUUID
-	MerchantID    uuid.UUID
-	Description   sql.NullString
-	Status        Status
-	UpgradePolicy UpgradePolicy
-	UpdatedAt     time.Time
-	CreatedAt     time.Time
-}
-
-func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (DeleteProductRow, error) {
+func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (Product, error) {
 	row := q.db.QueryRow(ctx, deleteProduct, id)
-	var i DeleteProductRow
+	var i Product
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -119,8 +92,10 @@ func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (DeleteProduc
 		&i.Description,
 		&i.Status,
 		&i.UpgradePolicy,
-		&i.UpdatedAt,
 		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.PictureUrl,
 	)
 	return i, err
 }
@@ -133,6 +108,7 @@ SELECT
  p.merchant_id,
  p.description,
  p.status,
+ p.picture_url,
  p.upgrade_policy,
  p.created_at,
  p.updated_at,
@@ -177,6 +153,7 @@ type GetProductByIDRow struct {
 	MerchantID    uuid.UUID
 	Description   sql.NullString
 	Status        Status
+	PictureUrl    sql.NullString
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -193,6 +170,7 @@ func (q *Queries) GetProductByID(ctx context.Context, arg GetProductByIDParams) 
 		&i.MerchantID,
 		&i.Description,
 		&i.Status,
+		&i.PictureUrl,
 		&i.UpgradePolicy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -208,18 +186,10 @@ SET
 "status" = COALESCE($4, status),
 "description" = COALESCE($5, description),
 "upgrade_policy" = COALESCE($6, upgrade_policy),
+"picture_url" = COALESCE($7, picture_url),
 "updated_at"=now()
 WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
-RETURNING 
-id, 
-name,
-branch_id,
-merchant_id,
-description,
-status,
-upgrade_policy,
-updated_at,
-created_at
+RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url
 `
 
 type UpdateProductParams struct {
@@ -229,21 +199,10 @@ type UpdateProductParams struct {
 	Status        NullStatus
 	Description   sql.NullString
 	UpgradePolicy NullUpgradePolicy
+	PictureUrl    sql.NullString
 }
 
-type UpdateProductRow struct {
-	ID            uuid.UUID
-	Name          string
-	BranchID      uuid.NullUUID
-	MerchantID    uuid.UUID
-	Description   sql.NullString
-	Status        Status
-	UpgradePolicy UpgradePolicy
-	UpdatedAt     time.Time
-	CreatedAt     time.Time
-}
-
-func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error) {
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
 	row := q.db.QueryRow(ctx, updateProduct,
 		arg.ID,
 		arg.MerchantID,
@@ -251,8 +210,9 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (U
 		arg.Status,
 		arg.Description,
 		arg.UpgradePolicy,
+		arg.PictureUrl,
 	)
-	var i UpdateProductRow
+	var i Product
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -261,8 +221,10 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (U
 		&i.Description,
 		&i.Status,
 		&i.UpgradePolicy,
-		&i.UpdatedAt,
 		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.PictureUrl,
 	)
 	return i, err
 }

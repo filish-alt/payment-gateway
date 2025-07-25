@@ -63,7 +63,7 @@ func (p *pubsub) RouteEvent(ctx context.Context, msg dto.PubSubEvent) {
 			fmt.Errorf("handler not found for event type: %s", msg.Type),
 			"unroutable event",
 		)
-		p.logger.Error(ctx, "unable to route event",
+		p.logger.Warn(ctx, "unable to route event",
 			zap.Error(err),
 			zap.String("event_type", msg.Type),
 		)
@@ -133,8 +133,8 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		// Use redsync for distributed locking
 		mutex := p.redSync.NewMutex(lockKey,
 			redsync.WithExpiry(p.processedKeyTTL),
-			redsync.WithTries(3),
-			redsync.WithRetryDelay(100*time.Millisecond),
+			redsync.WithTries(1),
+			redsync.WithRetryDelay(10*time.Millisecond),
 		)
 
 		if err := mutex.LockContext(ctx); err != nil {
@@ -148,40 +148,11 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 
 		// CRITICAL: Set up defer to release lock immediately after acquisition
 		defer func() {
-			// Use a new context for unlocking to ensure it runs even if the original context times out
 			if ok, err := mutex.UnlockContext(context.Background()); !ok || err != nil {
 				p.logger.Error(context.Background(), "failed to release lock",
 					zap.String("key", lockKey), zap.Error(err))
 			}
 		}()
-
-		// Double-check if already processed after getting lock
-		// alreadyProcessed, err := p.client.Exists(ctx, processedKey).Result()
-		// if err != nil {
-		// 	p.logger.Error(ctx, "failed to double-check if key is already processed",
-		// 		zap.String("key", expiredKey),
-		// 		zap.Error(err))
-
-		// 	return
-		// }
-
-		// if alreadyProcessed == 1 {
-		// 	p.logger.Info(ctx, "key already processed by another server after lock acquisition, skipping",
-		// 		zap.String("key", expiredKey))
-		// 	return
-		// }
-
-		// // Mark the key as processed with TTL
-		// if err := p.client.Set(ctx, processedKey, p.serverID.String(), p.processedKeyTTL).Err(); err != nil {
-		// 	p.logger.Error(ctx, "critical: failed to mark key as processed, aborting",
-		// 		zap.String("key", expiredKey),
-		// 		zap.Error(err))
-		// 	// DO NOT continue processing if we can't mark the key.
-		// 	// This prevents duplicate processing. The lock will be released
-		// 	// and another server can retry the entire operation.
-		// 	return
-		// }
-
 		p.logger.Info(ctx, "processing key expiration",
 			zap.String("key", msg.Payload),
 			zap.String("channel", msg.Channel),
@@ -209,7 +180,6 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 
 		return
 	}
-
 	// Handle other message types
 	var event dto.PubSubEvent
 	if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {

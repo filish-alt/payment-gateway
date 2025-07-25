@@ -5,9 +5,9 @@ from products
 where LOWER('name')=LOWER($1) and  merchant_id=$2 and branch_id =$3 and deleted_at is null) AS product_exists;
 
 -- name: CreateProduct :one
-INSERT INTO "products" ("merchant_id", "name", "description", "branch_id")
-VALUES ($1, $2, $3, $4) 
-RETURNING id,merchant_id,name,description,branch_id,created_at,updated_at,status;
+INSERT INTO "products" ("merchant_id","picture_url", "name", "description", "branch_id")
+VALUES ($1, $2, $3, $4,$5) 
+RETURNING *;
 
 -- name: GetProductByID :one
 SELECT
@@ -17,6 +17,7 @@ SELECT
  p.merchant_id,
  p.description,
  p.status,
+ p.picture_url,
  p.upgrade_policy,
  p.created_at,
  p.updated_at,
@@ -55,31 +56,14 @@ SET
 "status" = COALESCE(sqlc.narg('status'), status),
 "description" = COALESCE(sqlc.narg('description'), description),
 "upgrade_policy" = COALESCE(sqlc.narg('upgrade_policy'), upgrade_policy),
+"picture_url" = COALESCE(sqlc.narg('picture_url'), picture_url),
 "updated_at"=now()
 WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
-RETURNING 
-id, 
-name,
-branch_id,
-merchant_id,
-description,
-status,
-upgrade_policy,
-updated_at,
-created_at;
+RETURNING *;
 
 -- name: DeleteProduct :one
 UPDATE "products" as us
 SET
 "deleted_at"=now()
 WHERE id = $1
-RETURNING 
-id, 
-name,
-branch_id,
-merchant_id,
-description,
-status,
-upgrade_policy,
-updated_at,
-created_at;
+RETURNING *;
