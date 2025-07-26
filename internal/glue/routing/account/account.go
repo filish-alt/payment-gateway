@@ -65,7 +65,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.System,
 			},
-			Permission: permissions[prm.ViewDashboardOverview],
+			Permission: permissions[prm.GetTransactionsList],
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),

@@ -79,6 +79,7 @@ const (
 	ListActivityLogs             Permissions = "list-activity-logs"
 	WalletTransfer               Permissions = "wallet-to-wallet-transfer"
 	UploadAsset                  Permissions = "upload-asset"
+	GetTransactionsList          Permissions = "get-transactions-list"
 	ViewDashboardOverview        Permissions = "view-dashboard-overview"
 )
 
@@ -1114,6 +1115,19 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 					Effect:   opa.Allow,
 					Action:   http.MethodPost,
 					Resource: "payment-gateway:assets:upload",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		GetTransactionsList: {
+			{
+				Name:        "get transactions list",
+				Description: "Allows to get transactions list",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:transactions:get-transactions-list",
 					Fields:   []string{"*"},
 				},
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
