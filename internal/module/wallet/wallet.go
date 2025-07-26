@@ -281,9 +281,10 @@ func (w *wallet) GetMerchantWallets(ctx context.Context,
 			DBName: "w.description",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "w.merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "w.merchant_id",
+			DisableSearch: true,
 		},
 		{
 			Name:   "status",

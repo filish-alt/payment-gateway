@@ -154,6 +154,7 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 //	@param			subscription	body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/subscriptions/{id}/cancel [patch]
 //	@Router			/internal/subscriptions/{id}/cancel [patch]
 //	@Router			/merchants/{merchant_id}/subscriptions/{id}/cancel [patch]
 //	@security		BearerAuth
@@ -172,7 +173,7 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 		return
 	}
 
-	mID, _, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
 	if err != nil {
 		s.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -182,7 +183,7 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 		return
 	}
 
-	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"), mID)
+	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"), mID, domain)
 	if err != nil {
 		_ = c.Error(err)
 		return

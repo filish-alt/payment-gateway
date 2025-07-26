@@ -709,6 +709,11 @@ definitions:
           * WEB
         example: WEB
     type: object
+  dto.ClientInfo:
+    properties:
+      device_fingerprint:
+        type: string
+    type: object
   dto.Config:
     properties:
       created_at:
@@ -1044,6 +1049,10 @@ definitions:
       name:
         description: Name of the product
         example: Product A
+        type: string
+      picture_url:
+        description: picture URL of the product
+        example: https://example.com/product-a.jpg
         type: string
     type: object
   dto.CreateQrCode:
@@ -1721,6 +1730,15 @@ definitions:
         description: WalletID identifies the wallet to be used for the payment
         type: string
     type: object
+  dto.LoginSecurity:
+    properties:
+      failed_attempts:
+        type: integer
+      locked:
+        type: boolean
+      locked_until:
+        type: string
+    type: object
   dto.Merchant:
     properties:
       address:
@@ -2185,6 +2203,27 @@ definitions:
       summary:
         $ref: '#/definitions/dto.PaymentTypeSummary'
     type: object
+  dto.Pin:
+    properties:
+      attempts:
+        description: Number of failed PIN attempts.
+        type: integer
+      locked:
+        description: Indicates if the PIN is currently locked.
+        type: boolean
+      locked_until:
+        description: Timestamp until which the PIN is locked (if applicable).
+        type: string
+    type: object
+  dto.PinData:
+    properties:
+      has_pin:
+        description: Indicates whether the user has a PIN set.
+        type: boolean
+      pin_set_at:
+        description: Timestamp when the PIN was last set.
+        type: string
+    type: object
   dto.PlanDiscount:
     properties:
       amount:
@@ -2441,6 +2480,10 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
+      picture_url:
+        description: product picture URL
+        example: https://example.com/product-a.jpg
+        type: string
       prices:
         description: Prices associated with the product
         items:
@@ -2596,6 +2639,19 @@ definitions:
         type: boolean
       refresh_token:
         description: RefreshToken is the new refresh token.
+        type: string
+    type: object
+  dto.SessionData:
+    properties:
+      client_info:
+        $ref: '#/definitions/dto.ClientInfo'
+      created_at:
+        type: string
+      last_activity_at:
+        type: string
+      session_expires_at:
+        type: string
+      session_token:
         type: string
     type: object
   dto.SetPinRequest:
@@ -2917,12 +2973,16 @@ definitions:
         description: Name of the product.
         example: Product A
         type: string
-      status:
+      picture_url:
         description: |-
           Status of the product
           * PENDING
           * ACTIVE
           * INACTIVE
+          picture URL of the product
+        example: https://example.com/product-a.jpg
+        type: string
+      status:
         example: ACTIVE
         type: string
       upgrade_policy:
@@ -3038,6 +3098,17 @@ definitions:
         $ref: '#/definitions/constant.InvitationType'
       phone_number:
         type: string
+    type: object
+  dto.UserSecurityStatus:
+    properties:
+      login_security:
+        $ref: '#/definitions/dto.LoginSecurity'
+      pin_data:
+        $ref: '#/definitions/dto.PinData'
+      pin_security:
+        $ref: '#/definitions/dto.Pin'
+      session_data:
+        $ref: '#/definitions/dto.SessionData'
     type: object
   dto.UserSubscription:
     properties:
@@ -3710,7 +3781,13 @@ paths:
         "200":
           description: PIN status retrieved
           schema:
-            $ref: '#/definitions/doc.SuccessResponse'
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserSecurityStatus'
+                meta_data: {}
+              type: object
         "400":
           description: Invalid request
           schema:
@@ -3764,7 +3841,13 @@ paths:
         "200":
           description: PIN verified successfully
           schema:
-            $ref: '#/definitions/doc.SuccessResponse'
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.SessionData'
+                meta_data: {}
+              type: object
         "400":
           description: Invalid request
           schema:
@@ -4542,6 +4625,56 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
+  /customer/transaction:
+    get:
+      consumes:
+      - application/json
+      description: list of customer transactions
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.Transactions'
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of all transactions
+      tags:
+      - Transaction
   /internal/callback-histories:
     get:
       consumes:
@@ -10172,6 +10305,56 @@ paths:
       security:
       - BearerAuth: []
       summary: Get List of customer subscriptions
+      tags:
+      - user-subscriptions
+  /subscriptions/{id}/cancel:
+    patch:
+      consumes:
+      - application/json
+      description: Cancel an active subscription.
+      parameters:
+      - description: subscription id
+        in: path
+        name: id
+        type: string
+      - description: cancel user subscrption detail
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CancelUserSubscriptions'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserSubscription'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cancel Subscription
       tags:
       - user-subscriptions
   /system/activity-log:
