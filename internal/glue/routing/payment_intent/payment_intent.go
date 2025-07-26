@@ -192,7 +192,7 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
 			},
-			Permission: permissions[prm.GetTransactionSummary],
+			Permission: permissions[prm.ViewDashboardOverview],
 		},
 		{
 			Method:  http.MethodGet,
@@ -201,7 +201,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
-			Permission: permissions[prm.ViewPaymentTypeSummary],
+			Permission: permissions[prm.ViewDashboardOverview],
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
