@@ -53,7 +53,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
-			Permission: permissions[prm.ViewActiveSubscribersMetrics],
+			Permission: permissions[prm.ViewDashboardOverview],
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
@@ -66,7 +66,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
-			Permission: permissions[prm.ViewCustomerMetrics],
+			Permission: permissions[prm.ViewDashboardOverview],
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
@@ -79,7 +79,7 @@ func InitRoute(grp *gin.RouterGroup,
 			Domain: []state.Domain{
 				authDomains.Merchant,
 			},
-			Permission: permissions[prm.ViewTopSpendingCustomers],
+			Permission: permissions[prm.ViewDashboardOverview],
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.Authorize(),
@@ -88,7 +88,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetCustomerTransactionsListFromAccounting,
-			Path:    "/customer/transaction",
+			Path:    "/transaction",
 			Domain: []state.Domain{
 				authDomains.User,
 			},

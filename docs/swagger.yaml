@@ -1050,6 +1050,10 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
+      picture_url:
+        description: picture URL of the product
+        example: https://example.com/product-a.jpg
+        type: string
     type: object
   dto.CreateQrCode:
     properties:
@@ -2476,6 +2480,10 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
+      picture_url:
+        description: product picture URL
+        example: https://example.com/product-a.jpg
+        type: string
       prices:
         description: Prices associated with the product
         items:
@@ -2965,12 +2973,16 @@ definitions:
         description: Name of the product.
         example: Product A
         type: string
-      status:
+      picture_url:
         description: |-
           Status of the product
           * PENDING
           * ACTIVE
           * INACTIVE
+          picture URL of the product
+        example: https://example.com/product-a.jpg
+        type: string
+      status:
         example: ACTIVE
         type: string
       upgrade_policy:
@@ -3776,27 +3788,6 @@ paths:
                   $ref: '#/definitions/dto.UserSecurityStatus'
                 meta_data: {}
               type: object
-        "400":
-          description: Invalid request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get PIN Status
-      tags:
-      - auth
-  /auth/status:
-    get:
-      consumes:
-      - application/json
-      description: This endpoint returns the status of a user's PIN
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: PIN status retrieved
-          schema:
-            $ref: '#/definitions/doc.SuccessResponse'
         "400":
           description: Invalid request
           schema:
@@ -4634,56 +4625,6 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
-  /customer/transaction:
-    get:
-      consumes:
-      - application/json
-      description: list of customer transactions
-      parameters:
-      - description: Filter holds an array of object of type Filter
-        in: query
-        name: filter
-        type: string
-      - description: LinkOperator is the operator used to link multiple filters
-        in: query
-        name: link_operator
-        type: string
-      - description: Page is the page number to return
-        in: query
-        name: page
-        type: integer
-      - description: PerPage is the number of values per page
-        in: query
-        name: per_page
-        type: integer
-      - description: Search holds a search string
-        in: query
-        name: search
-        type: string
-      - description: Sort holds an object string of type Sort
-        in: query
-        name: sort
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/doc.Transactions'
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get list of all transactions
-      tags:
-      - Transaction
   /internal/callback-histories:
     get:
       consumes:
@@ -12230,6 +12171,56 @@ paths:
       summary: Telebirr Web Payment Notification
       tags:
       - payments
+  /transaction:
+    get:
+      consumes:
+      - application/json
+      description: list of customer transactions
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.Transactions'
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of all transactions
+      tags:
+      - Transaction
   /user/currencies:
     get:
       consumes:
