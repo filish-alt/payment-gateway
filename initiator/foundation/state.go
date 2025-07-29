@@ -35,6 +35,7 @@ type State struct {
 	RedisConfig            state.RedisConfig
 	AirtimeConfig          state.AirtimeConfig
 	SMSCred                state.SMSCred
+	SMSMessage             state.SMSMessage
 	Cbemobile              state.Cbemobile
 	CallBackConfig         state.CallBackConfig
 	QRCode                 state.QRCodeConfig
@@ -378,6 +379,18 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		URL:   viper.GetString("platforms.sms.url"),
 	}
 
+	smsMessage := state.SMSMessage{
+		Message:     viper.GetString("platforms.message"),
+		UserURL:     viper.GetString("platforms.inivitation_url_user"),
+		MerchantURL: viper.GetString("platforms.inivitation_url_merchant"),
+	}
+
+	if err := smsMessage.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some sms message configs",
+			zap.Error(err),
+		)
+	}
+
 	cbemobile := state.Cbemobile{
 		ExpireAt: time.Second * time.Duration(viper.GetInt64(
 			"platforms.biller.cbe_mobile.expire_time")),
@@ -466,6 +479,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		RedisConfig:     redisConfig,
 		AirtimeConfig:   airtimeconf,
 		SMSCred:         smsCred,
+		SMSMessage:      smsMessage,
 		Cbemobile:       cbemobile,
 		CallBackConfig:  callBackConfig,
 		QRCode:          qrCodeConfig,
