@@ -16,3 +16,8 @@ Feature: Get the List of User Subscriptions
     When the user send get list of user subscriptions request
     Then the response status code should be 200
     And the system should return User subscriptions list
+
+  Scenario: Successfully gets the list of a customer's subscriptions
+    And I am logged in as a customer user
+    When the user send get list of customer subscriptions request
+    Then the response status code should be 200

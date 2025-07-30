@@ -11,10 +11,6 @@ type Permissions string
 
 const (
 	ListCustomers                Permissions = "list-customers"
-	ViewCustomerMetrics          Permissions = "view-customer-metrics"
-	ViewActiveSubscribersMetrics Permissions = "view-active-subscribers-metrics"
-	ViewTopSpendingCustomers     Permissions = "view-top-spending-customers"
-	ViewPaymentTypeSummary       Permissions = "view-payment-type-summary"
 	CreateMerchant               Permissions = "create-merchant-account"
 	GetMerchantDetail            Permissions = "get-merchant-detail"
 	GetMerchantDetailByTinNumber Permissions = "get-merchant-detail-by-tin-number"
@@ -69,8 +65,6 @@ const (
 	ListMerchantPaymentKeys      Permissions = "list-merchant-payment-keys"
 	DeleteMerchantKey            Permissions = "delete-merchant-key"
 	DeleteMerchantPaymentKey     Permissions = "delete-merchant-payment-key"
-	GetAccountDetails            Permissions = "get-account-details"
-	GetTransactionsList          Permissions = "get-transactions-list"
 	CreateGigWallet              Permissions = "create-gig-wallet"
 	GetWallet                    Permissions = "get-wallet-information"
 	UpdateWallet                 Permissions = "update-wallet-information"
@@ -85,7 +79,8 @@ const (
 	ListActivityLogs             Permissions = "list-activity-logs"
 	WalletTransfer               Permissions = "wallet-to-wallet-transfer"
 	UploadAsset                  Permissions = "upload-asset"
-	GetTransactionSummary        Permissions = "get-transaction-summary"
+	GetTransactionsList          Permissions = "get-transactions-list"
+	ViewDashboardOverview        Permissions = "view-dashboard-overview"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -103,67 +98,6 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{
 					authDomains.Merchant.ID,
 					authDomains.System.ID,
-				},
-			},
-		},
-		ViewCustomerMetrics: {
-			{
-				Name:        "View Customer Metrics",
-				Description: "Allows viewing incoming customer metrics",
-				Statement: opa.Statement{
-					Action:   http.MethodGet,
-					Resource: "payment-gateway:customers:incoming-metrics:view",
-					Fields:   []string{"*"},
-					Effect:   opa.Allow,
-				},
-				Domains: []string{
-					authDomains.Merchant.ID,
-				},
-			},
-		},
-
-		ViewActiveSubscribersMetrics: {
-			{
-				Name:        "View Active Subscribers Metrics",
-				Description: "Allows viewing active subscriber metrics for a merchant",
-				Statement: opa.Statement{
-					Action:   http.MethodGet,
-					Resource: "payment-gateway:customers:active-subscribers:metrics:view",
-					Fields:   []string{"*"},
-					Effect:   opa.Allow,
-				},
-				Domains: []string{
-					authDomains.Merchant.ID,
-				},
-			},
-		},
-		ViewTopSpendingCustomers: {
-			{
-				Name:        "View Top Spending Customers",
-				Description: "Allows viewing the top spending customers",
-				Statement: opa.Statement{
-					Action:   http.MethodGet,
-					Resource: "payment-gateway:customers:view-top-spending",
-					Fields:   []string{"*"},
-					Effect:   opa.Allow,
-				},
-				Domains: []string{
-					authDomains.Merchant.ID,
-				},
-			},
-		},
-		ViewPaymentTypeSummary: {
-			{
-				Name:        "View Payment Type Summary",
-				Description: "Allows viewing payment type distribution analytics",
-				Statement: opa.Statement{
-					Action:   http.MethodGet,
-					Resource: "payment-gateway:customers:view-payment-type-summary",
-					Fields:   []string{"*"},
-					Effect:   opa.Allow,
-				},
-				Domains: []string{
-					authDomains.Merchant.ID,
 				},
 			},
 		},
@@ -1000,33 +934,7 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID},
 			},
 		},
-		GetAccountDetails: {
-			{
-				Name:        "get account details",
-				Description: "Allows to get account details",
-				Statement: opa.Statement{
-					Effect:   opa.Allow,
-					Action:   http.MethodGet,
-					Resource: "payment-gateway:accounts:get-account-details",
-					Fields:   []string{"*"},
-				},
-				Domains: []string{authDomains.Merchant.ID},
-			},
-		},
 
-		GetTransactionsList: {
-			{
-				Name:        "get transactions list",
-				Description: "Allows to get transactions list",
-				Statement: opa.Statement{
-					Effect:   opa.Allow,
-					Action:   http.MethodGet,
-					Resource: "payment-gateway:transactions:get-transactions-list",
-					Fields:   []string{"*"},
-				},
-				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
-			},
-		},
 		CreateGigWallet: {
 			{
 				Name:        "Create gig wallet",
@@ -1212,13 +1120,26 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
 			},
 		},
-		GetTransactionSummary: {
+		GetTransactionsList: {
 			{
-				Name:        "Get Transaction Summary",
-				Description: "Allows Getting Transaction summary in given period",
+				Name:        "get transactions list",
+				Description: "Allows to get transactions list",
+				Statement: opa.Statement{
+					Effect:   opa.Allow,
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:transactions:get-transactions-list",
+					Fields:   []string{"*"},
+				},
+				Domains: []string{authDomains.Merchant.ID, authDomains.System.ID},
+			},
+		},
+		ViewDashboardOverview: {
+			{
+				Name:        "View Dashboard Overview",
+				Description: "Allows viewing Dashboard overview",
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
-					Resource: "payment-gateway:payment-intents:list",
+					Resource: "payment-gateway:dashboard:view",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},

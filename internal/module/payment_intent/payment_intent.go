@@ -462,14 +462,16 @@ func (p *paymentIntent) GetPaymentList(
 			DBName: "p.amount",
 		},
 		{
-			Name:   "currency_id",
-			Type:   pagewave.String,
-			DBName: "p.currency_id",
+			Name:          "currency_id",
+			Type:          pagewave.String,
+			DBName:        "p.currency_id",
+			DisableSearch: true,
 		},
 		{
-			Name:   "branch_id",
-			Type:   pagewave.String,
-			DBName: "p.branch_id",
+			Name:          "branch_id",
+			Type:          pagewave.String,
+			DBName:        "p.branch_id",
+			DisableSearch: true,
 		},
 		{
 			Name:   "bill_ref_no",
@@ -537,9 +539,10 @@ func (p *paymentIntent) GetPaymentList(
 			DBName: "cu.updated_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "p.merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "p.merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{

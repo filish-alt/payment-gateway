@@ -6,8 +6,8 @@ dev.azure.com/2f-capital/go-packages/nexus.git v0.0.7 h1:bShopUvVTo+q6e9cbJcwX56
 dev.azure.com/2f-capital/go-packages/nexus.git v0.0.7/go.mod h1:2fyQOLzqGroeguHY5JfuWMiD/jtB2Q+g92Z4230rRho=
 dev.azure.com/2f-capital/go-packages/opa.git v0.0.5 h1:4TEjRgRxsSU4bmepBYXCov1d0nH/MbJauAjhS8ap+UE=
 dev.azure.com/2f-capital/go-packages/opa.git v0.0.5/go.mod h1:u+kAjq2F6Y1ytrLgRqj+zFWY77kI1C2VQjVpRk/a8K0=
-dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17 h1:bPTk71klFJNtP1S/0v1NS9XLNEPV+G3bQ6o/xBTji+o=
-dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17/go.mod h1:KEhklJg+/59P7xuGiXRIORYfkX/eZo9qbQ3SrtSCB10=
+dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.18 h1:LGWVt9tEd5fM2RgLpjCEDHzSVQ6jYFYsVraRsam1xOs=
+dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.18/go.mod h1:KEhklJg+/59P7xuGiXRIORYfkX/eZo9qbQ3SrtSCB10=
 dev.azure.com/2f-capital/go-packages/promise.git v0.0.3 h1:5lffydI3JtM2qxbfVcka1fZiCEvFrEuyVqJjoxBHUcg=
 dev.azure.com/2f-capital/go-packages/promise.git v0.0.3/go.mod h1:McBJUrLoDtT+9m2J/A6pCRDejRjKbJCfuFz7Dz9IMW0=
 dev.azure.com/2f-capital/go-packages/utils.git v0.0.5 h1:LchBCQv0G1pgH73N9LN/PQmgeg3f/3EvgeOV+IphEEs=

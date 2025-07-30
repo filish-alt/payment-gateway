@@ -275,7 +275,24 @@ const docTemplate = `{
                     "200": {
                         "description": "PIN status retrieved",
                         "schema": {
+<<<<<<< HEAD
                             "$ref": "#/definitions/doc.SuccessResponse"
+=======
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSecurityStatus"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+>>>>>>> origin/main
                         }
                     },
                     "400": {
@@ -360,7 +377,20 @@ const docTemplate = `{
                     "200": {
                         "description": "PIN verified successfully",
                         "schema": {
-                            "$ref": "#/definitions/doc.SuccessResponse"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.SessionData"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
                         }
                     },
                     "400": {
@@ -10762,6 +10792,190 @@ const docTemplate = `{
                 }
             }
         },
+        "/subscriptions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of customer subscriptions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-subscriptions"
+                ],
+                "summary": "Get List of customer subscriptions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.UserSubscriptionDetail"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/subscriptions/{id}/cancel": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Cancel an active subscription.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-subscriptions"
+                ],
+                "summary": "Cancel Subscription",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "subscription id",
+                        "name": "id",
+                        "in": "path"
+                    },
+                    {
+                        "description": "cancel user subscrption detail",
+                        "name": "subscription",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CancelUserSubscriptions"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSubscription"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/system/activity-log": {
             "get": {
                 "description": "Retrieve a list of activity logs.",
@@ -13878,6 +14092,84 @@ const docTemplate = `{
                 }
             }
         },
+        "/transaction": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "list of customer transactions",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Get list of all transactions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/doc.Transactions"
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/user/currencies": {
             "get": {
                 "description": "Retrieve a list of Currencies.",
@@ -15061,6 +15353,14 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ClientInfo": {
+            "type": "object",
+            "properties": {
+                "device_fingerprint": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Config": {
             "type": "object",
             "properties": {
@@ -15476,6 +15776,11 @@ const docTemplate = `{
                     "description": "Name of the product",
                     "type": "string",
                     "example": "Product A"
+                },
+                "picture_url": {
+                    "description": "picture URL of the product",
+                    "type": "string",
+                    "example": "https://example.com/product-a.jpg"
                 }
             }
         },
@@ -16426,6 +16731,20 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.LoginSecurity": {
+            "type": "object",
+            "properties": {
+                "failed_attempts": {
+                    "type": "integer"
+                },
+                "locked": {
+                    "type": "boolean"
+                },
+                "locked_until": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.Merchant": {
             "type": "object",
             "properties": {
@@ -17057,6 +17376,36 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.Pin": {
+            "type": "object",
+            "properties": {
+                "attempts": {
+                    "description": "Number of failed PIN attempts.",
+                    "type": "integer"
+                },
+                "locked": {
+                    "description": "Indicates if the PIN is currently locked.",
+                    "type": "boolean"
+                },
+                "locked_until": {
+                    "description": "Timestamp until which the PIN is locked (if applicable).",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PinData": {
+            "type": "object",
+            "properties": {
+                "has_pin": {
+                    "description": "Indicates whether the user has a PIN set.",
+                    "type": "boolean"
+                },
+                "pin_set_at": {
+                    "description": "Timestamp when the PIN was last set.",
+                    "type": "string"
+                }
+            }
+        },
         "dto.PlanDiscount": {
             "type": "object",
             "properties": {
@@ -17367,6 +17716,11 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Product A"
                 },
+                "picture_url": {
+                    "description": "product picture URL",
+                    "type": "string",
+                    "example": "https://example.com/product-a.jpg"
+                },
                 "prices": {
                     "description": "Prices associated with the product",
                     "type": "array",
@@ -17554,6 +17908,26 @@ const docTemplate = `{
                 },
                 "refresh_token": {
                     "description": "RefreshToken is the new refresh token.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SessionData": {
+            "type": "object",
+            "properties": {
+                "client_info": {
+                    "$ref": "#/definitions/dto.ClientInfo"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "type": "string"
+                },
+                "session_expires_at": {
+                    "type": "string"
+                },
+                "session_token": {
                     "type": "string"
                 }
             }
@@ -17963,8 +18337,12 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Product A"
                 },
+                "picture_url": {
+                    "description": "Status of the product\n* PENDING\n* ACTIVE\n* INACTIVE\npicture URL of the product",
+                    "type": "string",
+                    "example": "https://example.com/product-a.jpg"
+                },
                 "status": {
-                    "description": "Status of the product\n* PENDING\n* ACTIVE\n* INACTIVE",
                     "type": "string",
                     "example": "ACTIVE"
                 },
@@ -18103,6 +18481,23 @@ const docTemplate = `{
                 },
                 "phone_number": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.UserSecurityStatus": {
+            "type": "object",
+            "properties": {
+                "login_security": {
+                    "$ref": "#/definitions/dto.LoginSecurity"
+                },
+                "pin_data": {
+                    "$ref": "#/definitions/dto.PinData"
+                },
+                "pin_security": {
+                    "$ref": "#/definitions/dto.Pin"
+                },
+                "session_data": {
+                    "$ref": "#/definitions/dto.SessionData"
                 }
             }
         },

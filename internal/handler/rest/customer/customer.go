@@ -216,3 +216,50 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }
+
+// ListCustomerTransactions
+//
+//	@Summary		Get list of all transactions
+//	@Description	list of customer transactions
+//	@Tags			Transaction
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.Transactions
+//	@Failure		400				{object}	response.ErrorResponse	"bad request"
+//	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
+//	@Router			/transaction [get]
+//	@security		BearerAuth
+func (cu *customer) GetCustomerTransactionsListFromAccounting(c *gin.Context) {
+
+	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
+	defer cancel()
+	param := pagewave.PgnFltQueryParams{}
+
+	err := c.BindQuery(&param)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		cu.log.Info(c, "unable to bind program data", zap.Error(err))
+
+		_ = c.Error(er)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		cu.log.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, er := cu.customerModule.ListAllTransactionsCustomer(ctx, param, ssoID)
+	if er != nil {
+		_ = c.Error(er)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data.Data, data.MetaData)
+}

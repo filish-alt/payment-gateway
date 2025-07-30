@@ -37,6 +37,7 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		Name:        param.Name,
 		Description: sql.StringOrNull(param.Description),
 		BranchID:    sql.UUIDOrNull(param.BranchID),
+		PictureUrl:  sql.StringOrNull(param.PictureURL),
 	})
 	if err != nil {
 		err := errors.ErrUnableToCreate.Wrap(err, "error creating the product")
@@ -117,6 +118,7 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 		CreatedAt:     product.CreatedAt,
 		UpdatedAt:     product.UpdatedAt,
 		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		PictureURL:    product.PictureUrl.String,
 		Prices:        prices,
 	}, nil
 }
@@ -168,6 +170,7 @@ func (p *product) GetAllProducts(ctx context.Context,
 			MerchantID:  v.MerchantID,
 			Description: v.Description.String,
 			Status:      constant.Status(v.Status),
+			PictureURL:  v.PictureURL.String,
 			CreatedAt:   v.CreatedAt,
 			UpdatedAt:   v.UpdatedAt,
 			Prices:      price,
@@ -225,6 +228,7 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 				MerchantID:  price.Product.MerchantID,
 				Description: price.Product.Description,
 				Status:      constant.Status(price.Product.Status),
+				PictureURL:  price.Product.PictureURL.String,
 				CreatedAt:   price.Product.CreatedAt,
 				UpdatedAt:   price.Product.UpdatedAt,
 			},
@@ -281,6 +285,7 @@ func (p *product) UpdateProduct(
 		Description:   product.Description.String,
 		Status:        constant.Status(product.Status),
 		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		PictureURL:    product.PictureUrl.String,
 		CreatedAt:     product.CreatedAt,
 		UpdatedAt:     product.UpdatedAt,
 	}, nil
@@ -313,6 +318,7 @@ func (p *product) DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.
 		Description:   product.Description.String,
 		Status:        constant.Status(product.Status),
 		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
+		PictureURL:    product.PictureUrl.String,
 		CreatedAt:     product.CreatedAt,
 		UpdatedAt:     product.UpdatedAt,
 	}, nil

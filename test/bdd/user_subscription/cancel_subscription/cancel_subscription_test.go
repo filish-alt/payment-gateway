@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"paymentgateway/test/bdd"
 	"testing"
@@ -35,10 +36,15 @@ type TelebirrSubscription struct {
 	userSubscription              dto.UserSubscription
 	usermandate                   dto.Mandate
 	userSubscriptionPaymentMethod dto.UserSubscriptionPaymentMethod
+	user                          map[string]any
+	acc                           string
 }
 
 func TestCancelSubscription(t *testing.T) {
-	p := &TelebirrSubscription{}
+	p := &TelebirrSubscription{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Logger.Named("create-user-subscription-test")
@@ -183,7 +189,7 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 		ID:          uuid.New(),
 		MerchantID:  t.merchant.ID,
 		FullName:    "abebe kebede",
-		PhoneNumber: "251999999999",
+		PhoneNumber: "251912121212",
 		Email:       "abebe@gmail.com",
 		Status:      constant.StatusActive,
 	}
@@ -282,9 +288,11 @@ func (t *TelebirrSubscription) aCompanyHasTheFollowingSubscriptionPlans(plans *g
 }
 func (t *TelebirrSubscription) aUserSubscribesWithThirdpartyidOf(arg1 string) error {
 	t.userSubscription = dto.UserSubscription{
-		ID:           uuid.New(),
-		Price:        dto.Price{ID: t.price[0].ID},
-		Customer:     dto.Customer{ID: t.customer.ID},
+		ID:    uuid.New(),
+		Price: dto.Price{ID: t.price[0].ID},
+		Customer: dto.Customer{
+			ID: t.customer.ID,
+		},
 		Status:       constant.StatusActive,
 		ThirdPartyID: arg1,
 	}
@@ -408,6 +416,50 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 
 	return nil
 }
+func (t *TelebirrSubscription) iAmLoggedInAsACustomerUser() error {
+	err := t.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           t.user,
+	})
+	if err != nil {
+		return err
+	}
+
+	user, ok := t.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	t.acc, err = sso.GetAccessTokenFor(user, &t.Platform.SSO)
+
+	return err
+}
+func (t *TelebirrSubscription) userNeedsToCancelHisSubscriptionWithUserDomain() error {
+	req := dto.CancelUserSubscriptions{
+		Remark:             "Cancel my subscription for telebirr",
+		IDType:             constant.IDTypeThirdPartyID,
+		FeedBack:           "your service is expensive",
+		CancellationReason: "I am tired",
+	}
+
+	body, err := json.Marshal(req)
+	if err != nil {
+		return err
+	}
+
+	t.apiTest.Body = string(body)
+	t.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/%v/cancel",
+		t.userSubscription.ThirdPartyID)
+	t.apiTest.Method = http.MethodPatch
+	t.apiTest.SetHeader("Content-Type", "application/json")
+	t.apiTest.SetHeader("Authorization", "Bearer "+t.acc)
+
+	// send the request
+	t.apiTest.SendRequest()
+
+	return nil
+}
 func (t *TelebirrSubscription) userNeedsToCancelHisSubscription() error {
 	req := dto.CancelUserSubscriptions{
 		Remark:             "Cancel my subscription for telebirr",
@@ -521,7 +573,7 @@ func (t *TelebirrSubscription) cancelSabscriptionCallBacknotificationIsSentWith(
 	t.apiTest.Method = http.MethodPost
 	t.apiTest.SetHeader("Content-Type", "application/json")
 
-	// send the request
+	// send the requestvalidUsers []sso.MockTable
 	t.apiTest.SendRequest()
 
 	return nil
@@ -578,6 +630,9 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the System should send cancel request to paymentProvider server$`,
 		t.theSystemShouldSendCancelRequestToTelebirrorServer)
 	ctx.Step(`^user needs to cancel his subscription$`, t.userNeedsToCancelHisSubscription)
+	ctx.Step(`^I am logged in as a customer user$`, t.iAmLoggedInAsACustomerUser)
+	ctx.Step(`^user needs to cancel his subscription with user domain$`,
+		t.userNeedsToCancelHisSubscriptionWithUserDomain)
 	ctx.Step(`^the user subscription and subscription method status should be status canceled$`,
 		t.theUserSubscriptionAndSubscriptionMethodStatusShouldBeStatusCanceled)
 	ctx.Step(`^a user sends cancel request to his subscription successfully$`,

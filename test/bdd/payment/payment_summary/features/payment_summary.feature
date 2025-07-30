@@ -8,7 +8,7 @@ Feature: Payment Type Summary
       | name                | status | merchant_name | email             | phone_number | address           | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | call_back_url                |
       | Sewasew Multi Media | ACTIVE | Abebe         | abebe@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | 0123456780 | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
     And I am logged in as a merchant user
-    And I have the "view-payment-type-summary" permission
+    And I have the "view-dashboard-overview" permission
 
   @Successful
   Scenario: Successful summary with multiple payment types
