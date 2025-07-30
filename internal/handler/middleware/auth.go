@@ -456,40 +456,54 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 			return
 		}
 
-		merchantID, err := uuid.Parse(request.Tenant)
-		if err != nil {
-			err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+		strDomain, ok := c.Value("x-domain").(string)
+		if !ok || strDomain == "" {
+			err := errors.ErrBadRequest.New("invalid domain")
 
-			a.logger.Error(ctx, "invalid tenant/merchant id", zap.String("merchant-id", request.Tenant))
+			a.logger.Error(ctx, "invalid domain", zap.String("domain", strDomain))
 			_ = ctx.Error(err)
 			ctx.Abort()
 
 			return
 		}
 
-		merchant, err := a.merchant.GetMerchantByID(ctx.Request.Context(), merchantID)
-		if err != nil {
-			a.logger.Warn(c, "error while getting merchant",
-				zap.Any("merchant-id", merchantID),
-				zap.Error(err))
+		switch constant.Domain(strDomain) {
+		case constant.Merchant, constant.Internal:
+			merchantID, err := uuid.Parse(request.Tenant)
+			if err != nil {
+				err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 
-			_ = ctx.Error(err)
-			ctx.Abort()
+				a.logger.Error(ctx, "invalid tenant/merchant id", zap.String("merchant-id", request.Tenant))
+				_ = ctx.Error(err)
+				ctx.Abort()
 
-			return
-		}
+				return
+			}
 
-		if merchant.Status != constant.StatusActive {
-			err := errors.ErrAcessError.New(
-				"Your merchant account has been deactivated, Please activate your merchant account.")
-			a.logger.Error(c, "merchant is deactivated!",
-				zap.Any("merchant-id", merchantID),
-				zap.Error(err))
+			merchant, err := a.merchant.GetMerchantByID(ctx.Request.Context(), merchantID)
+			if err != nil {
+				a.logger.Warn(c, "error while getting merchant",
+					zap.Any("merchant-id", merchantID),
+					zap.Error(err))
 
-			_ = ctx.Error(err)
-			ctx.Abort()
+				_ = ctx.Error(err)
+				ctx.Abort()
 
-			return
+				return
+			}
+
+			if merchant.Status != constant.StatusActive {
+				err := errors.ErrAcessError.New(
+					"Your merchant account has been deactivated, Please activate your merchant account.")
+				a.logger.Error(c, "merchant is deactivated!",
+					zap.Any("merchant-id", merchantID),
+					zap.Error(err))
+
+				_ = ctx.Error(err)
+				ctx.Abort()
+
+				return
+			}
 		}
 
 		allow, err := a.opa.Authorize(ctx, request)
