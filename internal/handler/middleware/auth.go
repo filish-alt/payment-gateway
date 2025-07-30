@@ -23,8 +23,8 @@ import (
 	util "dev.azure.com/2f-capital/go-packages/utils.git"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -461,6 +461,31 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 			err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
 
 			a.logger.Error(ctx, "invalid tenant/merchant id", zap.String("merchant-id", request.Tenant))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		merchant, err := a.merchant.GetMerchantByID(ctx.Request.Context(), merchantID)
+		if err != nil {
+			a.logger.Warn(c, "error while getting merchant",
+				zap.Any("merchant-id", merchantID),
+				zap.Error(err))
+
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		if merchant.Status != constant.StatusActive {
+			err := errors.ErrAcessError.New(
+				"Your merchant account has been deactivated, Please activate your merchant account.")
+			a.logger.Error(c, "merchant is deactivated!",
+				zap.Any("merchant-id", merchantID),
+				zap.Error(err))
+
 			_ = ctx.Error(err)
 			ctx.Abort()
 
