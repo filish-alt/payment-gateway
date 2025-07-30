@@ -148,13 +148,14 @@ func (t *telebirrCallBack) aUserHasInitiatedAWalletDepositWithTheFollowingDetail
 		TableName:      "topup_payment_intents",
 		PrimaryKeyName: "id",
 		Data: map[string]interface{}{
-			"id":             t.paymentID,
-			"user_id":        t.userID,
-			"amount":         t.initDeposit.Amount,
-			"currency_id":    t.currency.ID,
-			"status":         constant.StatusProcessing,
-			"payment_reason": constant.PaymentReasonWALLETTOPUP,
-			"return_url":     t.initDeposit.ReturnURL,
+			"id":                t.paymentID,
+			"user_id":           t.userID,
+			"amount":            t.initDeposit.Amount,
+			"currency_id":       t.currency.ID,
+			"status":            constant.StatusProcessing,
+			"payment_reason":    constant.PaymentReasonWALLETTOPUP,
+			"return_url":        t.initDeposit.ReturnURL,
+			"payment_method_id": t.paymentMethodID,
 		},
 	}); err != nil {
 		return err
