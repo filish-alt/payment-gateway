@@ -31,8 +31,11 @@ type paymentIntent struct {
 	paymentMethodPersistence storage.PaymentMethod
 	customerPersistence      storage.Customer
 	merchantPersistence      storage.Merchant
+	userWalletPersistence    storage.Wallet
 	telebirrPlatform         platform.Telebirr
+	sso                      platform.SSO
 	acc                      accounting_client.AccountingClient
+	userPersistence          storage.Users
 	accountingParams         state.AccountingParams
 	// Platform
 	enatBankPlatform   platform.EnatBank
@@ -66,6 +69,10 @@ func Init(logger logit.Logger,
 	currencyPersistence storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
+	userWalletPersistence storage.Wallet,
+	sso platform.SSO,
+	userPersistence storage.Users,
+
 	acc accounting_client.AccountingClient,
 	accountingParams state.AccountingParams,
 	telebirrPlatform platform.Telebirr,
@@ -94,24 +101,28 @@ func Init(logger logit.Logger,
 		currencyPersistence:      currencyPersistence,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
-		acc:                      acc,
-		telebirrPlatform:         telebirrPlatform,
-		accountingParams:         accountingParams,
-		ahmaraBankPlatform:       ahmaraBankPlatform,
-		zemenBankPlatform:        zemenBankPlatform,
-		merchantPersistence:      merchantPersistence,
-		callBack:                 callBack,
-		httpClient:               httpClient,
-		mpesaParams:              mpesaParams,
-		topayURL:                 topayURL,
-		discount:                 discount,
-		etSwitch:                 etSwitch,
-		manager:                  manager,
-		pubsub:                   pubsub,
-		paymentProvider:          paymenProvider,
-		config:                   config,
-		account:                  account,
-		wallet:                   wallet,
+		userWalletPersistence:    userWalletPersistence,
+		sso:                      sso,
+		userPersistence:          userPersistence,
+
+		acc:                 acc,
+		telebirrPlatform:    telebirrPlatform,
+		accountingParams:    accountingParams,
+		ahmaraBankPlatform:  ahmaraBankPlatform,
+		zemenBankPlatform:   zemenBankPlatform,
+		merchantPersistence: merchantPersistence,
+		callBack:            callBack,
+		httpClient:          httpClient,
+		mpesaParams:         mpesaParams,
+		topayURL:            topayURL,
+		discount:            discount,
+		etSwitch:            etSwitch,
+		manager:             manager,
+		pubsub:              pubsub,
+		paymentProvider:     paymenProvider,
+		config:              config,
+		account:             account,
+		wallet:              wallet,
 	}
 }
 
