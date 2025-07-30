@@ -456,6 +456,17 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 			return
 		}
 
+		merchantID, err := uuid.Parse(request.Tenant)
+		if err != nil {
+			err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+			a.logger.Error(ctx, "invalid tenant/merchant id", zap.String("merchant-id", request.Tenant))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
 		allow, err := a.opa.Authorize(ctx, request)
 		if err != nil {
 			Err := errors.ErrAcessError.Wrap(err, "Access denied")
