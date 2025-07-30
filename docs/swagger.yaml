@@ -3883,17 +3883,14 @@ paths:
         "200":
           description: PIN status retrieved
           schema:
-<<<<<<< HEAD
-            $ref: '#/definitions/doc.SuccessResponse'
-=======
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSecurityStatus'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
->>>>>>> origin/main
         "400":
           description: Invalid request
           schema:
@@ -3952,7 +3949,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.SessionData'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: Invalid request
@@ -10467,7 +10465,8 @@ paths:
             - properties:
                 data:
                   $ref: '#/definitions/dto.UserSubscription'
-                meta_data: {}
+                meta_data:
+                  type: object
               type: object
         "400":
           description: bad request

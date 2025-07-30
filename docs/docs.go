@@ -275,9 +275,6 @@ const docTemplate = `{
                     "200": {
                         "description": "PIN status retrieved",
                         "schema": {
-<<<<<<< HEAD
-                            "$ref": "#/definitions/doc.SuccessResponse"
-=======
                             "allOf": [
                                 {
                                     "$ref": "#/definitions/doc.SuccessResponse"
@@ -288,11 +285,12 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSecurityStatus"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
->>>>>>> origin/main
                         }
                     },
                     "400": {
@@ -387,7 +385,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.SessionData"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -10943,7 +10943,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.UserSubscription"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
