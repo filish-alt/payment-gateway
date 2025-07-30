@@ -2,6 +2,7 @@ package discount
 
 import (
 	"context"
+	"encoding/json"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
@@ -98,7 +99,7 @@ func (d *discount) CreateDiscounts(ctx context.Context, req dto.CreateDiscountPa
 
 func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,
 	discountCode string,
-) ([]dto.Discount, *response.MetaData, error) {
+) ([]dto.DiscountList, *response.MetaData, error) {
 	discounts, metadate, err := d.persistenceQueries.GetAllDiscounts(ctx, param, discountCode)
 	if err != nil {
 		err := errors.ErrUnableToGet.Wrap(err, "unable to get discount")
@@ -107,33 +108,39 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 		return nil, nil, err
 	}
 
-	discountlist := []dto.Discount{}
+	discountlist := []dto.DiscountList{}
 	for _, discount := range discounts {
-		discountlist = append(discountlist, dto.Discount{
-			ID:                   discount.ID,
-			PaymentMethodIDs:     discount.PaymentMethodIDs,
-			MaxBudget:            discount.MaxBudget.Int64,
-			MaxRedemption:        discount.MaxRedemption.Int64,
-			MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
-			EffectiveTo:          discount.EffectiveTo,
-			EffectiveFrom:        discount.EffectiveFrom,
-			Duration:             discount.Duration,
-			NumberOfCycles:       discount.NumberOfCycles.Int64,
-			DiscountType:         discount.DiscountType,
-			CurrencyID:           discount.CurrencyID,
-			Status:               discount.Status,
-			PaymentType:          discount.PaymentType,
-			Amount:               discount.Amount,
-			CreatedAt:            discount.CreatedAt,
-			UpdatedAt:            discount.UpdatedAt,
-			PlanDiscount: dto.PlanDiscount{
-				ID:         discount.PlantDiscountID.UUID,
-				DiscountID: discount.PlanDiscountDiscountID.UUID,
-				PriceID:    discount.PlanDiscountPriceID.UUID,
-				Amount:     discount.PlandDiscountAmount.Decimal,
-				CreatedAt:  discount.PlanDiscountCreatedAt.Time,
-				UpdatedAt:  discount.PlanDiscountUpdatedAt.Time,
+		planDiscounts := []dto.PlanDiscount{}
+		if discount.PlanDiscounts.Bytes != nil {
+			if err := json.Unmarshal(discount.PlanDiscounts.Bytes, &planDiscounts); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal plan discount fields")
+				d.logger.Error(ctx,
+					"unable to unmarshal plan discount fields", zap.Error(err),
+					zap.String("pland discount", string(discount.PlanDiscounts.Bytes)))
+
+				return nil, nil, err
+			}
+		}
+		discountlist = append(discountlist, dto.DiscountList{
+			Discount: dto.Discount{
+				ID:                   discount.ID,
+				PaymentMethodIDs:     discount.PaymentMethodIDs,
+				MaxBudget:            discount.MaxBudget.Int64,
+				MaxRedemption:        discount.MaxRedemption.Int64,
+				MaxRedemptionPerUser: discount.MaxRedemptionPerUser,
+				EffectiveTo:          discount.EffectiveTo,
+				EffectiveFrom:        discount.EffectiveFrom,
+				Duration:             discount.Duration,
+				NumberOfCycles:       discount.NumberOfCycles.Int64,
+				DiscountType:         discount.DiscountType,
+				CurrencyID:           discount.CurrencyID,
+				Status:               discount.Status,
+				PaymentType:          discount.PaymentType,
+				Amount:               discount.Amount,
+				CreatedAt:            discount.CreatedAt,
+				UpdatedAt:            discount.UpdatedAt,
 			},
+			PlanDiscount: planDiscounts,
 		})
 	}
 
