@@ -39,7 +39,7 @@ type UserSubscription interface {
 		domain string,
 	) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
-		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
+		param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation,
