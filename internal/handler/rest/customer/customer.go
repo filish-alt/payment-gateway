@@ -219,16 +219,16 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 
 // ListCustomerTransactions
 //
-//	@Summary		Get list of all transactions
+//	@Summary		Get list of customer transactions
 //	@Description	list of customer transactions
-//	@Tags			Transaction
+//	@Tags			Customers
 //	@Accept			json
 //	@Produce		json
 //	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
 //	@Success		200				{object}	doc.Transactions
 //	@Failure		400				{object}	response.ErrorResponse	"bad request"
 //	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
-//	@Router			/transaction [get]
+//	@Router			/customers/transactions [get]
 //	@security		BearerAuth
 func (cu *customer) GetCustomerTransactionsListFromAccounting(c *gin.Context) {
 

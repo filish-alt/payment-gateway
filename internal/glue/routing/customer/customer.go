@@ -88,12 +88,13 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetCustomerTransactionsListFromAccounting,
-			Path:    "/transaction",
+			Path:    "/customers/transactions",
 			Domain: []state.Domain{
 				authDomains.User,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
 	}
