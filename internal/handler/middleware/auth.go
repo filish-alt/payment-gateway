@@ -446,7 +446,6 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 		c := ctx.Request.Context()
 
 		request := utils.GetAuthParameters(ctx.Request.Context())
-
 		if err := request.Validate(); err != nil {
 			err := errors.ErrInvalidUserInput.Wrap(err, "invalid permission parameter")
 			a.logger.Error(c, "invalid input", zap.Error(err))
@@ -459,8 +458,41 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 		strDomain, ok := c.Value("x-domain").(string)
 		if !ok || strDomain == "" {
 			err := errors.ErrBadRequest.New("invalid domain")
+			a.logger.Error(c, "invalid domain", zap.String("domain", strDomain))
+			_ = ctx.Error(err)
+			ctx.Abort()
 
-			a.logger.Error(ctx, "invalid domain", zap.String("domain", strDomain))
+			return
+		}
+
+		allow, err := a.opa.Authorize(ctx, request)
+		if err != nil {
+			err := errors.ErrAcessError.Wrap(err, "Access denied")
+			a.logger.Error(c, "error while authorizing the user",
+				zap.Error(err),
+				zap.String("user-id", request.Subject),
+				zap.String("tenant", request.Tenant),
+				zap.String("action", request.Action),
+				zap.String("resource", request.Resource),
+			)
+
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
+		if !allow {
+			err := errors.ErrAcessError.Wrap(err, "Access denied")
+			a.logger.Error(c,
+				"access denied",
+				zap.Error(err),
+				zap.String("user-id", request.Subject),
+				zap.String("tenant", request.Tenant),
+				zap.String("action", request.Action),
+				zap.String("resource", request.Resource),
+			)
+
 			_ = ctx.Error(err)
 			ctx.Abort()
 
@@ -472,8 +504,10 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 			merchantID, err := uuid.Parse(request.Tenant)
 			if err != nil {
 				err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+				a.logger.Error(c, "invalid tenant/merchant id",
+					zap.Error(err),
+					zap.String("merchant-id", request.Tenant))
 
-				a.logger.Error(ctx, "invalid tenant/merchant id", zap.String("merchant-id", request.Tenant))
 				_ = ctx.Error(err)
 				ctx.Abort()
 
@@ -482,10 +516,6 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 
 			merchant, err := a.merchant.GetMerchantByID(ctx.Request.Context(), merchantID)
 			if err != nil {
-				a.logger.Warn(c, "error while getting merchant",
-					zap.Any("merchant-id", merchantID),
-					zap.Error(err))
-
 				_ = ctx.Error(err)
 				ctx.Abort()
 
@@ -504,40 +534,6 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 
 				return
 			}
-		}
-
-		allow, err := a.opa.Authorize(ctx, request)
-		if err != nil {
-			Err := errors.ErrAcessError.Wrap(err, "Access denied")
-			a.logger.Error(c, "error while authorizing the user",
-				zap.Error(err),
-				zap.String("user-id", request.Subject),
-				zap.String("tenant", request.Tenant),
-				zap.String("action", request.Action),
-				zap.String("resource", request.Resource),
-			)
-
-			_ = ctx.Error(Err)
-			ctx.Abort()
-
-			return
-		}
-
-		if !allow {
-			Err := errors.ErrAcessError.Wrap(err, "Access denied")
-			a.logger.Error(c,
-				"access denied",
-				zap.Error(err),
-				zap.String("user-id", request.Subject),
-				zap.String("tenant", request.Tenant),
-				zap.String("action", request.Action),
-				zap.String("resource", request.Resource),
-			)
-
-			_ = ctx.Error(Err)
-			ctx.Abort()
-
-			return
 		}
 
 		ctx.Next()
