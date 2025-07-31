@@ -357,7 +357,81 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 
 	return res, nil
 }
+func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
+	paymentID, userID string, param dto.ConfirmPaymentIntentForWallet) (interface{}, error) {
 
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+	if err := p.ValidatePIN(ctx, userID, param.Pin); err != nil {
+		return nil, err
+	}
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
+	if err != nil {
+		return nil, err
+	}
+
+	if paymentMethod.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+		p.logger.Error(ctx,
+			"the payment method does not support web payment",
+			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+
+		return nil, err
+	}
+
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		p.logger.Error(ctx,
+			"the payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
+
+		return nil, err
+	}
+
+	pID, err := uuid.Parse(paymentID)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment id")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+
+	payment, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if payment.Status == constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		p.logger.Error(ctx, "payment is on process",
+			zap.Any("payment-id", payment.ID), zap.Error(err))
+
+		return nil, err
+	}
+
+	if payment.Status != constant.StatusPending {
+		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
+		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
+			zap.Any("payment-id", payment.ID), zap.Error(err))
+
+		return nil, err
+	}
+
+	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:     payment.ID,
+		Status: constant.StatusProcessing,
+	}); err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 	paymentID string, param dto.ValidateCustomerConsent) error {
 	if err := param.Validate(); err != nil {
