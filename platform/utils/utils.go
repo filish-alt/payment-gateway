@@ -16,7 +16,6 @@ import (
 	"os"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
-	"paymentgateway/internal/constant/model/dto"
 	"strconv"
 	"strings"
 	"time"
@@ -24,7 +23,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
-	"github.com/gin-gonic/gin"
+	"github.com/dlclark/regexp2"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/golang-jwt/jwt"
 	"github.com/google/uuid"
@@ -313,12 +312,6 @@ func GetAuthParameters(ctx context.Context) opa.Request {
 	return req
 }
 
-func GetClientInfo(c *gin.Context) dto.ClientInfo {
-	return dto.ClientInfo{
-		DeviceFingerprint: c.GetHeader("X-Device-Fingerprint"),
-	}
-}
-
 func GenerateTime() string {
 	return time.Now().Format("20060102150405")
 }
@@ -367,4 +360,37 @@ func GenerateHMAC(data, secret string) string {
 func VerifyHMAC(data, receivedMAC, secret string) bool {
 	expectedMAC := GenerateHMAC(data, secret)
 	return hmac.Equal([]byte(expectedMAC), []byte(receivedMAC))
+}
+
+var WeakPinError = fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated digits, birth years, or dates")
+
+// ValidateStrongPin returns a custom ozzo-validation rule for a strong PIN
+func ValidateStrongPin() validation.Rule {
+	return validation.By(func(value interface{}) error {
+		pin, ok := value.(string)
+		if !ok {
+			return validation.ErrDateInvalid
+		}
+
+		re := regexp2.MustCompile(
+			`^(?!(\d)\1{3})`+ // no repeated digits
+				`(?!0123|1234|2345|3456|4567|5678|6789|7890|9876|8765|7654|6543|5432|4321|3210|0987|`+
+				`9876|8765|7654|6543|5432|4321|3210|2109|1098|0987)`+ // no common sequences
+				`(?!0000|1111|2222|3333|4444|5555|6666|7777|8888|9999)`+ // no repeated patterns
+				`(?!19\d\d|20\d\d)`+ // no birth years
+				`(?!0[1-9]\d[1-9]|1[0-2]\d[1-9])\d{4}$`, // no month-day like 0315
+			regexp2.None,
+		)
+
+		matched, err := re.MatchString(pin)
+		if err != nil {
+			return fmt.Errorf("failed to validate PIN: %w", err)
+		}
+
+		if !matched {
+			return WeakPinError
+		}
+
+		return nil
+	})
 }
