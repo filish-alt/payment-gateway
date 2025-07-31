@@ -232,9 +232,9 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 //	@Router			/customers/transactions [get]
 //	@security		BearerAuth
 func (cu *customer) GetCustomerTransactionsListFromAccounting(c *gin.Context) {
-
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
 
 	err := c.BindQuery(&param)
