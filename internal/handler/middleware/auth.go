@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
@@ -760,7 +761,7 @@ func (a *authMiddleware) SessionTimeoutCheck() gin.HandlerFunc {
 		}
 
 		// Validate session using RedisSessionManager
-		sessionData, err := a.sessionManager.ValidateSession(ctx, ssoID, utils.GetClientInfo(c))
+		sessionData, err := a.sessionManager.ValidateSession(ctx, ssoID, dto.GetClientInfo(c))
 		if err != nil {
 			c.Header("WWW-Authenticate", "PIN required")
 			a.logger.Warn(ctx,
