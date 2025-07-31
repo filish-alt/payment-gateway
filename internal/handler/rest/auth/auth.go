@@ -8,7 +8,6 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
-	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -159,7 +158,7 @@ func (a *auth) VerifyPin(c *gin.Context) {
 		return
 	}
 
-	sessionData, err := a.authModule.HandleSession(ctx, ssoID, utils.GetClientInfo(c))
+	sessionData, err := a.authModule.HandleSession(ctx, ssoID, dto.GetClientInfo(c))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -321,7 +320,7 @@ func (a *auth) GetUserSecurityStatus(c *gin.Context) {
 		return
 	}
 
-	status, err := a.authModule.GetUserSecurityStatus(ctx, ssoID, utils.GetClientInfo(c))
+	status, err := a.authModule.GetUserSecurityStatus(ctx, ssoID, dto.GetClientInfo(c))
 	if err != nil {
 		_ = c.Error(err)
 		return
