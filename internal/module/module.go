@@ -217,6 +217,9 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
+	ConfirmPaymentIntentForWallet(ctx context.Context,
+		paymentID, userID string,
+		param dto.ConfirmPaymentIntentForWallet) (interface{}, error)
 	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
 	TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
