@@ -97,7 +97,17 @@ func InitRoute(
 				authDomains.User,
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/biometric/enroll",
+			Handler: auth.EnrollBiometricDevice,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
-
 	routing.RegisterRoute(authGroup, authRoutes, log, authDomains)
 }

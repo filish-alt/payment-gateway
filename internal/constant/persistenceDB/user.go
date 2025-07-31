@@ -4,8 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
@@ -250,4 +252,59 @@ func (q *PersistenceDB) AddPinToHistory(ctx context.Context, ssoID string, pinHa
 	}
 
 	return tx.Commit(ctx)
+}
+
+func (q *PersistenceDB) UpsertBiometricDevice(ctx context.Context,
+	ssoID, deviceID string, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
+	tx, err := q.pool.Begin(ctx)
+	if err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				q.log.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := q.WithTx(tx)
+
+	if err := tQ.DeactivateActiveUserBiometricDevices(ctx, ssoID); err != nil {
+		return nil, err
+	}
+
+	biometricDevice, err := tQ.UpsertBiometricDevice(ctx, db.UpsertBiometricDeviceParams{
+		UserSsoID:  ssoID,
+		DeviceID:   deviceID,
+		DeviceName: param.DeviceName,
+		PublicKey:  param.PublicKey,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	return &dto.BiometricDevice{
+		ID:             biometricDevice.ID,
+		UserSSOID:      biometricDevice.UserSsoID,
+		DeviceID:       biometricDevice.DeviceID,
+		DeviceName:     biometricDevice.DeviceName,
+		PublicKey:      biometricDevice.PublicKey,
+		Status:         constant.Status(biometricDevice.Status),
+		BiometricSetAt: biometricDevice.BiometricSetAt.Time,
+		CreatedAt:      biometricDevice.CreatedAt,
+		UpdatedAt:      biometricDevice.UpdatedAt,
+	}, nil
 }

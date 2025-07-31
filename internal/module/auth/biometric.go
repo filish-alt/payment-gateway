@@ -1,0 +1,20 @@
+package auth
+
+import (
+	"context"
+	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
+
+	"go.uber.org/zap"
+)
+
+func (a *auth) EnrollBiometricDevice(ctx context.Context, ssoID string,
+	clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		a.logger.Error(ctx, "invalid input", zap.Error(err))
+		return nil, err
+	}
+
+	return a.userPersistence.UpsertBiometricDevice(ctx, ssoID, clientInfo, param)
+}

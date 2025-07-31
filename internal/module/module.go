@@ -69,6 +69,8 @@ type Auth interface {
 	ValidatePIN(ctx context.Context, ssoID string, pin string) error
 	ValidateSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
 	HandleSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
+	EnrollBiometricDevice(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
 }
 
 type Product interface {

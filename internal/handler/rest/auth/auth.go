@@ -329,3 +329,49 @@ func (a *auth) GetUserSecurityStatus(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, status, nil)
 }
+
+// EnrollBiometricDevice is used to enroll a new biometric device for the user
+//
+//	@Summary		Enroll Biometric Device
+//	@Description	This endpoint registers a new biometric device by storing its public key and name
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			device_id	header	string	true	"Unique identifier for the client device"
+//	@Param			request		body	dto.EnrollBiometricRequest	true	"Enroll Biometric Request"
+//	@Success		201	{object}	doc.SuccessResponse{data=dto.BiometricDevice,meta_data=interface{}}	"enrolled successfully"
+//	@Failure		400	{object}	response.ErrorResponse	"Invalid request"
+//	@Failure		401	{object}	response.ErrorResponse	"Unauthorized"
+//	@Failure		500	{object}	response.ErrorResponse	"Internal server error"
+//	@Security		BearerAuth
+//	@Router			/auth/biometric/enroll [post]
+func (a *auth) EnrollBiometricDevice(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	var req dto.EnrollBiometricRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		a.logger.Error(ctx, "unable to bind enroll biometric request", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := a.authModule.EnrollBiometricDevice(ctx, ssoID, utils.GetClientInfo(c), req)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+}

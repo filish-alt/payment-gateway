@@ -25,6 +25,7 @@ type Auth interface {
 	ResetPin(c *gin.Context)
 	ConfirmResetPin(c *gin.Context)
 	GetUserSecurityStatus(c *gin.Context)
+	EnrollBiometricDevice(c *gin.Context)
 }
 type MPesa interface {
 }

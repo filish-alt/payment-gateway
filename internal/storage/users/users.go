@@ -266,3 +266,19 @@ func (u *Users) GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHisto
 
 	return pinHistory, nil
 }
+
+func (u *Users) UpsertBiometricDevice(ctx context.Context, ssoID string,
+	clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
+	biometricDevice, err := u.db.UpsertBiometricDevice(ctx, ssoID, clientInfo.DeviceFingerprint, param)
+	if err != nil {
+		err = errors.ErrUnableToCreate.Wrap(err, "failed to upsert biometric device")
+		u.logger.Error(ctx, "unable to upsert biometric device",
+			zap.String("user_sso_id", ssoID),
+			zap.String("device_id", clientInfo.DeviceFingerprint),
+			zap.String("device_name", param.DeviceName),
+			zap.Error(err))
+		return nil, err
+	}
+
+	return biometricDevice, nil
+}

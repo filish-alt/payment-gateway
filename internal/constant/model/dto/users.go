@@ -205,3 +205,30 @@ type LockData struct {
 	Reason      string    `json:"reason"`
 	Type        string    `json:"type"` // "login" or "pin"
 }
+
+// BiometricDevice represents a registered biometric device associated with a user.
+type BiometricDevice struct {
+	ID             uuid.UUID       `json:"id"`
+	UserSSOID      string          `json:"user_sso_id"`
+	DeviceID       string          `json:"device_id"`
+	DeviceName     string          `json:"device_name"`
+	PublicKey      string          `json:"public_key"`
+	Status         constant.Status `json:"status"`
+	BiometricSetAt time.Time       `json:"biometric_set_at"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
+}
+
+// EnrollBiometricRequest represents the request payload from the client
+// when registering a new biometric device.
+type EnrollBiometricRequest struct {
+	DeviceName string `json:"device_name"`
+	PublicKey  string `json:"public_key"`
+}
+
+func (e EnrollBiometricRequest) Validate() error {
+	return validation.ValidateStruct(&e,
+		validation.Field(&e.DeviceName, validation.Required.Error("device name is required")),
+		validation.Field(&e.PublicKey, validation.Required.Error("public key is required")),
+	)
+}
