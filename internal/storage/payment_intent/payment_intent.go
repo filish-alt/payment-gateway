@@ -556,7 +556,6 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 	merchantID uuid.UUID,
 	q dto.SplitDashboardQuery,
 ) (*dto.SplitDashboardResponse, error) {
-
 	graphRows, err := p.persistenceQueries.GetSplitGraphData(ctx, db.GetSplitGraphDataParams{
 		MerchantID: merchantID,
 		StartDate:  q.CurrentStartDate,
@@ -567,8 +566,10 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get graph data")
 		p.logger.Error(ctx,
 			"unable to get split payment graph data", zap.Error(err))
+
 		return nil, err
 	}
+
 	graph := make([]dto.SplitGraphEntry, 0, len(graphRows))
 	for _, row := range graphRows {
 		graph = append(graph, dto.SplitGraphEntry{
@@ -590,6 +591,7 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get summary comparison")
 		p.logger.Error(ctx,
 			"unable to get summary comparison", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -606,10 +608,12 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get sub-merchants")
 		p.logger.Error(ctx,
 			"unable to get sub-merchants", zap.Error(err))
+
 		return nil, err
 	}
 
 	subMerchants := make([]dto.ActiveSubMerchant, 0, len(subs))
+
 	var count int64
 	for _, sm := range subs {
 		count = sm.ActiveSubMerchantsCount

@@ -622,9 +622,7 @@ func (d *discount) GetActiveAutomaticOneTimeDiscount(ctx context.Context,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "automatic onetime discount not found")
-			d.logger.Error(ctx, "automatic onetime discount not found",
-				zap.Error(err),
+			d.logger.Warn(ctx, "automatic onetime discount not found",
 				zap.String("merchant-id", param.MerchantID.String()),
 			)
 
@@ -677,9 +675,7 @@ func (d *discount) GetActiveAutomaticRecurringDiscount(ctx context.Context,
 		})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "automatic recurring discount not found")
-			d.logger.Error(ctx, "automatic recurring discount not found",
-				zap.Error(err),
+			d.logger.Warn(ctx, "automatic recurring discount not found",
 				zap.String("merchant-id", param.MerchantID.String()),
 				zap.String("price-id", param.PriceID.String()),
 			)

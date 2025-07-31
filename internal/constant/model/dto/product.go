@@ -24,6 +24,8 @@ type Product struct {
 	// * ADDED
 	// * CANCELED
 	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty" example:"ADDED"`
+	// product picture URL
+	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
 	// Description of the product
 	Description string `json:"description,omitempty" example:"Product A Description"`
 	// Status of the product
@@ -42,6 +44,8 @@ type CreateProduct struct {
 	Name string `json:"name" example:"Product A"`
 	// Unique identifier for the branch associated with the product
 	BranchID uuid.UUID `json:"branch_id" example:"550e8400-e29b-41d4-a716-446655440001"  format:"uuid"`
+	// picture URL of the product
+	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
 	// Description of the product
 	Description string `json:"description" example:"This is Product A"`
 }
@@ -69,7 +73,9 @@ type UpdateProduct struct {
 	// * PENDING
 	// * ACTIVE
 	// * INACTIVE
-	Status string `json:"status,omitempty" example:"ACTIVE"`
+	// picture URL of the product
+	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
+	Status     string `json:"status,omitempty" example:"ACTIVE"`
 }
 
 func (c UpdateProduct) Validate() error {

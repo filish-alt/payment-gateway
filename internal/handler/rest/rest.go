@@ -15,6 +15,7 @@ type UserSubscription interface {
 	TeleDDMCancelSubscriptionCallback(ctx *gin.Context)
 	TeleDDMQueryCallback(ctx *gin.Context)
 	GetListOfUserSubscriptions(c *gin.Context)
+	GetListOfCustomerSubscriptions(c *gin.Context)
 	AirtimeSubscription(c *gin.Context)
 }
 type Auth interface {
@@ -75,6 +76,7 @@ type Customer interface {
 	GetIncomingCustomerMetrics(ctx *gin.Context)
 	GetActiveSubscribersMetrics(c *gin.Context)
 	GetTopSpendingCustomers(c *gin.Context)
+	GetCustomerTransactionsListFromAccounting(c *gin.Context)
 }
 type Currency interface {
 	GetAllCurrencies(ctx *gin.Context)
@@ -171,6 +173,7 @@ type Wallet interface {
 	ValidateDiscountRedemption(c *gin.Context)
 	TransferBalance(c *gin.Context)
 	UpdateQRCode(c *gin.Context)
+	Deposit(c *gin.Context)
 }
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)

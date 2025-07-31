@@ -59,7 +59,6 @@ func TestGetSplitSummary(t *testing.T) {
 				}
 			})
 		})
-
 }
 func (g *getSplitBillSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *godog.Table) error {
 	body, err := g.apiTest.ReadRow(merchant, nil, true)
@@ -143,7 +142,6 @@ func (g *getSplitBillSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *go
 	}
 
 	return nil
-
 }
 func (g *getSplitBillSummary) theMerchantHasPaymentWithTheFollowingDetails(payment *godog.Table) error {
 	body, err := g.apiTest.ReadRows(payment, []src.Type{
@@ -188,6 +186,7 @@ func (g *getSplitBillSummary) theMerchantHasPaymentWithTheFollowingDetails(payme
 	if err != nil {
 		return err
 	}
+
 	for idx, p := range g.payment {
 		customerID := uuid.New()
 		paymentIntentID := uuid.New()
@@ -279,6 +278,7 @@ func (g *getSplitBillSummary) theMerchantHasPaymentWithTheFollowingDetails(payme
 		if err != nil {
 			return err
 		}
+
 		err = g.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "split_payment_rules",
 			PrimaryKeyName: "id",
@@ -292,9 +292,7 @@ func (g *getSplitBillSummary) theMerchantHasPaymentWithTheFollowingDetails(payme
 		})
 		if err != nil {
 			return err
-
 		}
-
 	}
 
 	return nil
@@ -345,12 +343,13 @@ func (g *getSplitBillSummary) iHaveThePermission(perm string) error {
 }
 func (g *getSplitBillSummary) theMerchantSendsGetTheSplitDashboardSummaryRequestWith(
 	reqData *godog.Table) error {
-
 	body, err := g.apiTest.ReadRows(reqData, nil, true)
 	if err != nil {
 		return err
 	}
+
 	var rows []map[string]any
+
 	err = json.Unmarshal([]byte(body), &rows)
 	if err != nil {
 		return err
@@ -377,6 +376,7 @@ func (g *getSplitBillSummary) theMerchantSendsGetTheSplitDashboardSummaryRequest
 		if !ok {
 			return fmt.Errorf("unexpected query param: %v", key)
 		}
+
 		valueStr := fmt.Sprintf("%v", value)
 		g.apiTest.SetQueryParam(mappedKey, valueStr)
 	}

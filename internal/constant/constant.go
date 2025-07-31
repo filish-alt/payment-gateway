@@ -139,6 +139,7 @@ const (
 	PaymentTypeOneTime   PaymentType = "ONETIME"
 	PaymentTypeBiller    PaymentType = "BILLER"
 	PaymentTypeCancel    PaymentType = "CANCEL"
+	PaymentTypeTopUp     PaymentType = "TOPUP"
 )
 
 type TransactionType string
@@ -263,6 +264,17 @@ type EventType string
 
 const (
 	EventCallbackExpired EventType = "callback_key_expired"
+)
+
+type PaymentReason string
+
+const (
+	PaymentReasonWALLETTOPUP     PaymentReason = "WALLET_TOPUP"
+	PaymentReasonMERCHANTPAYMENT PaymentReason = "MERCHANT_PAYMENT"
+	PaymentReasonP2PTRANSFER     PaymentReason = "P2P_TRANSFER"
+	PaymentReasonSUBSCRIPTION    PaymentReason = "SUBSCRIPTION"
+	PaymentReasonREFUND          PaymentReason = "REFUND"
+	PaymentReasonBONUS           PaymentReason = "BONUS"
 )
 
 // Redis key patterns

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -153,6 +154,7 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 //	@param			subscription	body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/subscriptions/{id}/cancel [patch]
 //	@Router			/internal/subscriptions/{id}/cancel [patch]
 //	@Router			/merchants/{merchant_id}/subscriptions/{id}/cancel [patch]
 //	@security		BearerAuth
@@ -171,7 +173,7 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 		return
 	}
 
-	mID, _, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
+	mID, domain, err := utils.GetMerchantIDFromContext(c, s.contextTimeout)
 	if err != nil {
 		s.logger.Error(ctx, "unable to get merchant id from context",
 			zap.Error(err))
@@ -181,7 +183,7 @@ func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 		return
 	}
 
-	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"), mID)
+	userSubscriptiondetail, err := s.module.CancelSubscription(ctx, *req, c.Param("id"), mID, domain)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -244,7 +246,45 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 		return
 	}
 
-	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param)
+	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param, domain)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}
+
+// GetListOfCustomerSubscriptions
+//
+//	@Summary		Get List of customer subscriptions
+//	@Description	Retrieve a list of customer subscriptions.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/subscriptions [get]
+//	@security		BearerAuth
+func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		s.logger.Error(ctx, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	domain := string(constant.User)
+
+	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param, domain)
 	if err != nil {
 		_ = c.Error(err)
 		return

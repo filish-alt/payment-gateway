@@ -11,6 +11,7 @@ import (
 	"paymentgateway/platform/hash"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -114,6 +115,10 @@ func (a *auth) ValidateSession(ctx context.Context, ssoID string, clientInfo dto
 	sessionToken, err := a.getCurrentSession(ctx, ssoID)
 	if err != nil {
 		return nil, err
+	}
+
+	if sessionToken == "" {
+		return nil, fmt.Errorf("session not found")
 	}
 
 	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, ssoID, sessionToken)
@@ -509,6 +514,13 @@ func (a *auth) GetUserSecurityStatus(ctx context.Context,
 		}
 	}
 
+	pinData, err := a.userPersistence.GetUserPinData(ctx, ssoID)
+	if err != nil {
+		return nil, err
+	}
+
+	status.PinData = *pinData
+
 	return status, nil
 }
 
@@ -542,6 +554,10 @@ func (a *auth) getCurrentSession(ctx context.Context, ssoID string) (string, err
 
 	sessionToken, err := a.redisClient.Get(ctx, userSessionKey).Result()
 	if err != nil {
+		if err == redis.Nil {
+			return "", nil
+		}
+
 		return "", errors.ErrAuthError.Wrap(err, "Authorization error")
 	}
 

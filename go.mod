@@ -9,7 +9,7 @@ require (
 	dev.azure.com/2f-capital/go-packages/logit.git v0.0.1
 	dev.azure.com/2f-capital/go-packages/nexus.git v0.0.7
 	dev.azure.com/2f-capital/go-packages/opa.git v0.0.5
-	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.17
+	dev.azure.com/2f-capital/go-packages/pagewave.git v0.0.18
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.3
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.5
 	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.12
@@ -19,6 +19,7 @@ require (
 	github.com/cenkalti/backoff/v4 v4.2.1
 	github.com/cucumber/godog v0.15.0
 	github.com/disintegration/imaging v1.6.2
+	github.com/dlclark/regexp2 v1.11.5
 	github.com/dongri/phonenumber v0.1.10
 	github.com/fsnotify/fsnotify v1.8.0
 	github.com/gin-contrib/zap v1.1.4
@@ -73,7 +74,6 @@ require (
 	github.com/cucumber/messages/go/v21 v21.0.1 // indirect
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/dgryski/go-rendezvous v0.0.0-20200823014737-9f7001d12a5f // indirect
-	github.com/dlclark/regexp2 v1.11.5 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.5 // indirect
 	github.com/gin-contrib/sse v0.1.0 // indirect
 	github.com/go-openapi/jsonpointer v0.21.1 // indirect

@@ -85,6 +85,8 @@ type Customer interface {
 		arg dto.GetIncomingCustomerMetricsParams) (*dto.GetIncomingCustomerMetrics, error)
 	GetTopSpendingCustomers(ctx context.Context, merchantID uuid.UUID,
 		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
+	GetCustomerTransactions(ctx context.Context, phone string,
+		param pagewave.FilterParams) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error)
 }
 
 type Merchant interface {
@@ -326,6 +328,10 @@ type Wallet interface {
 	CreateQRPaymentToken(ctx context.Context, param dto.CreateQRPaymentToken) (*dto.QrPaymentToken, error)
 	ValidateQRPaymentToken(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
 	MarkQRPaymentTokenAsUsed(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
+	CreateTopupPaymentIntent(ctx context.Context, param dto.InitDeposit) (*dto.Deposit, error)
+	UpdateTopupPaymentIntent(ctx context.Context, param dto.UpdateTopupPaymentIntent) (*dto.Deposit, error)
+	CheckTopupPaymentIntentExists(ctx context.Context, id uuid.UUID) (bool, error)
+	GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (*dto.Deposit, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

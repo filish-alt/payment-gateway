@@ -178,3 +178,5 @@ SELECT
     )) FROM method_counts) AS payment_methods
 FROM aggregates;
 
+
+

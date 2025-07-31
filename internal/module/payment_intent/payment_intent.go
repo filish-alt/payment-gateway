@@ -31,8 +31,11 @@ type paymentIntent struct {
 	paymentMethodPersistence storage.PaymentMethod
 	customerPersistence      storage.Customer
 	merchantPersistence      storage.Merchant
+	userWalletPersistence    storage.Wallet
 	telebirrPlatform         platform.Telebirr
+	sso                      platform.SSO
 	acc                      accounting_client.AccountingClient
+	userPersistence          storage.Users
 	accountingParams         state.AccountingParams
 	// Platform
 	enatBankPlatform   platform.EnatBank
@@ -66,6 +69,10 @@ func Init(logger logit.Logger,
 	currencyPersistence storage.Currency,
 	enatBankPlatform platform.EnatBank,
 	mpesaPlatform platform.MPesa,
+	userWalletPersistence storage.Wallet,
+	sso platform.SSO,
+	userPersistence storage.Users,
+
 	acc accounting_client.AccountingClient,
 	accountingParams state.AccountingParams,
 	telebirrPlatform platform.Telebirr,
@@ -94,24 +101,28 @@ func Init(logger logit.Logger,
 		currencyPersistence:      currencyPersistence,
 		enatBankPlatform:         enatBankPlatform,
 		mpesaPlatform:            mpesaPlatform,
-		acc:                      acc,
-		telebirrPlatform:         telebirrPlatform,
-		accountingParams:         accountingParams,
-		ahmaraBankPlatform:       ahmaraBankPlatform,
-		zemenBankPlatform:        zemenBankPlatform,
-		merchantPersistence:      merchantPersistence,
-		callBack:                 callBack,
-		httpClient:               httpClient,
-		mpesaParams:              mpesaParams,
-		topayURL:                 topayURL,
-		discount:                 discount,
-		etSwitch:                 etSwitch,
-		manager:                  manager,
-		pubsub:                   pubsub,
-		paymentProvider:          paymenProvider,
-		config:                   config,
-		account:                  account,
-		wallet:                   wallet,
+		userWalletPersistence:    userWalletPersistence,
+		sso:                      sso,
+		userPersistence:          userPersistence,
+
+		acc:                 acc,
+		telebirrPlatform:    telebirrPlatform,
+		accountingParams:    accountingParams,
+		ahmaraBankPlatform:  ahmaraBankPlatform,
+		zemenBankPlatform:   zemenBankPlatform,
+		merchantPersistence: merchantPersistence,
+		callBack:            callBack,
+		httpClient:          httpClient,
+		mpesaParams:         mpesaParams,
+		topayURL:            topayURL,
+		discount:            discount,
+		etSwitch:            etSwitch,
+		manager:             manager,
+		pubsub:              pubsub,
+		paymentProvider:     paymenProvider,
+		config:              config,
+		account:             account,
+		wallet:              wallet,
 	}
 }
 
@@ -451,14 +462,16 @@ func (p *paymentIntent) GetPaymentList(
 			DBName: "p.amount",
 		},
 		{
-			Name:   "currency_id",
-			Type:   pagewave.String,
-			DBName: "p.currency_id",
+			Name:          "currency_id",
+			Type:          pagewave.String,
+			DBName:        "p.currency_id",
+			DisableSearch: true,
 		},
 		{
-			Name:   "branch_id",
-			Type:   pagewave.String,
-			DBName: "p.branch_id",
+			Name:          "branch_id",
+			Type:          pagewave.String,
+			DBName:        "p.branch_id",
+			DisableSearch: true,
 		},
 		{
 			Name:   "bill_ref_no",
@@ -526,9 +539,10 @@ func (p *paymentIntent) GetPaymentList(
 			DBName: "cu.updated_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "p.merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "p.merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
@@ -865,10 +879,10 @@ func (p *paymentIntent) GetSplitDashboard(
 	merchantID string,
 	req dto.SplitDashboardQuery,
 ) (*dto.SplitDashboardResponse, error) {
-
 	if merchantID == "" {
 		err := errors.ErrInvalidUserInput.New("merchant_id is required")
 		p.logger.Error(ctx, "missing merchant id", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -877,6 +891,7 @@ func (p *paymentIntent) GetSplitDashboard(
 		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be a valid UUID")
 		p.logger.Error(ctx, "invalid merchant id",
 			zap.String("merchant-id", merchantID), zap.Error(err))
+
 		return nil, err
 	}
 
@@ -887,6 +902,7 @@ func (p *paymentIntent) GetSplitDashboard(
 
 		return nil, err
 	}
+
 	data, err := p.paymentPersistence.GetSplitDashboard(ctx, mID, req)
 	if err != nil {
 		return nil, err

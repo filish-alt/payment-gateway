@@ -397,6 +397,7 @@ func (p *paymentIntent) GetSplitDashboard(c *gin.Context) {
 	defer cancel()
 
 	var req dto.SplitDashboardQuery
+
 	err := c.ShouldBindQuery(&req)
 	if err != nil {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind split dasboard param data")
@@ -405,6 +406,7 @@ func (p *paymentIntent) GetSplitDashboard(c *gin.Context) {
 
 		return
 	}
+
 	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.logger.Error(ctx, "unable to get merchant id from context",
@@ -422,5 +424,4 @@ func (p *paymentIntent) GetSplitDashboard(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
-
 }

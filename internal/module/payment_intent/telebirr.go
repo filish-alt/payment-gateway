@@ -85,6 +85,15 @@ func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload tel
 		return err
 	}
 
+	exists, err := p.userWalletPersistence.CheckTopupPaymentIntentExists(ctx, pID)
+	if err != nil {
+		return err
+	}
+
+	if exists {
+		return p.teleBirrWalletWebNotification(ctx, payload, pID)
+	}
+
 	paymentIntent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
@@ -137,4 +146,37 @@ func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload tel
 	_, err = p.webPaymentConfirmation(ctx, sc)
 
 	return err
+}
+func (p *paymentIntent) teleBirrWalletWebNotification(ctx context.Context,
+	payload telebirr.C2BNotification, pID uuid.UUID) error {
+	paymentIntent, err := p.userWalletPersistence.GetTopupPaymentIntentByID(ctx, pID)
+	if err != nil {
+		return err
+	}
+
+	if paymentIntent.Status == constant.StatusSucceeded {
+		return nil
+	}
+
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              pID,
+		PaymentMethodName:      constant.Telebirr,
+		UniqueRefNo:            payload.TransID,
+		PaymentProviderAccount: p.accountingParams.TelebirrCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
+	if payload.TradeStatus != "Completed" {
+		sc.PaymentSucceeded = constant.StatusBoolNO
+		sc.ReasonFailed = "Payment Failed"
+	}
+
+	err = p.userWalletPaymentConfirmation(ctx, sc)
+	if err != nil {
+		p.logger.Error(ctx, "failed to confirm telebirr payment",
+			zap.String("payment_id", pID.String()), zap.Error(err))
+		return err
+	}
+
+	return nil
 }

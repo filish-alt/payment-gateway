@@ -65,8 +65,8 @@ func (s CreateSplitPaymentRule) Validate() error {
 		&s,
 		validation.Field(&s.MerchantID, validation.Required.Error("merchant id is required")),
 		validation.Field(&s.SplitRatio, validation.Required.Error("split ratio is required"),
-			validation.By(ValidateDecimalMin(decimal.NewFromInt(1),
-				fmt.Sprintf("value must be greater than or equal to %v", 1)))),
+			validation.By(ValidateDecimalMin(decimal.NewFromFloat(0.1),
+				fmt.Sprintf("value must be greater than or equal to %v", 0.1)))),
 		validation.Field(
 			&s.SplitType,
 			validation.Required.Error("split type is required"),
@@ -498,6 +498,7 @@ func (s *SplitDashboardQuery) Validate() error {
 				if s.CurrentStartDate.After(s.CurrentEndDate) {
 					return fmt.Errorf("current start_date_ cannot be after current end_date")
 				}
+
 				return nil
 			}),
 		),
@@ -511,6 +512,7 @@ func (s *SplitDashboardQuery) Validate() error {
 				if s.PreviousStartDate.After(s.PreviousEndDate) {
 					return fmt.Errorf("previous startdate cannot be previous end_date")
 				}
+
 				return nil
 			}),
 		),
