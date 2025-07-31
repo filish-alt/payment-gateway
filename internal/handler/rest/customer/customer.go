@@ -224,10 +224,11 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 //	@Tags			Customers
 //	@Accept			json
 //	@Produce		json
-//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
-//	@Success		200				{object}	doc.Transactions
-//	@Failure		400				{object}	response.ErrorResponse	"bad request"
-//	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
+//	@param			X-Device-Fingerprint	header		string					true	"Unique device fingerprint or id"
+//	@param			filter_param			query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200						{object}	doc.Transactions
+//	@Failure		400						{object}	response.ErrorResponse	"bad request"
+//	@Failure		401						{object}	response.ErrorResponse	"unauthorized"
 //	@Router			/customers/transactions [get]
 //	@security		BearerAuth
 func (cu *customer) GetCustomerTransactionsListFromAccounting(c *gin.Context) {
