@@ -458,6 +458,7 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 		strDomain, ok := c.Value("x-domain").(string)
 		if !ok || strDomain == "" {
 			err := errors.ErrBadRequest.New("invalid domain")
+
 			a.logger.Error(c, "invalid domain", zap.String("domain", strDomain))
 			_ = ctx.Error(err)
 			ctx.Abort()
