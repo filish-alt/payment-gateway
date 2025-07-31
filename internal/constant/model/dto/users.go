@@ -2,12 +2,11 @@ package dto
 
 import (
 	"errors"
-	"fmt"
 	"paymentgateway/internal/constant"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
-	"github.com/dlclark/regexp2"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 )
@@ -54,34 +53,8 @@ func (s SetPinRequest) Validate() error {
 		validation.Field(&s.Pin,
 			validation.Required.Error("new PIN is required"),
 			validation.Length(4, 4).Error("PIN must be exactly 4 digits"),
-			validation.By(func(value interface{}) error {
-				pin, ok := value.(string)
-				if !ok {
-					return errors.ErrUnsupported
-				}
-
-				// Enhanced PIN validation with better patterns
-				re := regexp2.MustCompile(
-					`^(?!(\d)\1{3})`+
-						`(?!0123|1234|2345|3456|4567|5678|6789|7890|9876|8765|7654|6543|5432|4321|3210|0987|`+
-						`9876|8765|7654|6543|5432|4321|3210|2109|1098|0987)`+
-						`(?!0000|1111|2222|3333|4444|5555|6666|7777|8888|9999)`+
-						`(?!19\d\d|20\d\d)`+
-						`(?!0[1-9]\d[1-9]|1[0-2]\d[1-9])\d{4}$`,
-					regexp2.None,
-				)
-
-				matched, err := re.MatchString(pin)
-				if err != nil {
-					return fmt.Errorf("failed to validate PIN: %w", err)
-				}
-
-				if !matched {
-					return fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated digits, birth years, or dates")
-				}
-
-				return nil
-			})),
+			utils.ValidateStrongPin(),
+		),
 		validation.Field(&s.ConfirmPin,
 			validation.Required.Error("confirm PIN is required"),
 			validation.By(func(value interface{}) error {
