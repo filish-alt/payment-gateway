@@ -30,7 +30,8 @@ func Init(log logit.Logger, productStorage storage.Product,
 	}
 }
 
-func (p *product) CreateProduct(ctx context.Context, id string, param dto.CreateProduct) (*dto.Product, error) {
+func (p *product) CreateProduct(ctx context.Context, id string,
+	param dto.CreateProduct) (*dto.Product, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.log.Error(ctx,
@@ -185,9 +186,10 @@ func (p *product) GetAllProducts(
 			DBName: "p.description",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "p.merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "p.merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
@@ -308,9 +310,10 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.PgnFl
 			DBName: "cu.updated_at",
 		},
 		{
-			Name:   "merchant_id",
-			Type:   pagewave.String,
-			DBName: "p.merchant_id",
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "p.merchant_id",
+			DisableSearch: true,
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{

@@ -25,6 +25,7 @@ SELECT
         'description', p.description,
         'status', p.status,
         'upgrade_policy', p.upgrade_policy,
+        'picture_url', p.picture_url,
         'created_at', p.created_at
     ) AS product,
      json_build_object(

@@ -9,7 +9,7 @@ Feature: Subscription Payment with Telebirr
             | Plan 2 | Standard Plan with more features | 20     | 2022-11-25T12:02:02.898098Z | YEAR      | 3               | YES                      |
             | Plan 3 | Premium Plan with all features   | 30     | 2022-11-25T12:02:02.898098Z | WEEK      | 6               | YES                      |
             And I am logged in as a merchant user
-            And I have the "get-account-details" permission
+            And I have the "view-dashboard-overview" permission
     Scenario: checkout to subscripe for a product
             And userinitiateSubscriptionSuccessfully
         When the user chooses to pay with Telebirr

@@ -188,6 +188,7 @@ type UserSecurityStatus struct {
 	PinSecurity   Pin           `json:"pin_security"`
 	LoginSecurity LoginSecurity `json:"login_security"`
 	SessionData   *SessionData  `json:"session_data,omitempty"`
+	PinData       PinData       `json:"pin_data"`
 }
 
 // AttemptData tracks login attempts for a user

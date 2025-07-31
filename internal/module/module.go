@@ -35,9 +35,11 @@ type UserSubscription interface {
 	CancelSubscription(ctx context.Context,
 		req dto.CancelUserSubscriptions,
 		mID string,
-		id string) (*dto.UserSubscription, error)
+		id string,
+		domain string,
+	) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
-		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
+		param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation,
@@ -150,6 +152,10 @@ type Customer interface {
 	) (*dto.GetIncomingCustomerMetricsResponse, error)
 	GetTopSpendingCustomers(ctx context.Context, mID string,
 		param dto.TopSpendingCustomersQueryParams) ([]dto.GetTopSpendingCustomersRow, *response.MetaData, error)
+	GetCustomerTransactions(ctx context.Context,
+		ssoID string, param pagewave.PgnFltQueryParams) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error)
+	ListAllTransactionsCustomer(ctx context.Context,
+		param pagewave.PgnFltQueryParams, ssoID string) (*response.Response, error)
 }
 type Currency interface {
 	GetAllCurrencies(ctx context.Context, param pagewave.PgnFltQueryParams) (*[]dto.Currency, *response.MetaData, error)
@@ -298,6 +304,7 @@ type Wallet interface {
 	TransferBalance(ctx context.Context,
 		fromMerchantID string,
 		param dto.CreateWalletTransfer) (*dto.WalletTransfer, error)
+	Deposit(ctx context.Context, ssoID string, param dto.InitDeposit) (interface{}, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

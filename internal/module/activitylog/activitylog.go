@@ -90,8 +90,9 @@ func (a *activity) GetActivityLogList(ctx context.Context,
 			Type: pagewave.String,
 		},
 		{
-			Name: "merchant_id",
-			Type: pagewave.String,
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DisableSearch: true,
 		},
 		{
 			Name: "status",

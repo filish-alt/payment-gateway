@@ -11,6 +11,7 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
+	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -153,20 +154,13 @@ func (s *userSubscription) CancelSubscription(
 	req dto.CancelUserSubscriptions,
 	id string,
 	mID string,
+	domain string,
 ) (*dto.UserSubscription, error) {
 	var err error
 	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
 		s.logger.Error(ctx, "invalid Cancel subscription request data", zap.Any("cancel-subscription-Request-Body",
 			req), zap.Error(err))
-
-		return nil, err
-	}
-
-	merchantID, err := uuid.Parse(mID)
-	if err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
-		s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
 
 		return nil, err
 	}
@@ -190,9 +184,57 @@ func (s *userSubscription) CancelSubscription(
 		return nil, err
 	}
 
-	if userSub.Customer.MerchantID != merchantID {
-		err = errors.ErrAuthError.New("the merchant is not authorized to cancel this subscription")
-		s.logger.Error(ctx, "the merchant is not authorized to cancel this subscription", zap.Error(err))
+	switch constant.Domain(domain) {
+	case constant.Merchant, constant.Internal:
+		merchantID, err := uuid.Parse(mID)
+		if err != nil {
+			err = errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+			s.logger.Error(ctx, "invalid merchant id", zap.Any("merchant-id", mID), zap.Error(err))
+
+			return nil, err
+		}
+
+		if userSub.Customer.MerchantID != merchantID {
+			err = errors.ErrAuthError.New("the merchant is not authorized to cancel this subscription")
+			s.logger.Error(ctx, "the merchant is not authorized to cancel this subscription", zap.Error(err))
+
+			return nil, err
+		}
+	case constant.User:
+		ssoID, ok := ctx.Value("x-user-id").(string)
+		if !ok {
+			err := errors.ErrAuthError.New("user sso id not found")
+			s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+
+			return nil, err
+		}
+
+		ssoUUID, err := uuid.Parse(ssoID)
+		if err != nil {
+			err = errors.ErrAuthError.Wrap(err, "invalid sso id")
+			s.logger.Error(ctx, "invalid sso id", zap.Error(err))
+
+			return nil, err
+		}
+
+		ssoUserInfo, err := s.sso.GetUserByID(ctx, ssoUUID)
+		if err != nil {
+			err = errors.ErrInternalServerError.Wrap(err, "unable to get sso user info")
+			s.logger.Error(ctx, "unable to get sso user info", zap.Error(err))
+
+			return nil, err
+		}
+
+		if phonenumber.Parse(userSub.Customer.PhoneNumber, "ET") != phonenumber.Parse(ssoUserInfo.Phone, "ET") {
+			err = errors.ErrAuthError.New("the user or customer is not authorized to cancel this subscription")
+			s.logger.Error(ctx, "the user or customer is not authorized to cancel this subscription", zap.Error(err))
+
+			return nil, err
+		}
+
+	default:
+		err = errors.ErrAuthError.New("unsupported domain: " + domain)
+		s.logger.Error(ctx, "unsupported domain: "+domain, zap.Error(err))
 
 		return nil, err
 	}

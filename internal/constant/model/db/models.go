@@ -231,6 +231,49 @@ func (ns NullMethods) Value() (driver.Value, error) {
 	return string(ns.Methods), nil
 }
 
+type PaymentReason string
+
+const (
+	PaymentReasonWALLETTOPUP PaymentReason = "WALLET_TOPUP"
+	PaymentReasonBONUS       PaymentReason = "BONUS"
+	PaymentReasonADMINCREDIT PaymentReason = "ADMIN_CREDIT"
+)
+
+func (e *PaymentReason) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentReason(s)
+	case string:
+		*e = PaymentReason(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentReason: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentReason struct {
+	PaymentReason PaymentReason
+	Valid         bool // Valid is true if PaymentReason is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentReason) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentReason, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentReason.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentReason) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentReason), nil
+}
+
 type PaymentStatus string
 
 const (
@@ -1001,6 +1044,7 @@ type Product struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
+	PictureUrl    sql.NullString
 }
 
 type QrCode struct {
@@ -1061,6 +1105,23 @@ type SplitPaymentRule struct {
 	SplitRatio      decimal.Decimal
 	SplitType       AmountType
 	Status          Status
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
+type TopupPaymentIntent struct {
+	ID              uuid.UUID
+	ProviderID      sql.NullString
+	UserID          string
+	Amount          decimal.Decimal
+	CurrencyID      uuid.UUID
+	Status          PaymentStatus
+	PaymentReason   PaymentReason
+	ReasonFailed    sql.NullString
+	PaymentMethodID uuid.UUID
+	Extra           pgtype.JSON
+	ReturnUrl       string
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
