@@ -71,6 +71,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/biometric/enroll": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint registers a new biometric device by storing its public key and name",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Enroll Biometric Device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique identifier for the client device",
+                        "name": "device_id",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Enroll Biometric Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.EnrollBiometricRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "enrolled successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.BiometricDevice"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/forget-pin": {
             "post": {
                 "security": [
@@ -14836,6 +14913,38 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.BiometricDevice": {
+            "type": "object",
+            "properties": {
+                "biometric_set_at": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "device_id": {
+                    "type": "string"
+                },
+                "device_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "public_key": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_sso_id": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.CallBack": {
             "type": "object",
             "properties": {
@@ -16033,6 +16142,17 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.EnrollBiometricRequest": {
+            "type": "object",
+            "properties": {
+                "device_name": {
+                    "type": "string"
+                },
+                "public_key": {
+                    "type": "string"
                 }
             }
         },

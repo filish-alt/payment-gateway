@@ -337,12 +337,12 @@ func (a *auth) GetUserSecurityStatus(c *gin.Context) {
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
-//	@Param			device_id	header	string	true	"Unique identifier for the client device"
-//	@Param			request		body	dto.EnrollBiometricRequest	true	"Enroll Biometric Request"
-//	@Success		201	{object}	doc.SuccessResponse{data=dto.BiometricDevice,meta_data=interface{}}	"enrolled successfully"
-//	@Failure		400	{object}	response.ErrorResponse	"Invalid request"
-//	@Failure		401	{object}	response.ErrorResponse	"Unauthorized"
-//	@Failure		500	{object}	response.ErrorResponse	"Internal server error"
+//	@Param			device_id	header		string																true	"Unique identifier for the client device"
+//	@Param			request		body		dto.EnrollBiometricRequest											true	"Enroll Biometric Request"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.BiometricDevice,meta_data=interface{}}	"enrolled successfully"
+//	@Failure		400			{object}	response.ErrorResponse												"Invalid request"
+//	@Failure		401			{object}	response.ErrorResponse												"Unauthorized"
+//	@Failure		500			{object}	response.ErrorResponse												"Internal server error"
 //	@Security		BearerAuth
 //	@Router			/auth/biometric/enroll [post]
 func (a *auth) EnrollBiometricDevice(c *gin.Context) {

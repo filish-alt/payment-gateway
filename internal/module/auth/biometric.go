@@ -10,6 +10,7 @@ import (
 
 func (a *auth) EnrollBiometricDevice(ctx context.Context, ssoID string,
 	clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
+	param.DeviceID = clientInfo.DeviceFingerprint
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		a.logger.Error(ctx, "invalid input", zap.Error(err))

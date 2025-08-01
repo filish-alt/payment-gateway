@@ -98,7 +98,7 @@ func InitRoute(
 			},
 		},
 		{
-			Method:  http.MethodGet,
+			Method:  http.MethodPost,
 			Path:    "/biometric/enroll",
 			Handler: auth.EnrollBiometricDevice,
 			Middlewares: []gin.HandlerFunc{

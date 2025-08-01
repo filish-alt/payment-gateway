@@ -224,11 +224,13 @@ type BiometricDevice struct {
 type EnrollBiometricRequest struct {
 	DeviceName string `json:"device_name"`
 	PublicKey  string `json:"public_key"`
+	DeviceID   string `json:"-"`
 }
 
 func (e EnrollBiometricRequest) Validate() error {
 	return validation.ValidateStruct(&e,
 		validation.Field(&e.DeviceName, validation.Required.Error("device name is required")),
 		validation.Field(&e.PublicKey, validation.Required.Error("public key is required")),
+		validation.Field(&e.DeviceID, validation.Required.Error("device id is required")),
 	)
 }
