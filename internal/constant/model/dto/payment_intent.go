@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"paymentgateway/internal/constant"
-	"paymentgateway/platform/utils"
 	"regexp"
 	"time"
 
@@ -257,15 +256,6 @@ type ConfirmPaymentIntentForWallet struct {
 	Pin string `json:"pin,omitempty" form:"pin" example:"123456"`
 }
 
-func (c ConfirmPaymentIntentForWallet) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.Pin,
-			validation.Required.Error("new PIN is required"),
-			validation.Length(4, 4).Error("PIN must be exactly 4 digits"),
-			utils.ValidateStrongPin(),
-		),
-	)
-}
 func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PaymentMethod,
