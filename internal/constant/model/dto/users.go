@@ -209,7 +209,7 @@ type LockData struct {
 // BiometricDevice represents a registered biometric device associated with a user.
 type BiometricDevice struct {
 	ID             uuid.UUID       `json:"id"`
-	UserSSOID      string          `json:"user_sso_id"`
+	UserSSOID      string          `json:"user_sso_id"` //nolint:tagliatelle
 	DeviceID       string          `json:"device_id"`
 	DeviceName     string          `json:"device_name"`
 	PublicKey      string          `json:"public_key"`

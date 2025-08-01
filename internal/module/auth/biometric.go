@@ -14,6 +14,7 @@ func (a *auth) EnrollBiometricDevice(ctx context.Context, ssoID string,
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		a.logger.Error(ctx, "invalid input", zap.Error(err))
+
 		return nil, err
 	}
 

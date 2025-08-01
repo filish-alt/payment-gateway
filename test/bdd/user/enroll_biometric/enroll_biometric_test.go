@@ -106,6 +106,7 @@ func (e *enrollBiometricTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		e.enrollBiometricRequest = dto.EnrollBiometricRequest{}
 		e.previousBiometricID = uuid.Nil
 		e.deviceID = ""
+
 		return ctx, nil
 	})
 }
@@ -145,19 +146,23 @@ func (e *enrollBiometricTest) iTryToEnrollABiometricDeviceWithTheFollowingDetail
 	if err != nil {
 		return err
 	}
+
 	if err := json.Unmarshal([]byte(body), &e.requestData); err != nil {
 		e.Logger.Error(context.Background(),
 			"unable to unmarshal enroll request fields", zap.Error(err))
 		return err
 	}
+
 	e.enrollBiometricRequest = dto.EnrollBiometricRequest{
 		DeviceName: e.requestData.DeviceName,
 		PublicKey:  e.requestData.PublicKey,
 	}
+
 	requestBody, err := json.Marshal(e.enrollBiometricRequest)
 	if err != nil {
 		return err
 	}
+
 	e.apiTest.Body = string(requestBody)
 
 	return nil
@@ -201,10 +206,12 @@ func (e *enrollBiometricTest) theDeviceStatusShouldBe(status string) error {
 
 func (e *enrollBiometricTest) iHaveAlreadyEnrolledABiometricDevice() error {
 	e.previousBiometricID = uuid.New()
+
 	ssoID, ok := e.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("sso id not found")
 	}
+
 	biometricDevice := seed.Seed{
 		Name: "user_biometric_devices",
 		DB:   e.pgxSeeder,
@@ -240,6 +247,7 @@ func (e *enrollBiometricTest) thePreviousDeviceStatusShouldBe(status string) err
 		e.previousBiometricID).Scan(&previousStatus); err != nil {
 		return err
 	}
+
 	if previousStatus != status {
 		return fmt.Errorf("expected biometric status should be %v, but got %v", status, string(e.response.Status))
 	}
@@ -251,6 +259,7 @@ func (e *enrollBiometricTest) theBiometricDeviceEnrollmentShouldFail() error {
 	if err := e.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
+
 	return nil
 }
 
@@ -268,15 +277,18 @@ func (e *enrollBiometricTest) iShouldReceiveAnUnauthorizedError() error {
 	if err := e.apiTest.AssertStatusCode(http.StatusUnauthorized); err != nil {
 		return err
 	}
+
 	return nil
 }
 
 func (e *enrollBiometricTest) iAlreadyHaveDeactivatedBiometricDevice() error {
 	e.previousBiometricID = uuid.New()
+
 	ssoID, ok := e.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("sso id not found")
 	}
+
 	e.deviceID = "6f1d2c3a4b5e7f49"
 	e.enrollBiometricRequest = dto.EnrollBiometricRequest{
 		DeviceName: "sumsung A23",
@@ -311,7 +323,9 @@ func (e *enrollBiometricTest) iAlreadyHaveDeactivatedBiometricDevice() error {
 	if err != nil {
 		return err
 	}
+
 	e.apiTest.Body = string(body)
+
 	return nil
 }
 
@@ -331,6 +345,7 @@ func (e *enrollBiometricTest) thePreviousDeactivatedBiometricDeviceShouldBeActiv
 	if err := e.apiTest.UnmarshalResponseBodyPath("data", &e.response); err != nil {
 		return err
 	}
+
 	if e.response.Status != constant.StatusActive {
 		return fmt.Errorf("expected to get status %v, but got %v",
 			string(constant.StatusActive), string(e.response.Status))
@@ -344,10 +359,12 @@ func (e *enrollBiometricTest) thePreviousDeactivatedBiometricDeviceShouldBeActiv
 
 func (e *enrollBiometricTest) iAlreadyHaveAnActivatedBiometricDevice() error {
 	e.previousBiometricID = uuid.New()
+
 	ssoID, ok := e.user["sso_id"].(string)
 	if !ok {
 		return fmt.Errorf("sso id not found")
 	}
+
 	e.deviceID = "6f1d2c3a4b5e7f49"
 	e.enrollBiometricRequest = dto.EnrollBiometricRequest{
 		DeviceName: "sumsung A23",
@@ -382,7 +399,9 @@ func (e *enrollBiometricTest) iAlreadyHaveAnActivatedBiometricDevice() error {
 	if err != nil {
 		return err
 	}
+
 	e.apiTest.Body = string(body)
+
 	return nil
 }
 
@@ -390,13 +409,16 @@ func (e *enrollBiometricTest) iShouldReceiveANewlyGeneratedPublicKey() error {
 	if err := e.apiTest.UnmarshalResponseBodyPath("data", &e.response); err != nil {
 		return err
 	}
+
 	if e.response.PublicKey != e.enrollBiometricRequest.PublicKey {
 		return fmt.Errorf("expected to get public key %v, but got %v",
 			e.enrollBiometricRequest.PublicKey, e.response.PublicKey)
 	}
+
 	if e.response.ID.String() != e.previousBiometricID.String() {
 		return fmt.Errorf("expected to get the same biometric id %v, but got %v",
 			e.previousBiometricID.String(), e.response.ID.String())
 	}
+
 	return nil
 }

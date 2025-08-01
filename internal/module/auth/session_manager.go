@@ -116,6 +116,7 @@ func (a *auth) ValidateSession(ctx context.Context, ssoID string, clientInfo dto
 	if err != nil {
 		return nil, err
 	}
+
 	if sessionToken == "" {
 		return nil, fmt.Errorf("session not found")
 	}
@@ -556,6 +557,7 @@ func (a *auth) getCurrentSession(ctx context.Context, ssoID string) (string, err
 		if err == redis.Nil {
 			return "", nil
 		}
+
 		return "", errors.ErrAuthError.Wrap(err, "Authorization error")
 	}
 

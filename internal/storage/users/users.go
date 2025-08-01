@@ -277,6 +277,7 @@ func (u *Users) UpsertBiometricDevice(ctx context.Context, ssoID string,
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.String("device_name", param.DeviceName),
 			zap.Error(err))
+
 		return nil, err
 	}
 
