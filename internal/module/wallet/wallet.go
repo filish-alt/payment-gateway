@@ -18,6 +18,7 @@ import (
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
 	"strings"
 	"time"
@@ -48,6 +49,10 @@ type wallet struct {
 	configPersistence        storage.Config
 	currencyPersistence      storage.Currency
 	discountPersistence      storage.Discount
+	userPersistence          storage.Users
+	enatBankPlatform         platform.EnatBank
+	telebirrPlatform         platform.Telebirr
+	mpesaPlatform            platform.MPesa
 }
 
 func Init(logger logit.Logger,
@@ -62,6 +67,10 @@ func Init(logger logit.Logger,
 	configPersistence storage.Config,
 	currencyPersistence storage.Currency,
 	discountPersistence storage.Discount,
+	userPersistence storage.Users,
+	enatBankPlatform platform.EnatBank,
+	telebirrPlatform platform.Telebirr,
+	mpesaPlatform platform.MPesa,
 ) module.Wallet {
 	return &wallet{
 		logger:                   logger,
@@ -76,6 +85,10 @@ func Init(logger logit.Logger,
 		configPersistence:        configPersistence,
 		currencyPersistence:      currencyPersistence,
 		discountPersistence:      discountPersistence,
+		userPersistence:          userPersistence,
+		enatBankPlatform:         enatBankPlatform,
+		telebirrPlatform:         telebirrPlatform,
+		mpesaPlatform:            mpesaPlatform,
 	}
 }
 

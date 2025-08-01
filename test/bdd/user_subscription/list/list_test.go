@@ -3,10 +3,12 @@ package getusersubscription
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 
@@ -30,10 +32,15 @@ type listUserSubscriptionsTest struct {
 	currency                      dto.Currency
 	userSubscription              []dto.CreateUserSubscription
 	userSubscriptionPaymentMethod []dto.UserSubscriptionPaymentMethod
+	user                          map[string]any
+	acc                           string
 }
 
 func TestListUserSubscriptionsList(t *testing.T) {
-	p := &listUserSubscriptionsTest{}
+	p := &listUserSubscriptionsTest{user: map[string]any{
+		"id":     uuid.NewString(),
+		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+	}}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Logger.Named("list-user-subscriptions-test")
@@ -261,9 +268,16 @@ func (s *listUserSubscriptionsTest) thereAreListOfRegisteredUserSubscriptions(su
 	}
 	//seed test currency data
 	for i, v := range s.userSubscription {
+		phone := ""
+		if i == 0 {
+			phone = "251912121212"
+		} else {
+			phone = "2519" + utils.GenerateRandomDigits(8)
+		}
+
 		s.customer[i].MerchantID = s.merchant.ID
 		s.customer[i].FullName = "abebe kebede"
-		s.customer[i].PhoneNumber = "2519" + utils.GenerateRandomDigits(8)
+		s.customer[i].PhoneNumber = phone
 		s.customer[i].Email = "abebe@gmail.com"
 		s.customer[i].Status = constant.StatusActive
 
@@ -391,11 +405,39 @@ func (s *listUserSubscriptionsTest) theSystemShouldReturnUserSubscriptionsList()
 func (s *listUserSubscriptionsTest) theResponseStatusCodeShouldBe(arg1 int) error {
 	return s.apiTest.AssertStatusCode(arg1)
 }
-
 func (s *listUserSubscriptionsTest) theUserSendGetListOfUserSubscriptionsRequest() error {
 	s.apiTest.URL = "/api/v2/merchants/" + s.merchant.ID.String() + "/subscriptions"
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
+	// send the request
+	s.apiTest.SendRequest()
+
+	return nil
+}
+func (s *listUserSubscriptionsTest) iAmLoggedInAsACustomerUser() error {
+	err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           s.user,
+	})
+	if err != nil {
+		return err
+	}
+
+	user, ok := s.user["sso_id"].(string)
+	if !ok {
+		return fmt.Errorf("invalid user id")
+	}
+
+	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+
+	return err
+}
+func (s *listUserSubscriptionsTest) theUserSendGetListOfCustomerSubscriptionsRequest() error {
+	s.apiTest.URL = "/api/v2/subscriptions"
+	s.apiTest.Method = http.MethodGet
+	s.apiTest.SetHeader("Content-Type", "application/json")
+	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
 	// send the request
 	s.apiTest.SendRequest()
 
@@ -406,10 +448,25 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^the system should return User subscriptions list$`, s.theSystemShouldReturnUserSubscriptionsList)
 	ctx.Step(`^the response status code should be (\d+)$`, s.theResponseStatusCodeShouldBe)
 	ctx.Step(`^the user send get list of user subscriptions request$`, s.theUserSendGetListOfUserSubscriptionsRequest)
+	ctx.Step(`^I am logged in as a customer user$`, s.iAmLoggedInAsACustomerUser)
+	ctx.Step(`^the user send get list of customer subscriptions request$`,
+		s.theUserSendGetListOfCustomerSubscriptionsRequest)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
+		s.userSubscriptionPaymentMethod = nil
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
-			[]string{"user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "merchants"})
+			[]string{
+				"user_subscription_payment_methods",
+				"user_subscriptions",
+				"prices",
+				"currencies",
+				"products",
+				"branches",
+				"customers",
+				"payment_methods",
+				"merchants",
+				"users",
+			})
+
 		if err != nil {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
