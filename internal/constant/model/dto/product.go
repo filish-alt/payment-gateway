@@ -128,6 +128,15 @@ func (c UpdateProduct) Validate() error {
 	)
 }
 
+type PaymentLink struct {
+	ID          uuid.UUID       `json:"id"`
+	MerchantID  uuid.UUID       `json:"merchant_id"`
+	Title       string          `json:"title"`
+	ExpiresAt   time.Time       `json:"expires_at"`
+	MaxUsage    int64           `json:"max_usage"`
+	TotalAmount decimal.Decimal `json:"amount"`
+	Status      string          `json:"status"`
+}
 type CreatePaymentLinkInput struct {
 	ID          uuid.UUID              `json:"id"`
 	MerchantID  uuid.UUID              `json:"merchant_id"`

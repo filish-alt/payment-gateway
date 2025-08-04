@@ -3,6 +3,7 @@ package paymentlink
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -75,5 +76,35 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		Title:      link.Title,
 		ProductID:  productIDs,
 		ExpiresAt:  link.ExpiresAt.Time,
+	}, nil
+}
+
+func (s *paymentLinkPersistence) GetPaymentLink(ctx context.Context, code string) (*dto.PaymentLink, error) {
+	paymentLink, err := s.persistenceQueries.GetPaymentLinkByCode(ctx, code)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "payment link is not found")
+			s.logger.Error(ctx,
+				"payment link not found",
+				zap.Error(err),
+				zap.String("payment-link-id", paymentLink.ID.String()),
+			)
+
+			return nil, err
+		}
+		err = errors.ErrUnableToGet.Wrap(err, "error getting the payment link")
+		s.logger.Error(ctx,
+			"error getting the payment link",
+			zap.String("payment-link-id", paymentLink.ID.String()),
+			zap.Error(err))
+
+		return nil, err
+	}
+	return &dto.PaymentLink{
+		ID:         paymentLink.ID,
+		MerchantID: paymentLink.MerchantID,
+		Title:      paymentLink.Title,
+		MaxUsage:   paymentLink.MaxUsage.Int64,
+		ExpiresAt:  paymentLink.ExpiresAt.Time,
 	}, nil
 }
