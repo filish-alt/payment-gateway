@@ -85,7 +85,7 @@ type UpdatePinRequest struct {
 // VerifyPinRequest represents the payload for PIN verification.
 type VerifyPinRequest struct {
 	// The PIN to be verified.
-	Pin string `json:"pin"`
+	Pin string `json:"pin" form:"pin"`
 }
 
 // ConfirmResetPinRequest represents the payload for confirming PIN reset.
