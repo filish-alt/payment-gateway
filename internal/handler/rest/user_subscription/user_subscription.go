@@ -159,7 +159,6 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 //	@Router			/internal/subscriptions/{id}/cancel [patch]
 //	@Router			/merchants/{merchant_id}/subscriptions/{id}/cancel [patch]
 //	@security		BearerAuth
-//	@security		X-Device-Fingerprint
 func (s *userSubscription) CancelUserSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()

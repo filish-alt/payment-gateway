@@ -88,7 +88,7 @@ func InitRoute(grp *gin.RouterGroup,
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetCustomerTransactionsListFromAccounting,
-			Path:    "/customers/transactions",
+			Path:    "/transactions",
 			Domain: []state.Domain{
 				authDomains.User,
 			},

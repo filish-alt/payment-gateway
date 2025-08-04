@@ -229,7 +229,7 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 //	@Success		200						{object}	doc.Transactions
 //	@Failure		400						{object}	response.ErrorResponse	"bad request"
 //	@Failure		401						{object}	response.ErrorResponse	"unauthorized"
-//	@Router			/customers/transactions [get]
+//	@Router			/transactions [get]
 //	@security		BearerAuth
 func (cu *customer) GetCustomerTransactionsListFromAccounting(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
