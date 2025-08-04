@@ -5210,7 +5210,7 @@ paths:
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/dto.Discount'
+                    $ref: '#/definitions/dto.DiscountList'
                   type: array
                 meta_data:
                   $ref: '#/definitions/doc.MetaData'
@@ -7602,7 +7602,7 @@ paths:
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/dto.Discount'
+                    $ref: '#/definitions/dto.DiscountList'
                   type: array
                 meta_data:
                   $ref: '#/definitions/doc.MetaData'
@@ -11049,7 +11049,7 @@ paths:
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/dto.Discount'
+                    $ref: '#/definitions/dto.DiscountList'
                   type: array
                 meta_data:
                   $ref: '#/definitions/doc.MetaData'

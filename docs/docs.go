@@ -2489,7 +2489,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -6376,7 +6376,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -11852,7 +11852,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
