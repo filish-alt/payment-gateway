@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform/hash"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -658,4 +659,58 @@ func (a *auth) Close() {
 	if a.cleanupDone != nil {
 		<-a.cleanupDone
 	}
+}
+
+func (a *auth) GenerateBiometricChallenge(ctx context.Context,
+	ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error) {
+	// Check if user is locked
+	if locked, lockData, err := a.IsUserLocked(ctx, ssoID, constant.LockTypeLogin); err != nil {
+		return nil, err
+	} else if locked {
+		return nil, errors.ErrAuthError.New(
+			fmt.Sprintf("Account locked due to PIN attempts until %v",
+				lockData.LockedUntil.GoString()),
+		)
+	}
+
+	// Generate secure random challenge
+	challenge := utils.GenerateChallenge(32)
+
+	// Create session data
+	now := time.Now()
+	challengeData := &dto.BiometricChallenge{
+		Challenge:          challenge,
+		ChallengeExpiresAt: now.Add(a.authConfig.ChallengeTimeout),
+		ClientInfo:         clientInfo,
+		CreatedAt:          now,
+	}
+
+	// Store biometric challenge for user
+	userChallengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
+	if err := a.biometricChallenge.Set(ctx, userChallengeKey, challengeData); err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "failed to store biometric challenge reference")
+		a.logger.Error(ctx, "Failed to store biometric challenge reference",
+			zap.String("sso_id", ssoID),
+			zap.String("device-id", clientInfo.DeviceFingerprint),
+			zap.Error(err))
+
+		return nil, err
+	}
+
+	return challengeData, nil
+}
+
+func (a *auth) GetBiometricChallenge(ctx context.Context, ssoID string) (*dto.BiometricChallenge, error) {
+	userChallengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
+
+	biometricChallenge, err := a.biometricChallenge.Get(ctx, userChallengeKey)
+	if err != nil {
+		return nil, errors.ErrAuthError.Wrap(err, "Authorization error")
+	}
+
+	if biometricChallenge == nil {
+		return nil, errors.ErrAuthError.New("challenge not found")
+	}
+
+	return biometricChallenge, nil
 }

@@ -20,24 +20,25 @@ import (
 )
 
 type auth struct {
-	logger          logit.Logger
-	authConfig      state.AuthConfig
-	redisClient     *redis.Client
-	sessionCache    *cache.CacheService[dto.SessionData]
-	attemptsCache   *cache.CacheService[dto.AttemptData]
-	lockCache       *cache.CacheService[dto.LockData]
-	pinCache        *cache.CacheService[dto.UpdatePinRequest]
-	cleanupTicker   *time.Ticker
-	cleanupDone     chan struct{}
-	done            chan struct{}
-	userPersistence storage.Users
-	wg              *sync.WaitGroup
-	acc             accounting_client.AccountingClient
-	account         storage.Accounts
-	accConfig       state.AccountingParams
-	sso             platform.SSO
-	sms             platform.SMS
-	mu              sync.RWMutex
+	logger             logit.Logger
+	authConfig         state.AuthConfig
+	redisClient        *redis.Client
+	sessionCache       *cache.CacheService[dto.SessionData]
+	attemptsCache      *cache.CacheService[dto.AttemptData]
+	lockCache          *cache.CacheService[dto.LockData]
+	pinCache           *cache.CacheService[dto.UpdatePinRequest]
+	biometricChallenge *cache.CacheService[dto.BiometricChallenge]
+	cleanupTicker      *time.Ticker
+	cleanupDone        chan struct{}
+	done               chan struct{}
+	userPersistence    storage.Users
+	wg                 *sync.WaitGroup
+	acc                accounting_client.AccountingClient
+	account            storage.Accounts
+	accConfig          state.AccountingParams
+	sso                platform.SSO
+	sms                platform.SMS
+	mu                 sync.RWMutex
 }
 type AccountRequest struct {
 	ParentID      string
@@ -76,6 +77,10 @@ func Init(
 		pinCache: cache.NewCacheService[dto.UpdatePinRequest](
 			redisClient,
 			authConfig.PinOtpDuration,
+		),
+		biometricChallenge: cache.NewCacheService[dto.BiometricChallenge](
+			redisClient,
+			authConfig.ChallengeTimeout,
 		),
 		cleanupDone:     make(chan struct{}),
 		done:            make(chan struct{}),

@@ -234,3 +234,11 @@ func (e EnrollBiometricRequest) Validate() error {
 		validation.Field(&e.DeviceID, validation.Required.Error("device id is required")),
 	)
 }
+
+// BiometricChallenge represents user biometric challenge information
+type BiometricChallenge struct {
+	Challenge          string     `json:"challenge"`
+	ChallengeExpiresAt time.Time  `json:"challenge_expires_at"`
+	ClientInfo         ClientInfo `json:"client_info,omitempty"`
+	CreatedAt          time.Time  `json:"created_at"`
+}

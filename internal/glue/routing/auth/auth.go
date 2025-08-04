@@ -108,6 +108,17 @@ func InitRoute(
 				authDomains.User,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/biometric/challenge",
+			Handler: auth.GenerateLoginChallenge,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(authGroup, authRoutes, log, authDomains)
 }

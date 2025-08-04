@@ -375,3 +375,39 @@ func (a *auth) EnrollBiometricDevice(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
+
+// GenerateLoginChallenge initiates a biometric login challenge for the user.
+//
+//	@Summary		Generate Biometric Login Challenge
+//	@Description	This endpoint generates a biometric challenge for login, based on the user's device and identity.
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			device_id	header		string																	true	"Unique identifier for the client device"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.BiometricChallenge,meta_data=interface{}}	"Challenge generated successfully"
+//	@Failure		400			{object}	response.ErrorResponse													"Invalid request"
+//	@Failure		401			{object}	response.ErrorResponse													"Unauthorized"
+//	@Failure		500			{object}	response.ErrorResponse													"Internal server error"
+//	@Security		BearerAuth
+//	@Router			/auth/biometric/challenge [post]
+func (a *auth) GenerateLoginChallenge(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := a.authModule.GenerateLoginChallenge(ctx, ssoID, utils.GetClientInfo(c))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
