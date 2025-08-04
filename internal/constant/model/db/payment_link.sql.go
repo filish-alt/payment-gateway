@@ -14,13 +14,14 @@ import (
 )
 
 const createPaymentLink = `-- name: CreatePaymentLink :one
-INSERT INTO payment_links (id, merchant_id, title, expires_at, status,max_usage, total_amount)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage
+INSERT INTO payment_links (id,code,merchant_id, title, expires_at, status,max_usage, total_amount)
+VALUES ($1, $2, $3, $4, $5, $6, $7,$8)
+RETURNING id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code
 `
 
 type CreatePaymentLinkParams struct {
 	ID          uuid.UUID
+	Code        string
 	MerchantID  uuid.UUID
 	Title       string
 	ExpiresAt   sql.NullTime
@@ -32,6 +33,7 @@ type CreatePaymentLinkParams struct {
 func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkParams) (PaymentLink, error) {
 	row := q.db.QueryRow(ctx, createPaymentLink,
 		arg.ID,
+		arg.Code,
 		arg.MerchantID,
 		arg.Title,
 		arg.ExpiresAt,
@@ -49,12 +51,34 @@ func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkPa
 		&i.CreatedAt,
 		&i.TotalAmount,
 		&i.MaxUsage,
+		&i.Code,
+	)
+	return i, err
+}
+
+const getPaymentLinkByCode = `-- name: GetPaymentLinkByCode :one
+SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code FROM payment_links WHERE code = $1
+`
+
+func (q *Queries) GetPaymentLinkByCode(ctx context.Context, code string) (PaymentLink, error) {
+	row := q.db.QueryRow(ctx, getPaymentLinkByCode, code)
+	var i PaymentLink
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.Title,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.TotalAmount,
+		&i.MaxUsage,
+		&i.Code,
 	)
 	return i, err
 }
 
 const getPaymentLinkByID = `-- name: GetPaymentLinkByID :one
-SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage FROM payment_links WHERE id = $1
+SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code FROM payment_links WHERE id = $1
 `
 
 func (q *Queries) GetPaymentLinkByID(ctx context.Context, id uuid.UUID) (PaymentLink, error) {
@@ -69,12 +93,13 @@ func (q *Queries) GetPaymentLinkByID(ctx context.Context, id uuid.UUID) (Payment
 		&i.CreatedAt,
 		&i.TotalAmount,
 		&i.MaxUsage,
+		&i.Code,
 	)
 	return i, err
 }
 
 const listActivePaymentLinksByMerchant = `-- name: ListActivePaymentLinksByMerchant :many
-SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage FROM payment_links
+SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code FROM payment_links
 WHERE merchant_id = $1 AND status = 'ACTIVE' AND (expires_at IS NULL OR expires_at > now())
 `
 
@@ -96,6 +121,7 @@ func (q *Queries) ListActivePaymentLinksByMerchant(ctx context.Context, merchant
 			&i.CreatedAt,
 			&i.TotalAmount,
 			&i.MaxUsage,
+			&i.Code,
 		); err != nil {
 			return nil, err
 		}

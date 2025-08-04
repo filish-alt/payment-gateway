@@ -231,6 +231,49 @@ func (ns NullMethods) Value() (driver.Value, error) {
 	return string(ns.Methods), nil
 }
 
+type PaymentChannel string
+
+const (
+	PaymentChannelQR     PaymentChannel = "QR"
+	PaymentChannelLINK   PaymentChannel = "LINK"
+	PaymentChannelDIRECT PaymentChannel = "DIRECT"
+)
+
+func (e *PaymentChannel) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentChannel(s)
+	case string:
+		*e = PaymentChannel(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentChannel: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentChannel struct {
+	PaymentChannel PaymentChannel
+	Valid          bool // Valid is true if PaymentChannel is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentChannel) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentChannel, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentChannel.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentChannel) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentChannel), nil
+}
+
 type PaymentStatus string
 
 const (
@@ -913,6 +956,8 @@ type PaymentIntent struct {
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
 	WalletID                 uuid.NullUUID
+	Channel                  NullPaymentChannel
+	PaymentLinkID            uuid.NullUUID
 }
 
 type PaymentLink struct {
@@ -924,6 +969,7 @@ type PaymentLink struct {
 	CreatedAt   sql.NullTime
 	TotalAmount decimal.NullDecimal
 	MaxUsage    sql.NullInt64
+	Code        string
 }
 
 type PaymentLinkProduct struct {

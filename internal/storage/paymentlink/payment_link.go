@@ -31,10 +31,11 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 
 func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid.UUID,
 	param dto.CreatePaymentLinkInput) (*dto.PaymentLinkOutput, error) {
-	linkID := uuid.New()
+
+	code := uuid.New().String()[:8]
 	link, err := s.persistenceQueries.CreatePaymentLink(ctx, db.CreatePaymentLinkParams{
-		ID:          linkID,
 		MerchantID:  mID,
+		Code:        code,
 		Title:       param.Title,
 		ExpiresAt:   sql.TimeOrNull(param.ExpiresAt),
 		Status:      "ACTIVE",
@@ -53,7 +54,7 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		itemID := uuid.New()
 		err := s.persistenceQueries.AddProductToPaymentLink(ctx, db.AddProductToPaymentLinkParams{
 			ID:                    itemID,
-			PaymentLinkID:         linkID,
+			PaymentLinkID:         link.ID,
 			ProductID:             item.ProductID,
 			MerchantQuantity:      item.Quantity,
 			AllowCustomerQuantity: item.CustomerCanAdjust,

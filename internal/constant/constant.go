@@ -141,6 +141,14 @@ const (
 	PaymentTypeCancel    PaymentType = "CANCEL"
 )
 
+type Channel string
+
+const (
+	QRPayment     Channel = "QR"
+	LinkPayment   Channel = "Link"
+	DirectPayment Channel = "Direct"
+)
+
 type TransactionType string
 
 const (

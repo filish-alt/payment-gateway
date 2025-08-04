@@ -9,4 +9,5 @@ CREATE TABLE payment_links (
 );
 
 ALTER TABLE payment_links ADD COLUMN total_amount DECIMAL;
-ALTER TABLE payment_links ADD COLUMN max_usage INT8 NULL;
+ALTER TABLE payment_links ADD COLUMN max_usage INT8 NULL; 
+ALTER TABLE payment_links ADD COLUMN code VARCHAR UNIQUE NOT NULL; 
