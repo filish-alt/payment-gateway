@@ -915,6 +915,28 @@ type PaymentIntent struct {
 	WalletID                 uuid.NullUUID
 }
 
+type PaymentLink struct {
+	ID          uuid.UUID
+	MerchantID  uuid.UUID
+	Title       string
+	Status      Status
+	ExpiresAt   sql.NullTime
+	CreatedAt   sql.NullTime
+	TotalAmount decimal.NullDecimal
+	MaxUsage    sql.NullInt64
+}
+
+type PaymentLinkProduct struct {
+	ID                    uuid.UUID
+	PaymentLinkID         uuid.UUID
+	ProductID             uuid.UUID
+	MerchantQuantity      int32
+	AllowCustomerQuantity bool
+	MinQuantity           sql.NullInt64
+	MaxQuantity           sql.NullInt64
+	CreatedAt             sql.NullTime
+}
+
 type PaymentMethod struct {
 	ID                       uuid.UUID
 	Label                    string
@@ -1002,6 +1024,8 @@ type Product struct {
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
 	PictureUrl    sql.NullString
+	Amount        decimal.Decimal
+	Type          string
 }
 
 type QrCode struct {

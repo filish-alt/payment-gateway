@@ -192,6 +192,10 @@ type Product interface {
 	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
 }
 
+type PaymentLink interface {
+	CreatePaymentLink(ctx context.Context,mID uuid.UUID,
+		input dto.CreatePaymentLinkInput) (*dto.PaymentLinkOutput, error)
+}
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 	GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (

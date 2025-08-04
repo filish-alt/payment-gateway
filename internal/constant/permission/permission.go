@@ -81,6 +81,7 @@ const (
 	UploadAsset                  Permissions = "upload-asset"
 	GetTransactionsList          Permissions = "get-transactions-list"
 	ViewDashboardOverview        Permissions = "view-dashboard-overview"
+	CreatePaymentLink            Permissions = "create-payment-link"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -1140,6 +1141,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:dashboard:view",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		CreatePaymentLink: {
+			{
+				Name:        "Create Payment Link",
+				Description: "Allows creating payment link",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:payment-intents:create",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},

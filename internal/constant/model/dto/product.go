@@ -1,11 +1,13 @@
 package dto
 
 import (
+	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 type Product struct {
@@ -26,6 +28,14 @@ type Product struct {
 	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty" example:"ADDED"`
 	// product picture URL
 	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
+	//amount is the price of the product
+	Amount decimal.Decimal `json:"amount"`
+
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	PaymentType constant.PaymentType `json:"payment_type" `
+
 	// Description of the product
 	Description string `json:"description,omitempty" example:"Product A Description"`
 	// Status of the product
@@ -48,6 +58,14 @@ type CreateProduct struct {
 	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
 	// Description of the product
 	Description string `json:"description" example:"This is Product A"`
+
+	//amount is the price of the product
+	Amount decimal.Decimal `json:"amount"`
+
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	PaymentType constant.PaymentType `json:"payment_type" `
 }
 
 func (c CreateProduct) Validate() error {
@@ -55,6 +73,19 @@ func (c CreateProduct) Validate() error {
 		validation.Field(&c.Name,
 			validation.Required.Error("product name is required"),
 		),
+		validation.Field(&c.PaymentType,
+			validation.Required.Error("payment type is required"),
+		),
+		validation.Field(&c.Amount,
+			validation.By(func(value interface{}) error {
+				if c.PaymentType == constant.PaymentTypeOneTime && c.Amount.Cmp(decimal.Zero) <= 0 {
+					return fmt.Errorf("amount must be greater than zero for one-time products")
+				}
+				if c.PaymentType == constant.PaymentTypeRecurring && c.Amount.Cmp(decimal.Zero) != 0 {
+					return fmt.Errorf("amount must be zero for recurring products (price is defined separately)")
+				}
+				return nil
+			})),
 	)
 }
 
@@ -94,5 +125,77 @@ func (c UpdateProduct) Validate() error {
 				string(constant.StatusPending),
 			).Error("invalid product status provided"),
 		),
+	)
+}
+
+type CreatePaymentLinkInput struct {
+	ID          uuid.UUID              `json:"id"`
+	MerchantID  uuid.UUID              `json:"merchant_id"`
+	Title       string                 `json:"title"`
+	ExpiresAt   time.Time              `json:"expires_at"`
+	Items       []PaymentLinkItemInput `json:"items"`
+	MaxUsage    int64                  `json:"max_usage"`
+	TotalAmount decimal.Decimal        `json:"amount"`
+}
+type PaymentLinkItemInput struct {
+	ProductID         uuid.UUID `json:"product_id"`
+	Quantity          int32     `json:"quantity"`
+	CustomerCanAdjust bool      `json:"customer_can_adjust"`
+	MinQuantity       int64     `json:"min_quantity"`
+	MaxQuantity       int64     `json:"max_quantity"`
+}
+
+type CreatePaymentLinkResponse struct {
+	ID          uuid.UUID       `json:"id"`
+	URL         string          `json:"url"`
+	MerchantID  uuid.UUID       `json:"merchant_id"`
+	Title       string          `json:"title"`
+	ExpiresAt   time.Time       `json:"expires_at"`
+	Products    []Product       `json:"products"`
+	TotalAmount decimal.Decimal `json:"amount"`
+}
+
+type PaymentLinkOutput struct {
+	ID         uuid.UUID   `json:"id"`
+	ProductID  []uuid.UUID `json:"product_id"`
+	MerchantID uuid.UUID   `json:"merchant_id"`
+	Title      string      `json:"title"`
+	ExpiresAt  time.Time   `json:"expires_at"`
+	Status     string      `json:"status"`
+}
+
+func (p PaymentLinkItemInput) Validate() error {
+	return validation.ValidateStruct(&p,
+		validation.Field(&p.MinQuantity,
+			validation.By(func(value interface{}) error {
+				if !p.CustomerCanAdjust && p.MinQuantity > 0 {
+					return fmt.Errorf("min_quantity can only be set if customer_can_adjust is true")
+				}
+				if int32(p.MinQuantity) > p.Quantity {
+					return fmt.Errorf("quantity cannot be less than min")
+				}
+				return nil
+			})),
+		validation.Field(&p.MaxQuantity,
+			validation.By(func(value interface{}) error {
+				if !p.CustomerCanAdjust && p.MaxQuantity > 0 {
+					return fmt.Errorf("max_quantity can only be set if customer_can_adjust is true")
+				}
+				if int64(p.Quantity) > p.MaxQuantity {
+					return fmt.Errorf("quantity cannot be greater than max")
+				}
+				return nil
+			})),
+		validation.Field(&p.Quantity,
+			validation.Required.Error("quantity is required"),
+		),
+	)
+
+}
+
+func (i CreatePaymentLinkInput) Validate() error {
+	return validation.ValidateStruct(&i,
+		validation.Field(&i.MerchantID, validation.Required),
+		validation.Field(&i.ExpiresAt, validation.Required),
 	)
 }

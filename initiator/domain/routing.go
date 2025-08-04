@@ -24,6 +24,7 @@ import (
 	paymentintent "paymentgateway/internal/glue/routing/payment_intent"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
 	paymentverification "paymentgateway/internal/glue/routing/payment_verification"
+	"paymentgateway/internal/glue/routing/paymentlink"
 	"paymentgateway/internal/glue/routing/payout"
 	"paymentgateway/internal/glue/routing/permission"
 	"paymentgateway/internal/glue/routing/price"
@@ -102,6 +103,8 @@ func InitRouter(
 		permissions,
 	)
 	product.InitRoute(group, handler.product, log.Named("product-router"),
+		state.AuthDomains, authMiddleware, permissions)
+	paymentlink.InitRoute(group, handler.paymentLink, log.Named("pament-link-router"),
 		state.AuthDomains, authMiddleware, permissions)
 	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"),
 		state.AuthDomains, authMiddleware, permissions)

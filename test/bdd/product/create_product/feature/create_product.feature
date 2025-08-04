@@ -14,10 +14,19 @@ Feature: create product
     Scenario: successful program creation
         And I want to create a program
         And Fill out the following details about the program
-            | name | description |
-            | ride | 2511234567  |
+            | name | description  | payment_type | amount |
+            | ride | 2511234567   | ONETIME      |  5000  |
         When I send a request to create the product
         Then product should be created successfully
+
+    @failure
+    Scenario: fail product creation miss of amount for onetime type
+        And I want to create a program
+        And Fill out the following details about the program
+            | name | description  | payment_type |
+            | ride | 2511234567   | ONETIME      |
+        When I send a request to create the product
+        Then product should be fail 
 
     @failure
     Scenario Outline: unsuccessful program creation

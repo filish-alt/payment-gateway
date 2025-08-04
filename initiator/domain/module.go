@@ -18,6 +18,7 @@ import (
 	"paymentgateway/internal/module/merchant"
 	paymentprovider "paymentgateway/internal/module/paymentProvider"
 	paymentintent "paymentgateway/internal/module/payment_intent"
+	"paymentgateway/internal/module/paymentlink"
 	"paymentgateway/internal/module/wallet"
 
 	paymentmethods "paymentgateway/internal/module/payment_methods"
@@ -64,6 +65,7 @@ type Module struct {
 	Account          module.Account
 	Wallet           module.Wallet
 	ActivityLog      module.ActivityLog
+	PaymentLink      module.PaymentLink
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
@@ -248,5 +250,9 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.Discount,
 		),
 		ActivityLog: activitylog.InitActivityLog(log.Named("activity-log-module"), persistence.activityLog),
+		PaymentLink: paymentlink.InitPaymentLink(log.Named("payment-link-log-module"),
+			persistence.paymentLink,
+			persistence.product,
+			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.payment_link_page")),
 	}
 }
