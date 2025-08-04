@@ -31,7 +31,6 @@ func InitUserWalletRoute(grp *gin.RouterGroup,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
-				authMiddleware.AuthenticatePIN(),
 			},
 		},
 	}
