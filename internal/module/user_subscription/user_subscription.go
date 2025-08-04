@@ -157,6 +157,7 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.
 	if !ok {
 		err := errors.ErrAuthError.New("user sso id not found")
 		s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+
 		return err
 	}
 
@@ -164,6 +165,7 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.
 	if err != nil {
 		err = errors.ErrAuthError.Wrap(err, "invalid sso id")
 		s.logger.Error(ctx, "invalid sso id", zap.Error(err))
+
 		return err
 	}
 
@@ -171,6 +173,7 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "unable to get sso user info")
 		s.logger.Error(ctx, "unable to get sso user info", zap.Error(err))
+
 		return err
 	}
 
@@ -187,7 +190,6 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.
 }
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 	param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error) {
-
 	if constant.Domain(strDomain) == constant.User {
 		if err := s.handleUserDomain(ctx, param); err != nil {
 			return nil, nil, err
