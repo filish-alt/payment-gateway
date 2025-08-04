@@ -4726,61 +4726,6 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
-  /customers/transactions:
-    get:
-      consumes:
-      - application/json
-      description: list of customer transactions
-      parameters:
-      - description: Unique device fingerprint or id
-        in: header
-        name: X-Device-Fingerprint
-        required: true
-        type: string
-      - description: Filter holds an array of object of type Filter
-        in: query
-        name: filter
-        type: string
-      - description: LinkOperator is the operator used to link multiple filters
-        in: query
-        name: link_operator
-        type: string
-      - description: Page is the page number to return
-        in: query
-        name: page
-        type: integer
-      - description: PerPage is the number of values per page
-        in: query
-        name: per_page
-        type: integer
-      - description: Search holds a search string
-        in: query
-        name: search
-        type: string
-      - description: Sort holds an object string of type Sort
-        in: query
-        name: sort
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/doc.Transactions'
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get list of customer transactions
-      tags:
-      - Customers
   /internal/callback-histories:
     get:
       consumes:
@@ -6145,7 +6090,6 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      - X-Device-Fingerprint: []
       summary: Cancel Subscription
       tags:
       - user-subscriptions
@@ -9513,7 +9457,6 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      - X-Device-Fingerprint: []
       summary: Cancel Subscription
       tags:
       - user-subscriptions
@@ -10479,7 +10422,6 @@ paths:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      - X-Device-Fingerprint: []
       summary: Cancel Subscription
       tags:
       - user-subscriptions
@@ -12410,6 +12352,61 @@ paths:
       summary: Telebirr Web Payment Notification
       tags:
       - payments
+  /transactions:
+    get:
+      consumes:
+      - application/json
+      description: list of customer transactions
+      parameters:
+      - description: Unique device fingerprint or id
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.Transactions'
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get list of customer transactions
+      tags:
+      - Customers
   /user/currencies:
     get:
       consumes:
