@@ -3812,8 +3812,8 @@ paths:
       produces:
       - application/json
       responses:
-        "200":
-          description: Challenge generated successfully
+        "201":
+          description: successfully created
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'

@@ -23,6 +23,12 @@ func (a *auth) EnrollBiometricDevice(ctx context.Context, ssoID string,
 
 func (a *auth) GenerateLoginChallenge(ctx context.Context,
 	ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error) {
+	if clientInfo.DeviceFingerprint == "" {
+		err := errors.ErrInvalidUserInput.New("device id is required")
+		a.logger.Error(ctx, "invalid input", zap.Error(err))
+
+		return nil, err
+	}
 	// Generate secure random challenge
 	challenge, err := a.GenerateBiometricChallenge(ctx, ssoID, clientInfo)
 	if err != nil {

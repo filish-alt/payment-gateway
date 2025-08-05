@@ -99,8 +99,8 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "Challenge generated successfully",
+                    "201": {
+                        "description": "successfully created",
                         "schema": {
                             "allOf": [
                                 {

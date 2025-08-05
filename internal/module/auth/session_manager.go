@@ -676,7 +676,7 @@ func (a *auth) GenerateBiometricChallenge(ctx context.Context,
 	// Generate secure random challenge
 	challenge := utils.GenerateChallenge(32)
 
-	// Create session data
+	// Create challenge data
 	now := time.Now()
 	challengeData := &dto.BiometricChallenge{
 		Challenge:          challenge,

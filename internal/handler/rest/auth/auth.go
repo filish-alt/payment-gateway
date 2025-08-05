@@ -383,8 +383,8 @@ func (a *auth) EnrollBiometricDevice(c *gin.Context) {
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
-//	@Param			device_id	header		string																	true	"Unique identifier for the client device"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.BiometricChallenge,meta_data=interface{}}	"Challenge generated successfully"
+//	@Param			device_id	header		string										true	"Unique identifier for the client device"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.BiometricChallenge,meta_data=interface{}}	"challenge created"
 //	@Failure		400			{object}	response.ErrorResponse													"Invalid request"
 //	@Failure		401			{object}	response.ErrorResponse													"Unauthorized"
 //	@Failure		500			{object}	response.ErrorResponse													"Internal server error"
@@ -409,5 +409,5 @@ func (a *auth) GenerateLoginChallenge(c *gin.Context) {
 		return
 	}
 
-	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
