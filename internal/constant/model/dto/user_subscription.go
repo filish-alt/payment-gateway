@@ -270,6 +270,23 @@ type CheckoutSubscription struct {
 	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
 }
 
+// CheckoutSubscriptionForWallet represents the parameters for checking out a subscription with wallet payment.
+type CheckoutSubscriptionForWallet struct {
+	// DiscountCode a code to apply discount
+	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
+	// PIN of the wallet for authentication
+	Pin string `json:"pin,omitempty" form:"pin" example:"1234"`
+}
+
+func (c CheckoutSubscriptionForWallet) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.Pin,
+			validation.Required.Error("PIN is required for wallet payment"),
+			validation.Length(4, 4).Error("PIN must be exactly 4 digits"),
+		),
+	)
+}
+
 func (c CheckoutSubscription) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PaymentMethod,

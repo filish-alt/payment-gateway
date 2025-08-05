@@ -49,6 +49,16 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
+			Path:    "/subscriptions/:id/checkout_wallet",
+			Handler: handler.CheckoutSubscriptionForWallet,
+			Domain:  []state.Domain{authDomains.CheckOut},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.AuthenticatePIN(),
+			},
+		},
+		{
+			Method:  http.MethodPost,
 			Path:    "/subscriptions/telebirrddm/callbacks/:conversationID/create",
 			Handler: handler.TeleDDMCreateCallback,
 			Domain:  []state.Domain{authDomains.Provider},
