@@ -701,6 +701,7 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 		}
 
 		var pin string
+
 		var pinSource string
 
 		// Method 1: Try to get PIN from request body (JSON or form data) - PREFERRED & SECURE
@@ -708,6 +709,7 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 		if err := c.ShouldBind(&pinRequest); err == nil && pinRequest.Pin != "" {
 			pin = pinRequest.Pin
 			pinSource = "request_body"
+
 			a.logger.Debug(ctx, "PIN received via secure request body method",
 				zap.String("sso_id", ssoID),
 				zap.String("content_type", c.GetHeader("Content-Type")),
@@ -734,6 +736,7 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 				zap.String("sso_id", ssoID),
 				zap.String("ip", c.ClientIP()),
 				zap.String("supported_methods", "request_body_json|request_body_form|header"))
+
 			_ = c.Error(err)
 			c.Abort()
 
@@ -753,6 +756,7 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 				zap.String("pin_source", pinSource),
 				zap.String("ip", c.ClientIP()),
 				zap.Error(err))
+
 			_ = c.Error(err)
 			c.Abort()
 

@@ -154,6 +154,7 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	if paymentMethod.WebSupport != constant.StatusBoolYes {
 		err := errors.ErrBadRequest.New("the payment method does not support web payment")
 		p.logger.Error(ctx,
@@ -185,6 +186,7 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	if payment.Status == constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("your request is being processed")
 		p.logger.Error(ctx, "payment is on process",
@@ -200,41 +202,50 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 
 		return nil, err
 	}
+
 	user, err := p.userPersistence.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
+
 	if user.WalletID == "" {
 		err := errors.ErrNoRecordFound.New("user wallet does not have wallet id")
 		p.logger.Error(ctx, "user does not have wallet id", zap.Error(err))
 
 		return nil, err
 	}
+
 	haveSufficientBalance, err := p.userHavesufficientBalance(ctx, user.WalletID, payment.Amount)
 	if err != nil {
 		return nil, err
 	}
+
 	if !haveSufficientBalance {
 		err := errors.ErrInsufficientBalance.New("user does not have sufficient balance")
 		p.logger.Error(ctx, "user does not have sufficient balance",
 			zap.Error(err), zap.String("user-id", user.SsoID))
+
 		return nil, err
 	}
+
 	merchant, err := p.merchantPersistence.GetMerchantByID(ctx, payment.MerchantID)
 	if err != nil {
 		return nil, err
 	}
+
 	discountValue, err := p.calculateDiscountWeb(ctx, param.DiscountCode,
 		paymentMethod.ID, *payment)
 	if err != nil {
 		return nil, err
 	}
+
 	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ID:     payment.ID,
 		Status: constant.StatusAccountingTransactionPending,
 	}); err != nil {
 		return nil, err
 	}
+
 	trX, err := p.paymentPersistence.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: uuid.NewString(),
 		Amount:          payment.Amount,
@@ -247,6 +258,7 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
+
 	account, _, err := p.account.GetAccount(ctx, merchant.ID, "")
 	if err != nil {
 		return nil, err
@@ -258,10 +270,12 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 
 		return nil, err
 	}
+
 	wallet, err := p.getTargetWallet(ctx, merchant.ID, payment.WalletID)
 	if err != nil {
 		return nil, err
 	}
+
 	cash := payment.Amount.Sub(discountValue)
 	ledgers := []accounting_client.Ledgers{}
 	ledgers = append(ledgers, []accounting_client.Ledgers{
@@ -309,6 +323,7 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 			return nil, err
 		}
 	}
+
 	if _, err = p.paymentPersistence.UpdateTransaction(ctx, dto.CreateTransaction{
 		ID:               trX.ID,
 		Status:           constant.StatusSucceeded,
@@ -328,7 +343,7 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 
 	cbs := p.TranslatePaymentStatus(pi)
 
-	p.HandleOnetimeCallback(ctx, dto.CreateCallbackParams{
+	if err := p.HandleOnetimeCallback(ctx, dto.CreateCallbackParams{
 		URL:             pi.CallBackURL,
 		Method:          constant.MethodPost,
 		PaymentType:     pi.PaymentType,
@@ -340,6 +355,9 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 		PaymentProvider: paymentMethod.Name,
 		Locked:          constant.StatusBoolNO,
 		TransactionID:   trX.ID,
-	}, payment)
-	return nil, nil
+	}, payment); err != nil {
+		return nil, err
+	}
+
+	return nil, nil //nolint:nilnil
 }

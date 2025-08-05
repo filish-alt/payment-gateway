@@ -155,11 +155,10 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 //	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param	ConfirmPaymentIntentForWallet	body dto.ConfirmPaymentIntentForWallet	true	"Payment Confirmation Details for Wallet"
-//
-//	@param			id						path		string						false	"payment intent id"
-//	@Success		200						{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
-//	@Failure		400,401,500,404			{object}	doc.ErrorResponse	"bad request"
+//	@param			ConfirmPaymentIntentForWallet	body		dto.ConfirmPaymentIntentForWallet	true	"Payment Confirmation Details"
+//	@param			id								path		string								false	"payment intent id"
+//	@Success		200								{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
+//	@Failure		400,401,500,404					{object}	doc.ErrorResponse	"bad request"
 //	@Router			/checkout/payment-intents/{id}/confirm-wallet [post]
 //	@Router			/internal/payment-intents/{id}/confirm-wallet [post]
 func (p *paymentIntent) ConfirmPaymentIntentForWallet(c *gin.Context) {
@@ -184,6 +183,7 @@ func (p *paymentIntent) ConfirmPaymentIntentForWallet(c *gin.Context) {
 
 		return
 	}
+
 	paymentConfirmation, err := p.module.ConfirmPaymentIntentForWallet(ctx,
 		c.Param("id"), ssoID, confirmPayment)
 	if err != nil {

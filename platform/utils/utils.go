@@ -362,7 +362,7 @@ func VerifyHMAC(data, receivedMAC, secret string) bool {
 	return hmac.Equal([]byte(expectedMAC), []byte(receivedMAC))
 }
 
-var WeakPinError = fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated digits, birth years, or dates")
+var ErrWeakPin = fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated digits, birth years, or dates")
 
 // ValidateStrongPin returns a custom ozzo-validation rule for a strong PIN
 func ValidateStrongPin() validation.Rule {
@@ -388,7 +388,7 @@ func ValidateStrongPin() validation.Rule {
 		}
 
 		if !matched {
-			return WeakPinError
+			return ErrWeakPin
 		}
 
 		return nil

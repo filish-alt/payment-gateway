@@ -252,8 +252,6 @@ type ConfirmPaymentIntent struct {
 type ConfirmPaymentIntentForWallet struct {
 	// DiscountCode a code to apply discount
 	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
-	// pin of the wallet
-	Pin string `json:"pin,omitempty" form:"pin" example:"123456"`
 }
 
 func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
