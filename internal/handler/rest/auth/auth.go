@@ -337,12 +337,12 @@ func (a *auth) GetUserSecurityStatus(c *gin.Context) {
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
-//	@Param			device_id	header		string																true	"Unique identifier for the client device"
-//	@Param			request		body		dto.EnrollBiometricRequest											true	"Enroll Biometric Request"
-//	@Success		201			{object}	doc.SuccessResponse{data=dto.BiometricDevice,meta_data=interface{}}	"enrolled successfully"
-//	@Failure		400			{object}	response.ErrorResponse												"Invalid request"
-//	@Failure		401			{object}	response.ErrorResponse												"Unauthorized"
-//	@Failure		500			{object}	response.ErrorResponse												"Internal server error"
+//	@Param			X-Device-Fingerprint	header		string																true	"Unique identifier for the client device"
+//	@Param			request					body		dto.EnrollBiometricRequest											true	"Enroll Biometric Request"
+//	@Success		201						{object}	doc.SuccessResponse{data=dto.BiometricDevice,meta_data=interface{}}	"enrolled"
+//	@Failure		400						{object}	response.ErrorResponse												"Invalid request"
+//	@Failure		401						{object}	response.ErrorResponse												"Unauthorized"
+//	@Failure		500						{object}	response.ErrorResponse												"Internal server error"
 //	@Security		BearerAuth
 //	@Router			/auth/biometric/enroll [post]
 func (a *auth) EnrollBiometricDevice(c *gin.Context) {
@@ -383,11 +383,11 @@ func (a *auth) EnrollBiometricDevice(c *gin.Context) {
 //	@Tags			auth
 //	@Accept			json
 //	@Produce		json
-//	@Param			device_id	header		string										true	"Unique identifier for the client device"
-//	@Success		201			{object}	doc.SuccessResponse{data=dto.BiometricChallenge,meta_data=interface{}}	"challenge created"
-//	@Failure		400			{object}	response.ErrorResponse													"Invalid request"
-//	@Failure		401			{object}	response.ErrorResponse													"Unauthorized"
-//	@Failure		500			{object}	response.ErrorResponse													"Internal server error"
+//	@Param			X-Device-Fingerprint	header		string																	true	"Unique identifier for the client device"
+//	@Success		201						{object}	doc.SuccessResponse{data=dto.BiometricChallenge,meta_data=interface{}}	"Created"
+//	@Failure		400						{object}	response.ErrorResponse													"Invalid request"
+//	@Failure		401						{object}	response.ErrorResponse													"Unauthorized"
+//	@Failure		500						{object}	response.ErrorResponse													"Internal server error"
 //	@Security		BearerAuth
 //	@Router			/auth/biometric/challenge [post]
 func (a *auth) GenerateLoginChallenge(c *gin.Context) {
@@ -410,4 +410,57 @@ func (a *auth) GenerateLoginChallenge(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+}
+
+// VerifyBiometricLogin is used to authenticate a user using biometric login (fingerprint)
+//
+//	@Summary		Verify Biometric Login
+//	@Description	This endpoint verifies a biometric login request using a signed challenge and enrolled device
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			X-Device-Fingerprint	header		string															true	"Unique identifier for the client device"
+//	@Param			request					body		dto.VerifyBiometricRequest										true	"Verify Biometric Request"
+//	@Success		200						{object}	doc.SuccessResponse{data=dto.SessionData,meta_data=interface{}}	"login successful"
+//	@Failure		400						{object}	response.ErrorResponse											"Invalid request"
+//	@Failure		401						{object}	response.ErrorResponse											"Unauthorized"
+//	@Failure		403						{object}	response.ErrorResponse											"Forbidden or biometric verification failed"
+//	@Failure		500						{object}	response.ErrorResponse											"Internal server error"
+//	@Security		BearerAuth
+//	@Router			/auth/biometric/verify [post]
+func (a *auth) VerifyBiometricLogin(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
+	defer cancel()
+
+	var req dto.VerifyBiometricRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
+		a.logger.Error(ctx, "unable to bind verify biometric request", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	ssoID, ok := ctx.Value("x-user-id").(string)
+	if !ok {
+		err := errors.ErrInvalidUserInput.New("unable to get sso id from context")
+		a.logger.Error(ctx, "unable to get sso id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	err := a.authModule.VerifyBiometricLogin(ctx, ssoID, utils.GetClientInfo(c), req)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	sessionData, err := a.authModule.HandleSession(ctx, ssoID, utils.GetClientInfo(c))
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, sessionData, nil)
 }

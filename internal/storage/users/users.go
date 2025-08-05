@@ -283,3 +283,27 @@ func (u *Users) UpsertBiometricDevice(ctx context.Context, ssoID string,
 
 	return biometricDevice, nil
 }
+
+func (u *Users) GetUserBiometricData(ctx context.Context, ssoID string) (*dto.BiometricDevice, error) {
+	biometricData, err := u.db.GetUserBiometricData(ctx, ssoID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "failed to get user biometric data")
+		u.logger.Error(ctx, "unable to get user biometric data",
+			zap.String("user_sso_id", ssoID),
+			zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.BiometricDevice{
+		ID:             biometricData.ID,
+		UserSSOID:      biometricData.UserSsoID,
+		DeviceID:       biometricData.DeviceID,
+		DeviceName:     biometricData.DeviceName,
+		PublicKey:      biometricData.PublicKey,
+		Status:         constant.Status(biometricData.Status),
+		BiometricSetAt: biometricData.BiometricSetAt.Time,
+		CreatedAt:      biometricData.CreatedAt,
+		UpdatedAt:      biometricData.UpdatedAt,
+	}, nil
+}

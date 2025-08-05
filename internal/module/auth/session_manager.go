@@ -2,7 +2,11 @@ package auth
 
 import (
 	"context"
+	"crypto"
 	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
 	"fmt"
 	"paymentgateway/internal/constant"
@@ -705,12 +709,179 @@ func (a *auth) GetBiometricChallenge(ctx context.Context, ssoID string) (*dto.Bi
 
 	biometricChallenge, err := a.biometricChallenge.Get(ctx, userChallengeKey)
 	if err != nil {
-		return nil, errors.ErrAuthError.Wrap(err, "Authorization error")
+		err = errors.ErrAuthError.Wrap(err, "Authorization error")
+		a.logger.Error(ctx, "Failed to get stored biometric challenge",
+			zap.String("sso_id", ssoID),
+			zap.String("challenge_key", userChallengeKey),
+			zap.Error(err))
+
+		return nil, err
 	}
 
 	if biometricChallenge == nil {
-		return nil, errors.ErrAuthError.New("challenge not found")
+		err = errors.ErrAuthError.New("challenge not found")
+		a.logger.Error(ctx, "biometric challenge not found",
+			zap.String("sso_id", ssoID),
+			zap.String("challenge_key", userChallengeKey),
+			zap.Error(err))
+
+		return nil, err
 	}
 
 	return biometricChallenge, nil
+}
+
+// VerifyBiometricLogin validates a biometric login attempt using stored public key and signed challenge
+func (a *auth) VerifyBiometricLogin(
+	ctx context.Context,
+	ssoID string,
+	clientInfo dto.ClientInfo,
+	param dto.VerifyBiometricRequest,
+) error {
+	// Validate request payload
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid biometric verification input")
+		a.logger.Error(ctx, "invalid biometric request", zap.Error(err))
+
+		return err
+	}
+
+	// Check if user account is locked due to login attempts
+	if locked, lockData, err := a.IsUserLocked(ctx, ssoID, constant.LockTypeLogin); err != nil {
+		return err
+	} else if locked {
+		return errors.ErrAuthError.New(
+			fmt.Sprintf("Account is temporarily locked until %v", lockData.LockedUntil.GoString()),
+		)
+	}
+
+	// Retrieve issued challenge
+	challenge, err := a.GetBiometricChallenge(ctx, ssoID)
+	if err != nil {
+		return err
+	}
+
+	// Check if challenge is expired
+	if time.Now().After(challenge.ChallengeExpiresAt) {
+		challengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
+		if err := a.redisClient.Del(ctx, challengeKey).Err(); err != nil {
+			return errors.ErrInternalServerError.Wrap(err, "failed to clean up expired challenge")
+		}
+
+		return errors.ErrAuthError.New("biometric challenge expired")
+	}
+
+	// Validate the challenge string
+	if challenge.Challenge != param.Challenge {
+		err := errors.ErrAuthError.New("challenge mismatch")
+
+		a.logger.Warn(ctx, "challenge mismatch",
+			zap.String("sso_id", ssoID),
+			zap.String("expected_challenge", challenge.Challenge),
+			zap.String("provided_challenge", param.Challenge))
+
+		return err
+	}
+
+	// Validate client fingerprint match
+	if challenge.ClientInfo.DeviceFingerprint != clientInfo.DeviceFingerprint {
+		a.logger.Warn(ctx, "client fingerprint mismatch (from challenge)",
+			zap.String("sso_id", ssoID),
+			zap.String("expected_fingerprint", challenge.ClientInfo.DeviceFingerprint),
+			zap.String("actual_fingerprint", clientInfo.DeviceFingerprint))
+
+		return errors.ErrAuthError.New("device fingerprint does not match")
+	}
+
+	// Get stored public key for user
+	biometricData, err := a.userPersistence.GetUserBiometricData(ctx, ssoID)
+	if err != nil {
+		return err
+	}
+
+	// Ensure biometric login request is from the originally enrolled device
+	if biometricData.DeviceID != clientInfo.DeviceFingerprint {
+		a.logger.Warn(ctx, "client fingerprint mismatch (from stored biometric data)",
+			zap.String("sso_id", ssoID),
+			zap.String("expected_fingerprint", biometricData.DeviceID),
+			zap.String("actual_fingerprint", clientInfo.DeviceFingerprint))
+
+		return errors.ErrAuthError.New("device fingerprint does not match")
+	}
+
+	// Verify the biometric signature
+	if err := a.VerifyBiometricSignature(biometricData.PublicKey, challenge.Challenge, param.Signature); err != nil {
+		a.logger.Warn(ctx, "invalid biometric signature",
+			zap.String("sso_id", ssoID),
+			zap.Error(err))
+
+		// Handle attempt tracking and feedback
+		attemptKey := fmt.Sprintf(constant.UserAttemptsKeyPattern, ssoID, constant.LockTypeLogin)
+
+		attemptData, err := a.attemptsCache.Get(ctx, attemptKey)
+		if err != nil {
+			err := errors.ErrInternalServerError.Wrap(err, "failed to retrieve login attempts")
+			a.logger.Error(ctx, "error fetching attempt data", zap.String("sso_id", ssoID), zap.Error(err))
+
+			return err
+		}
+
+		attemptsLeft := a.authConfig.MaxLoginAttempts
+		if attemptData != nil {
+			attemptsLeft -= (attemptData.Attempts + 1)
+		}
+
+		if err := a.incrementAttempts(ctx, ssoID, constant.LockTypeLogin); err != nil {
+			return err
+		}
+
+		return errors.ErrAuthError.New(fmt.Sprintf("Invalid biometric signature. %d attempts remaining", attemptsLeft))
+	}
+
+	// Reset failed login attempts on success
+	if err := a.ResetAttempts(ctx, ssoID, constant.LockTypeLogin); err != nil {
+		a.logger.Error(ctx,
+			"failed to reset login attempts after successful biometric verification",
+			zap.String("sso_id", ssoID),
+			zap.Error(err))
+	}
+
+	return nil
+}
+
+// VerifyBiometricSignature verifies the biometric login using RSA public key
+func (a *auth) VerifyBiometricSignature(base64PublicKey string, challenge string, base64Signature string) error {
+	// Decode base64 public key to []byte
+	pubKeyBytes, err := base64.StdEncoding.DecodeString(base64PublicKey)
+	if err != nil {
+		return fmt.Errorf("failed to decode public key: %w", err)
+	}
+
+	// Parse DER-encoded public key to rsa.PublicKey
+	pubInterface, err := x509.ParsePKIXPublicKey(pubKeyBytes)
+	if err != nil {
+		return fmt.Errorf("failed to parse public key: %w", err)
+	}
+
+	pubKey, ok := pubInterface.(*rsa.PublicKey)
+	if !ok {
+		return fmt.Errorf("not a valid RSA public key")
+	}
+
+	// Decode base64 signature
+	signatureBytes, err := base64.StdEncoding.DecodeString(base64Signature)
+	if err != nil {
+		return fmt.Errorf("failed to decode signature: %w", err)
+	}
+
+	// Hash the challenge string
+	hashed := sha256.Sum256([]byte(challenge))
+
+	// Verify the signature
+	err = rsa.VerifyPKCS1v15(pubKey, crypto.SHA256, hashed[:], signatureBytes)
+	if err != nil {
+		return fmt.Errorf("signature verification failed: %w", err)
+	}
+
+	return nil
 }

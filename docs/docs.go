@@ -93,14 +93,14 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Unique identifier for the client device",
-                        "name": "device_id",
+                        "name": "X-Device-Fingerprint",
                         "in": "header",
                         "required": true
                     }
                 ],
                 "responses": {
                     "201": {
-                        "description": "successfully created",
+                        "description": "Created",
                         "schema": {
                             "allOf": [
                                 {
@@ -161,7 +161,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Unique identifier for the client device",
-                        "name": "device_id",
+                        "name": "X-Device-Fingerprint",
                         "in": "header",
                         "required": true
                     },
@@ -177,7 +177,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "201": {
-                        "description": "enrolled successfully",
+                        "description": "enrolled",
                         "schema": {
                             "allOf": [
                                 {
@@ -203,6 +203,89 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/biometric/verify": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint verifies a biometric login request using a signed challenge and enrolled device",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Verify Biometric Login",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique identifier for the client device",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Verify Biometric Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.VerifyBiometricRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "login successful",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.SessionData"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden or biometric verification failed",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorResponse"
                         }
@@ -18954,6 +19037,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "phone_number": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.VerifyBiometricRequest": {
+            "type": "object",
+            "properties": {
+                "challenge": {
+                    "type": "string"
+                },
+                "signature": {
                     "type": "string"
                 }
             }

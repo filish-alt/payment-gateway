@@ -119,6 +119,17 @@ func InitRoute(
 				authDomains.User,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/biometric/verify",
+			Handler: auth.VerifyBiometricLogin,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
 	}
 	routing.RegisterRoute(authGroup, authRoutes, log, authDomains)
 }

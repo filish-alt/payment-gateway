@@ -71,7 +71,10 @@ type Auth interface {
 	HandleSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
 	EnrollBiometricDevice(ctx context.Context, ssoID string,
 		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
-	GenerateLoginChallenge(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error)
+	GenerateLoginChallenge(ctx context.Context,
+		ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error)
+	VerifyBiometricLogin(ctx context.Context,
+		ssoID string, clientInfo dto.ClientInfo, param dto.VerifyBiometricRequest) error
 }
 
 type Product interface {

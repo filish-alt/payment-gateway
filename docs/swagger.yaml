@@ -3578,6 +3578,13 @@ definitions:
       phone_number:
         type: string
     type: object
+  dto.VerifyBiometricRequest:
+    properties:
+      challenge:
+        type: string
+      signature:
+        type: string
+    type: object
   dto.VerifyPinRequest:
     properties:
       pin:
@@ -3806,14 +3813,14 @@ paths:
       parameters:
       - description: Unique identifier for the client device
         in: header
-        name: device_id
+        name: X-Device-Fingerprint
         required: true
         type: string
       produces:
       - application/json
       responses:
         "201":
-          description: successfully created
+          description: Created
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
@@ -3848,7 +3855,7 @@ paths:
       parameters:
       - description: Unique identifier for the client device
         in: header
-        name: device_id
+        name: X-Device-Fingerprint
         required: true
         type: string
       - description: Enroll Biometric Request
@@ -3861,7 +3868,7 @@ paths:
       - application/json
       responses:
         "201":
-          description: enrolled successfully
+          description: enrolled
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
@@ -3885,6 +3892,58 @@ paths:
       security:
       - BearerAuth: []
       summary: Enroll Biometric Device
+      tags:
+      - auth
+  /auth/biometric/verify:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint verifies a biometric login request using a signed
+        challenge and enrolled device
+      parameters:
+      - description: Unique identifier for the client device
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      - description: Verify Biometric Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.VerifyBiometricRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.SessionData'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden or biometric verification failed
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Verify Biometric Login
       tags:
       - auth
   /auth/forget-pin:

@@ -21,6 +21,29 @@ func (q *Queries) DeactivateActiveUserBiometricDevices(ctx context.Context, user
 	return err
 }
 
+const getUserBiometricData = `-- name: GetUserBiometricData :one
+SELECT id, user_sso_id, device_id, device_name, public_key, status, biometric_set_at, created_at, updated_at
+FROM user_biometric_devices
+WHERE user_sso_id = $1 AND status = 'ACTIVE'
+`
+
+func (q *Queries) GetUserBiometricData(ctx context.Context, userSsoID string) (UserBiometricDevice, error) {
+	row := q.db.QueryRow(ctx, getUserBiometricData, userSsoID)
+	var i UserBiometricDevice
+	err := row.Scan(
+		&i.ID,
+		&i.UserSsoID,
+		&i.DeviceID,
+		&i.DeviceName,
+		&i.PublicKey,
+		&i.Status,
+		&i.BiometricSetAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const upsertBiometricDevice = `-- name: UpsertBiometricDevice :one
 INSERT INTO "user_biometric_devices" ("user_sso_id", "device_id", "device_name", "public_key", "biometric_set_at")
 VALUES ($1, $2, $3, $4, now()) ON CONFLICT ("user_sso_id", "device_id")

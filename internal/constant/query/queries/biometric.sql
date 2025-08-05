@@ -9,3 +9,7 @@ UPDATE user_biometric_devices
 SET status = 'INACTIVE',
     updated_at = NOW()
 WHERE user_sso_id = $1 AND status = 'ACTIVE';
+-- name: GetUserBiometricData :one
+SELECT *
+FROM user_biometric_devices
+WHERE user_sso_id = $1 AND status = 'ACTIVE';

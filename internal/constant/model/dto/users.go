@@ -242,3 +242,19 @@ type BiometricChallenge struct {
 	ClientInfo         ClientInfo `json:"client_info,omitempty"`
 	CreatedAt          time.Time  `json:"created_at"`
 }
+
+// VerifyBiometricRequest represents the payload sent by the client
+// to verify their biometric identity during login.
+type VerifyBiometricRequest struct {
+	Challenge string `json:"challenge"`
+	Signature string `json:"signature"`
+	DeviceID  string `json:"-"`
+}
+
+func (v VerifyBiometricRequest) Validate() error {
+	return validation.ValidateStruct(&v,
+		validation.Field(&v.Challenge, validation.Required.Error("challenge is required")),
+		validation.Field(&v.Signature, validation.Required.Error("signature is required")),
+		validation.Field(&v.DeviceID, validation.Required.Error("device id is required")),
+	)
+}

@@ -35,6 +35,5 @@ func (a *auth) GenerateLoginChallenge(ctx context.Context,
 		return nil, err
 	}
 
-	// Return the challenge
 	return challenge, nil
 }
