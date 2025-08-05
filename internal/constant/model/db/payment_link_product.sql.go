@@ -79,8 +79,8 @@ type GetProductsForPaymentLinkRow struct {
 	UpdatedAt             time.Time
 	DeletedAt             sql.NullTime
 	PictureUrl            sql.NullString
-	Amount                decimal.Decimal
-	Type                  string
+	Amount                decimal.NullDecimal
+	Type                  sql.NullString
 	MerchantQuantity      int32
 	AllowCustomerQuantity bool
 	MinQuantity           sql.NullInt64

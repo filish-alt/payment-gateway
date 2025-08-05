@@ -231,49 +231,6 @@ func (ns NullMethods) Value() (driver.Value, error) {
 	return string(ns.Methods), nil
 }
 
-type PaymentReason string
-
-const (
-	PaymentReasonWALLETTOPUP PaymentReason = "WALLET_TOPUP"
-	PaymentReasonBONUS       PaymentReason = "BONUS"
-	PaymentReasonADMINCREDIT PaymentReason = "ADMIN_CREDIT"
-)
-
-func (e *PaymentReason) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = PaymentReason(s)
-	case string:
-		*e = PaymentReason(s)
-	default:
-		return fmt.Errorf("unsupported scan type for PaymentReason: %T", src)
-	}
-	return nil
-}
-
-type NullPaymentReason struct {
-	PaymentReason PaymentReason
-	Valid         bool // Valid is true if PaymentReason is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullPaymentReason) Scan(value interface{}) error {
-	if value == nil {
-		ns.PaymentReason, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.PaymentReason.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullPaymentReason) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.PaymentReason), nil
-}
-
 type PaymentChannel string
 
 const (
@@ -315,6 +272,49 @@ func (ns NullPaymentChannel) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.PaymentChannel), nil
+}
+
+type PaymentReason string
+
+const (
+	PaymentReasonWALLETTOPUP PaymentReason = "WALLET_TOPUP"
+	PaymentReasonBONUS       PaymentReason = "BONUS"
+	PaymentReasonADMINCREDIT PaymentReason = "ADMIN_CREDIT"
+)
+
+func (e *PaymentReason) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentReason(s)
+	case string:
+		*e = PaymentReason(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentReason: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentReason struct {
+	PaymentReason PaymentReason
+	Valid         bool // Valid is true if PaymentReason is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentReason) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentReason, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentReason.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentReason) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentReason), nil
 }
 
 type PaymentStatus string
@@ -1113,8 +1113,8 @@ type Product struct {
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
 	PictureUrl    sql.NullString
-	Amount        decimal.Decimal
-	Type          string
+	Amount        decimal.NullDecimal
+	Type          sql.NullString
 }
 
 type QrCode struct {

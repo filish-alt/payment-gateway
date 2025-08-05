@@ -29,12 +29,12 @@ type Product struct {
 	// product picture URL
 	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
 	//amount is the price of the product
-	Amount decimal.Decimal `json:"amount"`
+	Amount decimal.Decimal `json:"amount,omitempty"`
 
 	// Possible values:
 	// * ONETIME
 	// * RECURRING
-	PaymentType constant.PaymentType `json:"payment_type" `
+	PaymentType constant.PaymentType `json:"payment_type,omitempty" `
 
 	// Description of the product
 	Description string `json:"description,omitempty" example:"Product A Description"`
@@ -60,7 +60,7 @@ type CreateProduct struct {
 	Description string `json:"description" example:"This is Product A"`
 
 	//amount is the price of the product
-	Amount decimal.Decimal `json:"amount"`
+	Amount decimal.Decimal `json:"amount,omitempty"`
 
 	// Possible values:
 	// * ONETIME
@@ -72,9 +72,6 @@ func (c CreateProduct) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Name,
 			validation.Required.Error("product name is required"),
-		),
-		validation.Field(&c.PaymentType,
-			validation.Required.Error("payment type is required"),
 		),
 		validation.Field(&c.Amount,
 			validation.By(func(value interface{}) error {

@@ -44,8 +44,8 @@ RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy,
 type CreateProductParams struct {
 	MerchantID  uuid.UUID
 	PictureUrl  sql.NullString
-	Amount      decimal.Decimal
-	Type        string
+	Amount      decimal.NullDecimal
+	Type        sql.NullString
 	Name        string
 	Description sql.NullString
 	BranchID    uuid.NullUUID
@@ -165,8 +165,8 @@ type GetProductByIDRow struct {
 	Description   sql.NullString
 	Status        Status
 	PictureUrl    sql.NullString
-	Amount        decimal.Decimal
-	Type          string
+	Amount        decimal.NullDecimal
+	Type          sql.NullString
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
