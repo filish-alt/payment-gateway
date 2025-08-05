@@ -12,13 +12,25 @@ Feature: Create payment link
 
   Scenario: Create payment link successfully
     Given there are a list of registered products:
-      | name                 | description  | status | amount | payment_type |
-      | Sewasew Music Stream | test product | ACTIVE | 800    | ONETIME      |
-      | Ride Food            | test2 product| ACTIVE | 900    | ONETIME    |    
+      | name                 | description  | status     |amount | payment_type    |
+      | Sewasew Music Stream | test product | ACTIVE     | 500   | ONETIME         |
+      | Ride Food            | test2 product| ACTIVE     | 700   | ONETIME         |    
     And merchant want to create payment link with the following detail:
       | title            | expires_at           | product_name            | quantity | customer_can_adjust | min_quantity | max_quantity |
       | Sewasew Pay Link | 2025-08-30T23:59:59Z | Sewasew Music Stream    | 1        | true                | 1            | 3            |
-      | Sewasew Pay Link | 2025-08-30T23:59:59Z | Sewasew Podcast Access  | 2        | true                | 2            | 2            |
+      | Sewasew Pay Link | 2025-08-30T23:59:59Z | Ride Food               | 2        | true                | 2            | 2            |
     Then payment link should be created successfully
+
+  Scenario: Create payment link successfully
+      Given there are a list of registered products:
+        | name                 | description  | status     | payment_type    |
+        | Sewasew Music Stream | test product | ACTIVE     | RECURRING       |
+        | Ride Food            | test2 product| ACTIVE     | RECURRING       |    
+      And merchant want to create payment link with the following detail:
+        | title            | expires_at           | product_name            | quantity | customer_can_adjust | min_quantity | max_quantity |
+        | Sewasew Pay Link | 2025-08-30T23:59:59Z | Sewasew Music Stream    | 1        | true                | 1            | 3            |
+        | Sewasew Pay Link | 2025-08-30T23:59:59Z | Ride Food               | 2        | true                | 2            | 2            |
+      Then payment link should be created successfully
+
       
       

@@ -1,9 +1,10 @@
 -- name: AddProductToPaymentLink :exec
 INSERT INTO payment_link_products (
-  id, payment_link_id, product_id, merchant_quantity,
+ payment_link_id, product_id,merchant_quantity,
   allow_customer_quantity, min_quantity, max_quantity
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7);
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING *;
 
 -- name: GetProductsForPaymentLink :many
 SELECT 

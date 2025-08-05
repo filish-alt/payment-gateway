@@ -1,7 +1,7 @@
 
 -- name: CreatePaymentLink :one
-INSERT INTO payment_links (id,code,merchant_id, title, expires_at, status,max_usage, total_amount)
-VALUES ($1, $2, $3, $4, $5, $6, $7,$8)
+INSERT INTO payment_links (code,merchant_id, title, expires_at, status,max_usage, total_amount)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: GetPaymentLinkByID :one

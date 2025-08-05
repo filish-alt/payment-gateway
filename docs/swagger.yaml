@@ -188,6 +188,16 @@ definitions:
     - Amount
     - Mark
     - PaymentIntentID
+  constant.Channel:
+    enum:
+    - QR
+    - Link
+    - Direct
+    type: string
+    x-enum-varnames:
+    - QRPayment
+    - LinkPayment
+    - DirectPayment
   constant.Duration:
     enum:
     - FOREVER
@@ -945,6 +955,44 @@ definitions:
         example: "1"
         type: string
     type: object
+  dto.CreatePaymentLinkInput:
+    properties:
+      amount:
+        type: number
+      expires_at:
+        type: string
+      id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/dto.PaymentLinkItemInput'
+        type: array
+      max_usage:
+        type: integer
+      merchant_id:
+        type: string
+      title:
+        type: string
+    type: object
+  dto.CreatePaymentLinkResponse:
+    properties:
+      amount:
+        type: number
+      expires_at:
+        type: string
+      id:
+        type: string
+      merchant_id:
+        type: string
+      products:
+        items:
+          $ref: '#/definitions/dto.Product'
+        type: array
+      title:
+        type: string
+      url:
+        type: string
+    type: object
   dto.CreatePaymentProvider:
     properties:
       config:
@@ -1037,6 +1085,9 @@ definitions:
     type: object
   dto.CreateProduct:
     properties:
+      amount:
+        description: amount is the price of the product
+        type: number
       branch_id:
         description: Unique identifier for the branch associated with the product
         example: 550e8400-e29b-41d4-a716-446655440001
@@ -1050,6 +1101,13 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
+      payment_type:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentType'
+        description: |-
+          Possible values:
+          * ONETIME
+          * RECURRING
       picture_url:
         description: picture URL of the product
         example: https://example.com/product-a.jpg
@@ -1677,6 +1735,8 @@ definitions:
       call_back_url:
         description: CallBackURL is the endpoint to receive payment status notifications
         type: string
+      channel:
+        $ref: '#/definitions/constant.Channel'
       currency_id:
         description: CurrencyID specifies the currency for the payment
         type: string
@@ -1691,6 +1751,8 @@ definitions:
         additionalProperties: true
         description: Extra contains additional metadata for the payment
         type: object
+      payment_link_id:
+        type: string
       payment_method_list:
         description: |-
           PaymentMethodList specifies allowed payment methods for this intent
@@ -1994,6 +2056,8 @@ definitions:
         type: string
       call_back_url:
         type: string
+      channel:
+        $ref: '#/definitions/constant.Channel'
       config_version:
         type: integer
       created_at:
@@ -2016,6 +2080,8 @@ definitions:
       merchant:
         $ref: '#/definitions/dto.Merchant'
       merchant_id:
+        type: string
+      payment_link_id:
         type: string
       payment_method_list:
         description: |-
@@ -2056,6 +2122,23 @@ definitions:
         $ref: '#/definitions/dto.Wallet'
       wallet_id:
         type: string
+    type: object
+  dto.PaymentLinkItemInput:
+    properties:
+      customer_can_adjust:
+        type: boolean
+      id:
+        type: string
+      max_quantity:
+        type: integer
+      min_quantity:
+        type: integer
+      paymment_id:
+        type: string
+      product_id:
+        type: string
+      quantity:
+        type: integer
     type: object
   dto.PaymentMethod:
     properties:
@@ -2452,6 +2535,9 @@ definitions:
     type: object
   dto.Product:
     properties:
+      amount:
+        description: amount is the price of the product
+        type: number
       branch_id:
         description: Unique identifier for the branch associated with the product
         example: 550e8400-e29b-41d4-a716-446655440002
@@ -2480,6 +2566,13 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
+      payment_type:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentType'
+        description: |-
+          Possible values:
+          * ONETIME
+          * RECURRING
       picture_url:
         description: product picture URL
         example: https://example.com/product-a.jpg
@@ -8234,6 +8327,53 @@ paths:
       summary: Create payment provider Configuration
       tags:
       - paymentProviderConfig
+  /merchants/{merchant_id}/paymentlink:
+    post:
+      consumes:
+      - application/json
+      description: Create a new Payment Link.
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: paymentlink detail
+        in: body
+        name: paymentlink
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePaymentLinkInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CreatePaymentLinkResponse'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Payment Link
+      tags:
+      - paymentlink
   /merchants/{merchant_id}/payments/summary:
     get:
       consumes:

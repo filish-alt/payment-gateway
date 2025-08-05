@@ -16,14 +16,14 @@ import (
 
 const addProductToPaymentLink = `-- name: AddProductToPaymentLink :exec
 INSERT INTO payment_link_products (
-  id, payment_link_id, product_id, merchant_quantity,
+ payment_link_id, product_id,merchant_quantity,
   allow_customer_quantity, min_quantity, max_quantity
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, payment_link_id, product_id, merchant_quantity, allow_customer_quantity, min_quantity, max_quantity, created_at
 `
 
 type AddProductToPaymentLinkParams struct {
-	ID                    uuid.UUID
 	PaymentLinkID         uuid.UUID
 	ProductID             uuid.UUID
 	MerchantQuantity      int32
@@ -34,7 +34,6 @@ type AddProductToPaymentLinkParams struct {
 
 func (q *Queries) AddProductToPaymentLink(ctx context.Context, arg AddProductToPaymentLinkParams) error {
 	_, err := q.db.Exec(ctx, addProductToPaymentLink,
-		arg.ID,
 		arg.PaymentLinkID,
 		arg.ProductID,
 		arg.MerchantQuantity,

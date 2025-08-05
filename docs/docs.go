@@ -7496,6 +7496,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/paymentlink": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new Payment Link.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "paymentlink"
+                ],
+                "summary": "Create Payment Link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "paymentlink detail",
+                        "name": "paymentlink",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreatePaymentLinkInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.CreatePaymentLinkResponse"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/payments/summary": {
             "get": {
                 "security": [
@@ -14309,6 +14386,19 @@ const docTemplate = `{
                 "PaymentIntentID"
             ]
         },
+        "constant.Channel": {
+            "type": "string",
+            "enum": [
+                "QR",
+                "Link",
+                "Direct"
+            ],
+            "x-enum-varnames": [
+                "QRPayment",
+                "LinkPayment",
+                "DirectPayment"
+            ]
+        },
         "constant.Duration": {
             "type": "string",
             "enum": [
@@ -15279,6 +15369,64 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CreatePaymentLinkInput": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentLinkItemInput"
+                    }
+                },
+                "max_usage": {
+                    "type": "integer"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.CreatePaymentLinkResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "products": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.Product"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.CreatePaymentProvider": {
             "type": "object",
             "properties": {
@@ -15386,6 +15534,10 @@ const docTemplate = `{
         "dto.CreateProduct": {
             "type": "object",
             "properties": {
+                "amount": {
+                    "description": "amount is the price of the product",
+                    "type": "number"
+                },
                 "branch_id": {
                     "description": "Unique identifier for the branch associated with the product",
                     "type": "string",
@@ -15401,6 +15553,14 @@ const docTemplate = `{
                     "description": "Name of the product",
                     "type": "string",
                     "example": "Product A"
+                },
+                "payment_type": {
+                    "description": "Possible values:\n* ONETIME\n* RECURRING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
                 },
                 "picture_url": {
                     "description": "picture URL of the product",
@@ -16183,6 +16343,9 @@ const docTemplate = `{
                     "description": "CallBackURL is the endpoint to receive payment status notifications",
                     "type": "string"
                 },
+                "channel": {
+                    "$ref": "#/definitions/constant.Channel"
+                },
                 "currency_id": {
                     "description": "CurrencyID specifies the currency for the payment",
                     "type": "string"
@@ -16203,6 +16366,9 @@ const docTemplate = `{
                     "description": "Extra contains additional metadata for the payment",
                     "type": "object",
                     "additionalProperties": true
+                },
+                "payment_link_id": {
+                    "type": "string"
                 },
                 "payment_method_list": {
                     "description": "PaymentMethodList specifies allowed payment methods for this intent\nExample: [CBE, TELEBIRR, AWASH]",
@@ -16607,6 +16773,9 @@ const docTemplate = `{
                 "call_back_url": {
                     "type": "string"
                 },
+                "channel": {
+                    "$ref": "#/definitions/constant.Channel"
+                },
                 "config_version": {
                     "type": "integer"
                 },
@@ -16639,6 +16808,9 @@ const docTemplate = `{
                     "$ref": "#/definitions/dto.Merchant"
                 },
                 "merchant_id": {
+                    "type": "string"
+                },
+                "payment_link_id": {
                     "type": "string"
                 },
                 "payment_method_list": {
@@ -16695,6 +16867,32 @@ const docTemplate = `{
                 },
                 "wallet_id": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.PaymentLinkItemInput": {
+            "type": "object",
+            "properties": {
+                "customer_can_adjust": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "max_quantity": {
+                    "type": "integer"
+                },
+                "min_quantity": {
+                    "type": "integer"
+                },
+                "paymment_id": {
+                    "type": "string"
+                },
+                "product_id": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer"
                 }
             }
         },
@@ -17199,6 +17397,10 @@ const docTemplate = `{
         "dto.Product": {
             "type": "object",
             "properties": {
+                "amount": {
+                    "description": "amount is the price of the product",
+                    "type": "number"
+                },
                 "branch_id": {
                     "description": "Unique identifier for the branch associated with the product",
                     "type": "string",
@@ -17232,6 +17434,14 @@ const docTemplate = `{
                     "description": "Name of the product",
                     "type": "string",
                     "example": "Product A"
+                },
+                "payment_type": {
+                    "description": "Possible values:\n* ONETIME\n* RECURRING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentType"
+                        }
+                    ]
                 },
                 "picture_url": {
                     "description": "product picture URL",

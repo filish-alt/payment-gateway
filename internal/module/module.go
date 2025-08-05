@@ -83,8 +83,9 @@ type Product interface {
 	DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error)
 }
 
-type PaymentLink interface{
-  CreatePaymentLink(ctx context.Context,id string, input dto.CreatePaymentLinkInput) (*dto.CreatePaymentLinkResponse, error)
+type PaymentLink interface {
+	CreatePaymentLink(ctx context.Context, id string,
+		input dto.CreatePaymentLinkInput) (*dto.CreatePaymentLinkResponse, error)
 }
 type PriceConfig interface {
 	CreatePriceConfig(

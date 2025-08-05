@@ -1,6 +1,6 @@
 -- Create payment link product relation table 
 CREATE TABLE payment_link_products (
-  id UUID PRIMARY KEY,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   payment_link_id UUID NOT NULL REFERENCES payment_links(id) ON DELETE CASCADE,
   product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   merchant_quantity INT NOT NULL DEFAULT 1,

@@ -147,6 +147,8 @@ type CreatePaymentLinkInput struct {
 	TotalAmount decimal.Decimal        `json:"amount"`
 }
 type PaymentLinkItemInput struct {
+	ID                uuid.UUID `json:"id"`
+	PaymentLinkID     uuid.UUID `json:"paymment_id"`
 	ProductID         uuid.UUID `json:"product_id"`
 	Quantity          int32     `json:"quantity"`
 	CustomerCanAdjust bool      `json:"customer_can_adjust"`

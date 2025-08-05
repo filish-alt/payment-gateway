@@ -14,13 +14,12 @@ import (
 )
 
 const createPaymentLink = `-- name: CreatePaymentLink :one
-INSERT INTO payment_links (id,code,merchant_id, title, expires_at, status,max_usage, total_amount)
-VALUES ($1, $2, $3, $4, $5, $6, $7,$8)
+INSERT INTO payment_links (code,merchant_id, title, expires_at, status,max_usage, total_amount)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code
 `
 
 type CreatePaymentLinkParams struct {
-	ID          uuid.UUID
 	Code        string
 	MerchantID  uuid.UUID
 	Title       string
@@ -32,7 +31,6 @@ type CreatePaymentLinkParams struct {
 
 func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkParams) (PaymentLink, error) {
 	row := q.db.QueryRow(ctx, createPaymentLink,
-		arg.ID,
 		arg.Code,
 		arg.MerchantID,
 		arg.Title,

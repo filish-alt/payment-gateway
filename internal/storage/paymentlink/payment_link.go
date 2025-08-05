@@ -3,7 +3,6 @@ package paymentlink
 import (
 	"context"
 	"paymentgateway/internal/constant/errors"
-	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
@@ -32,7 +31,6 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 
 func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid.UUID,
 	param dto.CreatePaymentLinkInput) (*dto.PaymentLinkOutput, error) {
-
 	code := uuid.New().String()[:8]
 	link, err := s.persistenceQueries.CreatePaymentLink(ctx, db.CreatePaymentLinkParams{
 		MerchantID:  mID,
@@ -44,17 +42,16 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		TotalAmount: sql.DecimalOrNull(param.TotalAmount),
 	})
 	if err != nil {
-		err := errors.ErrUnableToCreate.Wrap(err, "error creating the product")
-		s.logger.Error(ctx, "unable to create the product", zap.Error(err), zap.Any("product", param))
+		err := errors.ErrUnableToCreate.Wrap(err, "error creating the payment link")
+		s.logger.Error(ctx, "unable to create the payment link",
+			zap.Error(err), zap.Any("payment link", param))
 
 		return nil, err
 	}
 	var productIDs []uuid.UUID
 
 	for _, item := range param.Items {
-		itemID := uuid.New()
 		err := s.persistenceQueries.AddProductToPaymentLink(ctx, db.AddProductToPaymentLinkParams{
-			ID:                    itemID,
 			PaymentLinkID:         link.ID,
 			ProductID:             item.ProductID,
 			MerchantQuantity:      item.Quantity,
@@ -76,35 +73,5 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		Title:      link.Title,
 		ProductID:  productIDs,
 		ExpiresAt:  link.ExpiresAt.Time,
-	}, nil
-}
-
-func (s *paymentLinkPersistence) GetPaymentLink(ctx context.Context, code string) (*dto.PaymentLink, error) {
-	paymentLink, err := s.persistenceQueries.GetPaymentLinkByCode(ctx, code)
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "payment link is not found")
-			s.logger.Error(ctx,
-				"payment link not found",
-				zap.Error(err),
-				zap.String("payment-link-id", paymentLink.ID.String()),
-			)
-
-			return nil, err
-		}
-		err = errors.ErrUnableToGet.Wrap(err, "error getting the payment link")
-		s.logger.Error(ctx,
-			"error getting the payment link",
-			zap.String("payment-link-id", paymentLink.ID.String()),
-			zap.Error(err))
-
-		return nil, err
-	}
-	return &dto.PaymentLink{
-		ID:         paymentLink.ID,
-		MerchantID: paymentLink.MerchantID,
-		Title:      paymentLink.Title,
-		MaxUsage:   paymentLink.MaxUsage.Int64,
-		ExpiresAt:  paymentLink.ExpiresAt.Time,
 	}, nil
 }

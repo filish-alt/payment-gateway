@@ -66,7 +66,7 @@ type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
 }
 type PaymentLink interface{
-	CratePaymentLink(ctx *gin.Context)
+	CreatePaymentLink(ctx *gin.Context)
 }
 type ZemenBank interface {
 	Query(ctx *gin.Context)

@@ -24,7 +24,7 @@ func InitRoute(grp *gin.RouterGroup,
 	paymentlinkRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,
-			Handler: handler.CratePaymentLink,
+			Handler: handler.CreatePaymentLink,
 			Path:    "paymentlink",
 			Domain: []state.Domain{
 				authDomains.Merchant,

@@ -147,7 +147,7 @@ func (s *createPaymentLink) thereAreAListOfRegisteredProducts(products *godog.Ta
 		if v.PaymentType == constant.PaymentTypeRecurring {
 			v.Amount = decimal.NewFromInt(0)
 		}
-        s.productID=v.ID
+		s.productID = v.ID
 		err = s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "products",
 			PrimaryKeyName: "id",
@@ -161,7 +161,7 @@ func (s *createPaymentLink) thereAreAListOfRegisteredProducts(products *godog.Ta
 				"merchant_id": v.MerchantID,
 			},
 		})
-		fmt.Println("products in test",s.productID)
+		fmt.Println("products in test", s.productID)
 		if err != nil {
 			s.Logger.Error(context.Background(),
 				"error unable to seed test products", zap.Error(err))
@@ -201,7 +201,7 @@ func (s *createPaymentLink) thereAreAListOfRegisteredProducts(products *godog.Ta
 					"product_id":         v.ID,
 					"currency_id":        s.currency.ID,
 					"description":        "Sewasew Music Monthly Subscription",
-					"amount":             100,
+					"amount":             1000,
 					"expiration":         time.Now().AddDate(1, 1, 1),
 					"frequency":          constant.FrequencyMonthly,
 					"frequency_interval": 2,
@@ -230,7 +230,8 @@ func (s *createPaymentLink) merchantWantToCreatePaymentLinkWithTheFollowingDetai
 	if err != nil {
 		return err
 	}
-    
+
+	linkId := uuid.New()
 	items := make([]dto.PaymentLinkItemInput, 0, len(rows))
 	for _, row := range rows {
 		quantity, err := strconv.Atoi(fmt.Sprintf("%v", row["quantity"]))
@@ -252,28 +253,33 @@ func (s *createPaymentLink) merchantWantToCreatePaymentLinkWithTheFollowingDetai
 		if err != nil {
 			return fmt.Errorf("invalid customer_can_adjust: %w", err)
 		}
-
+		var matchedProductID uuid.UUID
 		for _, v := range s.products {
 			if v.Name == row["product_name"] {
-				s.productID = v.ID
+				matchedProductID = v.ID
 				break
 			}
-		
+
+		}
+		fmt.Println("matchedProductID link id", matchedProductID)
+		pLink := uuid.New()
 		items = append(items, dto.PaymentLinkItemInput{
-			ProductID:         v.ID,
+			ID:                pLink,
+			ProductID:         matchedProductID,
 			Quantity:          int32(quantity),
 			CustomerCanAdjust: customerCanAdjust,
 			MinQuantity:       int64(minQuantity),
 			MaxQuantity:       int64(maxQuantity),
 		})
-	}}
+		
+
+	}
 	input := dto.CreatePaymentLinkInput{
+		ID:         linkId,
 		MerchantID: s.merchant.ID,
 		Title:      "Sewasew Pay Link",
 		ExpiresAt:  time.Date(2025, 8, 30, 23, 59, 59, 0, time.UTC),
-		Items:items,
-	
-		
+		Items:      items,
 	}
 
 	jsonBody, err := json.Marshal(input)

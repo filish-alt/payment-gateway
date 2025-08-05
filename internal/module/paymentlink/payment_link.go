@@ -23,7 +23,7 @@ type paymentlink struct {
 	paymentURL         string
 }
 
-func InitPaymentLink(log logit.Logger, paymentLinkStorage storage.PaymentLink, 
+func InitPaymentLink(log logit.Logger, paymentLinkStorage storage.PaymentLink,
 	productStorage storage.Product,
 	paymentURL string) module.PaymentLink {
 	return &paymentlink{
@@ -36,19 +36,16 @@ func InitPaymentLink(log logit.Logger, paymentLinkStorage storage.PaymentLink,
 
 func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	input dto.CreatePaymentLinkInput) (*dto.CreatePaymentLinkResponse, error) {
-
 	mID, err := uuid.Parse(id)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
-
 		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", id))
-
 		return nil, err
 	}
 	if err := input.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment link input")
 		p.log.Error(ctx,
-			"Invalid Input", zap.Error(err))
+			"invalid Input", zap.Error(err))
 
 		return nil, err
 	}
@@ -64,6 +61,7 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	}
 	var totalAmount decimal.Decimal
 	var paymentType constant.PaymentType
+
 	products := make([]dto.Product, 0, len(input.Items))
 	for i, item := range input.Items {
 		product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
@@ -87,7 +85,9 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 			if len(product.Prices) == 0 {
 				return nil, fmt.Errorf("no price found for recurring product %s", product.ID)
 			}
+			//	price := product.Prices[0]
 			lineTotal = product.Prices[0].Amount
+
 		} else {
 			lineTotal = product.Amount
 		}
@@ -113,7 +113,8 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	}, nil
 }
 
-func (p *paymentlink) ValidatePaymentLink(ctx context.Context, link *dto.CreatePaymentLinkInput) error {
+func (p *paymentlink) ValidatePaymentLink(ctx context.Context,
+	link *dto.CreatePaymentLinkInput) error {
 	now := time.Now().UTC()
 
 	if !link.ExpiresAt.IsZero() && now.After(link.ExpiresAt) {
