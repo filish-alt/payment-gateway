@@ -39,7 +39,7 @@ type UserSubscription interface {
 		domain string,
 	) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
-		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
+		param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation,
@@ -175,7 +175,7 @@ type Discount interface {
 	GetDiscountListByCodes(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
-		discountCode string) ([]dto.Discount, *response.MetaData, error)
+		discountCode string) ([]dto.DiscountList, *response.MetaData, error)
 	GetDiscountCodesList(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
@@ -309,6 +309,7 @@ type Wallet interface {
 	TransferBalance(ctx context.Context,
 		fromMerchantID string,
 		param dto.CreateWalletTransfer) (*dto.WalletTransfer, error)
+	Deposit(ctx context.Context, ssoID string, param dto.InitDeposit) (interface{}, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

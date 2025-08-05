@@ -88,6 +88,7 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
 		{
@@ -155,6 +156,18 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.AuthenticateMerchant(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/subscriptions",
+			Handler: handler.GetListOfCustomerSubscriptions,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
 		{

@@ -82,7 +82,7 @@ func (d *discount) CreateDiscounts(ctx context.Context,
 
 func (d *discount) GetDiscountListByCodes(ctx context.Context,
 	param pagewave.PgnFltQueryParams,
-	discountCode string) ([]dto.Discount, *response.MetaData, error) {
+	discountCode string) ([]dto.DiscountList, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "updated_at",

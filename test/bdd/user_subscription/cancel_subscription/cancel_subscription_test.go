@@ -432,6 +432,13 @@ func (t *TelebirrSubscription) iAmLoggedInAsACustomerUser() error {
 	}
 
 	t.acc, err = sso.GetAccessTokenFor(user, &t.Platform.SSO)
+	if err != nil {
+		return err
+	}
+
+	_, err = t.Module.Auth.HandleSession(context.Background(), user, dto.ClientInfo{
+		DeviceFingerprint: "test-device-fingerprint",
+	})
 
 	return err
 }
@@ -454,6 +461,7 @@ func (t *TelebirrSubscription) userNeedsToCancelHisSubscriptionWithUserDomain() 
 	t.apiTest.Method = http.MethodPatch
 	t.apiTest.SetHeader("Content-Type", "application/json")
 	t.apiTest.SetHeader("Authorization", "Bearer "+t.acc)
+	t.apiTest.SetHeader("X-Device-Fingerprint", "test-device-fingerprint")
 
 	// send the request
 	t.apiTest.SendRequest()

@@ -2489,7 +2489,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -3798,6 +3798,12 @@ const docTemplate = `{
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -6370,7 +6376,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -9298,6 +9304,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "merchant id",
                         "name": "merchant_id",
                         "in": "path"
@@ -10709,6 +10721,115 @@ const docTemplate = `{
                 }
             }
         },
+        "/subscriptions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of customer subscriptions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-subscriptions"
+                ],
+                "summary": "Get List of customer subscriptions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.UserSubscriptionDetail"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/subscriptions/{id}/cancel": {
             "patch": {
                 "security": [
@@ -10728,6 +10849,12 @@ const docTemplate = `{
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -11802,7 +11929,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -13887,7 +14014,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/transaction": {
+        "/transactions": {
             "get": {
                 "security": [
                     {
@@ -13902,10 +14029,17 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Transaction"
+                    "Customers"
                 ],
-                "summary": "Get list of all transactions",
+                "summary": "Get list of customer transactions",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "type": "string",
                         "description": "Filter holds an array of object of type Filter",
@@ -14055,6 +14189,76 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/user/deposit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an authenticated user to deposit funds into their wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Deposit to User Wallet",
+                "parameters": [
+                    {
+                        "description": "Deposit request payload",
+                        "name": "depositRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitDeposit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Deposit"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request format or missing fields",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - user is not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -14485,19 +14689,40 @@ const docTemplate = `{
                 "CBEMobile"
             ]
         },
+        "constant.PaymentReason": {
+            "type": "string",
+            "enum": [
+                "WALLET_TOPUP",
+                "MERCHANT_PAYMENT",
+                "P2P_TRANSFER",
+                "SUBSCRIPTION",
+                "REFUND",
+                "BONUS"
+            ],
+            "x-enum-varnames": [
+                "PaymentReasonWALLETTOPUP",
+                "PaymentReasonMERCHANTPAYMENT",
+                "PaymentReasonP2PTRANSFER",
+                "PaymentReasonSUBSCRIPTION",
+                "PaymentReasonREFUND",
+                "PaymentReasonBONUS"
+            ]
+        },
         "constant.PaymentType": {
             "type": "string",
             "enum": [
                 "RECURRING",
                 "ONETIME",
                 "BILLER",
-                "CANCEL"
+                "CANCEL",
+                "TOPUP"
             ],
             "x-enum-varnames": [
                 "PaymentTypeRecurring",
                 "PaymentTypeOneTime",
                 "PaymentTypeBiller",
-                "PaymentTypeCancel"
+                "PaymentTypeCancel",
+                "PaymentTypeTopUp"
             ]
         },
         "constant.QrCodeType": {
@@ -15922,6 +16147,84 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.Deposit": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is the total value of the deposit in decimal format.",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt is the timestamp when the deposit was created.",
+                    "type": "string"
+                },
+                "currency": {
+                    "description": "Currency contains details about the currency used for the deposit.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Currency"
+                        }
+                    ]
+                },
+                "currency_id": {
+                    "description": "CurrencyID is the UUID representing the currency in which the deposit is made.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Extra contains any additional metadata or custom data related to the deposit.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "id": {
+                    "description": "ID is the unique identifier for the deposit transaction.",
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "description": "PaymentMethodID is the identifier for the payment method used in the deposit.",
+                    "type": "string"
+                },
+                "payment_reason": {
+                    "description": "PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.PaymentReason"
+                        }
+                    ]
+                },
+                "provider_id": {
+                    "description": "ProviderID is the identifier from external payment processors.",
+                    "type": "string"
+                },
+                "reason_failed": {
+                    "description": "ReasonFailed is an optional description of why the deposit failed, if applicable.",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "ReturnURL is the URL to redirect the user after completing the deposit.",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status indicates the current state of the deposit transaction.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "topay_url": {
+                    "description": "TopayURL is the URL for the user to complete the payment.",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "UpdatedAt is the timestamp when the deposit was last updated.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "description": "UserID is the SSO identifier of the user who initiated the deposit.",
+                    "type": "string"
+                }
+            }
+        },
         "dto.DeviceInfo": {
             "type": "object",
             "properties": {
@@ -16321,6 +16624,36 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.InitDeposit": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is the monetary value of the top-up in decimal format.",
+                    "type": "number"
+                },
+                "currency_id": {
+                    "description": "CurrencyID is the UUID representing the currency in which the top-up is made.",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Extra contains any additional metadata or custom data related to the payment.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "payment_method": {
+                    "description": "paymentMethod to deposit from",
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "description": "PaymentMethodID is the identifier for the payment method used in the deposit.",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "ReturnURL is the URL to redirect the user after completing the payment.",
+                    "type": "string"
                 }
             }
         },
