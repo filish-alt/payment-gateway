@@ -275,6 +275,43 @@ func (s *userSubscription) processSubscription(
 
 		s.InitiateRecurringPaymentsWithAirtime(ctx, subscription,
 			*paymentIntent, c, isCustom)
+	case nil:
+		// Handle wallet payments (Inverse) - no external provider config needed
+		if paymentMethod.Name == constant.Inverse {
+			logger.Info(ctx, "Processing wallet recurring payment")
+
+			if err := s.InitiateRecurringPaymentsWithWallet(ctx,
+				subscription,
+				userSubscriptionPaymentMethod,
+				product,
+				config,
+				wallet,
+				surCharge,
+				serviceFee,
+			); err != nil {
+				logger.Error(ctx, "Failed to initiate wallet recurring payment", zap.Error(err))
+
+				// Update retry mechanism on failure
+				if retryErr := s.updateRetryMechanismAfterFailure(ctx,
+					userSubscriptionPaymentMethod.FailedAttempts,
+					userSubscriptionPaymentMethod.ID,
+					err.Error()); retryErr != nil {
+					logger.Error(ctx, "Failed to update retry mechanism after wallet payment failure", zap.Error(retryErr))
+				}
+
+				return err
+			}
+		} else {
+			errMsg := fmt.Sprintf("Payment provider configuration not found for: %s", paymentMethod.Name)
+			logger.Error(ctx, errMsg)
+
+			if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
+				userSubscriptionPaymentMethod.ID, errMsg); err != nil {
+				logger.Error(ctx, "Failed to update retry mechanism after config error", zap.Error(err))
+			}
+
+			return errors.ErrBadRequest.New(errMsg)
+		}
 	default:
 		errMsg := fmt.Sprintf("Unsupported payment provider: %s", paymentMethod.Name)
 		logger.Error(ctx, errMsg)
@@ -622,6 +659,10 @@ func (s *userSubscription) handleDefaultProviderConfig(
 		return &s.etSwitchConfig, decimal.NewFromInt(s.etSwitchConfig.RecurringCut), nil
 	case constant.Airtime:
 		return &s.airtimeConfig, decimal.NewFromInt(s.airtimeConfig.RecurringCut), nil
+	case constant.Inverse:
+		// Wallet payments don't need external provider config
+		// Return nil config with zero provider cut since it's internal
+		return nil, decimal.Zero, nil
 	default:
 		return nil, decimal.Zero, errors.ErrInternalServerError.New("unsupported provider")
 	}
