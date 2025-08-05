@@ -11,7 +11,7 @@ import (
 	sqlcustom "dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
+
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -36,10 +36,10 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		MerchantID:  mID,
 		Code:        code,
 		Title:       param.Title,
-		ExpiresAt:   sql.TimeOrNull(param.ExpiresAt),
+		ExpiresAt:   sqlcustom.TimeOrNull(param.ExpiresAt),
 		Status:      "ACTIVE",
-		MaxUsage:    sql.Int64OrNull(param.MaxUsage),
-		TotalAmount: sql.DecimalOrNull(param.TotalAmount),
+		MaxUsage:    sqlcustom.Int64OrNull(param.MaxUsage),
+		TotalAmount: sqlcustom.DecimalOrNull(param.TotalAmount),
 	})
 	if err != nil {
 		err := errors.ErrUnableToCreate.Wrap(err, "error creating the payment link")
@@ -48,8 +48,7 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 
 		return nil, err
 	}
-	var productIDs []uuid.UUID
-
+	productIDs := make([]uuid.UUID, 0, len(param.Items))
 	for _, item := range param.Items {
 		err := s.persistenceQueries.AddProductToPaymentLink(ctx, db.AddProductToPaymentLinkParams{
 			PaymentLinkID:         link.ID,

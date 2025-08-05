@@ -234,7 +234,7 @@ func (s *createPaymentLink) merchantWantToCreatePaymentLinkWithTheFollowingDetai
 	linkId := uuid.New()
 	items := make([]dto.PaymentLinkItemInput, 0, len(rows))
 	for _, row := range rows {
-		quantity, err := strconv.Atoi(fmt.Sprintf("%v", row["quantity"]))
+		quantity, err := strconv.ParseInt(fmt.Sprintf("%v", row["quantity"]), 10, 32)
 		if err != nil {
 			return fmt.Errorf("invalid quantity: %w", err)
 		}
@@ -261,7 +261,7 @@ func (s *createPaymentLink) merchantWantToCreatePaymentLinkWithTheFollowingDetai
 			}
 
 		}
-		fmt.Println("matchedProductID link id", matchedProductID)
+		
 		pLink := uuid.New()
 		items = append(items, dto.PaymentLinkItemInput{
 			ID:                pLink,
@@ -315,7 +315,8 @@ func (s *createPaymentLink) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant has been registered in the system$`, s.aMerchantHasBeenRegisteredInTheSystem)
 	ctx.Step(`^there are a list of registered products:$`,
 		s.thereAreAListOfRegisteredProducts)
-	ctx.Step(`^^merchant want to create payment link with the following detail:$`, s.merchantWantToCreatePaymentLinkWithTheFollowingDetail)
+	ctx.Step(`^^merchant want to create payment link with the following detail:$`, 
+	s.merchantWantToCreatePaymentLinkWithTheFollowingDetail)
 	ctx.Step(`^payment link should be created successfully$`, s.paymentlinkShouldBeCreatedSuccessfully)
 	ctx.Step(`^I am logged in as a merchant user$`, s.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, s.iHaveThePermission)

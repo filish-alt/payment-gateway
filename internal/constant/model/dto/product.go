@@ -134,7 +134,7 @@ type PaymentLink struct {
 	Title       string          `json:"title"`
 	ExpiresAt   time.Time       `json:"expires_at"`
 	MaxUsage    int64           `json:"max_usage"`
-	TotalAmount decimal.Decimal `json:"amount"`
+	TotalAmount decimal.Decimal `json:"total_amount"`
 	Status      string          `json:"status"`
 }
 type CreatePaymentLinkInput struct {
@@ -144,11 +144,11 @@ type CreatePaymentLinkInput struct {
 	ExpiresAt   time.Time              `json:"expires_at"`
 	Items       []PaymentLinkItemInput `json:"items"`
 	MaxUsage    int64                  `json:"max_usage"`
-	TotalAmount decimal.Decimal        `json:"amount"`
+	TotalAmount decimal.Decimal        `json:"total_amount"`
 }
 type PaymentLinkItemInput struct {
 	ID                uuid.UUID `json:"id"`
-	PaymentLinkID     uuid.UUID `json:"paymment_id"`
+	PaymentLinkID     uuid.UUID `json:"payment_link_id"`
 	ProductID         uuid.UUID `json:"product_id"`
 	Quantity          int32     `json:"quantity"`
 	CustomerCanAdjust bool      `json:"customer_can_adjust"`
@@ -163,7 +163,7 @@ type CreatePaymentLinkResponse struct {
 	Title       string          `json:"title"`
 	ExpiresAt   time.Time       `json:"expires_at"`
 	Products    []Product       `json:"products"`
-	TotalAmount decimal.Decimal `json:"amount"`
+	TotalAmount decimal.Decimal `json:"total_amount"`
 }
 
 type PaymentLinkOutput struct {
@@ -182,7 +182,7 @@ func (p PaymentLinkItemInput) Validate() error {
 				if !p.CustomerCanAdjust && p.MinQuantity > 0 {
 					return fmt.Errorf("min_quantity can only be set if customer_can_adjust is true")
 				}
-				if int32(p.MinQuantity) > p.Quantity {
+				if p.MinQuantity > int64(p.Quantity) {
 					return fmt.Errorf("quantity cannot be less than min")
 				}
 				return nil
