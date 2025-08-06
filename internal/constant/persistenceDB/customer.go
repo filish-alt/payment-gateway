@@ -13,7 +13,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
-	
 )
 
 type Customer struct {
@@ -246,7 +245,6 @@ func (q *PersistenceDB) GetCustomerTransactions(
 	phone string,
 	param pagewave.FilterParams,
 ) ([]dto.GetCustomerTransactionsRow, *response.MetaData, error) {
-
 	baseWhere := "p.customer_id IN (SELECT id FROM customers WHERE phone = $1)"
 	filterParam := pagewave.GetFilterSQLWithCustomWhere(baseWhere, param)
 
@@ -278,6 +276,7 @@ func (q *PersistenceDB) GetCustomerTransactions(
 	defer rows.Close()
 
 	var count int
+
 	var result []dto.GetCustomerTransactionsRow
 
 	for rows.Next() {
@@ -294,6 +293,7 @@ func (q *PersistenceDB) GetCustomerTransactions(
 		); err != nil {
 			return nil, nil, err
 		}
+
 		result = append(result, i)
 	}
 

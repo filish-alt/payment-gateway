@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
@@ -69,4 +70,207 @@ func (q *Queries) CreateSplitPaymentRule(ctx context.Context, arg CreateSplitPay
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getActiveSubMerchantsWithCount = `-- name: GetActiveSubMerchantsWithCount :many
+SELECT
+  pm.partner_id AS merchant_id,
+  m.name,
+  m.email,
+  m.phone_number,
+  m.merchant_name,
+  COUNT(*) OVER () AS active_sub_merchants_count
+FROM partner_merchants pm
+JOIN merchants m ON pm.partner_id = m.id
+WHERE
+  pm.parent_id = $1
+  AND pm.status = 'ACTIVE'
+  AND pm.is_approved = 'YES'
+`
+
+type GetActiveSubMerchantsWithCountRow struct {
+	MerchantID              uuid.UUID
+	Name                    string
+	Email                   string
+	PhoneNumber             string
+	MerchantName            sql.NullString
+	ActiveSubMerchantsCount int64
+}
+
+func (q *Queries) GetActiveSubMerchantsWithCount(ctx context.Context, parentID uuid.UUID) ([]GetActiveSubMerchantsWithCountRow, error) {
+	rows, err := q.db.Query(ctx, getActiveSubMerchantsWithCount, parentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetActiveSubMerchantsWithCountRow
+	for rows.Next() {
+		var i GetActiveSubMerchantsWithCountRow
+		if err := rows.Scan(
+			&i.MerchantID,
+			&i.Name,
+			&i.Email,
+			&i.PhoneNumber,
+			&i.MerchantName,
+			&i.ActiveSubMerchantsCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getSplitComparisonSummary = `-- name: GetSplitComparisonSummary :one
+WITH calculated AS (
+  SELECT
+    SUM(
+      CASE 
+        WHEN pi.created_at >= $1 AND pi.created_at < $2 THEN 
+          (pi.amount - COALESCE((
+            SELECT SUM(pi.amount * spr.split_ratio)
+            FROM split_payment_rules spr
+            WHERE spr.payment_intent_id = pi.id
+              AND spr.merchant_id != $3
+          ), 0))::DECIMAL 
+        ELSE 0 
+      END
+    ) AS current_earning,
+    
+    SUM(
+      CASE 
+        WHEN pi.created_at >= $4 AND pi.created_at < $5 THEN 
+          (pi.amount - COALESCE((
+            SELECT SUM(pi.amount * spr.split_ratio)
+            FROM split_payment_rules spr
+            WHERE spr.payment_intent_id = pi.id
+              AND spr.merchant_id != $3
+          ), 0))::DECIMAL 
+        ELSE 0 
+      END
+    ) AS previous_earning
+  FROM payment_intents pi
+  WHERE
+    pi.status = 'SUCCEEDED'
+    AND pi.split_bill = 'YES'
+    AND pi.merchant_id = $3
+)
+SELECT
+  current_earning,
+  previous_earning,
+  current_earning - previous_earning AS diff,
+  COALESCE(
+    CASE
+      WHEN previous_earning = 0 THEN current_earning * 100
+      ELSE ROUND(((current_earning - previous_earning)::DECIMAL / previous_earning) * 100, 2)
+    END,
+    0.0
+  )::DECIMAL AS percent_growth
+FROM calculated
+`
+
+type GetSplitComparisonSummaryParams struct {
+	CurrentStartDate  time.Time
+	CurrentEndDate    time.Time
+	MerchantID        uuid.UUID
+	PreviousStartDate time.Time
+	PreviousEndDate   time.Time
+}
+
+type GetSplitComparisonSummaryRow struct {
+	CurrentEarning  int64
+	PreviousEarning int64
+	Diff            int32
+	PercentGrowth   decimal.Decimal
+}
+
+func (q *Queries) GetSplitComparisonSummary(ctx context.Context, arg GetSplitComparisonSummaryParams) (GetSplitComparisonSummaryRow, error) {
+	row := q.db.QueryRow(ctx, getSplitComparisonSummary,
+		arg.CurrentStartDate,
+		arg.CurrentEndDate,
+		arg.MerchantID,
+		arg.PreviousStartDate,
+		arg.PreviousEndDate,
+	)
+	var i GetSplitComparisonSummaryRow
+	err := row.Scan(
+		&i.CurrentEarning,
+		&i.PreviousEarning,
+		&i.Diff,
+		&i.PercentGrowth,
+	)
+	return i, err
+}
+
+const getSplitGraphData = `-- name: GetSplitGraphData :many
+WITH time_periods AS (
+  SELECT
+    CASE 
+      WHEN $1 = 'DAY' THEN DATE_TRUNC('day', pi.created_at)
+      WHEN $1 = 'WEEK' THEN DATE_TRUNC('week', pi.created_at)
+      WHEN $1 = 'MONTH' THEN DATE_TRUNC('month', pi.created_at)
+      WHEN $1 = 'YEAR' THEN DATE_TRUNC('year', pi.created_at)
+    END AS period,
+    
+    -- Calculate main earning for each row
+    (pi.amount - COALESCE((
+      SELECT SUM(pi.amount * spr.split_ratio)
+      FROM split_payment_rules spr
+      WHERE spr.payment_intent_id = pi.id
+    ), 0))::DECIMAL AS main_earning
+
+  FROM payment_intents pi
+  WHERE 
+    pi.status = 'SUCCEEDED'
+    AND pi.split_bill = 'YES'
+    AND pi.merchant_id = $2
+    AND pi.created_at BETWEEN $3 AND $4
+)
+
+SELECT
+  period::TIMESTAMPTZ,
+  COALESCE(SUM(main_earning), 0)::DECIMAL AS main_earning
+FROM time_periods
+GROUP BY period
+ORDER BY period
+`
+
+type GetSplitGraphDataParams struct {
+	GroupBy    interface{}
+	MerchantID uuid.UUID
+	StartDate  time.Time
+	EndDate    time.Time
+}
+
+type GetSplitGraphDataRow struct {
+	Period      time.Time
+	MainEarning decimal.Decimal
+}
+
+func (q *Queries) GetSplitGraphData(ctx context.Context, arg GetSplitGraphDataParams) ([]GetSplitGraphDataRow, error) {
+	rows, err := q.db.Query(ctx, getSplitGraphData,
+		arg.GroupBy,
+		arg.MerchantID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetSplitGraphDataRow
+	for rows.Next() {
+		var i GetSplitGraphDataRow
+		if err := rows.Scan(&i.Period, &i.MainEarning); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

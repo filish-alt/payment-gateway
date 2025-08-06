@@ -874,3 +874,46 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
 		Summary:   *summary,
 	}, nil
 }
+func (p *paymentIntent) GetSplitDashboard(
+	ctx context.Context,
+	merchantID string,
+	req dto.SplitDashboardQuery,
+) (*dto.SplitDashboardResponse, error) {
+	if merchantID == "" {
+		err := errors.ErrInvalidUserInput.New("merchant_id is required")
+		p.logger.Error(ctx, "missing merchant id", zap.Error(err))
+
+		return nil, err
+	}
+
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "merchant_id must be a valid UUID")
+		p.logger.Error(ctx, "invalid merchant id",
+			zap.String("merchant-id", merchantID), zap.Error(err))
+
+		return nil, err
+	}
+
+	if err := req.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx,
+			"Invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+
+	data, err := p.paymentPersistence.GetSplitDashboard(ctx, mID, req)
+	if err != nil {
+		return nil, err
+	}
+
+	res := &dto.SplitDashboardResponse{
+		GraphEntries:            data.GraphEntries,
+		Summary:                 data.Summary,
+		ActiveSubMerchantsCount: data.ActiveSubMerchantsCount,
+		ActiveSubMerchants:      data.ActiveSubMerchants,
+	}
+
+	return res, nil
+}

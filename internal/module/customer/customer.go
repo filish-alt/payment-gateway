@@ -10,6 +10,7 @@ import (
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -331,6 +332,7 @@ func (c *customer) GetCustomerTransactions(ctx context.Context,
 
 		return nil, nil, err
 	}
+
 	id, err := uuid.Parse(ssoID)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "invalid id")
@@ -339,11 +341,16 @@ func (c *customer) GetCustomerTransactions(ctx context.Context,
 
 		return nil, nil, err
 	}
-	userdata, err := c.sso.GetUserByID(ctx, id)
-	if err != nil {
+
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		c.log.Error(ctx, "user not authorized", zap.Error(err))
+
 		return nil, nil, err
 	}
-	return c.customerStorage.GetCustomerTransactions(ctx, userdata.Phone, filter)
+
+	return c.customerStorage.GetCustomerTransactions(ctx, user.Phone, filter)
 }
 
 func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
@@ -357,20 +364,20 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 		return nil, err
 	}
 
-	userdata, err := c.sso.GetUserByID(ctx, id)
-	if err != nil {
-		return nil, errors.ErrInternalServerError.Wrap(nil, "user not found in SSO (nil returned)")
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		c.log.Error(ctx, "user not authorized", zap.Error(err))
+
+		return nil, err
 	}
 
-	cuPhone := userdata.Phone
-	if cuPhone != "" {
-		if param.Filter != "" {
-			param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"customer_phone\":\"`+
-				cuPhone+`\"}"`)
-		} else {
-			param.Filter = pagewave.CreateFilter("detail", "@>", `{\"customer_phone\":\"`+
-				cuPhone+`\"}`)
-		}
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"customer_phone\":\"`+
+			user.Phone+`\"}"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("detail", "@>", `{\"customer_phone\":\"`+
+			user.Phone+`\"}`)
 	}
 
 	resp, err := c.acc.GetTransactions(ctx, param)
@@ -381,12 +388,15 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 
 		return nil, err
 	}
+
 	var transactions = []accounting_client.Transactions{}
+
 	for _, v := range resp.Data {
 		merchantIDStr, ok := v.Transaction.Detail["merchant_id"].(string)
 		if !ok {
 			return nil, errors.ErrInvalidUserInput.New("merchant_id not found in transaction detail")
 		}
+
 		merchantID, err := uuid.Parse(merchantIDStr)
 		if err != nil {
 			return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid merchant_id format")
@@ -396,6 +406,7 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
+
 		v.Transaction.Detail["merchant_name"] = merchant.MerchantName
 		v.Transaction.Detail["merchant_logo"] = merchant.Logo
 		transactions = append(transactions, *v.Transaction)

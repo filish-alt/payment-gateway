@@ -319,6 +319,11 @@ func GetClientInfo(c *gin.Context) dto.ClientInfo {
 	}
 }
 
+func GetUserFromContext(ctx context.Context) (*dto.Users, bool) {
+	user, ok := ctx.Value(constant.ContextKey("x-user")).(*dto.Users)
+	return user, ok
+}
+
 func GenerateTime() string {
 	return time.Now().Format("20060102150405")
 }

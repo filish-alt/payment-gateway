@@ -410,7 +410,7 @@ func (g *GetDiscountList) theSystemShouldRespondAllDiscountsOfTheMerchant() erro
 		return err
 	}
 
-	discountList := &[]dto.Discount{}
+	discountList := &[]dto.DiscountList{}
 	if err := g.apiTest.UnmarshalJSONAt(g.apiTest.ResponseBody, "data", discountList); err != nil {
 		return err
 	}
