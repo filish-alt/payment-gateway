@@ -696,9 +696,9 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			return
 		}
 
-		userStatus, err := a.user.GetUserByID(ctx.Request.Context(), claims.Subject)
+		user, err := a.user.GetUserByID(ctx.Request.Context(), claims.Subject)
 		if err != nil {
-			a.logger.Warn(c, "error while getting user status",
+			a.logger.Warn(c, "error while getting enriched user information",
 				zap.Any("claims", claims),
 				zap.Error(err))
 
@@ -708,7 +708,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			return
 		}
 
-		if userStatus.Status != constant.StatusActive {
+		if user.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
 				"Your account has been deactivated, Please activate your account.")
 			a.logger.Error(c, "user is deactivated!",
@@ -722,7 +722,15 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		}
 
 		ctx.Request = ctx.Request.WithContext(
-			context.WithValue(ctx.Request.Context(), constant.ContextKey("x-user-id"), claims.Subject),
+			context.WithValue(
+				context.WithValue(
+					ctx.Request.Context(),
+					constant.ContextKey("x-user-id"),
+					claims.Subject,
+				),
+				constant.ContextKey("x-user"),
+				user,
+			),
 		)
 
 		ctx.Next()

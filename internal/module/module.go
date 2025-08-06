@@ -205,7 +205,6 @@ type User interface {
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }
-
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 	ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error)
