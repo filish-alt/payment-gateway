@@ -1166,6 +1166,16 @@ func (w *wallet) TransferBalance(ctx context.Context,
 		return nil, err
 	}
 
+	if payment.Amount.LessThan(actualTransferAmount) {
+		err := errors.ErrBadRequest.New("insufficient balance")
+
+		w.logger.Error(ctx, "insufficient balance",
+			zap.String("current_balance", fromAccount.Data.Balance.String()),
+			zap.String("transfer_amount", actualTransferAmount.String()))
+
+		return nil, err
+	}
+
 	trn, err := w.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Ledgers: []accounting_client.Ledgers{
 			{
