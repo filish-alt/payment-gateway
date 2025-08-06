@@ -331,6 +331,7 @@ func (c *customer) GetCustomerTransactions(ctx context.Context,
 
 		return nil, nil, err
 	}
+
 	id, err := uuid.Parse(ssoID)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "invalid id")
@@ -339,10 +340,12 @@ func (c *customer) GetCustomerTransactions(ctx context.Context,
 
 		return nil, nil, err
 	}
+
 	userdata, err := c.sso.GetUserByID(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	return c.customerStorage.GetCustomerTransactions(ctx, userdata.Phone, filter)
 }
 
@@ -381,12 +384,15 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 
 		return nil, err
 	}
+
 	var transactions = []accounting_client.Transactions{}
+
 	for _, v := range resp.Data {
 		merchantIDStr, ok := v.Transaction.Detail["merchant_id"].(string)
 		if !ok {
 			return nil, errors.ErrInvalidUserInput.New("merchant_id not found in transaction detail")
 		}
+
 		merchantID, err := uuid.Parse(merchantIDStr)
 		if err != nil {
 			return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid merchant_id format")
@@ -396,6 +402,7 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 		if err != nil {
 			return nil, err
 		}
+
 		v.Transaction.Detail["merchant_name"] = merchant.MerchantName
 		v.Transaction.Detail["merchant_logo"] = merchant.Logo
 		transactions = append(transactions, *v.Transaction)

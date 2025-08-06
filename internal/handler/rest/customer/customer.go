@@ -219,21 +219,22 @@ func (cu *customer) GetTopSpendingCustomers(c *gin.Context) {
 
 // ListCustomerTransactions
 //
-//	@Summary		Get list of all transactions
+//	@Summary		Get list of customer transactions
 //	@Description	list of customer transactions
-//	@Tags			Transaction
+//	@Tags			Customers
 //	@Accept			json
 //	@Produce		json
-//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
-//	@Success		200				{object}	doc.Transactions
-//	@Failure		400				{object}	response.ErrorResponse	"bad request"
-//	@Failure		401				{object}	response.ErrorResponse	"unauthorized"
-//	@Router			/transaction [get]
+//	@param			X-Device-Fingerprint	header		string					true	"Unique device fingerprint or id"
+//	@param			filter_param			query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200						{object}	doc.Transactions
+//	@Failure		400						{object}	response.ErrorResponse	"bad request"
+//	@Failure		401						{object}	response.ErrorResponse	"unauthorized"
+//	@Router			/transactions [get]
 //	@security		BearerAuth
 func (cu *customer) GetCustomerTransactionsListFromAccounting(c *gin.Context) {
-
 	ctx, cancel := context.WithTimeout(c.Request.Context(), cu.contextTimeout)
 	defer cancel()
+
 	param := pagewave.PgnFltQueryParams{}
 
 	err := c.BindQuery(&param)

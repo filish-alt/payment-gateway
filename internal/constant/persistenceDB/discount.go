@@ -14,33 +14,29 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	sqlcustom "dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 type GetDiscountListRow struct {
-	ID                     uuid.UUID
-	PaymentMethodIDs       []uuid.UUID
-	MaxBudget              sql.NullInt64
-	MaxRedemption          sql.NullInt64
-	MaxRedemptionPerUser   int64
-	EffectiveTo            time.Time
-	EffectiveFrom          time.Time
-	Duration               constant.Duration
-	NumberOfCycles         sql.NullInt64
-	DiscountType           constant.AmountType
-	Amount                 decimal.Decimal
-	CurrencyID             uuid.UUID
-	Status                 constant.Status
-	CreatedAt              time.Time
-	PaymentType            constant.PaymentType
-	UpdatedAt              time.Time
-	PlantDiscountID        uuid.NullUUID
-	PlanDiscountDiscountID uuid.NullUUID
-	PlanDiscountPriceID    uuid.NullUUID
-	PlandDiscountAmount    decimal.NullDecimal
-	PlanDiscountCreatedAt  sql.NullTime
-	PlanDiscountUpdatedAt  sql.NullTime
+	ID                   uuid.UUID
+	PaymentMethodIDs     []uuid.UUID
+	MaxBudget            sql.NullInt64
+	MaxRedemption        sql.NullInt64
+	MaxRedemptionPerUser int64
+	EffectiveTo          time.Time
+	EffectiveFrom        time.Time
+	Duration             constant.Duration
+	NumberOfCycles       sql.NullInt64
+	DiscountType         constant.AmountType
+	Amount               decimal.Decimal
+	CurrencyID           uuid.UUID
+	Status               constant.Status
+	CreatedAt            time.Time
+	PaymentType          constant.PaymentType
+	UpdatedAt            time.Time
+	PlanDiscounts        pgtype.JSON
 }
 type GetDiscountCodesListRow struct {
 	DiscountCodesID           uuid.UUID
@@ -58,6 +54,7 @@ func (q *PersistenceDB) GetAllDiscounts(
 	filter := pagewave.GetFilterSQLWithCustomWhere(
 		fmt.Sprintf("md.deleted_at IS NULL and d.deleted_at IS NULL and md.code='%v'", discountCode),
 		param)
+	filter.GroupBy = "d.id,total_count"
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
@@ -77,12 +74,17 @@ func (q *PersistenceDB) GetAllDiscounts(
 			d.status,
 			d.created_at,
 			d.updated_at,
-			pd.id,
-			pd.discount_id,
-			pd.price_id,
-			pd.amount,
-			pd.created_at,
-			pd.updated_at`,
+			COALESCE(json_agg(
+		     json_build_object(
+            	'id',pd.id,
+            	'discount_id',pd.discount_id,
+            	'price_id',pd.price_id,
+            	'amount',pd.amount,
+            	'created_at',pd.created_at,
+            	'updated_at',pd.updated_at
+             )
+	    ) filter (where pd.deleted_at is not null),'[]') AS plan_discounts
+		`,
 	}, pagewave.Table{
 		Name:  "discount_codes",
 		Alias: "md",
@@ -135,12 +137,7 @@ func (q *PersistenceDB) GetAllDiscounts(
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.PlantDiscountID,
-			&i.PlanDiscountDiscountID,
-			&i.PlanDiscountPriceID,
-			&i.PlandDiscountAmount,
-			&i.PlanDiscountCreatedAt,
-			&i.PlanDiscountUpdatedAt,
+			&i.PlanDiscounts,
 			&count,
 		); err != nil {
 			return nil, nil, err

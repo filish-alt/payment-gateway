@@ -28,8 +28,9 @@ type PlanDiscount struct {
 }
 type MerchantDiscount struct {
 	// ID is unique identifier for the merchant discount
-	ID          uuid.UUID           `json:"id"`
-	IsAutomatic constant.StatusBool `json:"is_automatic"`
+	ID uuid.UUID `json:"id"`
+	// IsAutomatic indicates whether the discount is an automatic (non-code) discount.
+	IsAutomatic constant.StatusBool `json:"is_automatic,omitempty"`
 	// Didcount code to be viewed by the end user
 	Code string `json:"code"`
 	// merchant_id refers merchant owns the discount
