@@ -5,12 +5,12 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
 
 	"go.uber.org/zap"
 )
 
-func (w *wallet) Deposit(ctx context.Context,
-	ssoID string, param dto.InitDeposit) (interface{}, error) {
+func (w *wallet) Deposit(ctx context.Context, param dto.InitDeposit) (interface{}, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		w.logger.Error(ctx, "invalid Input", zap.Error(err))
@@ -41,13 +41,16 @@ func (w *wallet) Deposit(ctx context.Context,
 		return nil, err
 	}
 
-	user, err := w.userPersistence.GetUserByID(ctx, ssoID)
-	if err != nil {
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		w.logger.Error(ctx, "user not authorized", zap.Error(err))
+
 		return nil, err
 	}
 
 	pay, err := w.walletPersistence.CreateTopupPaymentIntent(ctx, dto.InitDeposit{
-		UserID:          ssoID,
+		UserID:          user.SsoID,
 		Amount:          param.Amount,
 		CurrencyID:      param.CurrencyID,
 		Status:          constant.StatusProcessing,
