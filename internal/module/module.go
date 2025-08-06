@@ -170,7 +170,7 @@ type Discount interface {
 	GetDiscountListByCodes(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
-		discountCode string) ([]dto.Discount, *response.MetaData, error)
+		discountCode string) ([]dto.DiscountList, *response.MetaData, error)
 	GetDiscountCodesList(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
@@ -205,7 +205,6 @@ type User interface {
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }
-
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 	ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error)

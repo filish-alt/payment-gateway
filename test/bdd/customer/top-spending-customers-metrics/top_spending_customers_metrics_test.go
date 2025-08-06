@@ -123,8 +123,6 @@ func (c *topSpendingTest) aMerchantIsRegisteredInTheSystem(tbl *godog.Table) err
 	}
 
 	c.currencyID = currencyID
-	c.Logger.Info(
-		context.Background(), "Created currency", zap.String("id", currencyID.String()), zap.String("code", "ETB"))
 
 	// Create tenant in OPA
 	return c.Platform.Opa.CreateTenant(context.Background(), opa.CreateTenant{
@@ -181,10 +179,6 @@ func (c *topSpendingTest) iCreateCustomersInTheTimeWindowTo(startStr, endStr str
 		return fmt.Errorf("invalid end time: %w", err)
 	}
 
-	c.Logger.Info(context.Background(), "Creating customers in time window",
-		zap.String("start", start.Format(time.RFC3339)),
-		zap.String("end", end.Format(time.RFC3339)))
-
 	for _, row := range tbl.Rows[1:] {
 		count, err := strconv.Atoi(row.Cells[0].Value)
 		if err != nil {
@@ -192,10 +186,6 @@ func (c *topSpendingTest) iCreateCustomersInTheTimeWindowTo(startStr, endStr str
 		}
 
 		paymentType := row.Cells[1].Value
-
-		c.Logger.Info(context.Background(), "Creating customer group",
-			zap.Int("count", count),
-			zap.String("payment_type", paymentType))
 
 		if err := c.createCustomers(count, paymentType, start, end); err != nil {
 			return err
@@ -287,12 +277,6 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 			}); err != nil {
 				return err
 			}
-
-			c.Logger.Debug(context.Background(), "Created payment intent",
-				zap.String("customer_id", custID.String()),
-				zap.String("payment_type", pt),
-				zap.Float64("amount", amount.InexactFloat64()),
-				zap.String("created_at", createdAt.Format(time.RFC3339)))
 		}
 	}
 
@@ -367,7 +351,6 @@ func (c *topSpendingTest) iRequestTopSpendingCustomersForWithParameters(
 		url += "?" + paramStr
 	}
 
-	c.Logger.Info(context.Background(), "Sending request", zap.String("url", url))
 	c.apiTest.URL = url
 	c.apiTest.Method = http.MethodGet
 	c.apiTest.SetHeader("Authorization", "Bearer "+c.acc)

@@ -201,31 +201,15 @@ func (s *userSubscription) CancelSubscription(
 			return nil, err
 		}
 	case constant.User:
-		ssoID, ok := ctx.Value("x-user-id").(string)
+		user, ok := utils.GetUserFromContext(ctx)
 		if !ok {
-			err := errors.ErrAuthError.New("user sso id not found")
-			s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+			err := errors.ErrAuthError.New("user not authorized")
+			s.logger.Error(ctx, "user not authorized", zap.Error(err))
 
 			return nil, err
 		}
 
-		ssoUUID, err := uuid.Parse(ssoID)
-		if err != nil {
-			err = errors.ErrAuthError.Wrap(err, "invalid sso id")
-			s.logger.Error(ctx, "invalid sso id", zap.Error(err))
-
-			return nil, err
-		}
-
-		ssoUserInfo, err := s.sso.GetUserByID(ctx, ssoUUID)
-		if err != nil {
-			err = errors.ErrInternalServerError.Wrap(err, "unable to get sso user info")
-			s.logger.Error(ctx, "unable to get sso user info", zap.Error(err))
-
-			return nil, err
-		}
-
-		if phonenumber.Parse(userSub.Customer.PhoneNumber, "ET") != phonenumber.Parse(ssoUserInfo.Phone, "ET") {
+		if phonenumber.Parse(userSub.Customer.PhoneNumber, "ET") != phonenumber.Parse(user.Phone, "ET") {
 			err = errors.ErrAuthError.New("the user or customer is not authorized to cancel this subscription")
 			s.logger.Error(ctx, "the user or customer is not authorized to cancel this subscription", zap.Error(err))
 

@@ -23,8 +23,8 @@ import (
 	util "dev.azure.com/2f-capital/go-packages/utils.git"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -446,7 +446,6 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 		c := ctx.Request.Context()
 
 		request := utils.GetAuthParameters(ctx.Request.Context())
-
 		if err := request.Validate(); err != nil {
 			err := errors.ErrInvalidUserInput.Wrap(err, "invalid permission parameter")
 			a.logger.Error(c, "invalid input", zap.Error(err))
@@ -456,9 +455,20 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 			return
 		}
 
+		strDomain, ok := c.Value("x-domain").(string)
+		if !ok || strDomain == "" {
+			err := errors.ErrBadRequest.New("invalid domain")
+
+			a.logger.Error(c, "invalid domain", zap.String("domain", strDomain))
+			_ = ctx.Error(err)
+			ctx.Abort()
+
+			return
+		}
+
 		allow, err := a.opa.Authorize(ctx, request)
 		if err != nil {
-			Err := errors.ErrAcessError.Wrap(err, "Access denied")
+			err := errors.ErrAcessError.Wrap(err, "Access denied")
 			a.logger.Error(c, "error while authorizing the user",
 				zap.Error(err),
 				zap.String("user-id", request.Subject),
@@ -467,14 +477,14 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 				zap.String("resource", request.Resource),
 			)
 
-			_ = ctx.Error(Err)
+			_ = ctx.Error(err)
 			ctx.Abort()
 
 			return
 		}
 
 		if !allow {
-			Err := errors.ErrAcessError.Wrap(err, "Access denied")
+			err := errors.ErrAcessError.Wrap(err, "Access denied")
 			a.logger.Error(c,
 				"access denied",
 				zap.Error(err),
@@ -484,10 +494,47 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 				zap.String("resource", request.Resource),
 			)
 
-			_ = ctx.Error(Err)
+			_ = ctx.Error(err)
 			ctx.Abort()
 
 			return
+		}
+
+		switch constant.Domain(strDomain) {
+		case constant.Merchant, constant.Internal:
+			merchantID, err := uuid.Parse(request.Tenant)
+			if err != nil {
+				err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+				a.logger.Error(c, "invalid tenant/merchant id",
+					zap.Error(err),
+					zap.String("merchant-id", request.Tenant))
+
+				_ = ctx.Error(err)
+				ctx.Abort()
+
+				return
+			}
+
+			merchant, err := a.merchant.GetMerchantByID(ctx.Request.Context(), merchantID)
+			if err != nil {
+				_ = ctx.Error(err)
+				ctx.Abort()
+
+				return
+			}
+
+			if merchant.Status != constant.StatusActive {
+				err := errors.ErrAcessError.New(
+					"Your merchant account has been deactivated, Please activate your merchant account.")
+				a.logger.Error(c, "merchant is deactivated!",
+					zap.Any("merchant-id", merchantID),
+					zap.Error(err))
+
+				_ = ctx.Error(err)
+				ctx.Abort()
+
+				return
+			}
 		}
 
 		ctx.Next()
@@ -649,9 +696,9 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			return
 		}
 
-		userStatus, err := a.user.GetUserByID(ctx.Request.Context(), claims.Subject)
+		user, err := a.user.GetUserByID(ctx.Request.Context(), claims.Subject)
 		if err != nil {
-			a.logger.Warn(c, "error while getting user status",
+			a.logger.Warn(c, "error while getting enriched user information",
 				zap.Any("claims", claims),
 				zap.Error(err))
 
@@ -661,7 +708,7 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 			return
 		}
 
-		if userStatus.Status != constant.StatusActive {
+		if user.Status != constant.StatusActive {
 			err := errors.ErrInvalidAccessToken.New(
 				"Your account has been deactivated, Please activate your account.")
 			a.logger.Error(c, "user is deactivated!",
@@ -675,7 +722,15 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 		}
 
 		ctx.Request = ctx.Request.WithContext(
-			context.WithValue(ctx.Request.Context(), constant.ContextKey("x-user-id"), claims.Subject),
+			context.WithValue(
+				context.WithValue(
+					ctx.Request.Context(),
+					constant.ContextKey("x-user-id"),
+					claims.Subject,
+				),
+				constant.ContextKey("x-user"),
+				user,
+			),
 		)
 
 		ctx.Next()

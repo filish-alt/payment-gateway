@@ -96,7 +96,9 @@ func (s SetPinRequest) Validate() error {
 					}
 
 					return nil
-				})),
+				},
+				),
+			),
 		))
 }
 

@@ -68,7 +68,7 @@ func (a *auth) CreateSession(ctx context.Context, ssoID string, clientInfo dto.C
 		return nil, err
 	} else if locked {
 		return nil, errors.ErrAuthError.New(
-			fmt.Sprintf("Account locked due to PIN attempts until %v", lockData.LockedUntil.GoString()),
+			fmt.Sprintf("Account locked due to PIN attempts until %v", lockData.LockedUntil.Format(time.DateTime)),
 		)
 	}
 
@@ -222,13 +222,12 @@ func (a *auth) ValidatePIN(ctx context.Context, ssoID, pin string) error {
 		return err
 	} else if locked {
 		return errors.ErrAuthError.New(
-			fmt.Sprintf("Account locked due to PIN attempts until %v", lockData.LockedUntil.GoString()),
+			fmt.Sprintf("Account locked due to PIN attempts until %v", lockData.LockedUntil.Format(time.DateTime)),
 		)
 	}
 
-	// Validate PIN using proper hash comparison
+	// ValidatePIN excerpt for the failed attempt case:
 	if !hash.CheckPasswordHash(pin, pinData.HashedPin) {
-		// Get current attempts to show remaining attempts
 		attemptKey := fmt.Sprintf(constant.UserAttemptsKeyPattern, ssoID, constant.LockTypeLogin)
 
 		attemptData, err := a.attemptsCache.Get(ctx, attemptKey)
@@ -239,28 +238,27 @@ func (a *auth) ValidatePIN(ctx context.Context, ssoID, pin string) error {
 			return err
 		}
 
-		attemptsLeft := a.authConfig.MaxLoginAttempts
+		// Calculate remaining attempts before incrementing
+		remainingAttempts := a.authConfig.MaxLoginAttempts
 		if attemptData != nil {
-			attemptsLeft = a.authConfig.MaxLoginAttempts - attemptData.Attempts - 1
+			remainingAttempts = a.authConfig.MaxLoginAttempts - attemptData.Attempts
 		}
 
-		// Increment attempts with proper error handling
 		if err := a.incrementAttempts(ctx, ssoID, constant.LockTypeLogin); err != nil {
 			return err
 		}
 
-		return errors.ErrAuthError.New(fmt.Sprintf("Invalid PIN. %d attempts remaining", attemptsLeft))
+		remainingAttempts--
+
+		if remainingAttempts <= 0 {
+			return errors.ErrAuthError.New("Account locked due to too many failed attempts")
+		}
+
+		return errors.ErrAuthError.New(fmt.Sprintf("Invalid PIN. %d attempts remaining", remainingAttempts))
 	}
 
 	// Reset attempts on successful validation
-	if err := a.ResetAttempts(ctx, ssoID, constant.LockTypeLogin); err != nil {
-		a.logger.Error(ctx,
-			"Failed to reset PIN attempts after successful validation",
-			zap.String("sso_id", ssoID),
-			zap.Error(err))
-	}
-
-	return nil
+	return a.ResetAttempts(ctx, ssoID, constant.LockTypeLogin)
 }
 
 // incrementAttempts increments login attempts and locks user if necessary
