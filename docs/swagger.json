@@ -2709,7 +2709,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -4018,6 +4018,12 @@
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -6590,7 +6596,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -9441,6 +9447,12 @@
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "merchant id",
                         "name": "merchant_id",
                         "in": "path"
@@ -10873,6 +10885,13 @@
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
                         "description": "Filter holds an array of object of type Filter",
                         "name": "filter",
                         "in": "query"
@@ -10973,6 +10992,12 @@
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -12047,7 +12072,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -14132,7 +14157,7 @@
                 }
             }
         },
-        "/transaction": {
+        "/transactions": {
             "get": {
                 "security": [
                     {
@@ -14147,10 +14172,17 @@
                     "application/json"
                 ],
                 "tags": [
-                    "Transaction"
+                    "Customers"
                 ],
-                "summary": "Get list of all transactions",
+                "summary": "Get list of customer transactions",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "type": "string",
                         "description": "Filter holds an array of object of type Filter",

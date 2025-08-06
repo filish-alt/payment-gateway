@@ -176,7 +176,7 @@ type Discount interface {
 	GetDiscountListByCodes(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
-		discountCode string) ([]dto.Discount, *response.MetaData, error)
+		discountCode string) ([]dto.DiscountList, *response.MetaData, error)
 	GetDiscountCodesList(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,

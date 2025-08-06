@@ -2717,7 +2717,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -4026,6 +4026,12 @@ const docTemplate = `{
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -6598,7 +6604,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -9449,6 +9455,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "merchant id",
                         "name": "merchant_id",
                         "in": "path"
@@ -10881,6 +10893,13 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
                         "description": "Filter holds an array of object of type Filter",
                         "name": "filter",
                         "in": "query"
@@ -10981,6 +11000,12 @@ const docTemplate = `{
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -12055,7 +12080,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -14140,7 +14165,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/transaction": {
+        "/transactions": {
             "get": {
                 "security": [
                     {
@@ -14155,10 +14180,17 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Transaction"
+                    "Customers"
                 ],
-                "summary": "Get list of all transactions",
+                "summary": "Get list of customer transactions",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "type": "string",
                         "description": "Filter holds an array of object of type Filter",
