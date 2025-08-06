@@ -242,7 +242,7 @@ func (w *walletDepositTest) iSendRequestToDepositToMyWallet() error {
 
 	w.apiTest.SetBodyMap(requestBody)
 	w.apiTest.Method = http.MethodPost
-	w.apiTest.URL = "/api/v2/user/deposit"
+	w.apiTest.URL = "/api/v2/deposit"
 	w.apiTest.SetHeader("Content-Type", "application/json")
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.acc)
 

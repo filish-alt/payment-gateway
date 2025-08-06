@@ -175,6 +175,12 @@ type PaymentIntent interface {
 		merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error)
 	PaymentTypeSummaryByMerchant(ctx context.Context,
 		arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error)
+
+	GetSplitDashboard(
+		ctx context.Context,
+		merchantID uuid.UUID,
+		q dto.SplitDashboardQuery,
+	) (*dto.SplitDashboardResponse, error)
 }
 
 type Product interface {

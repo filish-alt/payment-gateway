@@ -549,6 +549,19 @@ definitions:
         description: Timestamp when the account was last updated.
         type: string
     type: object
+  dto.ActiveSubMerchant:
+    properties:
+      email:
+        type: string
+      merchant_id:
+        type: string
+      merchant_name:
+        type: string
+      name:
+        type: string
+      phone_number:
+        type: string
+    type: object
   dto.ActivityLog:
     properties:
       action:
@@ -1492,7 +1505,10 @@ definitions:
         description: ID is unique identifier for the Discount
         type: string
       is_automatic:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1593,7 +1609,10 @@ definitions:
         description: ID is unique identifier for the Discount
         type: string
       is_automatic:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1978,7 +1997,10 @@ definitions:
         description: ID is unique identifier for the merchant discount
         type: string
       is_automatic:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
@@ -2762,6 +2784,39 @@ definitions:
         type: string
       pin:
         description: The new PIN to be set (4 digits).
+        type: string
+    type: object
+  dto.SplitComparisonSummary:
+    properties:
+      current_earning:
+        type: integer
+      diff:
+        type: integer
+      percent_growth:
+        type: number
+      previous_earning:
+        type: integer
+    type: object
+  dto.SplitDashboardResponse:
+    properties:
+      active_sub_merchants:
+        items:
+          $ref: '#/definitions/dto.ActiveSubMerchant'
+        type: array
+      active_sub_merchants_count:
+        type: integer
+      graph_entries:
+        items:
+          $ref: '#/definitions/dto.SplitGraphEntry'
+        type: array
+      summary:
+        $ref: '#/definitions/dto.SplitComparisonSummary'
+    type: object
+  dto.SplitGraphEntry:
+    properties:
+      main_earning:
+        type: number
+      period:
         type: string
     type: object
   dto.SplitPaymentRule:
@@ -4726,6 +4781,48 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
+  /deposit:
+    post:
+      consumes:
+      - application/json
+      description: Allows an authenticated user to deposit funds into their wallet.
+      parameters:
+      - description: Deposit request payload
+        in: body
+        name: depositRequest
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitDeposit'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Deposit'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request format or missing fields
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized - user is not authenticated
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Deposit to User Wallet
+      tags:
+      - Wallets
   /internal/callback-histories:
     get:
       consumes:
@@ -9300,6 +9397,62 @@ paths:
       summary: update role.
       tags:
       - roles
+  /merchants/{merchant_id}/split-bill/summary:
+    get:
+      consumes:
+      - application/json
+      description: Returns graph entries, summary, and active sub-merchants for a
+        merchant
+      parameters:
+      - description: Comparison period type (DAY, WEEK, MONTH)
+        in: query
+        name: period_type
+        required: true
+        type: string
+      - description: Start date of the current period (ISO 8601 format)
+        in: query
+        name: current_start
+        required: true
+        type: string
+      - description: End date of the current period (ISO 8601 format)
+        in: query
+        name: current_end
+        required: true
+        type: string
+      - description: Start date of the previous period (ISO 8601 format)
+        in: query
+        name: previous_start
+        required: true
+        type: string
+      - description: End date of the previous period (ISO 8601 format)
+        in: query
+        name: previous_end
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SplitDashboardResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get split dashboard
+      tags:
+      - Split Dashboard
   /merchants/{merchant_id}/subscriptions:
     get:
       consumes:
@@ -12468,48 +12621,6 @@ paths:
       summary: Get Currencies List
       tags:
       - Currencies
-  /user/deposit:
-    post:
-      consumes:
-      - application/json
-      description: Allows an authenticated user to deposit funds into their wallet.
-      parameters:
-      - description: Deposit request payload
-        in: body
-        name: depositRequest
-        required: true
-        schema:
-          $ref: '#/definitions/dto.InitDeposit'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.Deposit'
-                meta_data: {}
-              type: object
-        "400":
-          description: Invalid request format or missing fields
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: Unauthorized - user is not authenticated
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Deposit to User Wallet
-      tags:
-      - Wallets
   /users/permissions:
     get:
       consumes:
