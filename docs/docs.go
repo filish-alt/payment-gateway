@@ -16432,7 +16432,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "is_automatic": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -16556,7 +16561,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "is_automatic": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -17066,7 +17076,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "is_automatic": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",

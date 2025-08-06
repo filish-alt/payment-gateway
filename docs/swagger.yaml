@@ -1524,7 +1524,10 @@ definitions:
         description: ID is unique identifier for the Discount
         type: string
       is_automatic:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -1625,7 +1628,10 @@ definitions:
         description: ID is unique identifier for the Discount
         type: string
       is_automatic:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
       max_budget:
         description: MaxBudget refers maximum_budget to apply to the discount
         type: integer
@@ -2017,7 +2023,10 @@ definitions:
         description: ID is unique identifier for the merchant discount
         type: string
       is_automatic:
-        $ref: '#/definitions/constant.StatusBool'
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: IsAutomatic indicates whether the discount is an automatic (non-code)
+          discount.
       merchant_id:
         description: merchant_id refers merchant owns the discount
         type: string
