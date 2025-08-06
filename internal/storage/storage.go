@@ -231,7 +231,7 @@ type Users interface {
 	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
 	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
 		*response.MetaData, error)
-	UserExists(ctx context.Context, userID uuid.UUID) (bool, error)
+	UserExists(ctx context.Context, userID string) (bool, error)
 	UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error)
 	SetUserPin(ctx context.Context, ssoID string, pinHash string) error
 	GetUserPinData(ctx context.Context, ssoID string) (*dto.PinData, error)

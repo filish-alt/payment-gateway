@@ -182,13 +182,16 @@ func (a *auth) ResetPin(ctx context.Context, ssoID string, param dto.ResetPinReq
 		return err
 	}
 
-	userdata, err := a.sso.GetUserByID(ctx, id)
-	if err != nil {
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		a.logger.Error(ctx, "user not authorized", zap.Error(err))
+
 		return err
 	}
 
 	sms := dto.Message{
-		To: userdata.Phone,
+		To: user.Phone,
 		Body: fmt.Sprintf(`Your OTP for resetting your password is: %v 
 			This OTP is valid for %v minutes. Do not share it with anyone.`,
 			otp,
@@ -199,7 +202,7 @@ func (a *auth) ResetPin(ctx context.Context, ssoID string, param dto.ResetPinReq
 	if err := a.sms.Send(ctx, sms); err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to send partner merchant admin invitation SMS")
 		a.logger.Error(ctx, "failed to send partner merchant admin invitation SMS",
-			zap.String("phone", userdata.Phone),
+			zap.String("phone", user.Phone),
 			zap.Error(err))
 
 		return err
@@ -336,13 +339,16 @@ func (a *auth) ForgetPin(ctx context.Context, ssoID string, param dto.SetPinRequ
 		return err
 	}
 
-	userdata, err := a.sso.GetUserByID(ctx, id)
-	if err != nil {
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		a.logger.Error(ctx, "user not authorized", zap.Error(err))
+
 		return err
 	}
 
 	sms := dto.Message{
-		To: userdata.Phone,
+		To: user.Phone,
 		Body: fmt.Sprintf(`Your OTP for resetting your password is: %v 
 			This OTP is valid for %v minutes. Do not share it with anyone.`,
 			otp,
@@ -353,7 +359,7 @@ func (a *auth) ForgetPin(ctx context.Context, ssoID string, param dto.SetPinRequ
 	if err := a.sms.Send(ctx, sms); err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to send partner merchant admin invitation SMS")
 		a.logger.Error(ctx, "failed to send partner merchant admin invitation SMS",
-			zap.String("phone", userdata.Phone),
+			zap.String("phone", user.Phone),
 			zap.Error(err))
 
 		return err
