@@ -5,7 +5,6 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
@@ -80,11 +79,8 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 		return err
 	}
 
-	user, ok := utils.GetUserFromContext(ctx)
-	if !ok {
-		err := errors.ErrAuthError.New("user not authorized")
-		b.logger.Error(ctx, "user not authorized", zap.Error(err))
-
+	user, err := b.userPersistence.GetUserByID(ctx, checkPayment.UserID)
+	if err != nil {
 		return err
 	}
 
