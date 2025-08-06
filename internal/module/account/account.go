@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -63,10 +64,10 @@ func (a *account) ListAllTransactions(ctx context.Context,
 	}, nil
 }
 func (a *account) GetAccountDetail(ctx context.Context,
-	merchantID, domain, userID string) (*dto.AccountDetail, error) {
+	merchantID, domain string) (*dto.AccountDetail, error) {
 	// Handle USER domain
 	if constant.Domain(domain) == constant.User {
-		return a.getUserAccountDetail(ctx, userID)
+		return a.getUserAccountDetail(ctx)
 	}
 
 	// Handle MERCHANT domain
@@ -75,11 +76,11 @@ func (a *account) GetAccountDetail(ctx context.Context,
 
 // ----------------------- Helper Functions -----------------------
 
-func (a *account) getUserAccountDetail(ctx context.Context, userID string) (*dto.AccountDetail, error) {
-	user, err := a.UserStorage.GetUserByID(ctx, userID)
-	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to get user")
-		a.logger.Error(ctx, "unable to get user", zap.String("user-id", userID), zap.Error(err))
+func (a *account) getUserAccountDetail(ctx context.Context) (*dto.AccountDetail, error) {
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		a.logger.Error(ctx, "user not authorized", zap.Error(err))
 
 		return nil, err
 	}

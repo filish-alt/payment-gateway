@@ -79,31 +79,12 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 		return err
 	}
 
-	userSSO, err := b.sso.GetUserByID(ctx, uID)
-	if err != nil {
-		return err
-	}
-
 	user, err := b.userPersistence.GetUserByID(ctx, checkPayment.UserID)
 	if err != nil {
 		return err
 	}
 
-	ledgers := []accounting_client.Ledgers{}
-
 	cash := checkPayment.Amount
-	ledgers = append(ledgers, []accounting_client.Ledgers{
-		{
-			AccountID:            sc.PaymentProviderAccount,
-			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-			Amount:               cash,
-		},
-		{
-			AccountID:            user.WalletID,
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-			Amount:               cash,
-		},
-	}...)
 
 	_, err = b.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
@@ -113,7 +94,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 			PaymentReferenceNumber: sc.UniqueRefNo,
 			Detail: map[string]interface{}{
 				"user_id":             user.ID,
-				"customer_phone":      userSSO.Phone,
+				"customer_phone":      user.Phone,
 				"payment_intent_id":   checkPayment.ID,
 				"amount":              checkPayment.Amount,
 				"payment_method_id":   pm.ID,
@@ -123,7 +104,18 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 				"type":                constant.PaymentTypeTopUp,
 			},
 		},
-		Ledgers: ledgers,
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               cash,
+			},
+			{
+				AccountID:            user.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               cash,
+			},
+		},
 	})
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err,

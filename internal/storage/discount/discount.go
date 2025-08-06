@@ -109,6 +109,7 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 	}
 
 	discountlist := []dto.DiscountList{}
+
 	for _, discount := range discounts {
 		planDiscounts := []dto.PlanDiscount{}
 		if discount.PlanDiscounts.Bytes != nil {
@@ -121,6 +122,7 @@ func (d *discount) GetDiscountListByCodes(ctx context.Context, param pagewave.Fi
 				return nil, nil, err
 			}
 		}
+
 		discountlist = append(discountlist, dto.DiscountList{
 			Discount: dto.Discount{
 				ID:                   discount.ID,

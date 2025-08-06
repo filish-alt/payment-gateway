@@ -444,3 +444,77 @@ func (r PaymentTypeSummaryByMerchantQuery) Validate() error {
 		),
 	)
 }
+
+type SplitGraphEntry struct {
+	Period      time.Time       `json:"period"`
+	MainEarning decimal.Decimal `json:"main_earning"`
+}
+
+type SplitComparisonSummary struct {
+	CurrentEarning  int64           `json:"current_earning"`
+	PreviousEarning int64           `json:"previous_earning"`
+	Diff            int32           `json:"diff"`
+	PercentGrowth   decimal.Decimal `json:"percent_growth"`
+}
+
+type ActiveSubMerchant struct {
+	MerchantID   uuid.UUID `json:"merchant_id"`
+	Name         string    `json:"name"`
+	Email        string    `json:"email"`
+	PhoneNumber  string    `json:"phone_number"`
+	MerchantName string    `json:"merchant_name"`
+}
+
+type SplitDashboardResponse struct {
+	GraphEntries            []SplitGraphEntry      `json:"graph_entries"`
+	Summary                 SplitComparisonSummary `json:"summary"`
+	ActiveSubMerchantsCount int64                  `json:"active_sub_merchants_count"`
+	ActiveSubMerchants      []ActiveSubMerchant    `json:"active_sub_merchants"`
+}
+
+type SplitDashboardQuery struct {
+	PeriodType        constant.Frequency `form:"period"`
+	CurrentStartDate  time.Time          `form:"current_start"`
+	CurrentEndDate    time.Time          `form:"current_end"`
+	PreviousStartDate time.Time          `form:"previous_start"`
+	PreviousEndDate   time.Time          `form:"previous_end"`
+}
+
+func (s *SplitDashboardQuery) Validate() error {
+	return validation.ValidateStruct(s,
+
+		validation.Field(&s.PeriodType,
+			validation.Required.Error("period type is required"),
+			validation.In(constant.FrequencyDaily, constant.FrequencyMonthly, constant.FrequencyYearly).
+				Error("period type must be one of: daily,weekly, monthly, yearly"),
+		),
+
+		validation.Field(&s.CurrentStartDate,
+			validation.Required.Error("current_start is required"),
+		),
+		validation.Field(&s.CurrentStartDate,
+			validation.Required.Error("current end date is required"),
+			validation.By(func(_ any) error {
+				if s.CurrentStartDate.After(s.CurrentEndDate) {
+					return fmt.Errorf("current start_date_ cannot be after current end_date")
+				}
+
+				return nil
+			}),
+		),
+
+		validation.Field(&s.PreviousStartDate,
+			validation.Required.Error("previous start date is required"),
+		),
+		validation.Field(&s.PreviousEndDate,
+			validation.Required.Error("previous end ate is required"),
+			validation.By(func(_ any) error {
+				if s.PreviousStartDate.After(s.PreviousEndDate) {
+					return fmt.Errorf("previous startdate cannot be previous end_date")
+				}
+
+				return nil
+			}),
+		),
+	)
+}

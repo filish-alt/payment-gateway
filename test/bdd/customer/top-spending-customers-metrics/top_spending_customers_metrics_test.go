@@ -277,7 +277,6 @@ func (c *topSpendingTest) createCustomers(count int, paymentType string, start, 
 			}); err != nil {
 				return err
 			}
-
 		}
 	}
 
