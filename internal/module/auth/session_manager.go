@@ -739,6 +739,7 @@ func (a *auth) VerifyBiometricLogin(
 	param dto.VerifyBiometricRequest,
 ) error {
 	// Validate request payload
+	param.DeviceID = clientInfo.DeviceFingerprint
 	if err := param.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid biometric verification input")
 		a.logger.Error(ctx, "invalid biometric request", zap.Error(err))
@@ -810,7 +811,7 @@ func (a *auth) VerifyBiometricLogin(
 	}
 
 	// Verify the biometric signature
-	if err := a.VerifyBiometricSignature(biometricData.PublicKey, challenge.Challenge, param.Signature); err != nil {
+	if err := a.VerifyBiometricSignature(ctx, biometricData.PublicKey, challenge.Challenge, param.Signature); err != nil {
 		a.logger.Warn(ctx, "invalid biometric signature",
 			zap.String("sso_id", ssoID),
 			zap.Error(err))
@@ -850,28 +851,40 @@ func (a *auth) VerifyBiometricLogin(
 }
 
 // VerifyBiometricSignature verifies the biometric login using RSA public key
-func (a *auth) VerifyBiometricSignature(base64PublicKey string, challenge string, base64Signature string) error {
+func (a *auth) VerifyBiometricSignature(ctx context.Context, base64PublicKey, challenge, base64Signature string) error {
 	// Decode base64 public key to []byte
 	pubKeyBytes, err := base64.StdEncoding.DecodeString(base64PublicKey)
 	if err != nil {
-		return fmt.Errorf("failed to decode public key: %w", err)
+		err = errors.ErrBadRequest.Wrap(err, "failed to decode public key")
+		a.logger.Error(ctx, "failed to decode public key", zap.Error(err))
+
+		return err
 	}
 
 	// Parse DER-encoded public key to rsa.PublicKey
 	pubInterface, err := x509.ParsePKIXPublicKey(pubKeyBytes)
 	if err != nil {
-		return fmt.Errorf("failed to parse public key: %w", err)
+		err = errors.ErrBadRequest.Wrap(err, "failed to parse public key")
+		a.logger.Error(ctx, "failed to parse public key", zap.Error(err))
+
+		return err
 	}
 
 	pubKey, ok := pubInterface.(*rsa.PublicKey)
 	if !ok {
-		return fmt.Errorf("not a valid RSA public key")
+		err = errors.ErrBadRequest.New("provided key is not a valid RSA public key")
+		a.logger.Error(ctx, "invalid key type", zap.Error(err))
+
+		return err
 	}
 
 	// Decode base64 signature
 	signatureBytes, err := base64.StdEncoding.DecodeString(base64Signature)
 	if err != nil {
-		return fmt.Errorf("failed to decode signature: %w", err)
+		err = errors.ErrBadRequest.Wrap(err, "failed to decode signature")
+		a.logger.Error(ctx, "failed to decode base64 signature", zap.Error(err))
+
+		return err
 	}
 
 	// Hash the challenge string
@@ -880,7 +893,10 @@ func (a *auth) VerifyBiometricSignature(base64PublicKey string, challenge string
 	// Verify the signature
 	err = rsa.VerifyPKCS1v15(pubKey, crypto.SHA256, hashed[:], signatureBytes)
 	if err != nil {
-		return fmt.Errorf("signature verification failed: %w", err)
+		err = errors.ErrAuthError.Wrap(err, "signature verification failed")
+		a.logger.Warn(ctx, "signature verification failed", zap.Error(err))
+
+		return err
 	}
 
 	return nil
