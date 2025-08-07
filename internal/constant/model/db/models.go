@@ -1004,15 +1004,27 @@ type PaymentIntent struct {
 }
 
 type PaymentLink struct {
-	ID          uuid.UUID
-	MerchantID  uuid.UUID
-	Title       string
-	Status      Status
-	ExpiresAt   sql.NullTime
-	CreatedAt   sql.NullTime
-	TotalAmount decimal.NullDecimal
-	MaxUsage    sql.NullInt64
-	Code        string
+	ID                uuid.UUID
+	MerchantID        uuid.UUID
+	WalletID          uuid.NullUUID
+	Title             string
+	LinkUrl           string
+	Status            Status
+	ExpiresAt         sql.NullTime
+	Description       sql.NullString
+	Amount            decimal.NullDecimal
+	CurrencyID        uuid.UUID
+	CustomerPhone     sql.NullString
+	CustomerName      sql.NullString
+	CustomerEmail     sql.NullString
+	PaymentMethodList []uuid.UUID
+	IsProductBased    sql.NullBool
+	CreatedAt         sql.NullTime
+	UpdatedAt         time.Time
+	DeletedAt         sql.NullTime
+	TotalAmount       decimal.NullDecimal
+	MaxUsage          sql.NullInt64
+	Code              string
 }
 
 type PaymentLinkProduct struct {
@@ -1024,6 +1036,8 @@ type PaymentLinkProduct struct {
 	MinQuantity           sql.NullInt64
 	MaxQuantity           sql.NullInt64
 	CreatedAt             sql.NullTime
+	UpdatedAt             time.Time
+	DeletedAt             sql.NullTime
 }
 
 type PaymentMethod struct {

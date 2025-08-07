@@ -8,6 +8,7 @@ CREATE TABLE payment_link_products (
   min_quantity INT8,
   max_quantity INT8,
   created_at TIMESTAMP DEFAULT now(),
-
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ NULL,
   UNIQUE(payment_link_id, product_id)
 );

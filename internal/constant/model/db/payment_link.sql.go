@@ -8,25 +8,81 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
 )
 
+const checkShortCodeExists = `-- name: CheckShortCodeExists :one
+SELECT EXISTS(
+    SELECT 1 FROM payment_links 
+    WHERE code = $1 AND deleted_at IS NULL
+)
+`
+
+func (q *Queries) CheckShortCodeExists(ctx context.Context, code string) (bool, error) {
+	row := q.db.QueryRow(ctx, checkShortCodeExists, code)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const countPaymentLinksByMerchant = `-- name: CountPaymentLinksByMerchant :one
+SELECT COUNT(*) FROM payment_links 
+WHERE merchant_id = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) CountPaymentLinksByMerchant(ctx context.Context, merchantID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countPaymentLinksByMerchant, merchantID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createPaymentLink = `-- name: CreatePaymentLink :one
-INSERT INTO payment_links (code,merchant_id, title, expires_at, status,max_usage, total_amount)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code
+INSERT INTO payment_links (
+    code,
+    merchant_id, 
+    title,
+    link_url,
+    description,
+    expires_at, 
+    amount,
+    currency_id,
+    customer_phone,
+    customer_name,
+    customer_email,
+    status,
+    max_usage, 
+    total_amount,
+    payment_method_list,
+    is_product_based,
+    wallet_id
+    )
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, amount, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
 `
 
 type CreatePaymentLinkParams struct {
-	Code        string
-	MerchantID  uuid.UUID
-	Title       string
-	ExpiresAt   sql.NullTime
-	Status      Status
-	MaxUsage    sql.NullInt64
-	TotalAmount decimal.NullDecimal
+	Code              string
+	MerchantID        uuid.UUID
+	Title             string
+	LinkUrl           string
+	Description       sql.NullString
+	ExpiresAt         sql.NullTime
+	Amount            decimal.NullDecimal
+	CurrencyID        uuid.UUID
+	CustomerPhone     sql.NullString
+	CustomerName      sql.NullString
+	CustomerEmail     sql.NullString
+	Status            Status
+	MaxUsage          sql.NullInt64
+	TotalAmount       decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
+	IsProductBased    sql.NullBool
+	WalletID          uuid.NullUUID
 }
 
 func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkParams) (PaymentLink, error) {
@@ -34,19 +90,41 @@ func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkPa
 		arg.Code,
 		arg.MerchantID,
 		arg.Title,
+		arg.LinkUrl,
+		arg.Description,
 		arg.ExpiresAt,
+		arg.Amount,
+		arg.CurrencyID,
+		arg.CustomerPhone,
+		arg.CustomerName,
+		arg.CustomerEmail,
 		arg.Status,
 		arg.MaxUsage,
 		arg.TotalAmount,
+		arg.PaymentMethodList,
+		arg.IsProductBased,
+		arg.WalletID,
 	)
 	var i PaymentLink
 	err := row.Scan(
 		&i.ID,
 		&i.MerchantID,
+		&i.WalletID,
 		&i.Title,
+		&i.LinkUrl,
 		&i.Status,
 		&i.ExpiresAt,
+		&i.Description,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.CustomerPhone,
+		&i.CustomerName,
+		&i.CustomerEmail,
+		&i.PaymentMethodList,
+		&i.IsProductBased,
 		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
 		&i.TotalAmount,
 		&i.MaxUsage,
 		&i.Code,
@@ -54,72 +132,340 @@ func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkPa
 	return i, err
 }
 
-const getPaymentLinkByCode = `-- name: GetPaymentLinkByCode :one
-SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code FROM payment_links WHERE code = $1
+const deletePaymentLink = `-- name: DeletePaymentLink :exec
+UPDATE payment_links 
+SET 
+    deleted_at = now(),
+    updated_at = now()
+WHERE id = $1 And merchant_id=$2 AND deleted_at IS NULL
 `
 
-func (q *Queries) GetPaymentLinkByCode(ctx context.Context, code string) (PaymentLink, error) {
-	row := q.db.QueryRow(ctx, getPaymentLinkByCode, code)
-	var i PaymentLink
-	err := row.Scan(
-		&i.ID,
-		&i.MerchantID,
-		&i.Title,
-		&i.Status,
-		&i.ExpiresAt,
-		&i.CreatedAt,
-		&i.TotalAmount,
-		&i.MaxUsage,
-		&i.Code,
-	)
-	return i, err
+type DeletePaymentLinkParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
+
+func (q *Queries) DeletePaymentLink(ctx context.Context, arg DeletePaymentLinkParams) error {
+	_, err := q.db.Exec(ctx, deletePaymentLink, arg.ID, arg.MerchantID)
+	return err
 }
 
 const getPaymentLinkByID = `-- name: GetPaymentLinkByID :one
-SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code FROM payment_links WHERE id = $1
+SELECT 
+    pl.id, 
+    pl.merchant_id, 
+    pl.title, 
+    pl.description, 
+    pl.amount, 
+    pl.currency_id, 
+    pl.customer_phone, 
+    pl.customer_name, 
+    pl.customer_email, 
+    pl.link_url,
+    pl.code, 
+    pl.expires_at, 
+    pl.status, 
+    pl.payment_method_list, 
+    pl.wallet_id,
+    pl.created_at, 
+    pl.updated_at, 
+    pl.deleted_at,
+    pl.max_usage,
+    pl.total_amount,
+    json_build_object(
+        'id', m.id, 
+        'name', m.name, 
+        'email', m.email, 
+        'phone_number', m.phone_number,
+        'merchant_name', m.merchant_name,
+        'callback_url', m.callback_url,
+        'return_url', m.return_url,
+        'status', m.status
+    ) AS merchant,
+    json_build_object(
+        'id', c.id,
+        'name', c.name,
+        'code', c.code,
+        'status', c.status
+    ) AS currency,
+    json_build_object(
+        'id', w.id,
+        'merchant_id', w.merchant_id,
+        'type', w.type,
+        'wallet_id', w.wallet_id,
+        'name', w.name,
+        'description', w.description,
+        'created_at', w.created_at,
+        'updated_at', w.updated_at
+    ) AS wallet
+FROM payment_links pl
+JOIN merchants m ON pl.merchant_id = m.id
+JOIN currencies c ON pl.currency_id = c.id
+LEFT JOIN wallets w ON pl.wallet_id = w.id
+WHERE pl.id = $1 AND pl.merchant_id = $2 AND pl.deleted_at IS NULL
 `
 
-func (q *Queries) GetPaymentLinkByID(ctx context.Context, id uuid.UUID) (PaymentLink, error) {
-	row := q.db.QueryRow(ctx, getPaymentLinkByID, id)
-	var i PaymentLink
+type GetPaymentLinkByIDParams struct {
+	ID         uuid.UUID
+	MerchantID uuid.UUID
+}
+
+type GetPaymentLinkByIDRow struct {
+	ID                uuid.UUID
+	MerchantID        uuid.UUID
+	Title             string
+	Description       sql.NullString
+	Amount            decimal.NullDecimal
+	CurrencyID        uuid.UUID
+	CustomerPhone     sql.NullString
+	CustomerName      sql.NullString
+	CustomerEmail     sql.NullString
+	LinkUrl           string
+	Code              string
+	ExpiresAt         sql.NullTime
+	Status            Status
+	PaymentMethodList []uuid.UUID
+	WalletID          uuid.NullUUID
+	CreatedAt         sql.NullTime
+	UpdatedAt         time.Time
+	DeletedAt         sql.NullTime
+	MaxUsage          sql.NullInt64
+	TotalAmount       decimal.NullDecimal
+	Merchant          pgtype.JSON
+	Currency          pgtype.JSON
+	Wallet            pgtype.JSON
+}
+
+func (q *Queries) GetPaymentLinkByID(ctx context.Context, arg GetPaymentLinkByIDParams) (GetPaymentLinkByIDRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentLinkByID, arg.ID, arg.MerchantID)
+	var i GetPaymentLinkByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.MerchantID,
 		&i.Title,
-		&i.Status,
-		&i.ExpiresAt,
-		&i.CreatedAt,
-		&i.TotalAmount,
-		&i.MaxUsage,
+		&i.Description,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.CustomerPhone,
+		&i.CustomerName,
+		&i.CustomerEmail,
+		&i.LinkUrl,
 		&i.Code,
+		&i.ExpiresAt,
+		&i.Status,
+		&i.PaymentMethodList,
+		&i.WalletID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.MaxUsage,
+		&i.TotalAmount,
+		&i.Merchant,
+		&i.Currency,
+		&i.Wallet,
 	)
 	return i, err
 }
 
-const listActivePaymentLinksByMerchant = `-- name: ListActivePaymentLinksByMerchant :many
-SELECT id, merchant_id, title, status, expires_at, created_at, total_amount, max_usage, code FROM payment_links
-WHERE merchant_id = $1 AND status = 'ACTIVE' AND (expires_at IS NULL OR expires_at > now())
+const getPaymentLinkByShortCode = `-- name: GetPaymentLinkByShortCode :one
+SELECT 
+    pl.id,  
+    pl.merchant_id, 
+    pl.title, 
+    pl.description, 
+    pl.amount, 
+    pl.currency_id, 
+    pl.customer_phone, 
+    pl.customer_name, 
+    pl.customer_email, 
+    pl.link_url, 
+    pl.code, 
+    pl.expires_at, 
+    pl.status, 
+    pl.payment_method_list, 
+    pl.wallet_id,
+    pl.created_at, 
+    pl.updated_at, 
+    pl.deleted_at,
+    pl.max_usage,
+    pl.total_amount,
+    json_build_object(
+        'id', m.id, 
+        'name', m.name, 
+        'email', m.email, 
+        'phone_number', m.phone_number,
+        'merchant_name', m.merchant_name,
+        'callback_url', m.callback_url,
+        'return_url', m.return_url,
+        'status', m.status
+    ) AS merchant,
+    json_build_object(
+        'id', c.id,
+        'name', c.name,
+        'code', c.code,
+        'status', c.status
+    ) AS currency,
+    json_build_object(
+        'id', w.id,
+        'merchant_id', w.merchant_id,
+        'type', w.type,
+        'wallet_id', w.wallet_id,
+        'name', w.name,
+        'description', w.description,
+        'created_at', w.created_at,
+        'updated_at', w.updated_at
+    ) AS wallet
+FROM payment_links pl
+JOIN merchants m ON pl.merchant_id = m.id
+JOIN currencies c ON pl.currency_id = c.id
+LEFT JOIN wallets w ON pl.wallet_id = w.id
+WHERE pl.code = $1 AND pl.deleted_at IS NULL
 `
 
-func (q *Queries) ListActivePaymentLinksByMerchant(ctx context.Context, merchantID uuid.UUID) ([]PaymentLink, error) {
-	rows, err := q.db.Query(ctx, listActivePaymentLinksByMerchant, merchantID)
+type GetPaymentLinkByShortCodeRow struct {
+	ID                uuid.UUID
+	MerchantID        uuid.UUID
+	Title             string
+	Description       sql.NullString
+	Amount            decimal.NullDecimal
+	CurrencyID        uuid.UUID
+	CustomerPhone     sql.NullString
+	CustomerName      sql.NullString
+	CustomerEmail     sql.NullString
+	LinkUrl           string
+	Code              string
+	ExpiresAt         sql.NullTime
+	Status            Status
+	PaymentMethodList []uuid.UUID
+	WalletID          uuid.NullUUID
+	CreatedAt         sql.NullTime
+	UpdatedAt         time.Time
+	DeletedAt         sql.NullTime
+	MaxUsage          sql.NullInt64
+	TotalAmount       decimal.NullDecimal
+	Merchant          pgtype.JSON
+	Currency          pgtype.JSON
+	Wallet            pgtype.JSON
+}
+
+func (q *Queries) GetPaymentLinkByShortCode(ctx context.Context, code string) (GetPaymentLinkByShortCodeRow, error) {
+	row := q.db.QueryRow(ctx, getPaymentLinkByShortCode, code)
+	var i GetPaymentLinkByShortCodeRow
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.Title,
+		&i.Description,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.CustomerPhone,
+		&i.CustomerName,
+		&i.CustomerEmail,
+		&i.LinkUrl,
+		&i.Code,
+		&i.ExpiresAt,
+		&i.Status,
+		&i.PaymentMethodList,
+		&i.WalletID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.MaxUsage,
+		&i.TotalAmount,
+		&i.Merchant,
+		&i.Currency,
+		&i.Wallet,
+	)
+	return i, err
+}
+
+const getPaymentLinksByMerchant = `-- name: GetPaymentLinksByMerchant :many
+SELECT 
+    pl.id, 
+    pl.merchant_id, 
+    pl.title, 
+    pl.description, 
+    pl.amount, 
+    pl.currency_id, 
+    pl.customer_phone, 
+    pl.customer_name, 
+    pl.customer_email, 
+    pl.link_url, 
+    pl.code, 
+    pl.expires_at, 
+    pl.status, 
+    pl.payment_method_list, 
+    pl.wallet_id,
+    pl.created_at, 
+    pl.updated_at, 
+    pl.deleted_at,
+    pl.max_usage,
+    pl.total_amount
+FROM payment_links pl
+WHERE pl.merchant_id = $1 AND pl.deleted_at IS NULL
+ORDER BY pl.created_at DESC
+LIMIT $2 OFFSET $3
+`
+
+type GetPaymentLinksByMerchantParams struct {
+	MerchantID uuid.UUID
+	Limit      int32
+	Offset     int32
+}
+
+type GetPaymentLinksByMerchantRow struct {
+	ID                uuid.UUID
+	MerchantID        uuid.UUID
+	Title             string
+	Description       sql.NullString
+	Amount            decimal.NullDecimal
+	CurrencyID        uuid.UUID
+	CustomerPhone     sql.NullString
+	CustomerName      sql.NullString
+	CustomerEmail     sql.NullString
+	LinkUrl           string
+	Code              string
+	ExpiresAt         sql.NullTime
+	Status            Status
+	PaymentMethodList []uuid.UUID
+	WalletID          uuid.NullUUID
+	CreatedAt         sql.NullTime
+	UpdatedAt         time.Time
+	DeletedAt         sql.NullTime
+	MaxUsage          sql.NullInt64
+	TotalAmount       decimal.NullDecimal
+}
+
+func (q *Queries) GetPaymentLinksByMerchant(ctx context.Context, arg GetPaymentLinksByMerchantParams) ([]GetPaymentLinksByMerchantRow, error) {
+	rows, err := q.db.Query(ctx, getPaymentLinksByMerchant, arg.MerchantID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []PaymentLink
+	var items []GetPaymentLinksByMerchantRow
 	for rows.Next() {
-		var i PaymentLink
+		var i GetPaymentLinksByMerchantRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.MerchantID,
 			&i.Title,
-			&i.Status,
-			&i.ExpiresAt,
-			&i.CreatedAt,
-			&i.TotalAmount,
-			&i.MaxUsage,
+			&i.Description,
+			&i.Amount,
+			&i.CurrencyID,
+			&i.CustomerPhone,
+			&i.CustomerName,
+			&i.CustomerEmail,
+			&i.LinkUrl,
 			&i.Code,
+			&i.ExpiresAt,
+			&i.Status,
+			&i.PaymentMethodList,
+			&i.WalletID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.MaxUsage,
+			&i.TotalAmount,
 		); err != nil {
 			return nil, err
 		}
@@ -129,4 +475,64 @@ func (q *Queries) ListActivePaymentLinksByMerchant(ctx context.Context, merchant
 		return nil, err
 	}
 	return items, nil
+}
+
+const updatePaymentLink = `-- name: UpdatePaymentLink :one
+UPDATE payment_links 
+SET 
+    title = COALESCE($2, title),
+    description = COALESCE($3, description),
+    status = COALESCE($4, status),
+    expires_at = COALESCE($5, expires_at),
+    max_usage = COALESCE($6, max_usage),
+    updated_at = now()
+WHERE id = $1 And merchant_id=$7 AND deleted_at IS NULL
+RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, amount, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
+`
+
+type UpdatePaymentLinkParams struct {
+	ID          uuid.UUID
+	Title       string
+	Description sql.NullString
+	Status      Status
+	ExpiresAt   sql.NullTime
+	MaxUsage    sql.NullInt64
+	MerchantID  uuid.UUID
+}
+
+func (q *Queries) UpdatePaymentLink(ctx context.Context, arg UpdatePaymentLinkParams) (PaymentLink, error) {
+	row := q.db.QueryRow(ctx, updatePaymentLink,
+		arg.ID,
+		arg.Title,
+		arg.Description,
+		arg.Status,
+		arg.ExpiresAt,
+		arg.MaxUsage,
+		arg.MerchantID,
+	)
+	var i PaymentLink
+	err := row.Scan(
+		&i.ID,
+		&i.MerchantID,
+		&i.WalletID,
+		&i.Title,
+		&i.LinkUrl,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.Description,
+		&i.Amount,
+		&i.CurrencyID,
+		&i.CustomerPhone,
+		&i.CustomerName,
+		&i.CustomerEmail,
+		&i.PaymentMethodList,
+		&i.IsProductBased,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.TotalAmount,
+		&i.MaxUsage,
+		&i.Code,
+	)
+	return i, err
 }

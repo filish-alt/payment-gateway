@@ -35,7 +35,65 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Permission: permissions[prm.CreatePaymentLink],
 		},
+
+			{
+			Method:  http.MethodGet,
+			Path:    "payment-links/:id",
+			Handler: handler.GetPaymentLinkByID,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.GetPaymentLink],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "payment-links",
+			Handler: handler.GetPaymentLinksByMerchant,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.ListPaymentLinks],
+		},
+		{
+			Method:  http.MethodPut,
+			Path:    "payment-links/:id",
+			Handler: handler.UpdatePaymentLink,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.UpdatePaymentLink],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "payment-links/:code",
+			Handler: handler.GetPaymentLinkByShortCode,
+			Domain: []state.Domain{
+				authDomains.CheckOut,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "payment-links/:code/initiate",
+			Handler: handler.InitiatePaymentFromLink,
+			Domain: []state.Domain{
+				authDomains.CheckOut,
+			},
+		},
 	}
+
+	
 
 	routing.RegisterRoute(grp, paymentlinkRoutes, zapLogger, authDomains)
 }

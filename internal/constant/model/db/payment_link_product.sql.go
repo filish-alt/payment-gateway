@@ -20,7 +20,7 @@ INSERT INTO payment_link_products (
   allow_customer_quantity, min_quantity, max_quantity
 )
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, payment_link_id, product_id, merchant_quantity, allow_customer_quantity, min_quantity, max_quantity, created_at
+RETURNING id, payment_link_id, product_id, merchant_quantity, allow_customer_quantity, min_quantity, max_quantity, created_at, updated_at, deleted_at
 `
 
 type AddProductToPaymentLinkParams struct {
@@ -45,8 +45,11 @@ func (q *Queries) AddProductToPaymentLink(ctx context.Context, arg AddProductToP
 }
 
 const deleteProductFromPaymentLink = `-- name: DeleteProductFromPaymentLink :exec
-DELETE FROM payment_link_products
-WHERE payment_link_id = $1 AND product_id = $2
+UPDATE payment_link_products
+SET 
+    deleted_at = now(),
+    updated_at = now()
+WHERE payment_link_id = $1 AND product_id = $2 AND deleted_at IS NULL
 `
 
 type DeleteProductFromPaymentLinkParams struct {
@@ -61,7 +64,11 @@ func (q *Queries) DeleteProductFromPaymentLink(ctx context.Context, arg DeletePr
 
 const getProductsForPaymentLink = `-- name: GetProductsForPaymentLink :many
 SELECT 
-  p.id, p.name, p.branch_id, p.merchant_id, p.description, p.status, p.upgrade_policy, p.created_at, p.updated_at, p.deleted_at, p.picture_url, p.amount, p.type, plp.merchant_quantity, plp.allow_customer_quantity, plp.min_quantity, plp.max_quantity
+  p.id, p.name, p.branch_id, p.merchant_id, p.description, p.status, p.upgrade_policy, p.created_at, p.updated_at, p.deleted_at, p.picture_url, p.amount, p.type, 
+  plp.merchant_quantity,
+  plp.allow_customer_quantity, 
+  plp.min_quantity,
+  plp.max_quantity
 FROM payment_link_products plp
 JOIN products p ON p.id = plp.product_id
 WHERE plp.payment_link_id = $1
@@ -123,4 +130,53 @@ func (q *Queries) GetProductsForPaymentLink(ctx context.Context, paymentLinkID u
 		return nil, err
 	}
 	return items, nil
+}
+
+const updatePaymentLinkProducts = `-- name: UpdatePaymentLinkProducts :one
+UPDATE payment_link_products 
+SET 
+    product_id=COALESCE($2,product_id),
+    merchant_quantity = COALESCE($3, merchant_quantity),
+    min_quantity = COALESCE($4, min_quantity),
+    max_quantity = COALESCE($5, max_quantity),
+    allow_customer_quantity = COALESCE($6, allow_customer_quantity),
+    updated_at = now()
+WHERE id = $1 And payment_link_id=$7 AND deleted_at IS NULL
+RETURNING id, payment_link_id, product_id, merchant_quantity, allow_customer_quantity, min_quantity, max_quantity, created_at, updated_at, deleted_at
+`
+
+type UpdatePaymentLinkProductsParams struct {
+	ID                    uuid.UUID
+	ProductID             uuid.UUID
+	MerchantQuantity      int32
+	MinQuantity           sql.NullInt64
+	MaxQuantity           sql.NullInt64
+	AllowCustomerQuantity bool
+	PaymentLinkID         uuid.UUID
+}
+
+func (q *Queries) UpdatePaymentLinkProducts(ctx context.Context, arg UpdatePaymentLinkProductsParams) (PaymentLinkProduct, error) {
+	row := q.db.QueryRow(ctx, updatePaymentLinkProducts,
+		arg.ID,
+		arg.ProductID,
+		arg.MerchantQuantity,
+		arg.MinQuantity,
+		arg.MaxQuantity,
+		arg.AllowCustomerQuantity,
+		arg.PaymentLinkID,
+	)
+	var i PaymentLinkProduct
+	err := row.Scan(
+		&i.ID,
+		&i.PaymentLinkID,
+		&i.ProductID,
+		&i.MerchantQuantity,
+		&i.AllowCustomerQuantity,
+		&i.MinQuantity,
+		&i.MaxQuantity,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
 }
