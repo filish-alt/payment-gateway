@@ -127,7 +127,7 @@ func (q *Queries) GetActiveSubMerchantsWithCount(ctx context.Context, parentID u
 const getSplitComparisonSummary = `-- name: GetSplitComparisonSummary :one
 WITH calculated AS (
   SELECT
-    SUM(
+    COALESCE(SUM(
       CASE 
         WHEN pi.created_at >= $1 AND pi.created_at < $2 THEN 
           (pi.amount - COALESCE((
@@ -138,9 +138,9 @@ WITH calculated AS (
           ), 0))::DECIMAL 
         ELSE 0 
       END
-    ) AS current_earning,
+    ), 0)::DECIMAL AS current_earning,
     
-    SUM(
+    COALESCE(SUM(
       CASE 
         WHEN pi.created_at >= $4 AND pi.created_at < $5 THEN 
           (pi.amount - COALESCE((
@@ -151,7 +151,7 @@ WITH calculated AS (
           ), 0))::DECIMAL 
         ELSE 0 
       END
-    ) AS previous_earning
+    ), 0)::DECIMAL AS previous_earning
   FROM payment_intents pi
   WHERE
     pi.status = 'SUCCEEDED'
@@ -181,8 +181,8 @@ type GetSplitComparisonSummaryParams struct {
 }
 
 type GetSplitComparisonSummaryRow struct {
-	CurrentEarning  int64
-	PreviousEarning int64
+	CurrentEarning  decimal.Decimal
+	PreviousEarning decimal.Decimal
 	Diff            int32
 	PercentGrowth   decimal.Decimal
 }
