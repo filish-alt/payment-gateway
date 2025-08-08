@@ -47,6 +47,19 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	}
 
 	switch paymentMethod.Name {
+	case constant.Inverse:
+		// For wallet subscriptions, no provider configuration or API calls needed
+		s.logger.Info(ctx, "Cancelling wallet subscription",
+			zap.String("subscription_id", userSub.ID.String()),
+			zap.String("payment_method_id", userPaymentMethod.ID.String()))
+
+		if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     userPaymentMethod.ID,
+				Status: constant.StatusCancelled,
+			}); err != nil {
+			return nil, err
+		}
 	case constant.Telebirr:
 		c := &s.teleBirrConfig
 		if ok {
