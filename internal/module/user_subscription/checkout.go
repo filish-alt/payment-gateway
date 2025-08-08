@@ -159,7 +159,6 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		constant.EnatBank: s.enatBankCheckout,
 		constant.Telebirr: s.telebirrCheckout,
 		constant.EtSwitch: s.etSwitchCheckout,
-		constant.Inverse:  s.walletCheckout,
 	}
 
 	py, ok := method[paymentMethod.Name]
