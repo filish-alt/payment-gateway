@@ -112,3 +112,8 @@ func (c InitDeposit) Validate() error {
 		),
 	)
 }
+
+type InitDepositResponse struct {
+	ID  uuid.UUID   `json:"id"`
+	URL interface{} `json:"url"`
+}
