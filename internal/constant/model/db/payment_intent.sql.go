@@ -353,6 +353,115 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 	return i, err
 }
 
+const getPaymentIntentsByUserSubscriptionID = `-- name: GetPaymentIntentsByUserSubscriptionID :many
+SELECT pi.id, third_party_payment_id, payment_type, amount, pi.reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, pi.status, split_bill, bill_ref_no, pi.created_at, pi.updated_at, pi.deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, uspm.id, user_subscription_id, payment_method_id, uspm.status, uspm.created_at, uspm.updated_at, uspm.deleted_at, uspm.reason_failed, total_cycles_paid, failed_attempts, last_failed_at, next_retry_at
+FROM payment_intents pi
+JOIN user_subscription_payment_methods uspm ON pi.user_subscription_method_id = uspm.id
+WHERE uspm.user_subscription_id = $1
+  AND pi.deleted_at IS NULL
+ORDER BY pi.created_at DESC
+`
+
+type GetPaymentIntentsByUserSubscriptionIDRow struct {
+	ID                       uuid.UUID
+	ThirdPartyPaymentID      string
+	PaymentType              string
+	Amount                   decimal.Decimal
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              string
+	ReturnUrl                string
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	Status                   PaymentStatus
+	SplitBill                StatusBool
+	BillRefNo                sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                sql.NullTime
+	ExpireAt                 sql.NullTime
+	UserSubscriptionMethodID uuid.NullUUID
+	CustomerID               uuid.UUID
+	MerchantID               uuid.UUID
+	DiscountID               uuid.NullUUID
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
+	PaymentMethodList        []uuid.UUID
+	WalletID                 uuid.NullUUID
+	ID_2                     uuid.UUID
+	UserSubscriptionID       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	Status_2                 SubscriptionStatus
+	CreatedAt_2              time.Time
+	UpdatedAt_2              time.Time
+	DeletedAt_2              sql.NullTime
+	ReasonFailed_2           sql.NullString
+	TotalCyclesPaid          sql.NullInt64
+	FailedAttempts           sql.NullInt32
+	LastFailedAt             sql.NullTime
+	NextRetryAt              sql.NullTime
+}
+
+func (q *Queries) GetPaymentIntentsByUserSubscriptionID(ctx context.Context, userSubscriptionID uuid.UUID) ([]GetPaymentIntentsByUserSubscriptionIDRow, error) {
+	rows, err := q.db.Query(ctx, getPaymentIntentsByUserSubscriptionID, userSubscriptionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetPaymentIntentsByUserSubscriptionIDRow
+	for rows.Next() {
+		var i GetPaymentIntentsByUserSubscriptionIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ThirdPartyPaymentID,
+			&i.PaymentType,
+			&i.Amount,
+			&i.ReasonFailed,
+			&i.CurrencyID,
+			&i.CallbackUrl,
+			&i.ReturnUrl,
+			&i.BranchID,
+			&i.Description,
+			&i.Extra,
+			&i.Status,
+			&i.SplitBill,
+			&i.BillRefNo,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.ExpireAt,
+			&i.UserSubscriptionMethodID,
+			&i.CustomerID,
+			&i.MerchantID,
+			&i.DiscountID,
+			&i.ConfigVersion,
+			&i.ProviderCut,
+			&i.PaymentMethodList,
+			&i.WalletID,
+			&i.ID_2,
+			&i.UserSubscriptionID,
+			&i.PaymentMethodID,
+			&i.Status_2,
+			&i.CreatedAt_2,
+			&i.UpdatedAt_2,
+			&i.DeletedAt_2,
+			&i.ReasonFailed_2,
+			&i.TotalCyclesPaid,
+			&i.FailedAttempts,
+			&i.LastFailedAt,
+			&i.NextRetryAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getTransactionSummaryWithPeriod = `-- name: GetTransactionSummaryWithPeriod :many
 WITH time_periods AS (
   SELECT
