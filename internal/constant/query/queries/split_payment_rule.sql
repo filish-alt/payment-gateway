@@ -55,7 +55,7 @@ ORDER BY period;
 -- name: GetSplitComparisonSummary :one
 WITH calculated AS (
   SELECT
-    SUM(
+    COALESCE(SUM(
       CASE 
         WHEN pi.created_at >= sqlc.arg(current_start_date) AND pi.created_at < sqlc.arg(current_end_date) THEN 
           (pi.amount - COALESCE((
@@ -66,9 +66,9 @@ WITH calculated AS (
           ), 0))::DECIMAL 
         ELSE 0 
       END
-    ) AS current_earning,
+    ), 0)::DECIMAL AS current_earning,
     
-    SUM(
+    COALESCE(SUM(
       CASE 
         WHEN pi.created_at >= sqlc.arg(previous_start_date) AND pi.created_at < sqlc.arg(previous_end_date) THEN 
           (pi.amount - COALESCE((
@@ -79,7 +79,7 @@ WITH calculated AS (
           ), 0))::DECIMAL 
         ELSE 0 
       END
-    ) AS previous_earning
+    ), 0)::DECIMAL AS previous_earning
   FROM payment_intents pi
   WHERE
     pi.status = 'SUCCEEDED'
