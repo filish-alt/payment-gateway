@@ -40,13 +40,62 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 		return nil, err
 	}
 
-	// Get wallet payment method
+	// Get wallet payment method and check status early
 	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
 	if err != nil {
 		return nil, err
 	}
 
-	// Check if already subscribed
+	// Check payment method status first to prevent issues with inactive payment methods
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("wallet payment method is not active")
+		s.logger.Error(ctx,
+			"wallet payment method is not active", zap.String("method status",
+				string(paymentMethod.Status)), zap.Error(err))
+
+		return nil, err
+	}
+
+	// Check payment method support early
+	if paymentMethod.RecurringSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("wallet payment does not support recurring payments")
+		s.logger.Error(ctx,
+			"wallet payment does not support recurring payments", zap.Error(err))
+
+		return nil, err
+	}
+
+	// Check payment method support
+	if paymentMethod.RecurringSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("wallet payment does not support recurring payments")
+		s.logger.Error(ctx,
+			"wallet payment does not support recurring payments", zap.Error(err))
+
+		return nil, err
+	}
+
+	// Check for existing subscription with same product (upgrade/downgrade scenario)
+	existingSubscription, hasExisting, err := s.userSubscriptionPersistence.CheckIfCustomerHaveSubscription(ctx,
+		dto.GetUserSubscriptionByCustomerIDandProductIDParams{
+			CustomerID: userSubscription.Customer.ID,
+			ProductID:  userSubscription.Price.ProductID,
+			PriceID:    userSubscription.Price.ID, // This excludes the current price
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	// Log upgrade/downgrade scenario for different plans
+	if hasExisting && existingSubscription.ID != userSubscription.ID {
+		s.logger.Info(ctx, "Found existing subscription with different plan - allowing upgrade/downgrade",
+			zap.String("customer-id", userSubscription.Customer.ID.String()),
+			zap.String("existing-plan-id", existingSubscription.Price.ID.String()),
+			zap.String("new-plan-id", userSubscription.Price.ID.String()),
+			zap.String("user-id", userID),
+		)
+	}
+
+	// Check if already has an active payment method
 	uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 		ctx,
 		dto.GetusersubscriptionMethodsParams{
@@ -55,11 +104,13 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 		},
 	)
 	if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check existing subscription")
+		s.logger.Error(ctx, "database error while checking existing subscription", zap.Error(err))
 		return nil, err
 	}
 
 	if uspm != nil && uspm.PaymentMethodID == paymentMethod.ID {
-		err := errors.ErrBadRequest.New("You have already subscribed to this subscription plan with wallet payment")
+		err := errors.ErrBadRequest.New("already subscribed")
 		s.logger.Error(ctx, "already subscribed with wallet",
 			zap.Error(err),
 			zap.String("customer-id", userSubscription.Customer.ID.String()),
@@ -68,7 +119,6 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 			zap.String("payment-method", string(paymentMethod.Name)),
 			zap.String("user-id", userID),
 		)
-
 		return nil, err
 	}
 
@@ -115,23 +165,6 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 		err := errors.ErrBadRequest.New("the subscription plan is not active")
 		s.logger.Error(ctx,
 			"the subscription plan is not active", zap.Error(err))
-
-		return nil, err
-	}
-	// Check payment method support
-	if paymentMethod.RecurringSupport != constant.StatusBoolYes {
-		err := errors.ErrBadRequest.New("wallet payment does not support recurring payments")
-		s.logger.Error(ctx,
-			"wallet payment does not support recurring payments", zap.Error(err))
-
-		return nil, err
-	}
-
-	if paymentMethod.Status != constant.StatusActive {
-		err := errors.ErrBadRequest.New("wallet payment method is not active")
-		s.logger.Error(ctx,
-			"wallet payment method is not active", zap.String("method status",
-				string(paymentMethod.Status)), zap.Error(err))
 
 		return nil, err
 	}
@@ -249,20 +282,29 @@ func (s *userSubscription) walletCheckout(
 		return nil, err
 	}
 
-	// Get wallet for payment processing
-	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
+	// Get merchant wallet for receiving payments
+	merchantWallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
-		s.logger.Error(ctx, "failed to get wallet", zap.Error(err))
+		s.logger.Error(ctx, "failed to get merchant wallet", zap.Error(err))
+		return nil, err
+	}
+
+	// Use the user's wallet ID for balance check (not merchant wallet)
+	userWalletID := user.WalletID
+	if userWalletID == "" {
+		err := errors.ErrBadRequest.New("user wallet not found")
+		s.logger.Error(ctx, "user wallet not found", zap.Error(err))
 		return nil, err
 	}
 
 	s.logger.Debug(ctx, "Using wallet for subscription payment",
 		zap.String("user_id", user.SsoID),
 		zap.String("customer_id", subscription.Customer.ID.String()),
-		zap.String("wallet_id", wallet.WalletID))
+		zap.String("user_wallet_id", userWalletID),
+		zap.String("merchant_wallet_id", merchantWallet.WalletID))
 
 	// Check if user has sufficient balance
-	haveSufficientBalance, err := s.userHavesufficientBalance(ctx, wallet.WalletID, totalAmount)
+	haveSufficientBalance, err := s.userHavesufficientBalance(ctx, userWalletID, totalAmount)
 	if err != nil {
 		return nil, err
 	}
@@ -357,14 +399,14 @@ func (s *userSubscription) walletCheckout(
 		CurrencyID:               subscription.Price.CurrencyID,
 		CallBackURL:              subscription.CallBackURL,
 		ReturnURL:                subscription.ReturnURL,
-		BranchID:                 subscription.Price.Product.BranchID,
+		BranchID:                 product.BranchID, // Use the product variable instead of subscription.Price.Product.BranchID
 		Extra:                    subscription.Extra,
 		CustomerID:               subscription.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
 		MerchantID:               subscription.Customer.MerchantID,
 		ConfigVersion:            config.Version,
 		Description:              subscription.Price.Description,
-		WalletID:                 wallet.ID,
+		WalletID:                 merchantWallet.ID,
 	})
 	if err != nil {
 		return nil, err
@@ -393,12 +435,12 @@ func (s *userSubscription) walletCheckout(
 	// but include service fee handling
 	ledgers = append(ledgers, []accounting_client.Ledgers{
 		{
-			AccountID:            wallet.WalletID,                    // Customer wallet (source)
+			AccountID:            userWalletID,                       // Customer wallet (source)
 			CreditDebitIndicator: accounting_client.BalanceTypeDebit, // DEBIT (money leaves)
 			Amount:               totalAmount,
 		},
 		{
-			AccountID:            wallet.WalletID,                     // Merchant wallet (destination)
+			AccountID:            merchantWallet.WalletID,             // Merchant wallet (destination)
 			CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (money arrives)
 			Amount:               merchantRevenue,
 		},
@@ -578,7 +620,7 @@ func (s *userSubscription) calculateFees(
 	}
 
 	totalAmount := subscription.Price.Amount.Add(surCharge).Sub(discountValue)
-	cash := totalAmount.Sub(discountValue)
+	cash := totalAmount // Don't subtract discount again
 
 	// Calculate VAT
 	vatAmount := totalAmount.Sub(discountValue).
