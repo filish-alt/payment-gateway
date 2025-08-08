@@ -1,29 +1,41 @@
-version: '3'
-
+version: "3.9"
 services:
-  db:
-    image: cockroachdb/cockroach
-    container_name: db
-    command: start-single-node --insecure
-    networks:
-      - payment-gateway-network
+  crdb:
+    image: cockroachdb/cockroach:v21.1.11 # Use a stable CockroachDB version.
+    container_name: crdb # Name of the CockroachDB container.
     ports:
-      - "26257:26257"
-      - "8080:8080"   
+      - "26257:26257" # CockroachDB SQL port.
+      - "8085:8080" # CockroachDB Admin UI port.
+    command: ["start-single-node", "--insecure"] # Corrected command for single-node start.
     volumes:
-      - payment_gateway_cockroach_db_store:/cockroach/cockroach-payment-gateway-data
-
-  redis:
-    image: redis
-    container_name: redis
+      - "cockroach-data:/cockroach/cockroach-data" # Volume for CockroachDB data.
     networks:
-      - payment-gateway-network
+      - mynetwork # Ensure it's on the same network.
+
+  init-database:
+    image: cockroachdb/cockroach:v21.1.11
+    container_name: init-database
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "sleep 10 && cockroach sql --insecure --host=crdb -e 'CREATE DATABASE IF NOT EXISTS payment;'"
+    depends_on:
+      - crdb
+    networks:
+      - mynetwork # Ensure it's on the same network.
+
+  2f_redis_cache:
+    image: redis:6.2-alpine
+    container_name: 2f_redis_cache
     ports:
-      - "6379:6379" 
+      - "6379:6379" # Redis port.
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"] # Healthcheck for Redis.
+    command: redis-server --save 20 1 --loglevel warning
+    networks:
+      - mynetwork # Ensure it's on the same network.
 
 volumes:
-  payment_gateway_cockroach_db_store:
+  cockroach-data: # Define the volume for CockroachDB data.
 
 networks:
-  payment-gateway-network:
-    driver: bridge
+  mynetwork: # Define the network for the containers to communicate.
