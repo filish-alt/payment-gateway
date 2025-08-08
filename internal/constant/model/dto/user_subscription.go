@@ -6,6 +6,8 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
+	"github.com/shopspring/decimal"
+
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 )
@@ -274,6 +276,15 @@ type CheckoutSubscription struct {
 type CheckoutSubscriptionForWallet struct {
 	// DiscountCode a code to apply discount
 	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
+}
+
+type WalletCheckoutResponse struct {
+	// Amount is the final amount after applying any discounts
+	Amount decimal.Decimal `json:"amount"`
+	// Status indicates the status of the wallet checkout
+	Status constant.Status `json:"status"`
+	// Message contains any additional information about the checkout
+	Message string `json:"message,omitempty"`
 }
 
 func (c CheckoutSubscription) Validate() error {
