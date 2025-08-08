@@ -10,7 +10,7 @@ import (
 )
 
 func (w *wallet) Deposit(ctx context.Context,
-	ssoID string, param dto.InitDeposit) (interface{}, error) {
+	ssoID string, param dto.InitDeposit) (*dto.InitDepositResponse, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		w.logger.Error(ctx, "invalid Input", zap.Error(err))
@@ -47,14 +47,14 @@ func (w *wallet) Deposit(ctx context.Context,
 	}
 
 	pay, err := w.walletPersistence.CreateTopupPaymentIntent(ctx, dto.InitDeposit{
-		UserID:          ssoID,
-		Amount:          param.Amount,
-		CurrencyID:      param.CurrencyID,
-		Status:          constant.StatusProcessing,
-		PaymentReason:   string(constant.PaymentReasonWALLETTOPUP),
-		PaymentMethodID: param.PaymentMethod,
-		Extra:           param.Extra,
-		ReturnURL:       param.ReturnURL,
+		UserID:        ssoID,
+		Amount:        param.Amount,
+		CurrencyID:    param.CurrencyID,
+		Status:        constant.StatusProcessing,
+		PaymentReason: string(constant.PaymentReasonWALLETTOPUP),
+		PaymentMethod: param.PaymentMethod,
+		Extra:         param.Extra,
+		ReturnURL:     param.ReturnURL,
 	})
 	if err != nil {
 		return nil, err
@@ -93,5 +93,8 @@ func (w *wallet) Deposit(ctx context.Context,
 		return nil, err
 	}
 
-	return res, nil
+	return &dto.InitDepositResponse{
+		ID:  pay.ID,
+		URL: res,
+	}, nil
 }
