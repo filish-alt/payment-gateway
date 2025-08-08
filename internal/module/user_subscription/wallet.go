@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -14,29 +15,114 @@ import (
 	"go.uber.org/zap"
 )
 
-// walletCheckout processes wallet-based subscription checkout
-func (s *userSubscription) walletCheckout(
-	ctx context.Context,
-	subscriptionMethod dto.UserSubscriptionPaymentMethod,
-	subscription dto.UserSubscription,
-	// flat discount value
-	discountValue decimal.Decimal,
-) (interface{}, error) {
-	s.logger.Info(ctx, "Checkout subscription with wallet",
-		zap.Any("Subscription ID:", subscription.ID),
-		zap.String("Customer ID:", subscription.Customer.ID.String()))
+// CheckoutSubscriptionForWallet processes wallet-based subscription checkout with PIN validation
+func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
+	id string, userID string, param dto.CheckoutSubscriptionForWallet) (interface{}, error) {
+	sID, err := uuid.Parse(id)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid subscription id")
+		s.logger.Error(ctx, "invalid subscription id",
+			zap.Error(err),
+			zap.String("subscription-id", id))
 
-	// Get wallet payment method details
+		return nil, err
+	}
+	user, err := s.userPersistence.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	userSubscription, err := s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx,
+		dto.GetUserSubscriptionByIDParams{
+			ID: sID,
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	// Get wallet payment method
 	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
 	if err != nil {
 		return nil, err
 	}
 
-	if paymentMethod.WebSupport != constant.StatusBoolYes {
-		err := errors.ErrBadRequest.New("wallet payment method does not support web payment")
+	// Check if already subscribed
+	uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
+		ctx,
+		dto.GetusersubscriptionMethodsParams{
+			UserSubscriptionID: userSubscription.ID,
+			Status:             constant.StatusActive,
+		},
+	)
+	if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+		return nil, err
+	}
+
+	if uspm != nil && uspm.PaymentMethodID == paymentMethod.ID {
+		err := errors.ErrBadRequest.New("You have already subscribed to this subscription plan with wallet payment")
+		s.logger.Error(ctx, "already subscribed with wallet",
+			zap.Error(err),
+			zap.String("customer-id", userSubscription.Customer.ID.String()),
+			zap.String("product-id", userSubscription.Price.ProductID.String()),
+			zap.String("plan-id", userSubscription.Price.ID.String()),
+			zap.String("payment-method", string(paymentMethod.Name)),
+			zap.String("user-id", userID),
+		)
+
+		return nil, err
+	}
+
+	if userSubscription.Status == constant.StatusFailed ||
+		userSubscription.Status == constant.StatusCancelling ||
+		userSubscription.Status == constant.StatusExpired {
+		err := errors.ErrBadRequest.New("unable to checkout: subscription is in failed, cancelling, or expired state")
+		s.logger.Error(ctx, "subscription is in invalid state for checkout",
+			zap.Error(err),
+			zap.String("subscription-status", string(userSubscription.Status)),
+			zap.String("subscription-id", userSubscription.ID.String()))
+
+		return nil, err
+	}
+	if userSubscription.Status == constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("your request is being processed")
+		s.logger.Error(ctx, "userSubscription is on process",
+			zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
+
+		return nil, err
+	}
+	if userSubscription.TotalCyclesPaid != 0 {
+		uspm, err = s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
+			ctx,
+			dto.GetusersubscriptionMethodsParams{
+				UserSubscriptionID: userSubscription.ID,
+				Status:             constant.StatusProcessing,
+			},
+		)
+		if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
+			return nil, err
+		}
+
+		if uspm != nil {
+			err := errors.ErrBadRequest.New("your request is being processed")
+			s.logger.Error(ctx, "userSubscription is on process",
+				zap.Any("subscription-id", userSubscription.ID), zap.Error(err))
+
+			return nil, err
+		}
+	}
+	// Check if the price plan is not active
+	if userSubscription.Price.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the subscription plan is not active")
 		s.logger.Error(ctx,
-			"wallet payment method does not support web payment",
-			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+			"the subscription plan is not active", zap.Error(err))
+
+		return nil, err
+	}
+	// Check payment method support
+	if paymentMethod.RecurringSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("wallet payment does not support recurring payments")
+		s.logger.Error(ctx,
+			"wallet payment does not support recurring payments", zap.Error(err))
 
 		return nil, err
 	}
@@ -50,40 +136,94 @@ func (s *userSubscription) walletCheckout(
 		return nil, err
 	}
 
-	// Get user information for wallet access
-	userID, ok := ctx.Value("x-user-id").(string)
-	if !ok {
-		err := errors.ErrAuthError.New("user not authenticated")
-		s.logger.Error(ctx, "user not authenticated for wallet payment",
-			zap.String("subscription_id", subscription.ID.String()))
-		return nil, err
-	}
-
-	// Get customer wallet from subscription (customers have wallets associated)
-	// For subscription payments, we use the customer's wallet
-	customerWallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
-	if err != nil {
-		s.logger.Error(ctx, "failed to get customer wallet", zap.Error(err))
-		return nil, err
-	}
-
-	// Verify user is authorized for this customer's wallet
-	userUUID, err := uuid.Parse(userID)
-	if err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid user id")
-		s.logger.Error(ctx, "invalid user id", zap.Error(err))
-		return nil, err
-	}
-
-	ssoUser, err := s.sso.GetUserByID(ctx, userUUID)
+	// Create UserSubscription payment method
+	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.
+		CreateUserSubscriptionPaymentMethod(ctx,
+			dto.CreateUserSubscriptionMethodsParams{
+				UserSubscriptionID: userSubscription.ID,
+				PaymentMethodID:    paymentMethod.ID,
+				Status:             constant.StatusProcessing,
+			})
 	if err != nil {
 		return nil, err
 	}
 
-	s.logger.Debug(ctx, "Using customer wallet for subscription payment",
-		zap.String("user_id", ssoUser.ID),
-		zap.String("customer_id", subscription.Customer.ID.String()),
-		zap.String("wallet_id", customerWallet.WalletID))
+	// Update UserSubscription status to processing
+	if userSubscription.TotalCyclesPaid == 0 {
+		if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
+			ID:     userSubscription.ID,
+			Status: constant.StatusProcessing,
+		}); err != nil {
+			return nil, err
+		}
+	}
+
+	// Calculate discount
+	discountValue, err := s.calculateDiscountesubscription(ctx,
+		param.DiscountCode,
+		paymentMethod.ID,
+		*userSubscription,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// Process wallet payment
+	result, err := s.walletCheckout(ctx,
+		*userSubscriptionPaymentMethod,
+		*userSubscription,
+		*user,
+		discountValue,
+	)
+	if err != nil {
+		// Revert subscription status on failure
+		if err := s.RevertUserSubscriptionStatus(ctx,
+			userSubscriptionPaymentMethod.ID,
+			*userSubscription,
+			err.Error(),
+			constant.Inverse,
+			userSubscriptionPaymentMethod.PaymentMethodID,
+			userSubscription.Customer.MerchantID,
+			userSubscription.Customer.PhoneNumber,
+		); err != nil {
+			s.logger.Error(ctx, "Failed to revert subscription status", zap.Error(err))
+		}
+
+		return nil, err
+	}
+
+	return result, nil
+}
+
+// walletCheckout processes wallet-based subscription checkout
+// WalletCheckoutResponse represents the response from a wallet checkout operation
+type WalletCheckoutResponse struct {
+	PaymentIntentID    uuid.UUID       `json:"payment_intent_id"`
+	TransactionID      uuid.UUID       `json:"transaction_id"`
+	Status             constant.Status `json:"status"`
+	Amount             decimal.Decimal `json:"amount"`
+	TotalCyclesPaid    int64           `json:"total_cycles_paid"`
+	SubscriptionStatus constant.Status `json:"subscription_status"`
+	Message            string          `json:"message"`
+}
+
+func (s *userSubscription) walletCheckout(
+	ctx context.Context,
+	subscriptionMethod dto.UserSubscriptionPaymentMethod,
+	subscription dto.UserSubscription,
+	// flat discount value
+	user dto.Users,
+	discountValue decimal.Decimal,
+) (*WalletCheckoutResponse, error) {
+	s.logger.Info(ctx, "Checkout subscription with wallet",
+		zap.Any("Subscription ID:", subscription.ID),
+		zap.String("Customer ID:", subscription.Customer.ID.String()))
+
+	// Get wallet payment method details
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
+	if err != nil {
+		return nil, err
+	}
 
 	// Get configuration for fees
 	config, err := s.config.GetConfig(ctx)
@@ -101,16 +241,28 @@ func (s *userSubscription) walletCheckout(
 		serviceFee = merchant.ServiceFee
 	}
 
-	surCharge := decimal.Zero
-	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
-		surCharge = subscription.Price.Amount.Mul(
-			serviceFee.Div(decimal.NewFromInt(100)))
+	// Calculate fees and total amount
+	totalAmount, serviceFeeNet, vatAmount, merchantRevenue, err := s.calculateFees(
+		subscription, serviceFee, config, discountValue,
+	)
+	if err != nil {
+		return nil, err
 	}
 
-	totalAmount := subscription.Price.Amount.Add(surCharge).Sub(discountValue)
+	// Get wallet for payment processing
+	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		s.logger.Error(ctx, "failed to get wallet", zap.Error(err))
+		return nil, err
+	}
+
+	s.logger.Debug(ctx, "Using wallet for subscription payment",
+		zap.String("user_id", user.SsoID),
+		zap.String("customer_id", subscription.Customer.ID.String()),
+		zap.String("wallet_id", wallet.WalletID))
 
 	// Check if user has sufficient balance
-	haveSufficientBalance, err := s.userHavesufficientBalance(ctx, customerWallet.WalletID, totalAmount)
+	haveSufficientBalance, err := s.userHavesufficientBalance(ctx, wallet.WalletID, totalAmount)
 	if err != nil {
 		return nil, err
 	}
@@ -118,36 +270,13 @@ func (s *userSubscription) walletCheckout(
 	if !haveSufficientBalance {
 		err := errors.ErrInsufficientBalance.New("user does not have sufficient balance")
 		s.logger.Error(ctx, "user does not have sufficient balance",
-			zap.Error(err), zap.String("user-id", ssoUser.ID),
+			zap.Error(err), zap.String("user-id", user.SsoID),
 			zap.String("subscription-id", subscription.ID.String()))
 		return nil, err
 	}
 
-	// Get merchant wallet
-	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
-	if err != nil {
-		return nil, err
-	}
-
-	// Create payment intent for the subscription
-	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		Status:                   constant.StatusAccountingTransactionPending,
-		ThirdPartyPaymentID:      subscription.ThirdPartyID,
-		UserSubscriptionMethodID: subscriptionMethod.ID,
-		PaymentType:              constant.PaymentTypeRecurring,
-		Amount:                   totalAmount,
-		CurrencyID:               subscription.Price.CurrencyID,
-		CallBackURL:              subscription.CallBackURL,
-		ReturnURL:                subscription.ReturnURL,
-		BranchID:                 subscription.Price.Product.BranchID,
-		Extra:                    subscription.Extra,
-		CustomerID:               subscription.Customer.ID,
-		SplitBill:                constant.StatusBoolNO,
-		MerchantID:               subscription.Customer.MerchantID,
-		ConfigVersion:            config.Version,
-		Description:              subscription.Price.Description,
-		WalletID:                 wallet.ID,
-	})
+	// Get product and check for existing subscription once
+	product, err := s.productPersistence.GetProductByID(ctx, subscription.Price.ProductID, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -163,6 +292,33 @@ func (s *userSubscription) walletCheckout(
 		return nil, err
 	}
 
+	// Calculate subscription periods
+	var existingSub *dto.UserSubscription
+	if hasExisting {
+		existingSub = existingSubscription
+	}
+	periodStart, periodEnd, nextPayment, err := s.calculateSubscriptionPeriods(
+		subscription, product, existingSub, false,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// Update subscription with new dates
+	updateSubscriptionParam := dto.UserSubscription{
+		ID:                  subscription.ID,
+		Status:              constant.StatusActive,
+		CurrentPeriodStart:  periodStart,
+		CurrentPeriodEnd:    periodEnd,
+		NextPaymentExpected: nextPayment,
+	}
+
+	_, err = s.userSubscriptionPersistence.UpdateUserSubscription(ctx, updateSubscriptionParam)
+	if err != nil {
+		return nil, err
+	}
+
+	// Handle existing subscription cancellation if needed
 	if hasExisting && existingSubscription.ID != subscription.ID {
 		s.logger.Info(ctx, "Cancelling existing subscription for upgrade/downgrade",
 			zap.String("existing_subscription_id", existingSubscription.ID.String()),
@@ -191,27 +347,31 @@ func (s *userSubscription) walletCheckout(
 		}
 	}
 
-	// Generate unique provider transaction ID for wallet payments
-	providerTransID := uuid.NewString()
-
-	// Check if transaction with this ID already exists (duplicate prevention)
-	transactionExists, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
-		ProviderTransID: providerTransID,
-		PaymentMethodID: paymentMethod.ID,
+	// Create payment intent for the subscription
+	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		Status:                   constant.StatusAccountingTransactionPending,
+		ThirdPartyPaymentID:      subscription.ThirdPartyID,
+		UserSubscriptionMethodID: subscriptionMethod.ID,
+		PaymentType:              constant.PaymentTypeRecurring,
+		Amount:                   totalAmount,
+		CurrencyID:               subscription.Price.CurrencyID,
+		CallBackURL:              subscription.CallBackURL,
+		ReturnURL:                subscription.ReturnURL,
+		BranchID:                 subscription.Price.Product.BranchID,
+		Extra:                    subscription.Extra,
+		CustomerID:               subscription.Customer.ID,
+		SplitBill:                constant.StatusBoolNO,
+		MerchantID:               subscription.Customer.MerchantID,
+		ConfigVersion:            config.Version,
+		Description:              subscription.Price.Description,
+		WalletID:                 wallet.ID,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	if transactionExists {
-		err := errors.ErrBadRequest.New("transaction already exists for this wallet payment")
-		s.logger.Error(ctx, "duplicate transaction attempt detected",
-			zap.Error(err),
-			zap.String("provider_trans_id", providerTransID),
-			zap.String("subscription_id", subscription.ID.String()))
-		return nil, err
-	}
-
+	// Generate unique provider transaction ID for wallet payments
+	providerTransID := uuid.NewString()
 	// Create transaction record
 	trX, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
 		ProviderTransID: providerTransID,
@@ -226,28 +386,16 @@ func (s *userSubscription) walletCheckout(
 		return nil, err
 	}
 
-	// Build comprehensive accounting ledgers similar to ConfirmUserSubscriptionPaymentCallBack
+	// Build comprehensive accounting ledgers
 	ledgers := []accounting_client.Ledgers{}
-
-	// Calculate fees and VAT (similar to callback function)
-	cash := totalAmount.Sub(discountValue)
-	vatAmount := totalAmount.Sub(discountValue).
-		Mul(serviceFee.Div(decimal.NewFromFloat(100))).
-		Mul(config.Vat.Div(decimal.NewFromFloat(100)))
-
-	// Service fee without VAT
-	serviceFeeNet := totalAmount.Sub(discountValue).
-		Mul(serviceFee.Div(decimal.NewFromFloat(100))).Sub(vatAmount)
 
 	// For wallet payments, we use simplified accounting (wallet-to-wallet)
 	// but include service fee handling
-	merchantRevenue := cash.Sub(serviceFeeNet).Sub(vatAmount)
-
 	ledgers = append(ledgers, []accounting_client.Ledgers{
 		{
-			AccountID:            customerWallet.WalletID,            // Customer wallet (source)
+			AccountID:            wallet.WalletID,                    // Customer wallet (source)
 			CreditDebitIndicator: accounting_client.BalanceTypeDebit, // DEBIT (money leaves)
-			Amount:               cash,
+			Amount:               totalAmount,
 		},
 		{
 			AccountID:            wallet.WalletID,                     // Merchant wallet (destination)
@@ -339,20 +487,10 @@ func (s *userSubscription) walletCheckout(
 		return nil, err
 	}
 
-	// Update subscription status based on cycle count
-	var subscriptionStatus constant.Status
-	if subscriptionMethod.TotalCyclesPaid == 0 {
-		// First payment - activate subscription
-		subscriptionStatus = constant.StatusActive
-	} else {
-		// Subsequent payment - keep current status (usually already active)
-		subscriptionStatus = subscription.Status
-	}
-
-	// Update the main subscription record
+	// Update subscription to active state
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 		ID:     subscription.ID,
-		Status: subscriptionStatus,
+		Status: constant.StatusActive,
 	}); err != nil {
 		return nil, err
 	}
@@ -380,18 +518,81 @@ func (s *userSubscription) walletCheckout(
 	s.logger.Info(ctx, "Wallet subscription checkout completed successfully",
 		zap.String("subscription_id", subscription.ID.String()),
 		zap.String("payment_intent_id", paymentIntent.ID.String()),
-		zap.String("user_id", userID),
+		zap.String("user_id", user.SsoID),
 		zap.Int64("total_cycles_paid", subscriptionMethod.TotalCyclesPaid+1))
 
-	return map[string]interface{}{
-		"payment_intent_id":   paymentIntent.ID,
-		"transaction_id":      trX.ID,
-		"status":              constant.StatusSucceeded,
-		"amount":              totalAmount,
-		"total_cycles_paid":   subscriptionMethod.TotalCyclesPaid + 1,
-		"subscription_status": subscriptionStatus,
-		"message":             "Subscription payment successful",
+	return &WalletCheckoutResponse{
+		PaymentIntentID:    paymentIntent.ID,
+		TransactionID:      trX.ID,
+		Status:             constant.StatusSucceeded,
+		Amount:             totalAmount,
+		TotalCyclesPaid:    subscriptionMethod.TotalCyclesPaid + 1,
+		SubscriptionStatus: constant.StatusActive,
+		Message:            "Subscription payment successful",
 	}, nil
+}
+
+// calculateSubscriptionPeriods calculates subscription period dates
+func (s *userSubscription) calculateSubscriptionPeriods(
+	subscription dto.UserSubscription,
+	product *dto.Product,
+	existingSubscription *dto.UserSubscription,
+	isRecurring bool,
+) (time.Time, time.Time, time.Time, error) {
+	now := time.Now()
+	var periodStart, periodEnd, nextPayment time.Time
+
+	if isRecurring {
+		// For recurring payments, start from the end of current period
+		periodStart = subscription.CurrentPeriodEnd
+		periodEnd = periodStart.Add(utils.CalculateDuration(subscription.Price.Frequency, subscription.Price.FrequencyInterval))
+		nextPayment = periodEnd
+	} else {
+		// For new subscriptions, start from now
+		periodStart = now
+		periodEnd = now.Add(utils.CalculateDuration(subscription.Price.Frequency, subscription.Price.FrequencyInterval))
+		nextPayment = periodEnd
+	}
+
+	// Handle upgrade policy if applicable
+	if existingSubscription != nil && product.UpgradePolicy == constant.UpgradePolicyAdded &&
+		existingSubscription.Status == constant.StatusActive {
+		periodEnd = periodEnd.Add(time.Until(existingSubscription.CurrentPeriodEnd))
+		nextPayment = nextPayment.Add(time.Until(existingSubscription.NextPaymentExpected))
+	}
+
+	return periodStart, periodEnd, nextPayment, nil
+}
+
+// calculateFees calculates service fees, VAT, and total amount for a subscription payment
+func (s *userSubscription) calculateFees(
+	subscription dto.UserSubscription,
+	serviceFee decimal.Decimal,
+	config *dto.Config,
+	discountValue decimal.Decimal,
+) (decimal.Decimal, decimal.Decimal, decimal.Decimal, decimal.Decimal, error) {
+	surCharge := decimal.Zero
+	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = subscription.Price.Amount.Mul(
+			serviceFee.Div(decimal.NewFromInt(100)))
+	}
+
+	totalAmount := subscription.Price.Amount.Add(surCharge).Sub(discountValue)
+	cash := totalAmount.Sub(discountValue)
+
+	// Calculate VAT
+	vatAmount := totalAmount.Sub(discountValue).
+		Mul(serviceFee.Div(decimal.NewFromFloat(100))).
+		Mul(config.Vat.Div(decimal.NewFromFloat(100)))
+
+	// Service fee without VAT
+	serviceFeeNet := totalAmount.Sub(discountValue).
+		Mul(serviceFee.Div(decimal.NewFromFloat(100))).Sub(vatAmount)
+
+	// Calculate merchant revenue
+	merchantRevenue := cash.Sub(serviceFeeNet).Sub(vatAmount)
+
+	return totalAmount, serviceFeeNet, vatAmount, merchantRevenue, nil
 }
 
 // userHavesufficientBalance checks if user has sufficient balance for the payment
@@ -407,153 +608,6 @@ func (s *userSubscription) userHavesufficientBalance(ctx context.Context,
 	}
 
 	return true, nil
-}
-
-// CheckoutSubscriptionForWallet processes wallet-based subscription checkout with PIN validation
-func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
-	id string, userID string, param dto.CheckoutSubscriptionForWallet) (interface{}, error) {
-	if err := param.Validate(); err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid wallet checkout subscription data")
-		s.logger.Error(ctx, "invalid wallet checkout subscription data",
-			zap.Any("checkout subscription data", param), zap.Error(err))
-
-		return nil, err
-	}
-
-	sID, err := uuid.Parse(id)
-	if err != nil {
-		err := errors.ErrInvalidUserInput.Wrap(err, "invalid subscription id")
-		s.logger.Error(ctx, "invalid subscription id",
-			zap.Error(err),
-			zap.String("subscription-id", id))
-
-		return nil, err
-	}
-
-	userSubscription, err := s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx,
-		dto.GetUserSubscriptionByIDParams{
-			ID: sID,
-		})
-	if err != nil {
-		return nil, err
-	}
-
-	// Get wallet payment method
-	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
-	if err != nil {
-		return nil, err
-	}
-
-	// Check if already subscribed
-	uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
-		ctx,
-		dto.GetusersubscriptionMethodsParams{
-			UserSubscriptionID: userSubscription.ID,
-			Status:             constant.StatusActive,
-		},
-	)
-	if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
-		return nil, err
-	}
-
-	if uspm != nil && uspm.PaymentMethodID == paymentMethod.ID {
-		err := errors.ErrBadRequest.New("You have already subscribed to this subscription plan with wallet payment")
-		s.logger.Error(ctx, "already subscribed with wallet",
-			zap.Error(err),
-			zap.String("customer-id", userSubscription.Customer.ID.String()),
-			zap.String("product-id", userSubscription.Price.ProductID.String()),
-			zap.String("plan-id", userSubscription.Price.ID.String()),
-		)
-
-		return nil, err
-	}
-
-	if userSubscription.Status == constant.StatusFailed ||
-		userSubscription.Status == constant.StatusCancelling ||
-		userSubscription.Status == constant.StatusExpired {
-		err := errors.ErrBadRequest.New("unable to checkout: subscription is in failed, cancelling, or expired state")
-		s.logger.Error(ctx, "subscription is in invalid state for checkout",
-			zap.Error(err),
-			zap.String("subscription-status", string(userSubscription.Status)),
-			zap.String("subscription-id", userSubscription.ID.String()))
-
-		return nil, err
-	}
-
-	// Check payment method support
-	if paymentMethod.RecurringSupport != constant.StatusBoolYes {
-		err := errors.ErrBadRequest.New("wallet payment does not support recurring payments")
-		s.logger.Error(ctx,
-			"wallet payment does not support recurring payments", zap.Error(err))
-
-		return nil, err
-	}
-
-	if paymentMethod.Status != constant.StatusActive {
-		err := errors.ErrBadRequest.New("wallet payment method is not active")
-		s.logger.Error(ctx,
-			"wallet payment method is not active", zap.String("method status",
-				string(paymentMethod.Status)), zap.Error(err))
-
-		return nil, err
-	}
-
-	// Create UserSubscription payment method
-	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.
-		CreateUserSubscriptionPaymentMethod(ctx,
-			dto.CreateUserSubscriptionMethodsParams{
-				UserSubscriptionID: userSubscription.ID,
-				PaymentMethodID:    paymentMethod.ID,
-				Status:             constant.StatusProcessing,
-			})
-	if err != nil {
-		return nil, err
-	}
-
-	// Update UserSubscription status to processing
-	if userSubscription.TotalCyclesPaid == 0 {
-		if _, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
-			ID:     userSubscription.ID,
-			Status: constant.StatusProcessing,
-		}); err != nil {
-			return nil, err
-		}
-	}
-
-	// Calculate discount
-	discountValue, err := s.calculateDiscountesubscription(ctx,
-		param.DiscountCode,
-		paymentMethod.ID,
-		*userSubscription,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	// Process wallet payment
-	result, err := s.walletCheckout(ctx,
-		*userSubscriptionPaymentMethod,
-		*userSubscription,
-		discountValue,
-	)
-	if err != nil {
-		// Revert subscription status on failure
-		if err := s.RevertUserSubscriptionStatus(ctx,
-			userSubscriptionPaymentMethod.ID,
-			*userSubscription,
-			err.Error(),
-			constant.Inverse,
-			userSubscriptionPaymentMethod.PaymentMethodID,
-			userSubscription.Customer.MerchantID,
-			userSubscription.Customer.PhoneNumber,
-		); err != nil {
-			s.logger.Error(ctx, "Failed to revert subscription status", zap.Error(err))
-		}
-
-		return nil, err
-	}
-
-	return result, nil
 }
 
 // InitiateRecurringPaymentsWithWallet handles automatic recurring payments for wallet subscriptions
@@ -600,6 +654,29 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 			zap.Error(err),
 			zap.String("subscription_id", subscription.ID.String()),
 			zap.String("wallet_id", customerWallet.WalletID))
+		return err
+	}
+
+	// Calculate subscription periods for recurring payment
+	periodStart, periodEnd, nextPayment, err := s.calculateSubscriptionPeriods(
+		subscription, product, nil, true,
+	)
+	if err != nil {
+		return err
+	}
+
+	// Update subscription with new dates
+	updateSubscriptionParam := dto.UserSubscription{
+		ID:                  subscription.ID,
+		Status:              constant.StatusActive,
+		CurrentPeriodStart:  periodStart,
+		CurrentPeriodEnd:    periodEnd,
+		NextPaymentExpected: nextPayment,
+	}
+
+	// Update subscription
+	_, err = s.userSubscriptionPersistence.UpdateUserSubscription(ctx, updateSubscriptionParam)
+	if err != nil {
 		return err
 	}
 
