@@ -190,141 +190,153 @@ func (s *userSubscription) processSubscription(
 		surCharge = subscription.Price.Amount.Mul(serviceFee.Div(decimal.NewFromInt(100)))
 	}
 
-	// Get provider configuration
-	providerConfig, providerCut, isCustom, err := s.getProviderConfig(ctx,
-		paymentMethod.Name,
-		paymentMethod.ID,
-		subscription.Customer.MerchantID)
-	if err != nil {
-		logger.Error(ctx, "Failed to get provider config",
-			zap.Error(err),
-			zap.String("payment_provider", string(paymentMethod.Name)))
+	var providerConfig any
+	var providerCut decimal.Decimal
+	var isCustom bool
 
-		return err
-	}
-
-	logger = logger.With(zap.Bool("is_custom_config", isCustom))
-
-	// Get wallet information
-	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
-	if err != nil {
-		logger.Error(ctx, "Failed to get primary wallet", zap.Error(err))
-		return err
-	}
-
-	switch c := providerConfig.(type) {
-	case *state.TLConfig:
-		if err := s.checkServiceHealth(ctx, c.DDMUrl.DDMURL); err != nil {
-			return err
-		}
-
-		paymentIntent, err := s.initiatePayment(ctx,
-			subscription,
-			surCharge,
-			userSubscriptionPaymentMethod,
-			product,
-			config,
-			wallet,
-			providerCut,
-		)
+	// Handle wallet payments separately - no provider config needed
+	if paymentMethod.Name == constant.Inverse {
+		// For wallet payments, we don't need provider config and there's no provider cut
+		providerConfig = nil
+		providerCut = decimal.Zero
+		isCustom = false
+	} else {
+		// For other payment methods, get provider configuration
+		providerConfig, providerCut, isCustom, err = s.getProviderConfig(ctx,
+			paymentMethod.Name,
+			paymentMethod.ID,
+			subscription.Customer.MerchantID)
 		if err != nil {
+			logger.Error(ctx, "Failed to get provider config",
+				zap.Error(err),
+				zap.String("payment_provider", string(paymentMethod.Name)))
 			return err
 		}
 
-		s.InitiateRecurringPaymentsWithTeleBirr(ctx,
-			*paymentIntent,
-			subscription,
-			c,
-		)
-	case *state.EtSwitchConfig:
-		if err := s.checkServiceHealth(ctx, c.BaseURL+c.RecurringRequestPath); err != nil {
-			return err
-		}
+		logger = logger.With(zap.Bool("is_custom_config", isCustom))
 
-		paymentIntent, err := s.initiatePayment(ctx,
-			subscription,
-			surCharge,
-			userSubscriptionPaymentMethod,
-			product,
-			config,
-			wallet,
-			providerCut,
-		)
+		// Get wallet information
+		wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
 		if err != nil {
+			logger.Error(ctx, "Failed to get primary wallet", zap.Error(err))
 			return err
 		}
 
-		s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, c, isCustom)
-	case *state.AirtimeConfig:
-		if err := s.checkServiceHealth(ctx, c.SDPChargeURL); err != nil {
-			return err
-		}
+		switch c := providerConfig.(type) {
+		case *state.TLConfig:
+			if err := s.checkServiceHealth(ctx, c.DDMUrl.DDMURL); err != nil {
+				return err
+			}
 
-		paymentIntent, err := s.initiatePayment(ctx,
-			subscription,
-			surCharge,
-			userSubscriptionPaymentMethod,
-			product,
-			config,
-			wallet,
-			providerCut,
-		)
-		if err != nil {
-			return err
-		}
-
-		s.InitiateRecurringPaymentsWithAirtime(ctx, subscription,
-			*paymentIntent, c, isCustom)
-	case nil:
-		// Handle wallet payments (Inverse) - no external provider config needed
-		if paymentMethod.Name == constant.Inverse {
-			logger.Info(ctx, "Processing wallet recurring payment")
-
-			if err := s.InitiateRecurringPaymentsWithWallet(ctx,
+			paymentIntent, err := s.initiatePayment(ctx,
 				subscription,
+				surCharge,
 				userSubscriptionPaymentMethod,
 				product,
 				config,
 				wallet,
-				surCharge,
-				serviceFee,
-			); err != nil {
-				logger.Error(ctx, "Failed to initiate wallet recurring payment", zap.Error(err))
-
-				// Update retry mechanism on failure
-				if retryErr := s.updateRetryMechanismAfterFailure(ctx,
-					userSubscriptionPaymentMethod.FailedAttempts,
-					userSubscriptionPaymentMethod.ID,
-					err.Error()); retryErr != nil {
-					logger.Error(ctx, "Failed to update retry mechanism after wallet payment failure", zap.Error(retryErr))
-				}
-
+				providerCut,
+			)
+			if err != nil {
 				return err
 			}
-		} else {
-			errMsg := fmt.Sprintf("Payment provider configuration not found for: %s", paymentMethod.Name)
+
+			s.InitiateRecurringPaymentsWithTeleBirr(ctx,
+				*paymentIntent,
+				subscription,
+				c,
+			)
+		case *state.EtSwitchConfig:
+			if err := s.checkServiceHealth(ctx, c.BaseURL+c.RecurringRequestPath); err != nil {
+				return err
+			}
+
+			paymentIntent, err := s.initiatePayment(ctx,
+				subscription,
+				surCharge,
+				userSubscriptionPaymentMethod,
+				product,
+				config,
+				wallet,
+				providerCut,
+			)
+			if err != nil {
+				return err
+			}
+
+			s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, c, isCustom)
+		case *state.AirtimeConfig:
+			if err := s.checkServiceHealth(ctx, c.SDPChargeURL); err != nil {
+				return err
+			}
+
+			paymentIntent, err := s.initiatePayment(ctx,
+				subscription,
+				surCharge,
+				userSubscriptionPaymentMethod,
+				product,
+				config,
+				wallet,
+				providerCut,
+			)
+			if err != nil {
+				return err
+			}
+
+			s.InitiateRecurringPaymentsWithAirtime(ctx, subscription,
+				*paymentIntent, c, isCustom)
+		case nil:
+			// Handle wallet payments (Inverse) - no external provider config needed
+			if paymentMethod.Name == constant.Inverse {
+				logger.Info(ctx, "Processing wallet recurring payment")
+
+				if err := s.InitiateRecurringPaymentsWithWallet(ctx,
+					subscription,
+					userSubscriptionPaymentMethod,
+					product,
+					config,
+					wallet,
+					surCharge,
+					serviceFee,
+				); err != nil {
+					logger.Error(ctx, "Failed to initiate wallet recurring payment", zap.Error(err))
+
+					// Update retry mechanism on failure
+					if retryErr := s.updateRetryMechanismAfterFailure(ctx,
+						userSubscriptionPaymentMethod.FailedAttempts,
+						userSubscriptionPaymentMethod.ID,
+						err.Error()); retryErr != nil {
+						logger.Error(ctx, "Failed to update retry mechanism after wallet payment failure", zap.Error(retryErr))
+					}
+
+					return err
+				}
+			} else {
+				errMsg := fmt.Sprintf("Payment provider configuration not found for: %s", paymentMethod.Name)
+				logger.Error(ctx, errMsg)
+
+				if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
+					userSubscriptionPaymentMethod.ID, errMsg); err != nil {
+					logger.Error(ctx, "Failed to update retry mechanism after config error", zap.Error(err))
+				}
+
+				return errors.ErrBadRequest.New(errMsg)
+			}
+		default:
+			errMsg := fmt.Sprintf("Unsupported payment provider: %s", paymentMethod.Name)
 			logger.Error(ctx, errMsg)
 
+			// Update retry info and continue with other subscriptions
 			if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
 				userSubscriptionPaymentMethod.ID, errMsg); err != nil {
-				logger.Error(ctx, "Failed to update retry mechanism after config error", zap.Error(err))
+				logger.Error(ctx, "Failed to update retry mechanism after unsupported provider error", zap.Error(err))
 			}
 
 			return errors.ErrBadRequest.New(errMsg)
 		}
-	default:
-		errMsg := fmt.Sprintf("Unsupported payment provider: %s", paymentMethod.Name)
-		logger.Error(ctx, errMsg)
 
-		// Update retry info and continue with other subscriptions
-		if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
-			userSubscriptionPaymentMethod.ID, errMsg); err != nil {
-			logger.Error(ctx, "Failed to update retry mechanism after unsupported provider error", zap.Error(err))
-		}
-
-		return errors.ErrBadRequest.New(errMsg)
+		return nil
 	}
-
 	return nil
 }
 
@@ -505,6 +517,7 @@ func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx contex
 			},
 		}, s.logger)
 	}
+	return
 }
 func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Context) {
 	uscancell, err := s.userSubscriptionPersistence.GetUserSubscriptionsToBeCancelled(ctx)
