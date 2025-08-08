@@ -17,7 +17,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/dongri/phonenumber"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -210,17 +209,7 @@ func (u *user) GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo,
 		return nil, err
 	}
 
-	userID, err := uuid.Parse(userInfo.ID)
-	if err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "invalid user id from sso")
-		u.log.Error(ctx, "invalid id was found from sso response",
-			zap.Error(err),
-			zap.Any("user-id", userInfo.Sub))
-
-		return nil, err
-	}
-
-	ok, err := u.userPersistence.UserExists(ctx, userID)
+	ok, err := u.userPersistence.UserExists(ctx, userInfo.ID)
 	if err != nil {
 		return nil, err
 	}

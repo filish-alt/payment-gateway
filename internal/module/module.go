@@ -220,7 +220,6 @@ type User interface {
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }
-
 type Permission interface {
 	GetAllPermissions(ctx context.Context, authParam opa.Request) ([]opa.Permission, error)
 	ListDomainPermissions(ctx context.Context) ([]dto.UserPermissions, error)
@@ -251,6 +250,11 @@ type PaymentIntent interface {
 		merchantID string,
 		req dto.PaymentTypeSummaryByMerchantQuery,
 	) (*dto.PaymentTypeSummaryByMerchantResponse, error)
+	GetSplitDashboard(
+		ctx context.Context,
+		merchantID string,
+		req dto.SplitDashboardQuery,
+	) (*dto.SplitDashboardResponse, error)
 }
 
 type Asset interface {
@@ -291,8 +295,7 @@ type Callback interface {
 	TiggerCallbackByID(ctx context.Context, callbackID, domain string) error
 }
 type Account interface {
-	GetAccountDetail(ctx context.Context, merchantID, domain,
-		userID string) (*dto.AccountDetail, error)
+	GetAccountDetail(ctx context.Context, merchantID, domain string) (*dto.AccountDetail, error)
 	ListAllTransactions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) (*response.Response, error)
 }
@@ -319,7 +322,7 @@ type Wallet interface {
 	TransferBalance(ctx context.Context,
 		fromMerchantID string,
 		param dto.CreateWalletTransfer) (*dto.WalletTransfer, error)
-	Deposit(ctx context.Context, ssoID string, param dto.InitDeposit) (interface{}, error)
+	Deposit(ctx context.Context, param dto.InitDeposit) (interface{}, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

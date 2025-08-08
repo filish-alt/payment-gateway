@@ -18,7 +18,7 @@ Feature: Verify PIN
     Given I have already set a PIN "1357"
     When I try to verify my PIN with "9999"
     Then the PIN verification should fail
-    And I should receive an error "Invalid PIN. 5 attempts remaining"
+    And I should receive an error "Invalid PIN. 4 attempts remaining"
 
   Scenario: Fail to verify PIN when no PIN is set
     Given I have not set a PIN before

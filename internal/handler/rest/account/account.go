@@ -59,18 +59,7 @@ func (a *account) GetAccountDetails(c *gin.Context) {
 		return
 	}
 
-	userID, ok := ctx.Value("x-user-id").(string)
-	if userID == "" || !ok {
-		err := errors.ErrInvalidUserInput.New("unable to fetch user ID")
-		a.logger.Error(ctx, "unable to fetch user ID", zap.Error(err),
-			zap.Any("user-id", userID))
-
-		_ = c.Error(err)
-
-		return
-	}
-
-	res, err := a.module.GetAccountDetail(ctx, mID, domain, userID)
+	res, err := a.module.GetAccountDetail(ctx, mID, domain)
 	if err != nil {
 		_ = c.Error(err)
 		return

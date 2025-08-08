@@ -23,7 +23,7 @@ import (
 //	@Failure		400				{object}	doc.ErrorResponse	"Invalid request format or missing fields"
 //	@Failure		401				{object}	doc.ErrorResponse	"Unauthorized - user is not authenticated"
 //	@Failure		500				{object}	doc.ErrorResponse	"Internal server error"
-//	@Router			/user/deposit [post]
+//	@Router			/deposit [post]
 //	@Security		BearerAuth
 func (w *wallet) Deposit(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), w.contextTimeout)
@@ -39,18 +39,8 @@ func (w *wallet) Deposit(c *gin.Context) {
 		return
 	}
 
-	// Extract user ID from context
-	ssoID, ok := ctx.Value("x-user-id").(string)
-	if !ok || ssoID == "" {
-		err := errors.ErrInvalidUserInput.New("missing or invalid SSO user ID in context")
-		w.logger.Error(ctx, "Failed to extract SSO user ID", zap.Error(err))
-		_ = c.Error(err)
-
-		return
-	}
-
 	// Call the business logic to process the deposit
-	data, err := w.module.Deposit(ctx, ssoID, req)
+	data, err := w.module.Deposit(ctx, req)
 	if err != nil {
 		_ = c.Error(err)
 		return

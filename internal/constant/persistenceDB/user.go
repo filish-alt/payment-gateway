@@ -33,17 +33,20 @@ type SystemUsers struct {
 }
 
 type UserWithInfo struct {
-	ID             uuid.UUID      `json:"id,omitempty"`
-	FirstName      sql.NullString `json:"first_name,omitempty"`
-	MiddleName     sql.NullString `json:"middle_name,omitempty"`
-	LastName       sql.NullString `json:"last_name,omitempty"`
-	Phone          sql.NullString `json:"phone,omitempty"`
-	Email          sql.NullString `json:"email,omitempty"`
-	Gender         sql.NullString `json:"gender,omitempty"`
-	ProfilePicture sql.NullString `json:"profile_picture,omitempty"`
-	Status         string         `json:"status,omitempty"`
-	CreatedAt      time.Time      `json:"created_at,omitempty"`
-	UpdatedAt      sql.NullTime   `json:"updated_at,omitempty"`
+	ID                   uuid.UUID      `json:"id,omitempty"`
+	SsoID                string         `json:"sso_id,omitempty"`
+	FirstName            sql.NullString `json:"first_name,omitempty"`
+	MiddleName           sql.NullString `json:"middle_name,omitempty"`
+	LastName             sql.NullString `json:"last_name,omitempty"`
+	Phone                sql.NullString `json:"phone,omitempty"`
+	Email                sql.NullString `json:"email,omitempty"`
+	Gender               sql.NullString `json:"gender,omitempty"`
+	ProfilePicture       sql.NullString `json:"profile_picture,omitempty"`
+	Status               string         `json:"status,omitempty"`
+	CreatedAt            time.Time      `json:"created_at,omitempty"`
+	UpdatedAt            sql.NullTime   `json:"updated_at,omitempty"`
+	WalletID             sql.NullString `json:"wallet_id,omitempty"`
+	PGReceivableWalletID sql.NullString `json:"pg_receivable_wallet_id,omitempty"`
 }
 
 func (q *PersistenceDB) GetUsers(
@@ -175,12 +178,16 @@ func (q *PersistenceDB) GetUsers(
 	}, nil
 }
 
-func (q *PersistenceDB) GetUserByID(ctx context.Context, id uuid.UUID) (UserWithInfo, error) {
+func (q *PersistenceDB) GetUserByID(ctx context.Context, id string) (UserWithInfo, error) {
 	var getUserByID = `
 	SELECT 
 	u.id,
+	u.sso_id,
 	u.status, 
-	u.created_at, 
+	u.created_at,
+	u.updated_at,
+	u.wallet_id,
+	u.pg_receivable_wallet_id,
 	ssou.first_name as first_name,
 	ssou.middle_name as middle_name,
 	ssou.last_name as last_name,
@@ -199,8 +206,12 @@ func (q *PersistenceDB) GetUserByID(ctx context.Context, id uuid.UUID) (UserWith
 
 	err := row.Scan(
 		&i.ID,
+		&i.SsoID,
 		&i.Status,
 		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.WalletID,
+		&i.PGReceivableWalletID,
 		&i.FirstName,
 		&i.MiddleName,
 		&i.LastName,

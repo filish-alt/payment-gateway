@@ -83,21 +83,22 @@ func (s SetPinRequest) Validate() error {
 				return nil
 			})),
 		validation.Field(&s.ConfirmPin,
-			validation.Required.Error("confirm PIN is required"),
-			validation.By(func(value interface{}) error {
-				confirmNePIN, ok := value.(string)
-				if !ok {
-					return errors.New("confirm new pin must be string type")
-				}
+			validation.When(s.Pin != "",
+				validation.Required.Error("confirm PIN is required"),
+				validation.By(func(value interface{}) error {
+					confirmNePIN, ok := value.(string)
+					if !ok {
+						return errors.New("confirm new pin must be string type")
+					}
 
-				if s.Pin != "" {
 					if confirmNePIN != s.Pin {
 						return errors.New("PINs do not match")
 					}
-				}
 
-				return nil
-			}),
+					return nil
+				},
+				),
+			),
 		))
 }
 
