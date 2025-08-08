@@ -221,6 +221,14 @@ WHERE d.id =  @discount_id
       (COALESCE((SELECT total_usage_count FROM discount_usage), 0) + 1))
   ));
 
+-- name: GetPaymentIntentsByUserSubscriptionID :many
+SELECT *
+FROM payment_intents pi
+JOIN user_subscription_payment_methods uspm ON pi.user_subscription_method_id = uspm.id
+WHERE uspm.user_subscription_id = $1
+  AND pi.deleted_at IS NULL
+ORDER BY pi.created_at DESC;
+
 -- name: GetTransactionSummaryWithPeriod :many
 WITH time_periods AS (
   SELECT
