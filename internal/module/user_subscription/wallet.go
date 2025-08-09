@@ -27,6 +27,7 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 
 		return nil, err
 	}
+
 	user, err := s.userPersistence.GetUserByID(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -106,6 +107,7 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 	if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to check existing subscription")
 		s.logger.Error(ctx, "database error while checking existing subscription", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -119,6 +121,7 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 			zap.String("payment-method", string(paymentMethod.Name)),
 			zap.String("user-id", userID),
 		)
+
 		return nil, err
 	}
 
@@ -133,6 +136,7 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 
 		return nil, err
 	}
+
 	if userSubscription.Status == constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("your request is being processed")
 		s.logger.Error(ctx, "userSubscription is on process",
@@ -140,6 +144,7 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 
 		return nil, err
 	}
+
 	if userSubscription.TotalCyclesPaid != 0 {
 		uspm, err = s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 			ctx,
@@ -275,12 +280,9 @@ func (s *userSubscription) walletCheckout(
 	}
 
 	// Calculate fees and total amount
-	totalAmount, serviceFeeNet, vatAmount, merchantRevenue, err := s.calculateFees(
+	totalAmount, serviceFeeNet, vatAmount, merchantRevenue := s.calculateFees(
 		subscription, serviceFee, config, discountValue,
 	)
-	if err != nil {
-		return nil, err
-	}
 
 	// Get merchant wallet for receiving payments
 	merchantWallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
@@ -294,6 +296,7 @@ func (s *userSubscription) walletCheckout(
 	if userWalletID == "" {
 		err := errors.ErrBadRequest.New("user wallet not found")
 		s.logger.Error(ctx, "user wallet not found", zap.Error(err))
+
 		return nil, err
 	}
 
@@ -314,11 +317,13 @@ func (s *userSubscription) walletCheckout(
 		s.logger.Error(ctx, "user does not have sufficient balance",
 			zap.Error(err), zap.String("user-id", user.SsoID),
 			zap.String("subscription-id", subscription.ID.String()))
+
 		return nil, err
 	}
 
 	// Get product and check for existing subscription once
-	product, err := s.productPersistence.GetProductByID(ctx, subscription.Price.ProductID, subscription.Customer.MerchantID)
+	product, err := s.productPersistence.GetProductByID(ctx,
+		subscription.Price.ProductID, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
 	}
@@ -339,12 +344,10 @@ func (s *userSubscription) walletCheckout(
 	if hasExisting {
 		existingSub = existingSubscription
 	}
-	periodStart, periodEnd, nextPayment, err := s.calculateSubscriptionPeriods(
+
+	periodStart, periodEnd, nextPayment := s.calculateSubscriptionPeriods(
 		subscription, product, existingSub, false,
 	)
-	if err != nil {
-		return nil, err
-	}
 
 	// Update subscription with new dates
 	updateSubscriptionParam := dto.UserSubscription{
@@ -580,19 +583,22 @@ func (s *userSubscription) calculateSubscriptionPeriods(
 	product *dto.Product,
 	existingSubscription *dto.UserSubscription,
 	isRecurring bool,
-) (time.Time, time.Time, time.Time, error) {
+) (time.Time, time.Time, time.Time) {
 	now := time.Now()
+
 	var periodStart, periodEnd, nextPayment time.Time
 
 	if isRecurring {
 		// For recurring payments, start from the end of current period
 		periodStart = subscription.CurrentPeriodEnd
-		periodEnd = periodStart.Add(utils.CalculateDuration(subscription.Price.Frequency, subscription.Price.FrequencyInterval))
+		periodEnd = periodStart.Add(utils.CalculateDuration(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 		nextPayment = periodEnd
 	} else {
 		// For new subscriptions, start from now
 		periodStart = now
-		periodEnd = now.Add(utils.CalculateDuration(subscription.Price.Frequency, subscription.Price.FrequencyInterval))
+		periodEnd = now.Add(utils.CalculateDuration(
+			subscription.Price.Frequency, subscription.Price.FrequencyInterval))
 		nextPayment = periodEnd
 	}
 
@@ -603,7 +609,7 @@ func (s *userSubscription) calculateSubscriptionPeriods(
 		nextPayment = nextPayment.Add(time.Until(existingSubscription.NextPaymentExpected))
 	}
 
-	return periodStart, periodEnd, nextPayment, nil
+	return periodStart, periodEnd, nextPayment
 }
 
 // calculateFees calculates service fees, VAT, and total amount for a subscription payment
@@ -612,7 +618,7 @@ func (s *userSubscription) calculateFees(
 	serviceFee decimal.Decimal,
 	config *dto.Config,
 	discountValue decimal.Decimal,
-) (decimal.Decimal, decimal.Decimal, decimal.Decimal, decimal.Decimal, error) {
+) (decimal.Decimal, decimal.Decimal, decimal.Decimal, decimal.Decimal) {
 	surCharge := decimal.Zero
 	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
 		surCharge = subscription.Price.Amount.Mul(
@@ -634,7 +640,7 @@ func (s *userSubscription) calculateFees(
 	// Calculate merchant revenue
 	merchantRevenue := cash.Sub(serviceFeeNet).Sub(vatAmount)
 
-	return totalAmount, serviceFeeNet, vatAmount, merchantRevenue, nil
+	return totalAmount, serviceFeeNet, vatAmount, merchantRevenue
 }
 
 // userHavesufficientBalance checks if user has sufficient balance for the payment
@@ -696,16 +702,14 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 			zap.Error(err),
 			zap.String("subscription_id", subscription.ID.String()),
 			zap.String("wallet_id", customerWallet.WalletID))
+
 		return err
 	}
 
 	// Calculate subscription periods for recurring payment
-	periodStart, periodEnd, nextPayment, err := s.calculateSubscriptionPeriods(
+	periodStart, periodEnd, nextPayment := s.calculateSubscriptionPeriods(
 		subscription, product, nil, true,
 	)
-	if err != nil {
-		return err
-	}
 
 	// Update subscription with new dates
 	updateSubscriptionParam := dto.UserSubscription{
@@ -829,6 +833,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 			"unable to make recurring transaction on accounting system")
 		s.logger.Error(ctx,
 			"unable to make recurring transaction on accounting system", zap.Error(err))
+
 		return err
 	}
 
