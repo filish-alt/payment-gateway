@@ -47,8 +47,10 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(c *gin.Context) {
 	userID, ok := ctx.Value("x-user-id").(string)
 	if !ok {
 		err := errors.ErrAuthError.New("user not authenticated")
+
 		s.logger.Error(ctx, "user not authenticated for wallet subscription checkout")
 		_ = c.Error(err)
+
 		return
 	}
 

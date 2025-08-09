@@ -440,6 +440,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 			s.logger.Error(ctx, "Failed to cancel wallet subscription payment method",
 				zap.Error(err),
 				zap.String("subscription_payment_method_id", uspm.ID.String()))
+
 			return
 		}
 
