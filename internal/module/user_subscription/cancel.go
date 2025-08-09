@@ -151,7 +151,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		Status:             constant.StatusProcessing,
 		CallBackAction:     cbs.Type,
 		Source:             cbs.Source,
-		MerchantID:         us.Customer.MerchantID,
+		MerchantID:         userSub.Customer.MerchantID,
 		UserSubscriptionID: us.ID,
 		PaymentProvider:    paymentMethod.Name,
 		Locked:             constant.StatusBoolNO,
