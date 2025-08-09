@@ -341,6 +341,7 @@ func (c *customer) GetCustomerTransactions(ctx context.Context,
 
 		return nil, nil, err
 	}
+
 	user, ok := utils.GetUserFromContext(ctx)
 	if !ok {
 		err := errors.ErrAuthError.New("user not authorized")

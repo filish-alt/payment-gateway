@@ -158,8 +158,10 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.
 	if !ok {
 		err := errors.ErrAuthError.New("user sso id not found")
 		s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+
 		return err
 	}
+
 	parsedPhone := phonenumber.Parse(user.Phone, "ET")
 	if param.Filter != "" {
 		param.Filter = pagewave.AddFilter(

@@ -189,7 +189,7 @@ func (w *walletSubscriptionInitialTest) theWalletPaymentMethodIsActiveAndSupport
 	w.walletPaymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    paymentMethodName,
-		Name:                     constant.PaymentProvider(strings.ToUpper(paymentMethodName)), // Use uppercase for payment method name
+		Name:                     constant.PaymentProvider(strings.ToUpper(paymentMethodName)),
 		Status:                   constant.StatusActive,
 		WebSupport:               constant.StatusBoolYes,
 		BillSupport:              constant.StatusBoolYes,
