@@ -312,7 +312,7 @@ type Wallet interface {
 	TransferBalance(ctx context.Context,
 		fromMerchantID string,
 		param dto.CreateWalletTransfer) (*dto.WalletTransfer, error)
-	Deposit(ctx context.Context, ssoID string, param dto.InitDeposit) (*dto.InitDepositResponse, error)
+	Deposit(ctx context.Context, param dto.InitDeposit) (*dto.InitDepositResponse, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

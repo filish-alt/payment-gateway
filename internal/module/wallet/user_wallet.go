@@ -11,7 +11,7 @@ import (
 )
 
 func (w *wallet) Deposit(ctx context.Context,
-	ssoID string, param dto.InitDeposit) (*dto.InitDepositResponse, error) {
+	param dto.InitDeposit) (*dto.InitDepositResponse, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		w.logger.Error(ctx, "invalid Input", zap.Error(err))
@@ -51,7 +51,7 @@ func (w *wallet) Deposit(ctx context.Context,
 	}
 
 	pay, err := w.walletPersistence.CreateTopupPaymentIntent(ctx, dto.InitDeposit{
-		UserID:        ssoID,
+		UserID:        user.SsoID,
 		Amount:        param.Amount,
 		CurrencyID:    param.CurrencyID,
 		Status:        constant.StatusProcessing,

@@ -19,12 +19,12 @@ import (
 //	@Accept			json
 //	@Accept			x-www-form-urlencoded
 //	@Produce		json
-//	@Param			id				path		string										true	"Subscription ID"
-//	@Param			subscription	body		dto.CheckoutSubscriptionForWallet			true	"Wallet subscription checkout details"
-//	@Success		201				{object}	response.Response{data=interface{}}			"Successful wallet checkout"
-//	@Failure		400				{object}	response.ErrorResponse						"Bad Request"
-//	@Failure		401				{object}	response.ErrorResponse						"Unauthorized"
-//	@Failure		500				{object}	response.ErrorResponse						"Internal Server Error"
+//	@Param			id				path		string								true	"Subscription ID"
+//	@Param			subscription	body		dto.CheckoutSubscriptionForWallet	true	"Wallet subscription checkout details"
+//	@Success		201				{object}	response.Response{data=interface{}}	"Successful wallet checkout"
+//	@Failure		400				{object}	response.ErrorResponse				"Bad Request"
+//	@Failure		401				{object}	response.ErrorResponse				"Unauthorized"
+//	@Failure		500				{object}	response.ErrorResponse				"Internal Server Error"
 //	@Router			/subscriptions/{id}/checkout_wallet [post]
 //	@security		BearerAuth
 func (s *userSubscription) CheckoutSubscriptionForWallet(c *gin.Context) {
