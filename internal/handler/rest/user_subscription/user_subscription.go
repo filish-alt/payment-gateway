@@ -150,11 +150,12 @@ func (s *userSubscription) GetUserSubscription(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string						false	"merchant id"
-//	@param			id				path		string						false	"subscription id"
-//	@param			subscription	body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
-//	@Success		200				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
-//	@Failure		400,401,500,404	{object}	doc.ErrorResponse	"bad request"
+//	@param			X-Device-Fingerprint	header		string						false	"Unique device fingerprint or id"
+//	@param			merchant_id				path		string						false	"merchant id"
+//	@param			id						path		string						false	"subscription id"
+//	@param			subscription			body		dto.CancelUserSubscriptions	true	"cancel user subscrption detail"
+//	@Success		200						{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
+//	@Failure		400,401,500,404			{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions/{id}/cancel [patch]
 //	@Router			/internal/subscriptions/{id}/cancel [patch]
 //	@Router			/merchants/{merchant_id}/subscriptions/{id}/cancel [patch]
@@ -263,9 +264,10 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 //	@Tags			user-subscriptions
 //	@Accept			json
 //	@Produce		json
-//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
-//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@param			X-Device-Fingerprint	header		string					true	"Unique device fingerprint or id"
+//	@param			filter_param			query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200						{object}	doc.SuccessResponse{data=[]dto.UserSubscriptionDetail,meta_data=doc.MetaData}
+//	@Failure		400,401,500				{object}	doc.ErrorResponse	"bad request"
 //	@Router			/subscriptions [get]
 //	@security		BearerAuth
 func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {

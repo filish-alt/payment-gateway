@@ -232,6 +232,21 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authorize(),
 			},
 		},
+
+		{
+			Method:  http.MethodGet,
+			Path:    "split-bill/summary",
+			Handler: handler.GetSplitDashboard,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.ViewDashboardOverview],
+		},
 	}
+
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
 }

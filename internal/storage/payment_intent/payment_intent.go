@@ -550,3 +550,86 @@ func (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Cont
 		PaymentMethods:    paymentMethods,
 	}, nil
 }
+
+func (p *paymentIntentPersistence) GetSplitDashboard(
+	ctx context.Context,
+	merchantID uuid.UUID,
+	q dto.SplitDashboardQuery,
+) (*dto.SplitDashboardResponse, error) {
+	graphRows, err := p.persistenceQueries.GetSplitGraphData(ctx, db.GetSplitGraphDataParams{
+		MerchantID: merchantID,
+		StartDate:  q.CurrentStartDate,
+		EndDate:    q.CurrentEndDate,
+		GroupBy:    q.PeriodType,
+	})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get graph data")
+		p.logger.Error(ctx,
+			"unable to get split payment graph data", zap.Error(err))
+
+		return nil, err
+	}
+
+	graph := make([]dto.SplitGraphEntry, 0, len(graphRows))
+	for _, row := range graphRows {
+		graph = append(graph, dto.SplitGraphEntry{
+			Period:      row.Period,
+			MainEarning: row.MainEarning,
+		})
+	}
+
+	//  Comparison Summary
+	summaryRow, err := p.persistenceQueries.GetSplitComparisonSummary(ctx,
+		db.GetSplitComparisonSummaryParams{
+			MerchantID:        merchantID,
+			CurrentStartDate:  q.CurrentStartDate,
+			CurrentEndDate:    q.CurrentEndDate,
+			PreviousStartDate: q.PreviousStartDate,
+			PreviousEndDate:   q.PreviousEndDate,
+		})
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get summary comparison")
+		p.logger.Error(ctx,
+			"unable to get summary comparison", zap.Error(err))
+
+		return nil, err
+	}
+
+	summary := dto.SplitComparisonSummary{
+		CurrentEarning:  summaryRow.CurrentEarning,
+		PreviousEarning: summaryRow.PreviousEarning,
+		Diff:            summaryRow.Diff,
+		PercentGrowth:   summaryRow.PercentGrowth,
+	}
+
+	// Sub-merchants
+	subs, err := p.persistenceQueries.GetActiveSubMerchantsWithCount(ctx, merchantID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get sub-merchants")
+		p.logger.Error(ctx,
+			"unable to get sub-merchants", zap.Error(err))
+
+		return nil, err
+	}
+
+	subMerchants := make([]dto.ActiveSubMerchant, 0, len(subs))
+
+	var count int64
+	for _, sm := range subs {
+		count = sm.ActiveSubMerchantsCount
+		subMerchants = append(subMerchants, dto.ActiveSubMerchant{
+			MerchantID:   sm.MerchantID,
+			Name:         sm.Name,
+			Email:        sm.Email,
+			PhoneNumber:  sm.PhoneNumber,
+			MerchantName: sm.MerchantName.String,
+		})
+	}
+
+	return &dto.SplitDashboardResponse{
+		GraphEntries:            graph,
+		Summary:                 summary,
+		ActiveSubMerchantsCount: count,
+		ActiveSubMerchants:      subMerchants,
+	}, nil
+}

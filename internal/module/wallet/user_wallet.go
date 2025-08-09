@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform/utils"
 
 	"go.uber.org/zap"
 )
@@ -41,8 +42,11 @@ func (w *wallet) Deposit(ctx context.Context,
 		return nil, err
 	}
 
-	user, err := w.userPersistence.GetUserByID(ctx, ssoID)
-	if err != nil {
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		w.logger.Error(ctx, "user not authorized", zap.Error(err))
+
 		return nil, err
 	}
 

@@ -430,6 +430,13 @@ func (s *listUserSubscriptionsTest) iAmLoggedInAsACustomerUser() error {
 	}
 
 	s.acc, err = sso.GetAccessTokenFor(user, &s.Platform.SSO)
+	if err != nil {
+		return err
+	}
+
+	_, err = s.Module.Auth.HandleSession(context.Background(), user, dto.ClientInfo{
+		DeviceFingerprint: "test-device-fingerprint",
+	})
 
 	return err
 }
@@ -438,6 +445,7 @@ func (s *listUserSubscriptionsTest) theUserSendGetListOfCustomerSubscriptionsReq
 	s.apiTest.Method = http.MethodGet
 	s.apiTest.SetHeader("Content-Type", "application/json")
 	s.apiTest.SetHeader("Authorization", "Bearer "+s.acc)
+	s.apiTest.SetHeader("X-Device-Fingerprint", "test-device-fingerprint")
 	// send the request
 	s.apiTest.SendRequest()
 

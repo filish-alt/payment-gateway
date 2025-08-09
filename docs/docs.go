@@ -885,6 +885,7 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {},
                                         "meta_data": {}
+<<<<<<< HEAD
                                     }
                                 }
                             ]
@@ -960,6 +961,8 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {},
                                         "meta_data": {}
+=======
+>>>>>>> origin/main
                                     }
                                 }
                             ]
@@ -1705,6 +1708,76 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/deposit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an authenticated user to deposit funds into their wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Deposit to User Wallet",
+                "parameters": [
+                    {
+                        "description": "Deposit request payload",
+                        "name": "depositRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitDeposit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Deposit"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request format or missing fields",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - user is not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -2564,7 +2637,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -3168,6 +3241,7 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {},
                                         "meta_data": {}
+<<<<<<< HEAD
                                     }
                                 }
                             ]
@@ -3243,6 +3317,8 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {},
                                         "meta_data": {}
+=======
+>>>>>>> origin/main
                                     }
                                 }
                             ]
@@ -3948,6 +4024,12 @@ const docTemplate = `{
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -6520,7 +6602,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -9183,6 +9265,89 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/split-bill/summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns graph entries, summary, and active sub-merchants for a merchant",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Split Dashboard"
+                ],
+                "summary": "Get split dashboard",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Comparison period type (DAY, WEEK, MONTH)",
+                        "name": "period_type",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date of the current period (ISO 8601 format)",
+                        "name": "current_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date of the current period (ISO 8601 format)",
+                        "name": "current_end",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date of the previous period (ISO 8601 format)",
+                        "name": "previous_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date of the previous period (ISO 8601 format)",
+                        "name": "previous_end",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SplitDashboardResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/subscriptions": {
             "get": {
                 "security": [
@@ -9369,6 +9534,12 @@ const docTemplate = `{
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "merchant id",
@@ -10803,6 +10974,13 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
                         "description": "Filter holds an array of object of type Filter",
                         "name": "filter",
                         "in": "query"
@@ -10903,6 +11081,12 @@ const docTemplate = `{
                 ],
                 "summary": "Cancel Subscription",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "subscription id",
@@ -11977,7 +12161,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/dto.Discount"
+                                                "$ref": "#/definitions/dto.DiscountList"
                                             }
                                         },
                                         "meta_data": {
@@ -14062,7 +14246,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/transaction": {
+        "/transactions": {
             "get": {
                 "security": [
                     {
@@ -14077,10 +14261,17 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Transaction"
+                    "Customers"
                 ],
-                "summary": "Get list of all transactions",
+                "summary": "Get list of customer transactions",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique device fingerprint or id",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
                     {
                         "type": "string",
                         "description": "Filter holds an array of object of type Filter",
@@ -14237,6 +14428,7 @@ const docTemplate = `{
                 }
             }
         },
+<<<<<<< HEAD
         "/user/deposit": {
             "post": {
                 "security": [
@@ -14307,6 +14499,8 @@ const docTemplate = `{
                 }
             }
         },
+=======
+>>>>>>> origin/main
         "/users/permissions": {
             "get": {
                 "security": [
@@ -15102,6 +15296,26 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "description": "Timestamp when the account was last updated.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ActiveSubMerchant": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "merchant_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone_number": {
                     "type": "string"
                 }
             }
@@ -16285,7 +16499,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "is_automatic": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -16409,7 +16628,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "is_automatic": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "max_budget": {
                     "description": "MaxBudget refers maximum_budget to apply to the discount",
@@ -16908,7 +17132,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "is_automatic": {
-                    "$ref": "#/definitions/constant.StatusBool"
+                    "description": "IsAutomatic indicates whether the discount is an automatic (non-code) discount.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "merchant_id": {
                     "description": "merchant_id refers merchant owns the discount",
@@ -17921,6 +18150,57 @@ const docTemplate = `{
                 },
                 "pin": {
                     "description": "The new PIN to be set (4 digits).",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SplitComparisonSummary": {
+            "type": "object",
+            "properties": {
+                "current_earning": {
+                    "type": "integer"
+                },
+                "diff": {
+                    "type": "integer"
+                },
+                "percent_growth": {
+                    "type": "number"
+                },
+                "previous_earning": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.SplitDashboardResponse": {
+            "type": "object",
+            "properties": {
+                "active_sub_merchants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ActiveSubMerchant"
+                    }
+                },
+                "active_sub_merchants_count": {
+                    "type": "integer"
+                },
+                "graph_entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SplitGraphEntry"
+                    }
+                },
+                "summary": {
+                    "$ref": "#/definitions/dto.SplitComparisonSummary"
+                }
+            }
+        },
+        "dto.SplitGraphEntry": {
+            "type": "object",
+            "properties": {
+                "main_earning": {
+                    "type": "number"
+                },
+                "period": {
                     "type": "string"
                 }
             }

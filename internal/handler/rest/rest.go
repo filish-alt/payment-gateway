@@ -131,6 +131,7 @@ type PaymentIntent interface {
 	GetTransactionSummary(c *gin.Context)
 	GetPaymentTypeSummaryByMerchant(c *gin.Context)
 	ConfirmPaymentIntentForWallet(c *gin.Context)
+	GetSplitDashboard(c *gin.Context)
 }
 
 type Asset interface {
