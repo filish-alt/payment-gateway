@@ -259,7 +259,7 @@ func (w *WalletCancelTest) aUserSubscribesToWalletServiceWithThirdPartyId(thirdP
 	} else {
 		priceIndex = 1 // Period end cancel plan
 	}
-	
+
 	w.userSubscription = dto.UserSubscription{
 		ID:           uuid.New(),
 		Price:        dto.Price{ID: w.price[priceIndex].ID},
@@ -323,6 +323,7 @@ func (w *WalletCancelTest) iAmLoggedInAsACustomer() error {
 
 	var err error
 	w.accessToken, err = sso.GetAccessTokenFor(ssoID, &w.Platform.SSO)
+
 	return err
 }
 
@@ -346,6 +347,7 @@ func (w *WalletCancelTest) userRequestsCancellationViaMerchantDomain() error {
 	w.apiTest.SetHeader("Content-Type", "application/json")
 
 	w.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -370,6 +372,7 @@ func (w *WalletCancelTest) userRequestsCancellationViaUserDomain() error {
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
 
 	w.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -485,6 +488,7 @@ func (w *WalletCancelTest) InitializeScenario(ctx *godog.ScenarioContext) {
 			w.Logger.Error(ctx, "error while truncating tables", zap.Error(err))
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }
