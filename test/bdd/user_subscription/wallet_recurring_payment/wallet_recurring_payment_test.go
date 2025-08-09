@@ -162,7 +162,8 @@ func (w *WalletRecurringPayment) aMerchantWithAnActiveWalletSystem() error {
 	return nil
 }
 
-func (w *WalletRecurringPayment) theWalletPaymentMethodIsActiveAndSupportsRecurringPayments(paymentMethodName string) error {
+func (w *WalletRecurringPayment) theWalletPaymentMethodIsActiveAndSupportsRecurringPayments(
+	paymentMethodName string) error {
 	w.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "Inverse",
@@ -369,7 +370,8 @@ func (w *WalletRecurringPayment) theProductHasTheFollowingSubscriptionPlans(plan
 	return nil
 }
 
-func (w *WalletRecurringPayment) customersWithActiveWalletSubscriptionsFromTheAbovePlansWithSuccessfulFirstPayments(customerCount int) error {
+func (w *WalletRecurringPayment) customersWithActiveWalletSubscriptionsFromTheAbovePlansWithSuccessfulFirstPayments(
+	customerCount int) error {
 	for i := 0; i < customerCount; i++ {
 		// Create user subscription
 		userSubscription := UserSubscription{
@@ -442,11 +444,9 @@ func (w *WalletRecurringPayment) paymentIntentsShouldBeCreatedForAllWalletSubscr
 	// For wallet (inverse) payments, the system processes them directly without creating payment intents
 	// Since the payment method doesn't require payment initiation, we'll verify that the subscriptions
 	// were processed by checking if the recurring payment process completed successfully
-	
 	// The wallet recurring payment process should handle the transactions internally
 	// We can verify this by checking that the user subscription payment methods are still active
 	// and the subscription processing was successful
-	
 	for _, userSubPaymentMethod := range w.userSubscriptionPaymentMethod {
 		// Verify the user subscription payment method still exists and is active
 		rows, err := w.Conn.Query(
@@ -462,10 +462,11 @@ func (w *WalletRecurringPayment) paymentIntentsShouldBeCreatedForAllWalletSubscr
 		if !rows.Next() {
 			return fmt.Errorf("subscription payment method %s should still exist after processing", userSubPaymentMethod.ID)
 		}
-		
+
 		// For wallet payments, we expect the transactions to be processed directly
 		// rather than through payment intents, since the logs show they are being skipped
-		w.Logger.Info(context.Background(), fmt.Sprintf("Wallet subscription payment method %s processed successfully", userSubPaymentMethod.ID))
+		w.Logger.Info(context.Background(),
+			fmt.Sprintf("Wallet subscription payment method %s processed successfully", userSubPaymentMethod.ID))
 	}
 
 	return nil
@@ -517,21 +518,29 @@ func (w *WalletRecurringPayment) theSubscriptionStatusesShouldRemain(expectedSta
 
 func (w *WalletRecurringPayment) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a merchant with an active wallet system$`, w.aMerchantWithAnActiveWalletSystem)
-	ctx.Step(`^the wallet payment method "([^"]*)" is active and supports recurring payments$`, w.theWalletPaymentMethodIsActiveAndSupportsRecurringPayments)
-	ctx.Step(`^customers have sufficient wallet balance for recurring payments$`, w.customersHaveSufficientWalletBalanceForRecurringPayments)
+	ctx.Step(`^the wallet payment method "([^"]*)" is active and supports recurring payments$`,
+		w.theWalletPaymentMethodIsActiveAndSupportsRecurringPayments)
+	ctx.Step(`^customers have sufficient wallet balance for recurring payments$`,
+		w.customersHaveSufficientWalletBalanceForRecurringPayments)
 	ctx.Step(`^the product has the following subscription plans:$`, w.theProductHasTheFollowingSubscriptionPlans)
-	ctx.Step(`^(\d+) customers with active wallet subscriptions from the above plans with successful first payments$`, w.customersWithActiveWalletSubscriptionsFromTheAbovePlansWithSuccessfulFirstPayments)
-	ctx.Step(`^the next payment time has reached for these subscriptions$`, w.theNextPaymentTimeHasReachedForTheseSubscriptions)
+	ctx.Step(`^(\d+) customers with active wallet subscriptions from the above plans with successful first payments$`,
+		w.customersWithActiveWalletSubscriptionsFromTheAbovePlansWithSuccessfulFirstPayments)
+	ctx.Step(`^the next payment time has reached for these subscriptions$`,
+		w.theNextPaymentTimeHasReachedForTheseSubscriptions)
 	ctx.Step(`^the recurring payment process is initiated$`, w.theRecurringPaymentProcessIsInitiated)
-	ctx.Step(`^payment intents should be created for all wallet subscriptions$`, w.paymentIntentsShouldBeCreatedForAllWalletSubscriptions)
-	ctx.Step(`^the customer wallet balances should be debited correctly$`, w.theCustomerWalletBalancesShouldBeDebitedCorrectly)
-	ctx.Step(`^the merchant wallet balance should be credited with the subscription amounts$`, w.theMerchantWalletBalanceShouldBeCreditedWithTheSubscriptionAmounts)
+	ctx.Step(`^payment intents should be created for all wallet subscriptions$`,
+		w.paymentIntentsShouldBeCreatedForAllWalletSubscriptions)
+	ctx.Step(`^the customer wallet balances should be debited correctly$`,
+		w.theCustomerWalletBalancesShouldBeDebitedCorrectly)
+	ctx.Step(`^the merchant wallet balance should be credited with the subscription amounts$`,
+		w.theMerchantWalletBalanceShouldBeCreditedWithTheSubscriptionAmounts)
 	ctx.Step(`^the subscription statuses should remain "([^"]*)"$`, w.theSubscriptionStatusesShouldRemain)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := w.PersistDB.TruncateTable(context.Background(), w.Logger,
 			[]string{"user_subscription_payment_methods", "user_subscriptions", "prices",
-				"currencies", "products", "branches", "customers", "wallets", "accounts", "merchant_keys", "merchants", "payment_methods"})
+				"currencies", "products", "branches", "customers", "wallets", "accounts",
+				"merchant_keys", "merchants", "payment_methods"})
 		if err != nil {
 			w.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
