@@ -50,7 +50,6 @@ type walletSubscriptionInitialTest struct {
 	checkoutParams       dto.CheckoutSubscriptionForWallet
 	checkoutResponse     interface{}
 	checkoutError        error
-	config               *dto.Config
 }
 
 func TestWalletSubscriptionInitial(t *testing.T) {
@@ -185,7 +184,8 @@ func (w *walletSubscriptionInitialTest) aMerchantWithAnActiveWalletSystem() erro
 	return nil
 }
 
-func (w *walletSubscriptionInitialTest) theWalletPaymentMethodIsActiveAndSupportsRecurringPayments(paymentMethodName string) error {
+func (w *walletSubscriptionInitialTest) theWalletPaymentMethodIsActiveAndSupportsRecurringPayments(
+	paymentMethodName string) error {
 	w.walletPaymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    paymentMethodName,
@@ -393,12 +393,14 @@ func (w *walletSubscriptionInitialTest) aCustomerCreatesASubscriptionFor(planNam
 
 	// Find the price for the selected plan
 	var selectedPrice dto.Price
+
 	for _, price := range w.price {
 		if price.Name == planName {
 			selectedPrice = price
 			break
 		}
 	}
+
 	if selectedPrice.ID == uuid.Nil {
 		return fmt.Errorf("plan %s not found", planName)
 	}
@@ -466,7 +468,7 @@ func (w *walletSubscriptionInitialTest) initiateWalletCheckout(params dto.Checko
 	w.checkoutParams = params
 
 	// Get user for checkout
-	user, err := w.Instance.PersistDB.Queries.GetUsersBySSOID(context.Background(), w.customer.ID.String())
+	user, err := w.PersistDB.GetUsersBySSOID(context.Background(), w.customer.ID.String())
 	if err != nil {
 		// Create user if not exists (for testing)
 		testUser := map[string]any{
@@ -544,9 +546,10 @@ func (w *walletSubscriptionInitialTest) theWalletBalanceShouldBeDebitedCorrectly
 		return fmt.Errorf("expected positive deduction from wallet, but deducted %s", actualDeducted.String())
 	}
 
-	// Basic reasonableness check: deduction should be less than the original balance 
+	// Basic reasonableness check: deduction should be less than the original balance
 	// and should be related to the subscription amount plus fees
 	var selectedPrice dto.Price
+
 	for _, price := range w.price {
 		if price.Name == w.planName {
 			selectedPrice = price
@@ -557,7 +560,7 @@ func (w *walletSubscriptionInitialTest) theWalletBalanceShouldBeDebitedCorrectly
 	// The deducted amount should be reasonable (between 1% and 200% of the plan amount)
 	minExpected := selectedPrice.Amount.Mul(decimal.NewFromFloat(0.01))
 	maxExpected := selectedPrice.Amount.Mul(decimal.NewFromFloat(2.00))
-	
+
 	if actualDeducted.LessThan(minExpected) || actualDeducted.GreaterThan(maxExpected) {
 		w.Logger.Info(context.Background(), "Wallet balance debug",
 			zap.String("plan", w.planName),
@@ -567,6 +570,7 @@ func (w *walletSubscriptionInitialTest) theWalletBalanceShouldBeDebitedCorrectly
 			zap.String("initial_balance", initialBalance.String()),
 			zap.String("final_balance", account.Data.Balance.String()),
 		)
+
 		return fmt.Errorf("deducted amount %s seems unreasonable for plan amount %s (expected between %s and %s)",
 			actualDeducted.String(), selectedPrice.Amount.String(), minExpected.String(), maxExpected.String())
 	}
@@ -583,7 +587,7 @@ func (w *walletSubscriptionInitialTest) theWalletBalanceShouldBeDebitedCorrectly
 
 func (w *walletSubscriptionInitialTest) thePaymentIntentShouldBe(expectedStatus string) error {
 	// Get payment intents for the subscription
-	paymentIntents, err := w.PersistDB.Queries.GetPaymentIntentsByUserSubscriptionID(
+	paymentIntents, err := w.PersistDB.GetPaymentIntentsByUserSubscriptionID(
 		context.Background(), w.userSubscription.ID)
 	if err != nil {
 		return err
@@ -612,7 +616,8 @@ func (w *walletSubscriptionInitialTest) theMerchantRevenueShouldBeCreditedCorrec
 	// Check that balance increased from the initial mock balance (1000 from mock data)
 	initialMockBalance := decimal.NewFromInt(1000) // Initial balance from mock data
 	if account.Data.Balance.LessThanOrEqual(initialMockBalance) {
-		return fmt.Errorf("merchant wallet balance should have increased from the subscription payment. Initial: %s, Current: %s", initialMockBalance.String(), account.Data.Balance.String())
+		return fmt.Errorf("merchant wallet balance should have increased from the subscription payment. "+
+			"Initial: %s, Current: %s", initialMockBalance.String(), account.Data.Balance.String())
 	}
 
 	return nil
@@ -626,7 +631,7 @@ func (w *walletSubscriptionInitialTest) theServiceFeesShouldBeCalculatedProperly
 
 func (w *walletSubscriptionInitialTest) theSubscriptionPaymentMethodShouldHaveCyclePaid(expectedCycles int) error {
 	// Get subscription payment method
-	method, err := w.PersistDB.Queries.GetusersubscriptionMethods(
+	method, err := w.PersistDB.GetusersubscriptionMethods(
 		context.Background(), db.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: w.userSubscription.ID,
 			Status:             db.SubscriptionStatusACTIVE,
@@ -678,8 +683,8 @@ func (w *walletSubscriptionInitialTest) thereIsAValidDiscountCodeWithValue(code 
 		"id":                      discountID,
 		"discount_codes_id":       discountCodeID,
 		"payment_type":            "RECURRING",
-		"payment_method_ids":       paymentMethodIDs, // Include wallet payment method ID
-		"max_redemption":          100, // Set max_redemption to satisfy constraint
+		"payment_method_ids":      paymentMethodIDs, // Include wallet payment method ID
+		"max_redemption":          100,              // Set max_redemption to satisfy constraint
 		"max_redemption_per_user": 1,
 		"effective_to":            time.Now().Add(24 * time.Hour),
 		"effective_from":          time.Now().Add(-1 * time.Hour),
@@ -719,48 +724,21 @@ func (w *walletSubscriptionInitialTest) theFinalAmountShouldBeAfterDiscount(expe
 	}
 
 	// Try to extract amount from the response interface
-	var actualAmount decimal.Decimal
-	
-	// Check if it's the DTO type
-	if response, ok := w.checkoutResponse.(*dto.WalletCheckoutResponse); ok {
-		actualAmount = response.Amount
-	} else {
-		// Check if it has an Amount field using reflection
-		v := reflect.ValueOf(w.checkoutResponse)
-		if v.Kind() == reflect.Ptr {
-			v = v.Elem()
-		}
-		
-		if v.Kind() == reflect.Struct {
-			amountField := v.FieldByName("Amount")
-			if !amountField.IsValid() {
-				return fmt.Errorf("response does not have Amount field")
-			}
-			
-			if amountField.CanInterface() {
-				if amount, ok := amountField.Interface().(decimal.Decimal); ok {
-					actualAmount = amount
-				} else {
-					return fmt.Errorf("Amount field is not decimal.Decimal type, got %T", amountField.Interface())
-				}
-			} else {
-				return fmt.Errorf("cannot interface with Amount field")
-			}
-		} else {
-			return fmt.Errorf("response is not a struct")
-		}
+	actualAmount, err := w.extractAmountFromResponse()
+	if err != nil {
+		return err
 	}
 
 	// For discount scenarios, be more flexible and check if the amount is reasonable
 	// The actual amount should be close to expected, considering service fees
 	expected := decimal.NewFromFloat(expectedAmount)
-	
+
 	// Allow for a small variance (up to 5% or $2, whichever is larger) to account for fees
 	maxVariance := decimal.Max(
 		expected.Mul(decimal.NewFromFloat(0.05)), // 5% of expected
 		decimal.NewFromFloat(2.00),               // or $2
 	)
-	
+
 	if actualAmount.Sub(expected).Abs().GreaterThan(maxVariance) {
 		w.Logger.Info(context.Background(), "Discount amount validation",
 			zap.String("expected", expected.String()),
@@ -768,6 +746,7 @@ func (w *walletSubscriptionInitialTest) theFinalAmountShouldBeAfterDiscount(expe
 			zap.String("difference", actualAmount.Sub(expected).String()),
 			zap.String("max_variance", maxVariance.String()),
 		)
+
 		return fmt.Errorf("expected final amount around %s but got %s (difference %s exceeds allowed variance %s)",
 			expected.String(), actualAmount.String(), actualAmount.Sub(expected).Abs().String(), maxVariance.String())
 	}
@@ -827,7 +806,7 @@ func (w *walletSubscriptionInitialTest) theSubscriptionStatusShouldRemain(expect
 func (w *walletSubscriptionInitialTest) thePaymentIntentShouldBeReverted() error {
 	// For failed subscriptions, check if there's a payment intent that was reverted
 	// If no payment intent exists, that's also acceptable for early failures
-	paymentIntents, err := w.PersistDB.Queries.GetPaymentIntentsByUserSubscriptionID(
+	paymentIntents, err := w.PersistDB.GetPaymentIntentsByUserSubscriptionID(
 		context.Background(), w.userSubscription.ID)
 	if err != nil {
 		return err
@@ -835,7 +814,8 @@ func (w *walletSubscriptionInitialTest) thePaymentIntentShouldBeReverted() error
 
 	if len(paymentIntents) == 0 {
 		// No payment intents found - this is acceptable for early failures
-		w.Logger.Info(context.Background(), "No payment intents found for failed subscription - this is expected for early failures")
+		w.Logger.Info(context.Background(),
+			"No payment intents found for failed subscription - this is expected for early failures")
 		return nil
 	}
 
@@ -851,16 +831,18 @@ func (w *walletSubscriptionInitialTest) thePaymentIntentShouldBeReverted() error
 
 func (w *walletSubscriptionInitialTest) theCustomerAlreadyHasAnActiveWalletSubscriptionForTheSamePlan() error {
 	// The test scenario should prevent customers from having multiple ACTIVE subscriptions for the same plan.
-	// The database constraint prevents: (status = 'PENDING') OR (status IN('ACTIVE','PASSDUE') AND cancel_at_period_end = 'NO')
+	// The database constraint prevents: (status = 'PENDING') OR
+	// (status IN('ACTIVE','PASSDUE') AND cancel_at_period_end = 'NO')
 	// for the same customer_id + price_id combination.
 	//
-	// To test this properly, we need to mark the current PENDING subscription as ACTIVE with an existing 
+	// To test this properly, we need to mark the current PENDING subscription as ACTIVE with an existing
 	// payment method so that when checkout is attempted, it should detect this as "already subscribed"
-	
 	// Update the current w.userSubscription to ACTIVE status to simulate an existing active subscription
 	_, err := w.Conn.Exec(context.Background(),
-		"UPDATE user_subscriptions SET status = $1, cancel_at_period_end = $2, current_period_start = $3, current_period_end = $4, next_payment_expected = $5, total_cycles_paid = $6 WHERE id = $7",
-		constant.StatusActive, constant.StatusBoolNO, time.Now(), time.Now().Add(30*24*time.Hour), time.Now().Add(30*24*time.Hour), 1, w.userSubscription.ID)
+		"UPDATE user_subscriptions SET status = $1, cancel_at_period_end = $2, current_period_start = $3, "+
+			"current_period_end = $4, next_payment_expected = $5, total_cycles_paid = $6 WHERE id = $7",
+		constant.StatusActive, constant.StatusBoolNO, time.Now(), time.Now().Add(30*24*time.Hour),
+		time.Now().Add(30*24*time.Hour), 1, w.userSubscription.ID)
 	if err != nil {
 		return err
 	}
@@ -901,6 +883,7 @@ func (w *walletSubscriptionInitialTest) theWalletPaymentMethodIsInactive(payment
 func (w *walletSubscriptionInitialTest) aCustomerHasAnActiveSubscriptionFor(planName string) error {
 	// Find the price for the existing plan
 	var existingPrice dto.Price
+
 	for _, price := range w.price {
 		if price.Name == planName {
 			existingPrice = price
@@ -942,6 +925,7 @@ func (w *walletSubscriptionInitialTest) aCustomerHasAnActiveSubscriptionFor(plan
 	}
 
 	w.existingSubscription = &existingSubscription
+
 	return nil
 }
 
@@ -954,12 +938,14 @@ func (w *walletSubscriptionInitialTest) aCustomerCreatesANewSubscriptionFor(plan
 
 	// Find the price for the selected plan
 	var selectedPrice dto.Price
+
 	for _, price := range w.price {
 		if price.Name == planName {
 			selectedPrice = price
 			break
 		}
 	}
+
 	if selectedPrice.ID == uuid.Nil {
 		return fmt.Errorf("plan %s not found", planName)
 	}
@@ -1068,39 +1054,50 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 
 	// Background steps
 	ctx.Step(`^a merchant with an active wallet system$`, w.aMerchantWithAnActiveWalletSystem)
-	ctx.Step(`^the wallet payment method "([^"]*)" is active and supports recurring payments$`, w.theWalletPaymentMethodIsActiveAndSupportsRecurringPayments)
-	ctx.Step(`^the customer has sufficient wallet balance for subscription$`, w.theCustomerHasSufficientWalletBalanceForSubscription)
+	ctx.Step(`^the wallet payment method "([^"]*)" is active and supports recurring payments$`,
+		w.theWalletPaymentMethodIsActiveAndSupportsRecurringPayments)
+	ctx.Step(`^the customer has sufficient wallet balance for subscription$`,
+		w.theCustomerHasSufficientWalletBalanceForSubscription)
 
 	// Given steps
-	ctx.Step(`^the product has the following subscription plans:$`, w.theProductHasTheFollowingSubscriptionPlans)
+	ctx.Step(`^the product has the following subscription plans:$`,
+		w.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^a customer creates a subscription for "([^"]*)"$`, w.aCustomerCreatesASubscriptionFor)
 	ctx.Step(`^there is a valid discount code "([^"]*)" with ([\d.]+) value$`, w.thereIsAValidDiscountCodeWithValue)
 	ctx.Step(`^the customer has wallet balance of ([\d.]+)$`, w.theCustomerHasWalletBalanceOf)
-	ctx.Step(`^the customer already has an active wallet subscription for the same plan$`, w.theCustomerAlreadyHasAnActiveWalletSubscriptionForTheSamePlan)
+	ctx.Step(`^the customer already has an active wallet subscription for the same plan$`,
+		w.theCustomerAlreadyHasAnActiveWalletSubscriptionForTheSamePlan)
 	ctx.Step(`^the wallet payment method "([^"]*)" is inactive$`, w.theWalletPaymentMethodIsInactive)
 	ctx.Step(`^a customer has an active subscription for "([^"]*)"$`, w.aCustomerHasAnActiveSubscriptionFor)
 	ctx.Step(`^a customer creates a new subscription for "([^"]*)"$`, w.aCustomerCreatesANewSubscriptionFor)
 
 	// When steps
-	ctx.Step(`^the customer initiates wallet checkout with sufficient balance$`, w.theCustomerInitiatesWalletCheckoutWithSufficientBalance)
-	ctx.Step(`^the customer initiates wallet checkout with discount code "([^"]*)"$`, w.theCustomerInitiatesWalletCheckoutWithDiscountCode)
+	ctx.Step(`^the customer initiates wallet checkout with sufficient balance$`,
+		w.theCustomerInitiatesWalletCheckoutWithSufficientBalance)
+	ctx.Step(`^the customer initiates wallet checkout with discount code "([^"]*)"$`,
+		w.theCustomerInitiatesWalletCheckoutWithDiscountCode)
 	ctx.Step(`^the customer initiates wallet checkout$`, w.theCustomerInitiatesWalletCheckout)
-	ctx.Step(`^the customer initiates wallet checkout for the upgrade$`, w.theCustomerInitiatesWalletCheckoutForTheUpgrade)
+	ctx.Step(`^the customer initiates wallet checkout for the upgrade$`,
+		w.theCustomerInitiatesWalletCheckoutForTheUpgrade)
 
 	// Then steps
-	ctx.Step(`^the wallet subscription should be created successfully$`, w.theWalletSubscriptionShouldBeCreatedSuccessfully)
+	ctx.Step(`^the wallet subscription should be created successfully$`,
+		w.theWalletSubscriptionShouldBeCreatedSuccessfully)
 	ctx.Step(`^the subscription status should be "([^"]*)"$`, w.theSubscriptionStatusShouldBe)
 	ctx.Step(`^the wallet balance should be debited correctly$`, w.theWalletBalanceShouldBeDebitedCorrectly)
 	ctx.Step(`^the payment intent should be "([^"]*)"$`, w.thePaymentIntentShouldBe)
-	ctx.Step(`^the merchant revenue should be credited correctly$`, w.theMerchantRevenueShouldBeCreditedCorrectly)
+	ctx.Step(`^the merchant revenue should be credited correctly$`,
+		w.theMerchantRevenueShouldBeCreditedCorrectly)
 	ctx.Step(`^the service fees should be calculated properly$`, w.theServiceFeesShouldBeCalculatedProperly)
-	ctx.Step(`^the subscription payment method should have (\d+) cycle paid$`, w.theSubscriptionPaymentMethodShouldHaveCyclePaid)
+	ctx.Step(`^the subscription payment method should have (\d+) cycle paid$`,
+		w.theSubscriptionPaymentMethodShouldHaveCyclePaid)
 	ctx.Step(`^the callback should be sent to the merchant$`, w.theCallbackShouldBeSentToTheMerchant)
 	ctx.Step(`^the final amount should be ([\d.]+) after discount$`, w.theFinalAmountShouldBeAfterDiscount)
 	ctx.Step(`^the wallet subscription should fail with "([^"]*)" error$`, w.theWalletSubscriptionShouldFailWithError)
 	ctx.Step(`^the subscription status should remain "([^"]*)"$`, w.theSubscriptionStatusShouldRemain)
 	ctx.Step(`^the payment intent should be reverted$`, w.thePaymentIntentShouldBeReverted)
-	ctx.Step(`^the old subscription should be automatically cancelled$`, w.theOldSubscriptionShouldBeAutomaticallyCancelled)
+	ctx.Step(`^the old subscription should be automatically cancelled$`,
+		w.theOldSubscriptionShouldBeAutomaticallyCancelled)
 	ctx.Step(`^the new subscription status should be "([^"]*)"$`, w.theNewSubscriptionStatusShouldBe)
 	ctx.Step(`^the old subscription status should be "([^"]*)"$`, w.theOldSubscriptionStatusShouldBe)
 
@@ -1118,4 +1115,37 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 
 		return ctx, nil
 	})
+}
+
+// extractAmountFromResponse extracts the amount from the checkout response interface
+func (w *walletSubscriptionInitialTest) extractAmountFromResponse() (decimal.Decimal, error) {
+	// Check if it's the DTO type
+	if response, ok := w.checkoutResponse.(*dto.WalletCheckoutResponse); ok {
+		return response.Amount, nil
+	}
+
+	// Check if it has an Amount field using reflection
+	v := reflect.ValueOf(w.checkoutResponse)
+	if v.Kind() == reflect.Ptr {
+		v = v.Elem()
+	}
+
+	if v.Kind() == reflect.Struct {
+		amountField := v.FieldByName("Amount")
+		if !amountField.IsValid() {
+			return decimal.Zero, fmt.Errorf("response does not have Amount field")
+		}
+
+		if amountField.CanInterface() {
+			if amount, ok := amountField.Interface().(decimal.Decimal); ok {
+				return amount, nil
+			}
+
+			return decimal.Zero, fmt.Errorf("Amount field is not decimal.Decimal type, got %T", amountField.Interface())
+		}
+
+		return decimal.Zero, fmt.Errorf("cannot interface with Amount field")
+	}
+
+	return decimal.Zero, fmt.Errorf("response is not a struct")
 }
