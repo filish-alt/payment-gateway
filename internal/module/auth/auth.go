@@ -124,7 +124,7 @@ func (a *auth) Token(ctx context.Context,
 
 		user = *u
 	} else {
-		u, err := a.userPersistence.GetUserByID(ctx, userInfo.Sub)
+		u, err := a.userPersistence.GetBasicUserBySSOID(ctx, userInfo.Sub)
 		if err != nil {
 			return nil, false, err
 		}

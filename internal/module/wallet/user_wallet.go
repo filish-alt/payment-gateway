@@ -67,7 +67,7 @@ func (w *wallet) Deposit(ctx context.Context,
 	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		paymentIntent dto.Deposit,
-		user dto.Users,
+		user dto.UserDetail,
 	) (interface{}, error){
 		constant.EnatBank: w.confirmPaymentWithEnatBank,
 		constant.Telebirr: w.confirmPaymentWithTeleBirr,

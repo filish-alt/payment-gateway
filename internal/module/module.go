@@ -203,7 +203,7 @@ type User interface {
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
 		mID string,
-	) ([]dto.Users, *response.MetaData, error)
+	) ([]dto.UserDetail, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }

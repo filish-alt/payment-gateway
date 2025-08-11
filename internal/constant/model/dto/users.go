@@ -12,10 +12,20 @@ import (
 	"github.com/google/uuid"
 )
 
-type Users struct {
+type UserDetail struct {
 	ID    uuid.UUID `json:"id"`
 	SsoID string    `json:"sso_id"`
 	UserInfo
+	Status               constant.Status      `json:"status,omitempty"`
+	CreatedAt            time.Time            `json:"created_at,omitempty"`
+	Roles                []opa.UserTenantRole `json:"roles,omitempty"`
+	WalletID             string               `json:"-"`
+	PGReceivableWalletID string               `json:"-"`
+	UpdatedAt            time.Time            `json:"updated_at,omitempty"`
+}
+type Users struct {
+	ID                   uuid.UUID            `json:"id"`
+	SsoID                string               `json:"sso_id"`
 	Status               constant.Status      `json:"status,omitempty"`
 	CreatedAt            time.Time            `json:"created_at,omitempty"`
 	Roles                []opa.UserTenantRole `json:"roles,omitempty"`

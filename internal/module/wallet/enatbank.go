@@ -10,7 +10,7 @@ import (
 func (w *wallet) confirmPaymentWithEnatBank(
 	ctx context.Context,
 	paymentIntent dto.Deposit,
-	user dto.Users,
+	user dto.UserDetail,
 ) (interface{}, error) {
 	currency, err := w.currencyPersistence.GetCurrenciesByID(ctx,
 		paymentIntent.CurrencyID)
