@@ -854,7 +854,7 @@ pr.updated_at AS price_updated_at
 from user_subscriptions us
 JOIN customers cu ON us.customer_id = cu.id
 JOIN prices pr ON us.price_id = pr.id
-WHERE ((us."third_party_id" = $1 OR us."id" = $2)) and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null
+WHERE (us."id" = $2 OR (us."third_party_id" = $1 AND $1 != '')) and pr.deleted_at is null and cu.deleted_at is null and us.deleted_at is null
 `
 
 type GetUserSubscriptionByIDParams struct {
