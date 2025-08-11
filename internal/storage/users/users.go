@@ -233,6 +233,39 @@ func (u *Users) GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHisto
 	return pinHistory, nil
 }
 
+func (u *Users) GetBasicUserBySSOID(ctx context.Context, ssoID string) (*dto.Users, error) {
+	user, err := u.db.GetUsersBySSOID(ctx, ssoID)
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "user not found")
+			u.logger.Error(ctx,
+				"user not found",
+				zap.String("sso-id", ssoID),
+				zap.Error(err))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get basic user information")
+		u.logger.Error(ctx,
+			"unable to get basic user information",
+			zap.String("sso-id", ssoID),
+			zap.Error(err))
+
+		return nil, err
+	}
+
+	return &dto.Users{
+		ID:                   user.ID,
+		SsoID:                user.SsoID,
+		Status:               constant.Status(user.Status),
+		CreatedAt:            user.CreatedAt,
+		UpdatedAt:            user.UpdatedAt,
+		WalletID:             user.WalletID.String,
+		PGReceivableWalletID: user.PgReceivableWalletID.String,
+	}, nil
+}
+
 func (u *Users) GetUserByID(ctx context.Context, ssoID string) (*dto.Users, error) {
 	userWithInfo, err := u.db.GetUserByID(ctx, ssoID)
 	if err != nil {

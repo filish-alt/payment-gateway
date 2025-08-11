@@ -453,13 +453,6 @@ func (w *WalletCancelTest) theWalletSubscriptionShouldBeCancelledAtPeriodEndForN
 	return nil
 }
 
-func (w *WalletCancelTest) noExternalCallbacksAreTriggeredForWalletCancellation() error {
-	// This is a logical assertion - for wallets, no external provider calls are made
-	// We just verify the request was successful (already done in previous step)
-	// The wallet cancellation logic (lines 50-62 in cancel.go) only updates payment method status
-	return nil
-}
-
 func (w *WalletCancelTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^a company has the following wallet subscription plans:$`,
 		w.aCompanyHasTheFollowingWalletSubscriptionPlans)
@@ -469,16 +462,12 @@ func (w *WalletCancelTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		w.iAmLoggedInAsACustomer)
 	ctx.Step(`^user requests cancellation via merchant domain$`,
 		w.userRequestsCancellationViaMerchantDomain)
-	ctx.Step(`^user requests cancellation via user domain$`,
-		w.userRequestsCancellationViaUserDomain)
 	ctx.Step(`^the system processes wallet cancellation successfully$`,
 		w.theSystemProcessesWalletCancellationSuccessfully)
 	ctx.Step(`^the wallet subscription should be cancelled immediately for immediate cancel plans$`,
 		w.theWalletSubscriptionShouldBeCancelledImmediatelyForImmediateCancelPlans)
 	ctx.Step(`^the wallet subscription should be cancelled at period end for non-immediate cancel plans$`,
 		w.theWalletSubscriptionShouldBeCancelledAtPeriodEndForNonImmediateCancelPlans)
-	ctx.Step(`^no external callbacks are triggered for wallet cancellation$`,
-		w.noExternalCallbacksAreTriggeredForWalletCancellation)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := w.PersistDB.TruncateTable(context.Background(), w.Logger,
