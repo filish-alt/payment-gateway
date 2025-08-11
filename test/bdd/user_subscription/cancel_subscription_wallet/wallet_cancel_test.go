@@ -351,31 +351,6 @@ func (w *WalletCancelTest) userRequestsCancellationViaMerchantDomain() error {
 	return nil
 }
 
-func (w *WalletCancelTest) userRequestsCancellationViaUserDomain() error {
-	req := dto.CancelUserSubscriptions{
-		Remark:             "Cancel wallet subscription",
-		IDType:             constant.IDTypeThirdPartyID,
-		FeedBack:           "No longer need the service",
-		CancellationReason: "Service not used frequently",
-	}
-
-	body, err := json.Marshal(req)
-	if err != nil {
-		return err
-	}
-
-	w.apiTest.Body = string(body)
-	w.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/%v/cancel",
-		w.userSubscription.ThirdPartyID)
-	w.apiTest.Method = http.MethodPatch
-	w.apiTest.SetHeader("Content-Type", "application/json")
-	w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
-
-	w.apiTest.SendRequest()
-
-	return nil
-}
-
 func (w *WalletCancelTest) theSystemProcessesWalletCancellationSuccessfully() error {
 	return w.apiTest.AssertStatusCode(http.StatusOK)
 }
