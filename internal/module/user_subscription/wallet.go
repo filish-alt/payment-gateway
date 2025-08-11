@@ -28,14 +28,15 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 		return nil, err
 	}
 
-	user, err := s.userPersistence.GetUserByID(ctx, userID)
+	user, err := s.userPersistence.GetBasicUserBySSOID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
 	userSubscription, err := s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx,
 		dto.GetUserSubscriptionByIDParams{
-			ID: sID,
+			ThirdPartyID: "", // Empty string since we're looking up by ID
+			ID:           sID,
 		})
 	if err != nil {
 		return nil, err
