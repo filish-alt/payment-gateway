@@ -19,6 +19,8 @@ Feature: Wallet Subscription Initial Checkout
             And the subscription status should be "ACTIVE"
             And the wallet balance should be debited correctly
             And the payment intent should be "SUCCEEDED"
+            # Note: Since tests use mock accounting client, this step verifies business logic
+            # rather than actual accounting balance updates
             And the merchant revenue should be credited correctly
             And the service fees should be calculated properly
             And the subscription payment method should have 1 cycle paid
