@@ -114,7 +114,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.BiometricChallenge"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -191,7 +193,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.BiometricDevice"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
@@ -268,7 +272,9 @@ const docTemplate = `{
                                         "data": {
                                             "$ref": "#/definitions/dto.SessionData"
                                         },
-                                        "meta_data": {}
+                                        "meta_data": {
+                                            "type": "object"
+                                        }
                                     }
                                 }
                             ]
