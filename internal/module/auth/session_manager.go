@@ -814,38 +814,37 @@ func (a *auth) VerifyBiometricLogin(
 			zap.String("sso_id", ssoID),
 			zap.Error(err))
 
-		// Handle attempt tracking and feedback
 		attemptKey := fmt.Sprintf(constant.UserAttemptsKeyPattern, ssoID, constant.LockTypeLogin)
 
 		attemptData, err := a.attemptsCache.Get(ctx, attemptKey)
 		if err != nil {
-			err := errors.ErrInternalServerError.Wrap(err, "failed to retrieve login attempts")
-			a.logger.Error(ctx, "error fetching attempt data", zap.String("sso_id", ssoID), zap.Error(err))
+			err := errors.ErrInternalServerError.Wrap(err, "failed to retrieve attempts data")
+			a.logger.Error(ctx, "failed to retrieve attempts data", zap.String("sso_id", ssoID), zap.Error(err))
 
 			return err
 		}
 
-		attemptsLeft := a.authConfig.MaxLoginAttempts
+		// Calculate remaining attempts before incrementing
+		remainingAttempts := a.authConfig.MaxLoginAttempts
 		if attemptData != nil {
-			attemptsLeft -= (attemptData.Attempts + 1)
+			remainingAttempts = a.authConfig.MaxLoginAttempts - attemptData.Attempts
 		}
 
 		if err := a.incrementAttempts(ctx, ssoID, constant.LockTypeLogin); err != nil {
 			return err
 		}
 
-		return errors.ErrAuthError.New(fmt.Sprintf("Invalid biometric signature. %d attempts remaining", attemptsLeft))
+		remainingAttempts--
+
+		if remainingAttempts <= 0 {
+			return errors.ErrAuthError.New("Account locked due to too many failed attempts")
+		}
+
+		return errors.ErrAuthError.New(fmt.Sprintf("Invalid biometric signature. %d attempts remaining", remainingAttempts))
 	}
 
-	// Reset failed login attempts on success
-	if err := a.ResetAttempts(ctx, ssoID, constant.LockTypeLogin); err != nil {
-		a.logger.Error(ctx,
-			"failed to reset login attempts after successful biometric verification",
-			zap.String("sso_id", ssoID),
-			zap.Error(err))
-	}
-
-	return nil
+	// Reset attempts on successful validation
+	return a.ResetAttempts(ctx, ssoID, constant.LockTypeLogin)
 }
 
 // VerifyBiometricSignature verifies the biometric login using RSA public key
