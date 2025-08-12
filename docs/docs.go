@@ -1865,6 +1865,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/deposit": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Allows an authenticated user to deposit funds into their wallet.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Wallets"
+                ],
+                "summary": "Deposit to User Wallet",
+                "parameters": [
+                    {
+                        "description": "Deposit request payload",
+                        "name": "depositRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitDeposit"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Deposit"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request format or missing fields",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - user is not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/internal/callback-histories": {
             "get": {
                 "security": [
@@ -9267,6 +9337,89 @@ const docTemplate = `{
                 }
             }
         },
+        "/merchants/{merchant_id}/split-bill/summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns graph entries, summary, and active sub-merchants for a merchant",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Split Dashboard"
+                ],
+                "summary": "Get split dashboard",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Comparison period type (DAY, WEEK, MONTH)",
+                        "name": "period_type",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date of the current period (ISO 8601 format)",
+                        "name": "current_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date of the current period (ISO 8601 format)",
+                        "name": "current_end",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date of the previous period (ISO 8601 format)",
+                        "name": "previous_start",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date of the previous period (ISO 8601 format)",
+                        "name": "previous_end",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SplitDashboardResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/subscriptions": {
             "get": {
                 "security": [
@@ -14347,76 +14500,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/user/deposit": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Allows an authenticated user to deposit funds into their wallet.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Wallets"
-                ],
-                "summary": "Deposit to User Wallet",
-                "parameters": [
-                    {
-                        "description": "Deposit request payload",
-                        "name": "depositRequest",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.InitDeposit"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.Deposit"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request format or missing fields",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized - user is not authenticated",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/users/permissions": {
             "get": {
                 "security": [
@@ -15210,6 +15293,26 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "description": "Timestamp when the account was last updated.",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ActiveSubMerchant": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "merchant_name": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone_number": {
                     "type": "string"
                 }
             }
@@ -18094,6 +18197,57 @@ const docTemplate = `{
                 },
                 "pin": {
                     "description": "The new PIN to be set (4 digits).",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SplitComparisonSummary": {
+            "type": "object",
+            "properties": {
+                "current_earning": {
+                    "type": "number"
+                },
+                "diff": {
+                    "type": "integer"
+                },
+                "percent_growth": {
+                    "type": "number"
+                },
+                "previous_earning": {
+                    "type": "number"
+                }
+            }
+        },
+        "dto.SplitDashboardResponse": {
+            "type": "object",
+            "properties": {
+                "active_sub_merchants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ActiveSubMerchant"
+                    }
+                },
+                "active_sub_merchants_count": {
+                    "type": "integer"
+                },
+                "graph_entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.SplitGraphEntry"
+                    }
+                },
+                "summary": {
+                    "$ref": "#/definitions/dto.SplitComparisonSummary"
+                }
+            }
+        },
+        "dto.SplitGraphEntry": {
+            "type": "object",
+            "properties": {
+                "main_earning": {
+                    "type": "number"
+                },
+                "period": {
                     "type": "string"
                 }
             }

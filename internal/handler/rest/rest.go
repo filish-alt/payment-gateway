@@ -132,6 +132,7 @@ type PaymentIntent interface {
 	EnatbankCallBackNotification(c *gin.Context)
 	GetTransactionSummary(c *gin.Context)
 	GetPaymentTypeSummaryByMerchant(c *gin.Context)
+	GetSplitDashboard(c *gin.Context)
 }
 
 type Asset interface {

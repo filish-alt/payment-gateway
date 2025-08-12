@@ -14,7 +14,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -74,39 +73,6 @@ func (u *Users) CheckIfUserExists(ctx context.Context, SSOID string) (bool, erro
 
 	return true, nil
 }
-func (u *Users) GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error) {
-	user, err := u.db.GetUsersBySSOID(ctx, SSOID)
-	if err != nil {
-		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
-			err := errors.ErrNoRecordFound.Wrap(err, "user not found")
-			u.logger.Error(ctx,
-				"user not found",
-				zap.Error(err),
-				zap.String("sso-id", SSOID),
-			)
-
-			return nil, err
-		}
-
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get the user")
-		u.logger.Error(ctx,
-			"unable to get the user",
-			zap.String("user-sso-id", SSOID),
-			zap.Error(err))
-
-		return nil, err
-	}
-
-	return &dto.Users{
-		ID:                   user.ID,
-		SsoID:                user.SsoID,
-		Status:               constant.Status(user.Status),
-		WalletID:             user.WalletID.String,
-		PGReceivableWalletID: user.PgReceivableWalletID.String,
-		CreatedAt:            user.CreatedAt,
-		UpdatedAt:            user.UpdatedAt,
-	}, nil
-}
 func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
 	*response.MetaData, error) {
 	data, metadata, err := u.db.GetUsers(ctx, tenant, param)
@@ -141,7 +107,7 @@ func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenan
 	return users, metadata, nil
 }
 
-func (u *Users) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) {
+func (u *Users) UserExists(ctx context.Context, userID string) (bool, error) {
 	_, err := u.db.GetUserByID(ctx, userID)
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
@@ -151,7 +117,7 @@ func (u *Users) UserExists(ctx context.Context, userID uuid.UUID) (bool, error) 
 		err := errors.ErrUnableToGet.Wrap(err, "error while getting user")
 		u.logger.Error(ctx, "error while getting a user by id",
 			zap.Error(err),
-			zap.String("user-id", userID.String()))
+			zap.String("user-id", userID))
 
 		return false, err
 	}
@@ -305,5 +271,38 @@ func (u *Users) GetUserBiometricData(ctx context.Context, ssoID string) (*dto.Bi
 		BiometricSetAt: biometricData.BiometricSetAt.Time,
 		CreatedAt:      biometricData.CreatedAt,
 		UpdatedAt:      biometricData.UpdatedAt,
+	}, nil
+}
+
+func (u *Users) GetUserByID(ctx context.Context, ssoID string) (*dto.Users, error) {
+	userWithInfo, err := u.db.GetUserByID(ctx, ssoID)
+	if err != nil {
+		u.logger.Error(ctx, "failed to get enriched user from persistence layer",
+			zap.Error(err),
+			zap.String("sso-id", ssoID))
+
+		return nil, err
+	}
+
+	return &dto.Users{
+		ID:                   userWithInfo.ID,
+		SsoID:                userWithInfo.SsoID,
+		Status:               constant.Status(userWithInfo.Status),
+		CreatedAt:            userWithInfo.CreatedAt,
+		UpdatedAt:            userWithInfo.UpdatedAt.Time,
+		WalletID:             userWithInfo.WalletID.String,
+		PGReceivableWalletID: userWithInfo.PGReceivableWalletID.String,
+		UserInfo: dto.UserInfo{
+			ID:             userWithInfo.ID.String(),
+			Sub:            userWithInfo.SsoID,
+			FirstName:      userWithInfo.FirstName.String,
+			MiddleName:     userWithInfo.MiddleName.String,
+			LastName:       userWithInfo.LastName.String,
+			Email:          userWithInfo.Email.String,
+			Phone:          userWithInfo.Phone.String,
+			Gender:         userWithInfo.Gender.String,
+			ProfilePicture: userWithInfo.ProfilePicture.String,
+			Status:         userWithInfo.Status,
+		},
 	}, nil
 }
