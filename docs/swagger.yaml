@@ -643,6 +643,38 @@ definitions:
           example: 550e8400-e29b-41d4-a716-446655440000
         type: string
     type: object
+  dto.BiometricChallenge:
+    properties:
+      challenge:
+        type: string
+      challenge_expires_at:
+        type: string
+      client_info:
+        $ref: '#/definitions/dto.ClientInfo'
+      created_at:
+        type: string
+    type: object
+  dto.BiometricDevice:
+    properties:
+      biometric_set_at:
+        type: string
+      created_at:
+        type: string
+      device_id:
+        type: string
+      device_name:
+        type: string
+      id:
+        type: string
+      public_key:
+        type: string
+      status:
+        $ref: '#/definitions/constant.Status'
+      updated_at:
+        type: string
+      user_sso_id:
+        type: string
+    type: object
   dto.CallBack:
     properties:
       call_back_action:
@@ -1661,6 +1693,13 @@ definitions:
         description: UpdatedAt is Timestamp when the subscription was last updated.
         example: "2023-09-12T10:15:00Z"
         format: date-time
+        type: string
+    type: object
+  dto.EnrollBiometricRequest:
+    properties:
+      device_name:
+        type: string
+      public_key:
         type: string
     type: object
   dto.FeedBack:
@@ -2789,13 +2828,13 @@ definitions:
   dto.SplitComparisonSummary:
     properties:
       current_earning:
-        type: integer
+        type: number
       diff:
         type: integer
       percent_growth:
         type: number
       previous_earning:
-        type: integer
+        type: number
     type: object
   dto.SplitDashboardResponse:
     properties:
@@ -3594,6 +3633,13 @@ definitions:
       phone_number:
         type: string
     type: object
+  dto.VerifyBiometricRequest:
+    properties:
+      challenge:
+        type: string
+      signature:
+        type: string
+    type: object
   dto.VerifyPinRequest:
     properties:
       pin:
@@ -3813,6 +3859,148 @@ paths:
       summary: Uploads an asset file to the server storage
       tags:
       - asset
+  /auth/biometric/challenge:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint generates a biometric challenge for login, based
+        on the user's device and identity.
+      parameters:
+      - description: Unique identifier for the client device
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BiometricChallenge'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate Biometric Login Challenge
+      tags:
+      - auth
+  /auth/biometric/enroll:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint registers a new biometric device by storing its public
+        key and name
+      parameters:
+      - description: Unique identifier for the client device
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      - description: Enroll Biometric Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.EnrollBiometricRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: enrolled
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BiometricDevice'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Enroll Biometric Device
+      tags:
+      - auth
+  /auth/biometric/verify:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint verifies a biometric login request using a signed
+        challenge and enrolled device
+      parameters:
+      - description: Unique identifier for the client device
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      - description: Verify Biometric Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.VerifyBiometricRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: login successful
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.SessionData'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "403":
+          description: Forbidden or biometric verification failed
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Verify Biometric Login
+      tags:
+      - auth
   /auth/forget-pin:
     post:
       consumes:
