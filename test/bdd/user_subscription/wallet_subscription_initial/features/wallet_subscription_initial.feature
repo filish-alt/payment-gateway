@@ -7,6 +7,7 @@ Feature: Wallet Subscription Initial Checkout
         Given a merchant with an active wallet system
             And the wallet payment method "Inverse" is active and supports recurring payments
             And the customer has sufficient wallet balance for subscription
+            And I have a valid user account secured with PIN "1357"
 
     Scenario: Successful initial wallet subscription checkout
         Given the product has the following subscription plans:
@@ -19,8 +20,8 @@ Feature: Wallet Subscription Initial Checkout
             And the subscription status should be "ACTIVE"
             And the wallet balance should be debited correctly
             And the payment intent should be "SUCCEEDED"
-            # Note: Since tests use mock accounting client, this step verifies business logic
-            # rather than actual accounting balance updates
+                # Note: Since tests use mock accounting client, this step verifies business logic
+                # rather than actual accounting balance updates
             And the merchant revenue should be credited correctly
             And the service fees should be calculated properly
             And the subscription payment method should have 1 cycle paid

@@ -28,8 +28,10 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 		return nil, err
 	}
 
-	user, err := s.userPersistence.GetBasicUserBySSOID(ctx, userID)
-	if err != nil {
+	user, exists := utils.GetUserFromContext(ctx)
+	if !exists {
+		err := errors.ErrAuthError.New("user not authenticated")
+		s.logger.Error(ctx, "user not authenticated for wallet subscription checkout")
 		return nil, err
 	}
 
@@ -251,7 +253,7 @@ func (s *userSubscription) walletCheckout(
 	subscriptionMethod dto.UserSubscriptionPaymentMethod,
 	subscription dto.UserSubscription,
 	// flat discount value
-	user dto.Users,
+	user dto.UserDetail,
 	discountValue decimal.Decimal,
 ) (*WalletCheckoutResponse, error) {
 	s.logger.Info(ctx, "Checkout subscription with wallet",

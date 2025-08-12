@@ -2,10 +2,10 @@ package walletsubscriptioninitial
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"reflect"
 	"strings"
 	"testing"
@@ -14,6 +14,9 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
+	"paymentgateway/mock/platform/sso"
+	"paymentgateway/platform/hash"
 	util "paymentgateway/platform/utils"
 	"paymentgateway/test"
 
@@ -50,10 +53,24 @@ type walletSubscriptionInitialTest struct {
 	checkoutParams       dto.CheckoutSubscriptionForWallet
 	checkoutResponse     interface{}
 	checkoutError        error
+
+	// auth/PIN setup for wallet checkout
+	user        map[string]any
+	accessToken string
+	ssoID       string
+	pin         string
 }
 
 func TestWalletSubscriptionInitial(t *testing.T) {
-	p := &walletSubscriptionInitialTest{}
+	p := &walletSubscriptionInitialTest{user: map[string]any{
+		"id":        uuid.NewString(),
+		"sso_id":    uuid.NewString(),
+		"wallet_id": "", // will be set after creating customer wallet
+	}}
+	// keep ssoID handy
+	if s, ok := p.user["sso_id"].(string); ok {
+		p.ssoID = s
+	}
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Logger.Named("wallet-subscription-initial-test")
@@ -266,6 +283,9 @@ func (w *walletSubscriptionInitialTest) theCustomerHasSufficientWalletBalanceFor
 		return err
 	}
 
+	// update test user wallet_id for auth middleware usage
+	w.user["wallet_id"] = w.customerWallet.WalletID
+
 	return nil
 }
 
@@ -475,37 +495,60 @@ func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckoutForThe
 func (w *walletSubscriptionInitialTest) initiateWalletCheckout(params dto.CheckoutSubscriptionForWallet) error {
 	w.checkoutParams = params
 
-	// Get user for checkout
-	user, err := w.PersistDB.GetUsersBySSOID(context.Background(), w.customer.ID.String())
+	// fetch SSO access token using SSO mock like confirm_wallet_payment test
+	accessToken, err := sso.GetAccessTokenFor(w.ssoID, &w.Platform.SSO)
 	if err != nil {
-		// Create user if not exists (for testing)
-		testUser := map[string]any{
-			"sso_id":    w.customer.ID.String(),
-			"status":    "ACTIVE",
-			"wallet_id": w.customerWallet.WalletID,
-		}
-		if err := w.pgxSeeder.Feed(test.PgxSeederTable{
-			TableName:      "users",
-			PrimaryKeyName: "sso_id",
-			Data:           testUser,
-		}); err != nil {
-			return err
-		}
-		// Create user struct for return
-		user = db.User{
-			SsoID:    w.customer.ID.String(),
-			Status:   "ACTIVE",
-			WalletID: sql.NullString{String: w.customerWallet.WalletID, Valid: true},
-		}
+		return err
+	}
+	w.accessToken = accessToken
+
+	// set PIN for user and add to history
+	pin := "1234"
+	w.pin = pin
+	pinHash, err := hash.HashingPassword(pin)
+	if err != nil {
+		return err
+	}
+	if err := w.PersistDB.SetUserPin(context.Background(), db.SetUserPinParams{
+		SsoID:   w.ssoID,
+		PinHash: sqlutil.StringOrNull(pinHash),
+	}); err != nil {
+		return err
+	}
+	if err := w.PersistDB.AddPinToHistory(context.Background(), w.ssoID, pinHash, w.State.AuthConfig.TrackedPins); err != nil {
+		return err
 	}
 
-	// Call the wallet checkout method
-	w.checkoutResponse, w.checkoutError = w.Module.UserSubscription.CheckoutSubscriptionForWallet(
-		context.Background(),
-		w.userSubscription.ID.String(),
-		user.SsoID,
-		params,
-	)
+	// prepare request as form to pass PIN securely and match middleware binding
+	form := url.Values{}
+	if params.DiscountCode != "" {
+		form.Set("discount_code", params.DiscountCode)
+	}
+	form.Set("pin", w.pin)
+
+	w.apiTest.Body = form.Encode()
+	w.apiTest.URL = fmt.Sprintf("/api/v2/checkout/subscriptions/%s/checkout_wallet", w.userSubscription.ID)
+	w.apiTest.Method = http.MethodPost
+	w.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
+	w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
+	// do not send PIN in header; body is preferred per middleware
+	w.apiTest.SendRequest()
+
+	// Expect 201 per handler
+	if err := w.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+		// capture error for assertions
+		var res map[string]any
+		_ = w.apiTest.UnmarshalResponseBody(&res)
+		w.checkoutError = fmt.Errorf("request failed")
+		return err
+	}
+
+	// Parse success response
+	var res response.Response
+	if err := w.apiTest.UnmarshalResponseBody(&res); err != nil {
+		return err
+	}
+	w.checkoutResponse = res.Data
 
 	return nil
 }
@@ -1137,6 +1180,7 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 		w.theWalletPaymentMethodIsActiveAndSupportsRecurringPayments)
 	ctx.Step(`^the customer has sufficient wallet balance for subscription$`,
 		w.theCustomerHasSufficientWalletBalanceForSubscription)
+	ctx.Step(`^I have a valid user account secured with PIN "([^"]*)"$`, w.iHaveAValidUserAccountSecuredWithPIN)
 
 	// Given steps
 	ctx.Step(`^the product has the following subscription plans:$`,
@@ -1194,6 +1238,53 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 
 		return ctx, nil
 	})
+}
+
+// iHaveAValidUserAccountSecuredWithPIN sets up a mock SSO user, seeds DB user, and sets the PIN
+func (w *walletSubscriptionInitialTest) iHaveAValidUserAccountSecuredWithPIN(pin string) error {
+	// make sure user has wallet_id from previously created customer wallet
+	if w.customerWallet.WalletID == "" {
+		return fmt.Errorf("customer wallet not initialized")
+	}
+
+	// use an existing mock SSO user sub from InitSSOMock
+	// pick the same one used in confirm_wallet_payment
+	w.ssoID = "dffd558e-63c6-4f94-a9ce-03d85f3c462a"
+	w.user["sso_id"] = w.ssoID
+	w.user["wallet_id"] = w.customerWallet.WalletID
+
+	if err := w.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "users",
+		PrimaryKeyName: "id",
+		Data:           w.user,
+	}); err != nil {
+		return err
+	}
+
+	// get access token from mock SSO
+	accessToken, err := sso.GetAccessTokenFor(w.ssoID, &w.Platform.SSO)
+	if err != nil {
+		return err
+	}
+	w.accessToken = accessToken
+
+	// set and store PIN
+	pinHash, err := hash.HashingPassword(pin)
+	if err != nil {
+		return err
+	}
+	if err := w.PersistDB.SetUserPin(context.Background(), db.SetUserPinParams{
+		SsoID:   w.ssoID,
+		PinHash: sqlutil.StringOrNull(pinHash),
+	}); err != nil {
+		return err
+	}
+	if err := w.PersistDB.AddPinToHistory(context.Background(), w.ssoID,
+		pinHash, w.State.AuthConfig.TrackedPins); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 // extractAmountFromResponse extracts the amount from the checkout response interface
