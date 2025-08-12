@@ -293,6 +293,9 @@ const (
 
 	// Security constants
 	SessionCleanupBatch = 100
+
+	// Biometric constants
+	UserBiometricChallenge = "user:%s:challenge" // user:ssoID:challenge
 )
 
 type LockType string

@@ -53,6 +53,15 @@ func GenerateCustomRandomString(set string, length int) string {
 	return string(b)
 }
 
+func GenerateChallenge(length int) string {
+	b := make([]byte, length)
+	if _, err := rand.Read(b); err != nil {
+		panic("crypto/rand failed: " + err.Error())
+	}
+
+	return base64.URLEncoding.EncodeToString(b)
+}
+
 func PrepareMultipartFormFile(filePath, fieldName string) (*bytes.Buffer, *multipart.Writer, error) {
 	file, err := os.Open(filePath)
 	if err != nil {

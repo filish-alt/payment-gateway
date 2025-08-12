@@ -244,6 +244,9 @@ type Users interface {
 	GetUserPinData(ctx context.Context, ssoID string) (*dto.PinData, error)
 	AddPinToHistory(ctx context.Context, ssoID string, pinHash string, limit int32) error
 	GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHistoryRow, error)
+	UpsertBiometricDevice(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
+	GetUserBiometricData(ctx context.Context, ssoID string) (*dto.BiometricDevice, error)
 }
 type Discount interface {
 	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,
