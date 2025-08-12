@@ -44,7 +44,7 @@ Feature: Wallet Subscription Initial Checkout
             | Premium Plan | Premium wallet subscription plan | 1000.00 | MONTH     | 1                  | 12              | NO                 |
             And a customer creates a subscription for "Premium Plan"
             And the customer has wallet balance of 50.00
-        When the customer initiates wallet checkout
+        When the customer initiates wallet checkout expecting failure
         Then the wallet subscription should fail with "insufficient balance" error
             And the subscription status should remain "PENDING"
             And the payment intent should be reverted
@@ -55,7 +55,7 @@ Feature: Wallet Subscription Initial Checkout
             | Basic Plan | Basic wallet subscription plan | 50.00  | MONTH     | 1                  | 12              | NO                 |
             And a customer creates a subscription for "Basic Plan"
             And the customer already has an active wallet subscription for the same plan
-        When the customer initiates wallet checkout
+        When the customer initiates wallet checkout expecting failure
         Then the wallet subscription should fail with "already subscribed" error
             And the subscription status should be "ACTIVE"
 
@@ -65,7 +65,7 @@ Feature: Wallet Subscription Initial Checkout
             | Basic Plan | Basic wallet subscription plan | 50.00  | MONTH     | 1                  | 12              | NO                 |
             And the wallet payment method "Inverse" is inactive
             And a customer creates a subscription for "Basic Plan"
-        When the customer initiates wallet checkout
+        When the customer initiates wallet checkout expecting failure
         Then the wallet subscription should fail with "wallet payment method is not active" error
 
     Scenario: Wallet subscription with existing subscription upgrade/downgrade
