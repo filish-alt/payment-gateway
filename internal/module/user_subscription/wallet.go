@@ -31,7 +31,9 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 	user, exists := utils.GetUserFromContext(ctx)
 	if !exists {
 		err := errors.ErrAuthError.New("user not authenticated")
+
 		s.logger.Error(ctx, "user not authenticated for wallet subscription checkout")
+
 		return nil, err
 	}
 
@@ -88,7 +90,6 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-
 	// Log upgrade/downgrade scenario for different plans
 	if hasExisting && existingSubscription.ID != userSubscription.ID {
 		s.logger.Info(ctx, "Found existing subscription with different plan - allowing upgrade/downgrade",
