@@ -330,4 +330,5 @@ auth_config:
   enforce_unique_session: true
   enforce_client_consistency: true
   pin_otp_duration: 5m
+  challenge_timeout: 5m
 
