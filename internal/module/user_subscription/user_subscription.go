@@ -153,7 +153,7 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 	}, nil
 }
 
-func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.PgnFltQueryParams) error {
+func (s *userSubscription) handleUserDomain(ctx context.Context, param *pagewave.PgnFltQueryParams) error {
 	user, ok := utils.GetUserFromContext(ctx)
 	if !ok {
 		err := errors.ErrAuthError.New("user not authorized")
@@ -177,7 +177,7 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param pagewave.
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 	param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error) {
 	if constant.Domain(strDomain) == constant.User {
-		if err := s.handleUserDomain(ctx, param); err != nil {
+		if err := s.handleUserDomain(ctx, &param); err != nil {
 			return nil, nil, err
 		}
 	}

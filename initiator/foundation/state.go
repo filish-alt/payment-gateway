@@ -439,6 +439,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		PinOtpDuration:           viper.GetDuration("auth_config.pin_otp_duration"),
 		IdleTimeout:              viper.GetDuration("auth_config.idle_timeout"),
 		RequirePinAfterIdle:      viper.GetBool("auth_config.require_pin_after_idle"),
+		ChallengeTimeout:         viper.GetDuration("auth_config.challenge_timeout"),
 	}
 	if err := authConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some auth configs",

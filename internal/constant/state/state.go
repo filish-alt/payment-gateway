@@ -273,6 +273,7 @@ type AuthConfig struct {
 	EnforceUniqueSession     bool // Whether to enforce single session per user
 	EnforceClientConsistency bool // Whether to enforce client consistency checks
 	PinOtpDuration           time.Duration
+	ChallengeTimeout         time.Duration // How long a biometric challenge is valid
 }
 
 func (a AuthConfig) Validate() error {
@@ -283,7 +284,7 @@ func (a AuthConfig) Validate() error {
 		validation.Field(&a.LoginLockDuration, validation.Required, validation.By(ValidateDuration)),
 		validation.Field(&a.PinOtpDuration, validation.Required, validation.By(ValidateDuration)),
 		validation.Field(&a.IdleTimeout, validation.Required, validation.By(ValidateDuration)),
-		
+		validation.Field(&a.ChallengeTimeout, validation.Required, validation.By(ValidateDuration)),
 	)
 }
 
