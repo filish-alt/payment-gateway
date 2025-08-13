@@ -164,12 +164,11 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param *pagewave
 
 	parsedPhone := phonenumber.Parse(user.Phone, "ET")
 	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(
-			param.Filter, "customer_phone_number", "=", parsedPhone)
+		param.Filter = pagewave.AddFilter(param.Filter, "customer_phone_number", "=", `"`+parsedPhone+`"`)
 	} else {
-		param.Filter = pagewave.CreateFilter(
-			"customer_phone_number", "=", parsedPhone)
+		param.Filter = pagewave.CreateFilter("customer_phone_number", "=", parsedPhone)
 	}
+
 
 	return nil
 }
