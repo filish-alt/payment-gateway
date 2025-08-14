@@ -2,8 +2,6 @@ package paymentlink
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
