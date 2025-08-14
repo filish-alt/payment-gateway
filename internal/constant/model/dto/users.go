@@ -33,6 +33,23 @@ type Users struct {
 	PGReceivableWalletID string               `json:"-"`
 	UpdatedAt            time.Time            `json:"updated_at,omitempty"`
 }
+
+func (u *UserDetail) ConvertToUsers() *Users {
+	if u == nil {
+		return nil
+	}
+	return &Users{
+		ID:                   u.ID,
+		SsoID:                u.SsoID,
+		Status:               u.Status,
+		CreatedAt:            u.CreatedAt,
+		Roles:                u.Roles,
+		WalletID:             u.WalletID,
+		PGReceivableWalletID: u.PGReceivableWalletID,
+		UpdatedAt:            u.UpdatedAt,
+	}
+}
+
 type UserPermissions struct {
 	Merchant    Merchant         `json:"merchant"`
 	Permissions []opa.Permission `json:"permissions"`
