@@ -70,7 +70,7 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		PaymentLinkID:            sql.UUIDOrNull(param.PaymentLinkID),
 		Channel: db.NullPaymentChannel{
 			PaymentChannel: db.PaymentChannel(param.Channel),
-			Valid:          param.Status != ""},
+			Valid:          param.Channel != ""},
 	}, param.SplitPaymentRules)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
