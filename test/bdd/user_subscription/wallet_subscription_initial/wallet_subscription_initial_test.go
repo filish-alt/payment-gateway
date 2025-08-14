@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
@@ -215,7 +214,7 @@ func (w *walletSubscriptionInitialTest) theWalletPaymentMethodIsActiveAndSupport
 	w.walletPaymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    paymentMethodName,
-		Name:                     constant.PaymentProvider(strings.ToUpper(paymentMethodName)),
+		Name:                     constant.Wallet,
 		Status:                   constant.StatusActive,
 		WebSupport:               constant.StatusBoolYes,
 		BillSupport:              constant.StatusBoolYes,

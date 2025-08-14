@@ -230,7 +230,7 @@ func (w *WalletCancelTest) aCompanyHasTheFollowingWalletSubscriptionPlans(plans 
 	w.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "Inverse Wallet",
-		Name:                     constant.Inverse,
+		Name:                     constant.Wallet,
 		Logo:                     "inverse_wallet",
 		RequirePaymentInitiation: constant.StatusBoolNO,
 	}

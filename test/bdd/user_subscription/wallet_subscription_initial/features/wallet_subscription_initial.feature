@@ -5,7 +5,7 @@ Feature: Wallet Subscription Initial Checkout
 
     Background:
         Given a merchant with an active wallet system
-            And the wallet payment method "Inverse" is active and supports recurring payments
+            And the wallet payment method "Wallet" is active and supports recurring payments
             And the customer has sufficient wallet balance for subscription
             And I have a valid user account secured with PIN "1357"
 

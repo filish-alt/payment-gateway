@@ -38,6 +38,7 @@ func (u *UserDetail) ConvertToUsers() *Users {
 	if u == nil {
 		return nil
 	}
+
 	return &Users{
 		ID:                   u.ID,
 		SsoID:                u.SsoID,

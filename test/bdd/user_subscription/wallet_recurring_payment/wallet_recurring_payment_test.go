@@ -167,7 +167,7 @@ func (w *WalletRecurringPayment) theWalletPaymentMethodIsActiveAndSupportsRecurr
 	w.paymentMethod = dto.PaymentMethod{
 		ID:                       uuid.New(),
 		Label:                    "Inverse",
-		Name:                     constant.Inverse,
+		Name:                     constant.Wallet,
 		Logo:                     "",
 		Status:                   constant.StatusActive,
 		WebSupport:               constant.StatusBoolYes,

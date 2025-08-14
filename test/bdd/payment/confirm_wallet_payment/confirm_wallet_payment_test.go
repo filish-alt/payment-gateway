@@ -359,7 +359,7 @@ func (p *confirmWalletPaymentTest) iHaveSelectedTheInversePaymentMethod() error 
 		PrimaryKeyName: "id",
 		Data: map[string]any{
 			"id":                p.paymentMethodID,
-			"name":              constant.Inverse,
+			"name":              constant.Wallet,
 			"label":             "WALLET",
 			"status":            constant.StatusActive,
 			"logo":              "inverse.logo",
