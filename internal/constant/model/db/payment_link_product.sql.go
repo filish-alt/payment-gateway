@@ -135,34 +135,35 @@ func (q *Queries) GetProductsForPaymentLink(ctx context.Context, paymentLinkID u
 const updatePaymentLinkProducts = `-- name: UpdatePaymentLinkProducts :one
 UPDATE payment_link_products 
 SET 
-    product_id=COALESCE($2,product_id),
-    merchant_quantity = COALESCE($3, merchant_quantity),
-    min_quantity = COALESCE($4, min_quantity),
-    max_quantity = COALESCE($5, max_quantity),
-    allow_customer_quantity = COALESCE($6, allow_customer_quantity),
+    product_id=COALESCE($1,product_id),
+    merchant_quantity = COALESCE($2, merchant_quantity),
+    min_quantity = COALESCE($3, min_quantity),
+    max_quantity = COALESCE($4, max_quantity),
+    allow_customer_quantity = COALESCE($5, allow_customer_quantity),
     updated_at = now()
-WHERE id = $1 And payment_link_id=$7 AND deleted_at IS NULL
+WHERE id = $6 
+     And payment_link_id=$7 AND deleted_at IS NULL
 RETURNING id, payment_link_id, product_id, merchant_quantity, allow_customer_quantity, min_quantity, max_quantity, created_at, updated_at, deleted_at
 `
 
 type UpdatePaymentLinkProductsParams struct {
-	ID                    uuid.UUID
-	ProductID             uuid.UUID
-	MerchantQuantity      int32
+	ProductID             uuid.NullUUID
+	MerchantQuantity      sql.NullInt32
 	MinQuantity           sql.NullInt64
 	MaxQuantity           sql.NullInt64
-	AllowCustomerQuantity bool
+	AllowCustomerQuantity sql.NullBool
+	ID                    uuid.UUID
 	PaymentLinkID         uuid.UUID
 }
 
 func (q *Queries) UpdatePaymentLinkProducts(ctx context.Context, arg UpdatePaymentLinkProductsParams) (PaymentLinkProduct, error) {
 	row := q.db.QueryRow(ctx, updatePaymentLinkProducts,
-		arg.ID,
 		arg.ProductID,
 		arg.MerchantQuantity,
 		arg.MinQuantity,
 		arg.MaxQuantity,
 		arg.AllowCustomerQuantity,
+		arg.ID,
 		arg.PaymentLinkID,
 	)
 	var i PaymentLinkProduct

@@ -978,6 +978,139 @@ const docTemplate = `{
                 }
             }
         },
+        "/checkout/payment-links/{code}": {
+            "get": {
+                "description": "Get payment link details by short code for customer checkout",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment-links"
+                ],
+                "summary": "Get payment link by short code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment Link Short Code",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment Link Details",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentLinkDetail"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkout/payment-links/{code}/initiate": {
+            "post": {
+                "description": "Start payment process from a payment link",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment-links"
+                ],
+                "summary": "Initiate payment from link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment Link Short Code",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Customer checkout details",
+                        "name": "checkout_data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.PaymentLinkCheckout"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment initiated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/checkout/payment-methods": {
             "get": {
                 "description": "Retrieve a list of payment methods.",
@@ -7278,6 +7411,279 @@ const docTemplate = `{
                                             "$ref": "#/definitions/dto.PaymentIntent"
                                         },
                                         "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/payment-links": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of payment links for a merchant",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment-links"
+                ],
+                "summary": "Get payment links for merchant",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.PaymentLink"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/{merchant_id}/payment-links/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get payment link details by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment-links"
+                ],
+                "summary": "Get payment link by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment Link ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment Link Details",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentLink"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update an existing payment link",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payment-links"
+                ],
+                "summary": "Update payment link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Payment Link ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "merchant id",
+                        "name": "merchant_id",
+                        "in": "path"
+                    },
+                    {
+                        "description": "Payment Link Update Details",
+                        "name": "payment_link",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdatePaymentLink"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Payment Link updated successfully",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentLink"
+                                        }
                                     }
                                 }
                             ]
@@ -14677,8 +15083,8 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "QR",
-                "Link",
-                "Direct"
+                "LINK",
+                "DIRECT"
             ],
             "x-enum-varnames": [
                 "QRPayment",
@@ -15703,11 +16109,35 @@ const docTemplate = `{
                 "amount": {
                     "type": "number"
                 },
+                "call_back_url": {
+                    "description": "CallBackURL URL for payment notifications",
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "customer_email": {
+                    "description": "Pre-bound customer email (optional)",
+                    "type": "string"
+                },
+                "customer_name": {
+                    "description": "Pre-bound customer name (optional)",
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
                 "expires_at": {
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
+                },
+                "is_product_based": {
+                    "$ref": "#/definitions/constant.StatusBool"
                 },
                 "items": {
                     "type": "array",
@@ -15715,13 +16145,40 @@ const docTemplate = `{
                         "$ref": "#/definitions/dto.PaymentLinkItemInput"
                     }
                 },
+                "link_url": {
+                    "type": "string"
+                },
                 "max_usage": {
                     "type": "integer"
                 },
                 "merchant_id": {
                     "type": "string"
                 },
+                "payment_method_list": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "phone": {
+                    "description": "Pre-bind customer phone number (optional)",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "Return URL after payment completion",
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
+                },
                 "title": {
+                    "type": "string"
+                },
+                "total_amount": {
+                    "type": "number"
+                },
+                "wallet_id": {
+                    "description": "Wallet ID for the payment",
                     "type": "string"
                 }
             }
@@ -15729,9 +16186,6 @@ const docTemplate = `{
         "dto.CreatePaymentLinkResponse": {
             "type": "object",
             "properties": {
-                "amount": {
-                    "type": "number"
-                },
                 "expires_at": {
                     "type": "string"
                 },
@@ -15749,6 +16203,9 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "total_amount": {
+                    "type": "number"
                 },
                 "url": {
                     "type": "string"
@@ -16476,6 +16933,39 @@ const docTemplate = `{
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
+                }
+            }
+        },
+        "dto.DiscountApplicationDetail": {
+            "type": "object",
+            "properties": {
+                "applied": {
+                    "description": "Applied indicates whether the discount was successfully applied.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
+                },
+                "discount": {
+                    "description": "Discount contains details of the applied discount.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Discount"
+                        }
+                    ]
+                },
+                "discounted_amount": {
+                    "description": "DiscountedAmount is the amount after the discount was applied.",
+                    "type": "number"
+                },
+                "message": {
+                    "description": "Message provides feedback to the user (e.g., success or reason for failure).",
+                    "type": "string"
+                },
+                "old_amount": {
+                    "description": "OldAmount is the amount before the discount was applied.",
+                    "type": "number"
                 }
             }
         },
@@ -17321,6 +17811,141 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.PaymentLink": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "code": {
+                    "description": "code for the link (for easier sharing)",
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-11T14:30:00Z"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "customer_email": {
+                    "description": "Pre-bound customer email (optional)",
+                    "type": "string"
+                },
+                "customer_name": {
+                    "description": "Pre-bound customer name (optional)",
+                    "type": "string"
+                },
+                "customer_phone": {
+                    "description": "Pre-bound customer phone number (optional)",
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_product_based": {
+                    "$ref": "#/definitions/constant.StatusBool"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentLinkItemInput"
+                    }
+                },
+                "link_url": {
+                    "type": "string"
+                },
+                "max_usage": {
+                    "type": "integer"
+                },
+                "merchant": {
+                    "$ref": "#/definitions/dto.Merchant"
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "payment_method_list": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "product_id": {
+                    "description": "Timestamps",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "$ref": "#/definitions/constant.Status"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "total_amount": {
+                    "type": "number"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2023-09-12T10:15:00Z"
+                },
+                "wallet_id": {
+                    "$ref": "#/definitions/dto.Wallet"
+                }
+            }
+        },
+        "dto.PaymentLinkCheckout": {
+            "type": "object",
+            "properties": {
+                "customer_email": {
+                    "type": "string",
+                    "example": "john@example.com"
+                },
+                "customer_name": {
+                    "type": "string",
+                    "example": "John Doe"
+                },
+                "customer_phone": {
+                    "type": "string",
+                    "example": "+251912345678"
+                }
+            }
+        },
+        "dto.PaymentLinkDetail": {
+            "type": "object",
+            "properties": {
+                "access_message": {
+                    "type": "string"
+                },
+                "allowed_payment_methods": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethod"
+                    }
+                },
+                "automatic_discount": {
+                    "$ref": "#/definitions/dto.DiscountApplicationDetail"
+                },
+                "can_access": {
+                    "type": "boolean"
+                },
+                "is_expired": {
+                    "type": "boolean"
+                },
+                "payment_link": {
+                    "$ref": "#/definitions/dto.PaymentLink"
+                }
+            }
+        },
         "dto.PaymentLinkItemInput": {
             "type": "object",
             "properties": {
@@ -17336,7 +17961,7 @@ const docTemplate = `{
                 "min_quantity": {
                     "type": "integer"
                 },
-                "paymment_id": {
+                "payment_link_id": {
                     "type": "string"
                 },
                 "product_id": {
@@ -18457,6 +19082,39 @@ const docTemplate = `{
                         }
                     ],
                     "example": "active"
+                }
+            }
+        },
+        "dto.UpdatePaymentLink": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentLinkItemInput"
+                    }
+                },
+                "max_usage": {
+                    "type": "integer"
+                },
+                "status": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ],
+                    "example": "INACTIVE"
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Updated Invoice Payment"
                 }
             }
         },

@@ -81,7 +81,7 @@ type CreatePaymentLinkParams struct {
 	MaxUsage          sql.NullInt64
 	TotalAmount       decimal.NullDecimal
 	PaymentMethodList []uuid.UUID
-	IsProductBased    sql.NullBool
+	IsProductBased    StatusBool
 	WalletID          uuid.NullUUID
 }
 
@@ -480,34 +480,35 @@ func (q *Queries) GetPaymentLinksByMerchant(ctx context.Context, arg GetPaymentL
 const updatePaymentLink = `-- name: UpdatePaymentLink :one
 UPDATE payment_links 
 SET 
-    title = COALESCE($2, title),
-    description = COALESCE($3, description),
-    status = COALESCE($4, status),
-    expires_at = COALESCE($5, expires_at),
-    max_usage = COALESCE($6, max_usage),
+    title = COALESCE($1, title),
+    description = COALESCE($2, description),
+    status = COALESCE($3, status),
+    expires_at = COALESCE($4, expires_at),
+    max_usage = COALESCE($5, max_usage),
     updated_at = now()
-WHERE id = $1 And merchant_id=$7 AND deleted_at IS NULL
+WHERE id = $6
+ And merchant_id= $7 AND deleted_at IS NULL
 RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, amount, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
 `
 
 type UpdatePaymentLinkParams struct {
-	ID          uuid.UUID
-	Title       string
+	Title       sql.NullString
 	Description sql.NullString
-	Status      Status
+	Status      NullStatus
 	ExpiresAt   sql.NullTime
 	MaxUsage    sql.NullInt64
+	ID          uuid.UUID
 	MerchantID  uuid.UUID
 }
 
 func (q *Queries) UpdatePaymentLink(ctx context.Context, arg UpdatePaymentLinkParams) (PaymentLink, error) {
 	row := q.db.QueryRow(ctx, updatePaymentLink,
-		arg.ID,
 		arg.Title,
 		arg.Description,
 		arg.Status,
 		arg.ExpiresAt,
 		arg.MaxUsage,
+		arg.ID,
 		arg.MerchantID,
 	)
 	var i PaymentLink

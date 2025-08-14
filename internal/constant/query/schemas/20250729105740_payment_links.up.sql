@@ -14,7 +14,7 @@ CREATE TABLE payment_links (
   customer_name STRING NULL,
   customer_email STRING NULL,
   payment_method_list UUID[] NULL,
-  is_product_based BOOLEAN DEFAULT true,
+  is_product_based status_bool NOT NULL DEFAULT 'NO',
   created_at TIMESTAMP DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   deleted_at TIMESTAMPTZ NULL

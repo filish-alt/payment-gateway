@@ -146,8 +146,8 @@ type Channel string
 
 const (
 	QRPayment     Channel = "QR"
-	LinkPayment   Channel = "Link"
-	DirectPayment Channel = "Direct"
+	LinkPayment   Channel = "LINK"
+	DirectPayment Channel = "DIRECT"
 )
 
 type TransactionType string

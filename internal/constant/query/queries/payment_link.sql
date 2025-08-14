@@ -162,13 +162,14 @@ LIMIT $2 OFFSET $3;
 -- name: UpdatePaymentLink :one
 UPDATE payment_links 
 SET 
-    title = COALESCE($2, title),
-    description = COALESCE($3, description),
-    status = COALESCE($4, status),
-    expires_at = COALESCE($5, expires_at),
-    max_usage = COALESCE($6, max_usage),
+    title = COALESCE(sqlc.narg('title'), title),
+    description = COALESCE(sqlc.narg('description'), description),
+    status = COALESCE(sqlc.narg('status'), status),
+    expires_at = COALESCE(sqlc.narg('expires_at'), expires_at),
+    max_usage = COALESCE(sqlc.narg('max_usage'), max_usage),
     updated_at = now()
-WHERE id = $1 And merchant_id=$7 AND deleted_at IS NULL
+WHERE id = sqlc.arg('id')
+ And merchant_id= sqlc.arg('merchant_id') AND deleted_at IS NULL
 RETURNING *;
 
 

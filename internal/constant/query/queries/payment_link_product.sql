@@ -27,11 +27,12 @@ WHERE payment_link_id = $1 AND product_id = $2 AND deleted_at IS NULL;
 -- name: UpdatePaymentLinkProducts :one
 UPDATE payment_link_products 
 SET 
-    product_id=COALESCE($2,product_id),
-    merchant_quantity = COALESCE($3, merchant_quantity),
-    min_quantity = COALESCE($4, min_quantity),
-    max_quantity = COALESCE($5, max_quantity),
-    allow_customer_quantity = COALESCE($6, allow_customer_quantity),
+    product_id=COALESCE(sqlc.narg('product_id'),product_id),
+    merchant_quantity = COALESCE(sqlc.narg('merchant_quantity'), merchant_quantity),
+    min_quantity = COALESCE(sqlc.narg('min_quantity'), min_quantity),
+    max_quantity = COALESCE(sqlc.narg('max_quantity'), max_quantity),
+    allow_customer_quantity = COALESCE(sqlc.narg('allow_customer_quantity'), allow_customer_quantity),
     updated_at = now()
-WHERE id = $1 And payment_link_id=$7 AND deleted_at IS NULL
+WHERE id = sqlc.arg('id') 
+     And payment_link_id=sqlc.arg('payment_link_id') AND deleted_at IS NULL
 RETURNING *;

@@ -2,6 +2,8 @@ package paymentlink
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -75,6 +77,7 @@ func (p *paymentLink) CreatePaymentLink(c *gin.Context) {
 		return
 	}
 
+
 	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
 }
 
@@ -85,10 +88,10 @@ func (p *paymentLink) CreatePaymentLink(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			id			path		string									true	"Payment Link ID"
-//	@param			merchant_id	path		string									false	"merchant id"
-//	@Success		200			{object}	doc.SuccessResponse{data=dto.PaymentLink}	"Payment Link Details"
-//	@Failure		400,401,500,404	{object}	doc.ErrorResponse						"bad request"
+//	@param			id				path		string										true	"Payment Link ID"
+//	@param			merchant_id		path		string										false	"merchant id"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentLink}	"Payment Link Details"
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse							"bad request"
 //	@Router			/merchants/{merchant_id}/payment-links/{id} [get]
 //	@security		BearerAuth
 func (p *paymentLink) GetPaymentLinkByID(c *gin.Context) {
@@ -121,10 +124,10 @@ func (p *paymentLink) GetPaymentLinkByID(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path	string						false	"merchant id"
-//	@param			filter_param	query	doc.PgnFltQueryParams		false	"filters"
+//	@param			merchant_id		path		string					false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
 //	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentLink,meta_data=doc.MetaData}
-//	@Failure		400,401,500		{object}	doc.ErrorResponse			"bad request"
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/payment-links [get]
 //	@security		BearerAuth
 func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
@@ -178,11 +181,11 @@ func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			id				path		string						true	"Payment Link ID"
-//	@param			merchant_id		path		string						false	"merchant id"
-//	@param			payment_link	body		dto.UpdatePaymentLink		true	"Payment Link Update Details"
+//	@param			id				path		string										true	"Payment Link ID"
+//	@param			merchant_id		path		string										false	"merchant id"
+//	@param			payment_link	body		dto.UpdatePaymentLink						true	"Payment Link Update Details"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentLink}	"Payment Link updated successfully"
-//	@Failure		400,401,500,404	{object}	doc.ErrorResponse			"bad request"
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse							"bad request"
 //	@Router			/merchants/{merchant_id}/payment-links/{id} [put]
 //	@security		BearerAuth
 func (p *paymentLink) UpdatePaymentLink(c *gin.Context) {
@@ -215,6 +218,7 @@ func (p *paymentLink) UpdatePaymentLink(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+	
 
 	response.SendSuccessResponse(c, http.StatusOK, updatedLink, nil)
 }
@@ -226,9 +230,9 @@ func (p *paymentLink) UpdatePaymentLink(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			code	path		string									true	"Payment Link Short Code"
-//	@Success		200		{object}	doc.SuccessResponse{data=dto.PaymentLinkDetail}	"Payment Link Details"
-//	@Failure		400,500,404	{object}	doc.ErrorResponse						"bad request"
+//	@param			code		path		string											true	"Payment Link Short Code"
+//	@Success		200			{object}	doc.SuccessResponse{data=dto.PaymentLinkDetail}	"Payment Link Details"
+//	@Failure		400,500,404	{object}	doc.ErrorResponse								"bad request"
 //	@Router			/checkout/payment-links/{code} [get]
 func (p *paymentLink) GetPaymentLinkByShortCode(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
@@ -252,10 +256,10 @@ func (p *paymentLink) GetPaymentLinkByShortCode(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			code			path		string						true	"Payment Link Short Code"
-//	@param			checkout_data	body		dto.PaymentLinkCheckout		true	"Customer checkout details"
+//	@param			code			path		string										true	"Payment Link Short Code"
+//	@param			checkout_data	body		dto.PaymentLinkCheckout						true	"Customer checkout details"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentIntent}	"Payment initiated successfully"
-//	@Failure		400,500,404		{object}	doc.ErrorResponse			"bad request"
+//	@Failure		400,500,404		{object}	doc.ErrorResponse							"bad request"
 //	@Router			/checkout/payment-links/{code}/initiate [post]
 func (p *paymentLink) InitiatePaymentFromLink(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
@@ -279,6 +283,6 @@ func (p *paymentLink) InitiatePaymentFromLink(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-
+  
 	response.SendSuccessResponse(c, http.StatusOK, paymentIntent, nil)
 }

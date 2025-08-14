@@ -115,7 +115,7 @@ type CreatePaymentIntent struct {
 	SplitPaymentRules        []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 	WalletID                 uuid.UUID                `json:"wallet_id"`
 	PaymentLinkID            uuid.UUID                `json:"payment_link_id,omitempty"`
-	Channel                  constant.Channel         `json:"channel"`
+	Channel                  constant.Channel         `json:"channel,omitempty"`
 }
 
 type InitPaymentIntent struct {

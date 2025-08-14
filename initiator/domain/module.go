@@ -267,6 +267,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.customer,
 			persistence.wallet,
 			persistence.config,
-			persistence.PaymentIntent),
+			persistence.PaymentIntent,
+		    viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),),
 	}
 }

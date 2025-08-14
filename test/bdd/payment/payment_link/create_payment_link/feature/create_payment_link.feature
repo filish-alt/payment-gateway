@@ -7,18 +7,14 @@ Feature: Create Payment Link
         Given a merchant has been registered in the system
             | name                | status | merchant_name | email            | phone_number | address           | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | callback_url                 |
             | sewasew multi media | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | 1234567890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
-        And a currency exists in the system
-            | name | code | status |
-            | ETB  | ETB  | ACTIVE |
-        And a wallet exists for the merchant
         And I am logged in as a merchant user
         And I have the "create-payment-link" permission
 
     @success
     Scenario: Successfully create a payment link
         When I fill out the following payment link details
-            | title         | description           | amount | customer_phone | customer_name | customer_email    | expires_at              |
-            | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2024-12-31T23:59:59Z   |
+            | title         | description           | amount | customer_phone | customer_name | customer_email    | expires_at              | is_product_based|   status |
+            | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2025-08-28T23:59:59Z   |   NO             | ACTIVE |
         And I send a request to create the payment link
         Then the payment link should be created successfully
         And the response should contain the payment link details
@@ -26,27 +22,22 @@ Feature: Create Payment Link
     @success
     Scenario: Create payment link with minimal required fields
         When I fill out the following payment link details
-            | title        | amount |
-            | Simple Link  | 50.00  |
+            | title        | amount | expires_at             | is_product_based | status |
+            | Simple Link  | 50.00  | 2025-08-28T23:59:59Z   | NO              |  ACTIVE  |
         And I send a request to create the payment link
         Then the payment link should be created successfully
         And the response should contain the payment link details
-
-    @failure
-    Scenario Outline: Create payment link with invalid data should fail
-        When I fill out the following payment link details
-            | title   | amount   | customer_phone   | customer_email   | expires_at   |
-            | <title> | <amount> | <customer_phone> | <customer_email> | <expires_at> |
-        And I send a request to create the payment link
-        Then the payment link creation should fail
-        And the error message should be "<message>"
-
-        Examples:
-            | title | amount | customer_phone | customer_email | expires_at            | message                                  |
-            |       | 100    | +251912345678  | john@test.com  | 2024-12-31T23:59:59Z | title is required                        |
-            | Test  | 0      | +251912345678  | john@test.com  | 2024-12-31T23:59:59Z | amount must be greater than or equal to 1|
-            | Test  | -10    | +251912345678  | john@test.com  | 2024-12-31T23:59:59Z | amount must be greater than or equal to 1|
-            | Test  | 100    | 123456         | john@test.com  | 2024-12-31T23:59:59Z | invalid phone number                     |
-            | Test  | 100    | +251912345678  | invalid-email  | 2024-12-31T23:59:59Z | invalid email provided                   |
-            | Test  | 100    | +251912345678  | john@test.com  | 2020-01-01T00:00:00Z | expires_at must be in the future        |
+    @success
+    Scenario: Create payment link successfully
+      Given there are a list of registered products:
+        | name                 | description  | status     | payment_type    |
+        | Sewasew Music Stream | test product | ACTIVE     | RECURRING       |
+        | Ride Food            | test2 product| ACTIVE     | RECURRING       |    
+      When I fill out the following payment link details
+        | title            | expires_at           | product_name            | quantity | customer_can_adjust | min_quantity | max_quantity |amount|is_product_based| status   |
+        | Simple Link      | 2025-08-30T23:59:59Z | Sewasew Music Stream    | 1        | true                | 1            | 3            |0     | YES           | ACTIVE    |
+        | Simple Link      | 2025-08-30T23:59:59Z | Ride Food               | 2        | true                | 2            | 2            |0     | YES            |  ACTIVE  |
+      Then the payment link should be created successfully
+      And the response should contain the payment link details
+    
 

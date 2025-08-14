@@ -11,6 +11,7 @@ import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
+	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	sqlcustom "dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -46,9 +47,9 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		CustomerEmail:  sqlcustom.StringOrNull(param.CustomerEmail),
 		LinkUrl:        param.LinkURL,
 		ExpiresAt:      sqlcustom.TimeOrNull(*param.ExpiresAt),
-		Status:         "ACTIVE",
+		Status:         db.Status(param.Status),
 		MaxUsage:       sqlcustom.Int64OrNull(param.MaxUsage),
-		IsProductBased: sqlcustom.BoolOrNull(param.IsProductBased),
+		IsProductBased: db.StatusBool(param.IsProductBased),
 		TotalAmount:    sqlcustom.DecimalOrNull(param.TotalAmount),
 	})
 	if err != nil {
@@ -88,13 +89,14 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		CustomerName:      link.CustomerName.String,
 		CustomerEmail:     link.CustomerEmail.String,
 		LinkURL:           link.LinkUrl,
-		ShortCode:         link.Code,
+		Code:              link.Code,
 		Status:            constant.Status(link.Status),
 		PaymentMethodList: link.PaymentMethodList,
 		CreatedAt:         link.CreatedAt.Time,
 		UpdatedAt:         link.UpdatedAt,
 		ProductID:         productIDs,
 		ExpiresAt:         &link.ExpiresAt.Time,
+		MaxUsage:          link.MaxUsage.Int64,
 	}, nil
 }
 
@@ -190,14 +192,13 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		CustomerName:      row.CustomerName.String,
 		CustomerEmail:     row.CustomerEmail.String,
 		LinkURL:           row.LinkUrl,
-		ShortCode:         row.Code,
+		Code:              row.Code,
 		ExpiresAt:         &row.ExpiresAt.Time,
 		Status:            constant.Status(row.Status),
 		PaymentMethodList: row.PaymentMethodList,
 		CreatedAt:         row.CreatedAt.Time,
 		UpdatedAt:         row.UpdatedAt,
 		Merchant:          merchant,
-		Currency:          currency,
 		Wallet:            wallet,
 		Items:             items,
 	}
@@ -243,6 +244,42 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 			MaxQuantity:       prod.MaxQuantity.Int64,
 		})
 	}
+	wallet := dto.Wallet{}
+	if row.Wallet.Bytes != nil {
+		if err := json.Unmarshal(row.Wallet.Bytes, &wallet); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal wallet fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal wallet fields", zap.Error(err),
+				zap.String("wallet", string(row.Wallet.Bytes)))
+
+			return nil, err
+		}
+
+	}
+	merchant := dto.Merchant{}
+	if row.Merchant.Bytes != nil {
+		if err := json.Unmarshal(row.Merchant.Bytes, &merchant); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal merchant fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal merchant fields", zap.Error(err),
+				zap.String("merchant", string(row.Merchant.Bytes)))
+
+			return nil, err
+		}
+	}
+
+	currency := dto.Currency{}
+	if row.Currency.Bytes != nil {
+		if err := json.Unmarshal(row.Currency.Bytes, &currency); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal currency fields")
+			p.logger.Error(ctx,
+				"unable to unmarshal currency fields", zap.Error(err),
+				zap.String("currency", string(row.Currency.Bytes)))
+
+			return nil, err
+		}
+	}
+
 	paymentLink := &dto.PaymentLink{
 		ID:                row.ID,
 		MerchantID:        row.MerchantID,
@@ -254,11 +291,13 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 		CustomerName:      row.CustomerName.String,
 		CustomerEmail:     row.CustomerEmail.String,
 		LinkURL:           row.LinkUrl,
-		ShortCode:         row.Code,
+		Code:              row.Code,
 		ExpiresAt:         &row.ExpiresAt.Time,
 		Status:            constant.Status(row.Status),
 		PaymentMethodList: row.PaymentMethodList,
 		Items:             items,
+		Wallet:            wallet,
+		Merchant:          merchant,
 		CreatedAt:         row.CreatedAt.Time,
 		UpdatedAt:         row.UpdatedAt,
 	}
@@ -300,7 +339,7 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context, 
 			CustomerName:      row.CustomerName.String,
 			CustomerEmail:     row.CustomerEmail.String,
 			LinkURL:           row.LinkUrl,
-			ShortCode:         row.Code,
+			Code:              row.Code,
 			ExpiresAt:         &row.ExpiresAt.Time,
 			Status:            constant.Status(row.Status),
 			PaymentMethodList: row.PaymentMethodList,
@@ -319,10 +358,10 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 	params dto.UpdatePaymentLink) (*dto.PaymentLink, error) {
 	updateParams := db.UpdatePaymentLinkParams{
 		ID:          id,
-		Title:       params.Title,
+		Title:       sql.StringOrNull(params.Title),
 		Description: sqlcustom.StringOrNull(params.Description),
-		Status:      db.Status(params.Status),
-		ExpiresAt:   sqlcustom.TimeOrNull(*params.ExpiresAt),
+		Status:      db.NullStatus{Status: db.Status(params.Status), Valid: params.Status != ""},
+		ExpiresAt:   sqlcustom.TimeOrNull(params.ExpiresAt),
 		MerchantID:  merchanID,
 		MaxUsage:    sqlcustom.Int64OrNull(params.MaxUsage),
 	}
@@ -338,11 +377,11 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 	for _, product := range params.Items {
 		productRow, err := p.persistenceQueries.UpdatePaymentLinkProducts(ctx, db.UpdatePaymentLinkProductsParams{
 			ID:                    product.ID,
-			MerchantQuantity:      product.Quantity,
-			AllowCustomerQuantity: product.CustomerCanAdjust,
+			MerchantQuantity:      sql.Int32OrNull(product.Quantity),
+			AllowCustomerQuantity: sql.BoolOrNull(product.CustomerCanAdjust),
 			MinQuantity:           sqlcustom.Int64OrNull(product.MinQuantity),
 			MaxQuantity:           sqlcustom.Int64OrNull(product.MaxQuantity),
-			ProductID:             product.ProductID,
+			ProductID:             sql.UUIDOrNull(product.ProductID),
 			PaymentLinkID:         id,
 		})
 		if err != nil {
@@ -373,7 +412,7 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 		CustomerName:      row.CustomerName.String,
 		CustomerEmail:     row.CustomerEmail.String,
 		LinkURL:           row.LinkUrl,
-		ShortCode:         row.Code,
+		Code:              row.Code,
 		ExpiresAt:         &row.ExpiresAt.Time,
 		Status:            constant.Status(row.Status),
 		PaymentMethodList: row.PaymentMethodList,

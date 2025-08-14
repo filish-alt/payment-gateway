@@ -1018,7 +1018,7 @@ type PaymentLink struct {
 	CustomerName      sql.NullString
 	CustomerEmail     sql.NullString
 	PaymentMethodList []uuid.UUID
-	IsProductBased    sql.NullBool
+	IsProductBased    StatusBool
 	CreatedAt         sql.NullTime
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime

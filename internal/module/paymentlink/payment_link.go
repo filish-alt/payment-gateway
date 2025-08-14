@@ -31,6 +31,7 @@ type paymentlink struct {
 	wallet                   storage.Wallet
 	config                   storage.Config
 	paymentIntentPersistence storage.PaymentIntent
+	topayURL                 string
 }
 
 func InitPaymentLink(log logit.Logger, paymentLinkStorage storage.PaymentLink,
@@ -42,7 +43,8 @@ func InitPaymentLink(log logit.Logger, paymentLinkStorage storage.PaymentLink,
 	customerPersistence storage.Customer,
 	walletPersistence storage.Wallet,
 	configPersistence storage.Config,
-	paymentIntentPersistence storage.PaymentIntent) module.PaymentLink {
+	paymentIntentPersistence storage.PaymentIntent,
+	topayURL string) module.PaymentLink {
 	return &paymentlink{
 		log:                      log,
 		paymentLinkStorage:       paymentLinkStorage,
@@ -54,6 +56,8 @@ func InitPaymentLink(log logit.Logger, paymentLinkStorage storage.PaymentLink,
 		wallet:                   walletPersistence,
 		config:                   configPersistence,
 		paymentIntentPersistence: paymentIntentPersistence,
+		merchantPersistence:      merchantPersistence,
+		topayURL:                 topayURL,
 	}
 }
 
@@ -111,11 +115,10 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 			return nil, err
 		}
 	}
-	//products := make([]dto.Product, 0, len(input.Items))
 	var totalAmount decimal.Decimal
 	var paymentType constant.PaymentType
 
-	if input.IsProductBased {
+	if input.IsProductBased == constant.StatusBoolYes {
 
 		for i, item := range input.Items {
 			product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
@@ -146,13 +149,14 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 				lineTotal = product.Amount
 			}
 			totalAmount = totalAmount.Add(lineTotal)
-			//products = append(products, *product)
+			
 		}
 		input.TotalAmount = totalAmount
 	} else {
 		input.TotalAmount = input.Amount
 	}
-	input.LinkURL = fmt.Sprintf("%s/%s", p.paymentURL, &shortCode)
+
+	input.LinkURL = fmt.Sprintf("%s/%s", p.paymentURL, shortCode)
 
 	paymentLink, err := p.paymentLinkStorage.CreatePaymentLink(ctx, mID, input)
 	if err != nil {
@@ -258,14 +262,42 @@ func (p *paymentlink) InitiatePaymentFromLink(
 		return nil, err
 	}
 
+	merchant, err := p.merchantPersistence.GetMerchantByID(ctx, paymentLink.MerchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	currency, err := p.currencyPersistence.GetCurrenciesByID(ctx, paymentLink.CurrencyID)
+	if err != nil {
+		return nil, err
+	}
+
 	config, err := p.config.GetConfig(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	wallet, err := p.getTargetWallet(ctx, paymentLink.Merchant.ID, paymentLink.Wallet.ID)
+	wallet, err := p.getTargetWallet(ctx, paymentLink.MerchantID, paymentLink.Wallet.ID)
 	if err != nil {
 		return nil, err
+	}
+	if wallet.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the selected wallet is not active")
+		p.log.Error(ctx,
+			"the selected wallet is not active", zap.String("wallet status",
+				string(wallet.Status)), zap.Error(err))
+
+		return nil, err
+	}
+
+	if wallet.Type == constant.WalletTypeGig {
+		pc := []uuid.UUID{}
+
+		for _, p := range wallet.PaymentChannels {
+			pc = append(pc, p.ID)
+		}
+
+		paymentLink.PaymentMethodList = pc
 	}
 
 	paymentIntent, err := p.paymentIntentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -284,6 +316,8 @@ func (p *paymentlink) InitiatePaymentFromLink(
 		PaymentMethodList:   paymentLink.PaymentMethodList,
 		ConfigVersion:       config.Version,
 		WalletID:            wallet.ID,
+		PaymentLinkID:       paymentLink.ID,
+		Channel:             constant.LinkPayment,
 	})
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "unable to create payment intent")
@@ -293,6 +327,10 @@ func (p *paymentlink) InitiatePaymentFromLink(
 	}
 
 	paymentIntent.Customer = customer
+	paymentIntent.Merchant = *merchant
+	paymentIntent.Currency = *currency
+	paymentIntent.Wallet = *wallet
+	paymentIntent.TopayURL = fmt.Sprintf(p.topayURL, paymentIntent.ID.String())
 
 	return paymentIntent, nil
 }
@@ -334,7 +372,7 @@ func (p *paymentlink) GetPaymentLinkByID(
 func (p *paymentlink) GetPaymentLinkByShortCode(
 	ctx context.Context,
 	shortCode string) (*dto.PaymentLinkDetail, error) {
-	// Get payment link
+
 	paymentLink, err := p.paymentLinkStorage.GetPaymentLinkByShortCode(ctx, shortCode)
 	if err != nil {
 		return nil, err
@@ -423,6 +461,11 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 			Type:   pagewave.Date,
 			DBName: "pl.expires_at",
 		},
+		{
+			Name:   "merchant_id",
+			Type:   pagewave.String,
+			DBName: "pl.merchant_id",
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
@@ -440,6 +483,9 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 	}
 
 	offset := (filter.Page - 1) * filter.PerPage
+	if offset < 0 {
+		offset = 0
+	}
 
 	parsedMerchantID, err := uuid.Parse(merchantID)
 	if err != nil {

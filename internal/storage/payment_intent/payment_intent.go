@@ -67,6 +67,10 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList:        param.PaymentMethodList,
 		WalletID:                 sql.UUIDOrNull(param.WalletID),
+		PaymentLinkID:            sql.UUIDOrNull(param.PaymentLinkID),
+		Channel: db.NullPaymentChannel{
+			PaymentChannel: db.PaymentChannel(param.Channel),
+			Valid:          param.Status != ""},
 	}, param.SplitPaymentRules)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -113,7 +117,10 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		PaymentMethodList:        paymentIntent.PaymentMethodList,
 		WalletID:                 paymentIntent.WalletID.UUID,
 		Wallet:                   dto.Wallet{ID: paymentIntent.WalletID.UUID},
+		PaymentLinkID:            paymentIntent.PaymentLinkID.UUID,
+		Channel:                  constant.Channel(paymentIntent.Channel.PaymentChannel),
 	}, nil
+
 }
 
 func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
