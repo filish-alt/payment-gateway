@@ -47,7 +47,7 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 	}
 
 	// Get wallet payment method and check status early
-	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Wallet)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +223,7 @@ func (s *userSubscription) CheckoutSubscriptionForWallet(ctx context.Context,
 			userSubscriptionPaymentMethod.ID,
 			*userSubscription,
 			err.Error(),
-			constant.Inverse,
+			constant.Wallet,
 			userSubscriptionPaymentMethod.PaymentMethodID,
 			userSubscription.Customer.MerchantID,
 			userSubscription.Customer.PhoneNumber,
@@ -262,7 +262,7 @@ func (s *userSubscription) walletCheckout(
 		zap.String("Customer ID:", subscription.Customer.ID.String()))
 
 	// Get wallet payment method details
-	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Wallet)
 	if err != nil {
 		return nil, err
 	}
@@ -679,7 +679,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 		zap.Int64("cycle", userSubscriptionPaymentMethod.TotalCyclesPaid+1))
 
 	// Get wallet payment method details
-	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Wallet)
 	if err != nil {
 		return err
 	}

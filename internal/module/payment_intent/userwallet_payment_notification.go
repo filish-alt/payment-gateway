@@ -142,7 +142,7 @@ func (b *paymentIntent) userWalletPaymentConfirmation(ctx context.Context,
 }
 func (p *paymentIntent) ConfirmPaymentIntentForWallet(ctx context.Context,
 	paymentID, userID string, param dto.ConfirmPaymentIntentForWallet) (interface{}, error) {
-	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Inverse)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Wallet)
 	if err != nil {
 		return nil, err
 	}

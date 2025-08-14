@@ -191,7 +191,7 @@ func (s *userSubscription) processSubscription(
 	}
 
 	// Handle wallet payments separately - no provider config needed
-	if paymentMethod.Name == constant.Inverse {
+	if paymentMethod.Name == constant.Wallet {
 		return s.processWalletRecurringPayment(ctx, subscription, userSubscriptionPaymentMethod,
 			product, config, surCharge, serviceFee, logger)
 	}
@@ -531,7 +531,7 @@ func (s *userSubscription) handleDefaultProviderConfig(
 		return &s.etSwitchConfig, decimal.NewFromInt(s.etSwitchConfig.RecurringCut), nil
 	case constant.Airtime:
 		return &s.airtimeConfig, decimal.NewFromInt(s.airtimeConfig.RecurringCut), nil
-	case constant.Inverse:
+	case constant.Wallet:
 		// Wallet payments don't need external provider config
 		// Return nil config with zero provider cut since it's internal
 		return nil, decimal.Zero, nil
@@ -776,7 +776,7 @@ func (s *userSubscription) handleNilProviderConfig(
 	paymentMethod *dto.PaymentMethod,
 	userSubscriptionPaymentMethod *dto.UserSubscriptionPaymentMethod,
 	logger logit.Logger) error {
-	if paymentMethod.Name != constant.Inverse {
+	if paymentMethod.Name != constant.Wallet {
 		errMsg := fmt.Sprintf("Payment provider configuration not found for: %s", paymentMethod.Name)
 		logger.Error(ctx, errMsg)
 

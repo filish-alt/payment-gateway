@@ -763,7 +763,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
-			Type:                   accounting_client.TransactionTypeDeposit,
+			Type:                   accounting_client.TransactionTypeTransfer,
 			ProductPaymentID:       paymentIntent.ID.String(),
 			Note:                   us.Price.Description,
 			PaymentReferenceNumber: trx.ID.String(),

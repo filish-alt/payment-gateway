@@ -47,7 +47,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	}
 
 	switch paymentMethod.Name {
-	case constant.Inverse:
+	case constant.Wallet:
 		// For wallet subscriptions, no provider configuration or API calls needed
 		s.logger.Info(ctx, "Cancelling wallet subscription",
 			zap.String("subscription_id", userSub.ID.String()),
@@ -407,7 +407,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		if err := s.etswitch.Cancel(ctx, userMandate.PaymentProviderMandateID, config); err != nil {
 			return
 		}
-	case constant.Inverse:
+	case constant.Wallet:
 		// Handle wallet subscription cancellation
 		s.logger.Info(ctx, "Cancelling wallet subscription",
 			zap.String("subscription_id", userSubscription.ID.String()),
