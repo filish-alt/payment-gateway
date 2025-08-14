@@ -116,44 +116,42 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	}
 	var totalAmount decimal.Decimal
 	var paymentType constant.PaymentType
-
-	if input.IsProductBased == constant.StatusBoolYes {
-
-		for i, item := range input.Items {
-			product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
-			if err != nil {
-				return nil, err
-			}
-
-			if i == 0 {
-				paymentType = product.PaymentType
-			} else {
-				if product.PaymentType != paymentType {
-					err := errors.ErrInvalidUserInput.New("all selected products must have the same payment type")
-					p.log.Error(ctx, "products have different type",
-						zap.Any("product-id", product.ID), zap.Error(err))
-
-					return nil, err
-				}
-			}
-			var lineTotal decimal.Decimal
-			if product.PaymentType == constant.PaymentTypeRecurring {
-				if len(product.Prices) == 0 {
-					return nil, fmt.Errorf("no price found for recurring product %s", product.ID)
-				}
-				//	price := product.Prices[0]
-				lineTotal = product.Prices[0].Amount
-
-			} else {
-				lineTotal = product.Amount
-			}
-			totalAmount = totalAmount.Add(lineTotal)
-			
-		}
-		input.TotalAmount = totalAmount
-	} else {
+	if input.IsProductBased != constant.StatusBoolYes {
 		input.TotalAmount = input.Amount
 	}
+
+	for i, item := range input.Items {
+		product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
+		if err != nil {
+			return nil, err
+		}
+
+		if i == 0 {
+			paymentType = product.PaymentType
+		} else {
+			if product.PaymentType != paymentType {
+				err := errors.ErrInvalidUserInput.New("all selected products must have the same payment type")
+				p.log.Error(ctx, "products have different type",
+					zap.Any("product-id", product.ID), zap.Error(err))
+
+				return nil, err
+			}
+		}
+		var lineTotal decimal.Decimal
+		if product.PaymentType == constant.PaymentTypeRecurring {
+			if len(product.Prices) == 0 {
+				return nil, fmt.Errorf("no price found for recurring product %s", product.ID)
+			}
+			//	price := product.Prices[0]
+			lineTotal = product.Prices[0].Amount
+
+		} else {
+			lineTotal = product.Amount
+		}
+		totalAmount = totalAmount.Add(lineTotal)
+
+	}
+	input.TotalAmount = totalAmount
 
 	input.LinkURL = fmt.Sprintf("%s/%s", p.paymentURL, shortCode)
 
@@ -443,12 +441,10 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		return nil, err
 	}
 
-	paymentLinks, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx,parsedMerchantID)
+	paymentLinks, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, parsedMerchantID)
 	if err != nil {
 		return nil, err
 	}
-
-	
 
 	return paymentLinks, nil
 }
