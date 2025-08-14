@@ -159,7 +159,7 @@ func (a *auth) VerifyPin(c *gin.Context) {
 		return
 	}
 
-	sessionData, err := a.authModule.HandleSession(ctx, ssoID, dto.GetClientInfo(c))
+	sessionData, err := a.authModule.HandleSession(ctx, ssoID, utils.GetClientInfo(c))
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -321,7 +321,7 @@ func (a *auth) GetUserSecurityStatus(c *gin.Context) {
 		return
 	}
 
-	status, err := a.authModule.GetUserSecurityStatus(ctx, ssoID, dto.GetClientInfo(c))
+	status, err := a.authModule.GetUserSecurityStatus(ctx, ssoID, utils.GetClientInfo(c))
 	if err != nil {
 		_ = c.Error(err)
 		return

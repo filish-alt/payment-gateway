@@ -865,7 +865,7 @@ func (a *authMiddleware) SessionTimeoutCheck() gin.HandlerFunc {
 		}
 
 		// Validate session using RedisSessionManager
-		sessionData, err := a.sessionManager.ValidateSession(ctx, ssoID, dto.GetClientInfo(c))
+		sessionData, err := a.sessionManager.ValidateSession(ctx, ssoID, utils.GetClientInfo(c))
 		if err != nil {
 			c.Header("WWW-Authenticate", "PIN required")
 			a.logger.Warn(ctx,
