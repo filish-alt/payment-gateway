@@ -1261,6 +1261,18 @@ type User struct {
 	PinSetAt             sql.NullTime
 }
 
+type UserBiometricDevice struct {
+	ID             uuid.UUID
+	UserSsoID      string
+	DeviceID       string
+	DeviceName     string
+	PublicKey      string
+	Status         Status
+	BiometricSetAt sql.NullTime
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type UserMandate struct {
 	ID                       uuid.UUID
 	PaymentMethodID          uuid.UUID

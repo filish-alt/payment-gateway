@@ -467,8 +467,8 @@ type SplitGraphEntry struct {
 }
 
 type SplitComparisonSummary struct {
-	CurrentEarning  int64           `json:"current_earning"`
-	PreviousEarning int64           `json:"previous_earning"`
+	CurrentEarning  decimal.Decimal `json:"current_earning"`
+	PreviousEarning decimal.Decimal `json:"previous_earning"`
 	Diff            int32           `json:"diff"`
 	PercentGrowth   decimal.Decimal `json:"percent_growth"`
 }
