@@ -404,14 +404,7 @@ SELECT
 FROM payment_links pl
 WHERE pl.merchant_id = $1 AND pl.deleted_at IS NULL
 ORDER BY pl.created_at DESC
-LIMIT $2 OFFSET $3
 `
-
-type GetPaymentLinksByMerchantParams struct {
-	MerchantID uuid.UUID
-	Limit      int32
-	Offset     int32
-}
 
 type GetPaymentLinksByMerchantRow struct {
 	ID                uuid.UUID
@@ -436,8 +429,8 @@ type GetPaymentLinksByMerchantRow struct {
 	TotalAmount       decimal.NullDecimal
 }
 
-func (q *Queries) GetPaymentLinksByMerchant(ctx context.Context, arg GetPaymentLinksByMerchantParams) ([]GetPaymentLinksByMerchantRow, error) {
-	rows, err := q.db.Query(ctx, getPaymentLinksByMerchant, arg.MerchantID, arg.Limit, arg.Offset)
+func (q *Queries) GetPaymentLinksByMerchant(ctx context.Context, merchantID uuid.UUID) ([]GetPaymentLinksByMerchantRow, error) {
+	rows, err := q.db.Query(ctx, getPaymentLinksByMerchant, merchantID)
 	if err != nil {
 		return nil, err
 	}

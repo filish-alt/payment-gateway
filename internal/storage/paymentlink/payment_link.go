@@ -11,7 +11,6 @@ import (
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
-	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	sqlcustom "dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -170,7 +169,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		return nil, err
 	}
 
-	var items []dto.PaymentLinkItemInput
+	items := make([]dto.PaymentLinkItemInput, 0, len(productRows))
 	for _, prod := range productRows {
 		items = append(items, dto.PaymentLinkItemInput{
 			ProductID:         prod.ID,
@@ -233,8 +232,8 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 			zap.Error(err), zap.String("payment-link-id", row.ID.String()))
 		return nil, err
 	}
-
-	var items []dto.PaymentLinkItemInput
+	
+	items := make([]dto.PaymentLinkItemInput, 0, len(productRows))
 	for _, prod := range productRows {
 		items = append(items, dto.PaymentLinkItemInput{
 			ProductID:         prod.ID,
@@ -305,25 +304,14 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 	return paymentLink, nil
 }
 
-func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context, merchantID uuid.UUID, limit, offset int) ([]dto.PaymentLink, int64, error) {
-	rows, err := p.persistenceQueries.GetPaymentLinksByMerchant(ctx, db.GetPaymentLinksByMerchantParams{
-		MerchantID: merchantID,
-		Limit:      int32(limit),
-		Offset:     int32(offset),
-	})
+func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
+	merchantID uuid.UUID) ([]dto.PaymentLink, error) {
+	rows, err := p.persistenceQueries.GetPaymentLinksByMerchant(ctx, merchantID)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to retrieve payment links")
 		p.logger.Error(ctx, "unable to retrieve payment links", zap.Error(err))
 
-		return nil, 0, err
-	}
-
-	count, err := p.persistenceQueries.CountPaymentLinksByMerchant(ctx, merchantID)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err, "unable to count payment links")
-		p.logger.Error(ctx, "unable to count payment links", zap.Error(err))
-
-		return nil, 0, err
+		return nil, err
 	}
 
 	paymentLinks := make([]dto.PaymentLink, len(rows))
@@ -348,7 +336,7 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context, 
 		}
 	}
 
-	return paymentLinks, count, nil
+	return paymentLinks, nil
 }
 
 func (p *paymentLinkPersistence) UpdatePaymentLink(
@@ -358,7 +346,7 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 	params dto.UpdatePaymentLink) (*dto.PaymentLink, error) {
 	updateParams := db.UpdatePaymentLinkParams{
 		ID:          id,
-		Title:       sql.StringOrNull(params.Title),
+		Title:       sqlcustom.StringOrNull(params.Title),
 		Description: sqlcustom.StringOrNull(params.Description),
 		Status:      db.NullStatus{Status: db.Status(params.Status), Valid: params.Status != ""},
 		ExpiresAt:   sqlcustom.TimeOrNull(params.ExpiresAt),
@@ -373,15 +361,16 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 
 		return nil, err
 	}
-	var updatedProducts []dto.PaymentLinkItemInput
+	
+	updatedProducts := make([]dto.PaymentLinkItemInput, 0, len(params.Items))
 	for _, product := range params.Items {
 		productRow, err := p.persistenceQueries.UpdatePaymentLinkProducts(ctx, db.UpdatePaymentLinkProductsParams{
 			ID:                    product.ID,
-			MerchantQuantity:      sql.Int32OrNull(product.Quantity),
-			AllowCustomerQuantity: sql.BoolOrNull(product.CustomerCanAdjust),
+			MerchantQuantity:      sqlcustom.Int32OrNull(product.Quantity),
+			AllowCustomerQuantity: sqlcustom.BoolOrNull(product.CustomerCanAdjust),
 			MinQuantity:           sqlcustom.Int64OrNull(product.MinQuantity),
 			MaxQuantity:           sqlcustom.Int64OrNull(product.MaxQuantity),
-			ProductID:             sql.UUIDOrNull(product.ProductID),
+			ProductID:             sqlcustom.UUIDOrNull(product.ProductID),
 			PaymentLinkID:         id,
 		})
 		if err != nil {

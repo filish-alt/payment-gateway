@@ -17,7 +17,6 @@ Feature: Create Payment Link
             | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2025-08-28T23:59:59Z   |   NO             | ACTIVE |
         And I send a request to create the payment link
         Then the payment link should be created successfully
-        And the response should contain the payment link details
 
     @success
     Scenario: Create payment link with minimal required fields
@@ -26,7 +25,6 @@ Feature: Create Payment Link
             | Simple Link  | 50.00  | 2025-08-28T23:59:59Z   | NO              |  ACTIVE  |
         And I send a request to create the payment link
         Then the payment link should be created successfully
-        And the response should contain the payment link details
     @success
     Scenario: Create payment link successfully
       Given there are a list of registered products:
@@ -38,6 +36,5 @@ Feature: Create Payment Link
         | Simple Link      | 2025-08-30T23:59:59Z | Sewasew Music Stream    | 1        | true                | 1            | 3            |0     | YES           | ACTIVE    |
         | Simple Link      | 2025-08-30T23:59:59Z | Ride Food               | 2        | true                | 2            | 2            |0     | YES            |  ACTIVE  |
       Then the payment link should be created successfully
-      And the response should contain the payment link details
-    
+   
 

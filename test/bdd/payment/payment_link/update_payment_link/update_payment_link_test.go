@@ -21,7 +21,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
@@ -32,7 +31,6 @@ type updatePaymentLinkTest struct {
 	merchant            dto.Merchant
 	currency            dto.Currency
 	branch              dto.Branch
-	wallet              dto.Wallet
 	user                map[string]any
 	acc                 string
 	paymentLink         dto.PaymentLink
@@ -168,38 +166,24 @@ func (u *updatePaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLinkTable *
 		return err
 	}
 
-	var linkData map[string]interface{}
-	err = json.Unmarshal([]byte(body), &linkData)
+	err = json.Unmarshal([]byte(body), &u.paymentLink)
 	if err != nil {
 		return err
 	}
 
-	u.paymentLink = dto.PaymentLink{
-		ID:          uuid.New(),
-		MerchantID:  u.merchant.ID,
-		Title:       linkData["title"].(string),
-		Description: linkData["description"].(string),
-		Amount:      decimal.NewFromFloat(linkData["amount"].(float64)),
-		Code:   linkData["short_code"].(string),
-		Status:      constant.Status(linkData["status"].(string)),
-		CurrencyID:  u.currency.ID,
-		LinkURL:     fmt.Sprintf("https://example.com/pay/%s", linkData["short_code"].(string)),
-		CreatedAt:   time.Now(),
-		UpdatedAt:   time.Now(),
-	}
-
+  
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
 			"id":          u.paymentLink.ID,
-			"merchant_id": u.paymentLink.MerchantID,
+			"merchant_id": u.merchant.ID,
 			"title":       u.paymentLink.Title,
 			"description": u.paymentLink.Description,
 			"amount":      u.paymentLink.Amount,
 			"code":        u.paymentLink.Code,
 			"status":      u.paymentLink.Status,
-			"currency_id": u.paymentLink.CurrencyID,
+			"currency_id": u.currency.ID,
 			"link_url":    u.paymentLink.LinkURL,
 			"created_at":  u.paymentLink.CreatedAt,
 			"updated_at":  u.paymentLink.UpdatedAt,
@@ -268,25 +252,40 @@ func (u *updatePaymentLinkTest) iUpdateThePaymentLinkWithTheFollowingDetails(upd
 	updatePayload := dto.UpdatePaymentLink{}
 	
 	if title, exists := updateData["title"]; exists && title != nil {
-		titleStr := title.(string)
+		titleStr, ok := title.(string)
+		if !ok {
+			return fmt.Errorf("description is not a string")
+		}
 		updatePayload.Title = titleStr
 	}
 	
 	if description, exists := updateData["description"]; exists && description != nil {
-		descStr := description.(string)
+		descStr, ok := description.(string)
+		if !ok {
+			return fmt.Errorf("description is not a string")
+		}
 		updatePayload.Description = descStr
 	}
 	
 	if status, exists := updateData["status"]; exists && status != nil {
-		statusVal := constant.Status(status.(string))
-		updatePayload.Status = statusVal
+		statusVal ,ok:= status.(string)
+		if !ok {
+			return fmt.Errorf("description is not a string")
+		}
+		updatePayload.Status = constant.Status(statusVal)
 	}
 	
 	if expiresAt, exists := updateData["expires_at"]; exists && expiresAt != nil {
-		expiresAtTime, err := time.Parse(time.RFC3339, expiresAt.(string))
+		expiresAtStr, ok := expiresAt.(string)
+		if !ok {
+			return fmt.Errorf("expires_at must be a string")
+		}
+
+		expiresAtTime, err := time.Parse(time.RFC3339, expiresAtStr)
 		if err != nil {
 			return fmt.Errorf("invalid expires_at format: %w", err)
 		}
+
 		updatePayload.ExpiresAt = expiresAtTime
 	}
 

@@ -199,12 +199,14 @@ type Product interface {
 }
 
 type PaymentLink interface {
-	CreatePaymentLink(ctx context.Context,mID uuid.UUID,
+	CreatePaymentLink(ctx context.Context, mID uuid.UUID,
 		input dto.CreatePaymentLinkInput) (*dto.PaymentLink, error)
 	GetPaymentLinkByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.PaymentLink, error)
 	GetPaymentLinkByShortCode(ctx context.Context, shortCode string) (*dto.PaymentLink, error)
-	GetPaymentLinksByMerchant(ctx context.Context, merchantID uuid.UUID, limit, offset int) ([]dto.PaymentLink, int64, error)
-	UpdatePaymentLink(ctx context.Context, id, merchanID uuid.UUID, params dto.UpdatePaymentLink) (*dto.PaymentLink, error)
+	GetPaymentLinksByMerchant(ctx context.Context,
+		merchantID uuid.UUID) ([]dto.PaymentLink, error)
+	UpdatePaymentLink(ctx context.Context, id, merchanID uuid.UUID,
+		params dto.UpdatePaymentLink) (*dto.PaymentLink, error)
 	CheckShortCodeExists(ctx context.Context, shortCode string) (bool, error)
 }
 type Currency interface {

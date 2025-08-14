@@ -52,7 +52,7 @@ type PaymentLink struct {
 
 	Merchant Merchant `json:"merchant,omitempty"`
 
-	Wallet Wallet `json:"wallet_id,omitempty"`
+	Wallet Wallet `json:"wallet,omitempty"`
 	// Timestamps
 	ProductID      []uuid.UUID            `json:"product_id"`
 	IsProductBased constant.StatusBool    `json:"is_product_based"`
@@ -70,7 +70,7 @@ type CreatePaymentLinkInput struct {
 	IsProductBased constant.StatusBool `json:"is_product_based"`
 	Description    string              `json:"description,omitempty"`
 	Amount         decimal.Decimal     `json:"amount"`
-	CurrencyID     uuid.UUID           `json:"currency_id, omitempty"`
+	CurrencyID     uuid.UUID           `json:"currency_id,omitempty"`
 	// Pre-bind customer phone number (optional)
 	Phone string `json:"phone,omitempty"`
 	// Pre-bound customer name (optional)

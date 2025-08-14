@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
-	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -75,7 +75,6 @@ func (p *paymentLink) CreatePaymentLink(c *gin.Context) {
 		return
 	}
 
-
 	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
 }
 
@@ -122,54 +121,29 @@ func (p *paymentLink) GetPaymentLinkByID(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id		path		string					false	"merchant id"
-//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
-//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentLink,meta_data=doc.MetaData}
-//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@param			merchant_id	path		string	false	"merchant id"
+//	@Success		200			{object}	doc.SuccessResponse{data=[]dto.PaymentLink}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/payment-links [get]
 //	@security		BearerAuth
 func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	param := pagewave.PgnFltQueryParams{}
-
-	err := c.ShouldBindQuery(&param)
-	if err != nil {
-		er := errors.ErrBadRequest.Wrap(err, "unable to bind payment link filter param data")
-		p.log.Error(ctx, "unable to bind payment link filter param data", zap.Error(err))
-		_ = c.Error(er)
-
-		return
-	}
-
-	mID, domain, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context", zap.Error(err))
 		_ = c.Error(err)
-
 		return
 	}
 
-	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
-		utils.FilterableFlags{
-			Merchant: true,
-			Internal: true,
-		})
-	if err != nil {
-		p.log.Error(ctx, "unable to add merchant filter to param", zap.Error(err))
-		_ = c.Error(err)
-
-		return
-	}
-
-	data, metadata, err := p.paymentLinkModule.GetPaymentLinksByMerchant(ctx, param, mID)
+	data, err := p.paymentLinkModule.GetPaymentLinksByMerchant(ctx, mID)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
 
-	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
 // UpdatePaymentLink
@@ -216,7 +190,6 @@ func (p *paymentLink) UpdatePaymentLink(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	
 
 	response.SendSuccessResponse(c, http.StatusOK, updatedLink, nil)
 }
@@ -281,6 +254,6 @@ func (p *paymentLink) InitiatePaymentFromLink(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-  
+
 	response.SendSuccessResponse(c, http.StatusOK, paymentIntent, nil)
 }

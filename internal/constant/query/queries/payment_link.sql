@@ -156,8 +156,7 @@ SELECT
     pl.total_amount
 FROM payment_links pl
 WHERE pl.merchant_id = $1 AND pl.deleted_at IS NULL
-ORDER BY pl.created_at DESC
-LIMIT $2 OFFSET $3;
+ORDER BY pl.created_at DESC;
 
 -- name: UpdatePaymentLink :one
 UPDATE payment_links 

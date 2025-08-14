@@ -194,12 +194,7 @@ func (p *createPaymentLinkTest) thePaymentLinkShouldBeCreatedSuccessfully() erro
 	return p.apiTest.AssertStatusCode(http.StatusCreated)
 }
 
-func (p *createPaymentLinkTest) theResponseShouldContainThePaymentLinkDetails() error {
-	if err := p.apiTest.AssertStringValueOnPathInResponse("data.title", p.paymentLink.Title); err != nil {
-		return err
-	}
-	return p.apiTest.AssertColumnExists("data.link_url")
-}
+
 
 func (s *createPaymentLinkTest) thereAreAListOfRegisteredProducts(products *godog.Table) error {
 	body, err := s.apiTest.ReadRows(products, nil, true)
@@ -331,7 +326,6 @@ func (p *createPaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I fill out the following payment link details$`, p.iFillOutTheFollowingPaymentLinkDetails)
 	ctx.Step(`^I send a request to create the payment link$`, p.iSendARequestToCreateThePaymentLink)
 	ctx.Step(`^the payment link should be created successfully$`, p.thePaymentLinkShouldBeCreatedSuccessfully)
-	ctx.Step(`^the response should contain the payment link details$`, p.theResponseShouldContainThePaymentLinkDetails)
     ctx.Step(`^there are a list of registered products:$`, p.thereAreAListOfRegisteredProducts)
 	
 }

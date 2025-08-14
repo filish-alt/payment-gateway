@@ -7695,42 +7695,6 @@ const docTemplate = `{
                         "description": "merchant id",
                         "name": "merchant_id",
                         "in": "path"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Filter holds an array of object of type Filter",
-                        "name": "filter",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "LinkOperator is the operator used to link multiple filters",
-                        "name": "link_operator",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Page is the page number to return",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "PerPage is the number of values per page",
-                        "name": "per_page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Search holds a search string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Sort holds an object string of type Sort",
-                        "name": "sort",
-                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -7749,9 +7713,6 @@ const docTemplate = `{
                                             "items": {
                                                 "$ref": "#/definitions/dto.PaymentLink"
                                             }
-                                        },
-                                        "meta_data": {
-                                            "$ref": "#/definitions/doc.MetaData"
                                         }
                                     }
                                 }
@@ -18186,7 +18147,7 @@ const docTemplate = `{
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
                 },
-                "wallet_id": {
+                "wallet": {
                     "$ref": "#/definitions/dto.Wallet"
                 }
             }

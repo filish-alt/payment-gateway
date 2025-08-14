@@ -29,13 +29,9 @@ type initiatePaymentFromLinkTest struct {
 	merchant  dto.Merchant
 	currency  dto.Currency
 	branch    dto.Branch
-	wallet    dto.Wallet
-	user      map[string]any
-
+	user map[string]any
 	paymentLink     dto.CreatePaymentLinkInput
 	customerDetails dto.PaymentLinkCheckout
-	shortCode       string
-	expectedError   string
 }
 
 func TestInitiatePaymentFromLink(t *testing.T) {
@@ -177,7 +173,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 	i.paymentLink.WalletID = wallet.ID
 	i.paymentLink.MerchantID = i.merchant.ID
 	pl.MerchantID = i.merchant.ID
-    pl.WalletID = wallet.ID
+	pl.WalletID = wallet.ID
 	pl.CurrencyID = i.currency.ID
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
@@ -236,9 +232,9 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 			return err
 		}
 	}
-	i.paymentLink= pl
-	
-    fmt.Println("payment link",i.paymentLink)
+	i.paymentLink = pl
+
+	fmt.Println("payment link", i.paymentLink)
 	return err
 }
 
@@ -257,9 +253,7 @@ func (i *initiatePaymentFromLinkTest) iProvideCustomerDetailsAndInitiatePayment(
 	if err != nil {
 		return err
 	}
-	fmt.Println("wallet code", i.paymentLink.Code)
-	fmt.Println("wallet id", i.paymentLink.WalletID)
-	fmt.Println("wallet merchant", i.paymentLink.MerchantID)
+
 	i.apiTest.Body = string(reqBody)
 	i.apiTest.URL = "/api/v2/checkout/payment-links/" + i.paymentLink.Code + "/initiate"
 	i.apiTest.Method = http.MethodPost
@@ -281,11 +275,7 @@ func (i *initiatePaymentFromLinkTest) iInitiatePaymentWithIncompleteCustomerDeta
 		return err
 	}
 
-	incompleteDetails := dto.PaymentLinkCheckout{
-		CustomerName: customerData["customer_name"].(string),
-	}
-
-	reqBody, err := json.Marshal(incompleteDetails)
+	reqBody, err := json.Marshal(customerData)
 	if err != nil {
 		return err
 	}
@@ -331,8 +321,6 @@ func (i *initiatePaymentFromLinkTest) InitializeScenario(ctx *godog.ScenarioCont
 			return nil, err
 		}
 
-	
-
 		return ctx, nil
 	})
 
@@ -342,8 +330,8 @@ func (i *initiatePaymentFromLinkTest) InitializeScenario(ctx *godog.ScenarioCont
 	ctx.Step(`^I initiate payment with incomplete customer details$`, i.iInitiatePaymentWithIncompleteCustomerDetails)
 	ctx.Step(`^the payment should be initiated successfully$`, i.thePaymentShouldBeInitiatedSuccessfully)
 	ctx.Step(`^a payment intent should be created$`, i.aPaymentIntentShouldBeCreated)
-	ctx.Step(`^the payment link should be updated with the payment intent ID$`, i.thePaymentLinkShouldBeUpdatedWithThePaymentIntentID)
+	ctx.Step(`^the payment link should be updated with the payment intent ID$`,
+		i.thePaymentLinkShouldBeUpdatedWithThePaymentIntentID)
 	ctx.Step(`^the payment initiation should fail$`, i.thePaymentInitiationShouldFail)
-	
 
 }

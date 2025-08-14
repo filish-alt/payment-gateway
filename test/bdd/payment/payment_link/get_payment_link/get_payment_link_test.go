@@ -32,7 +32,6 @@ type getPaymentLinkTest struct {
 	merchant    dto.Merchant
 	currency    dto.Currency
 	branch      dto.Branch
-	wallet      dto.Wallet
 	user        map[string]any
 	acc         string
 }
@@ -270,10 +269,14 @@ func (p *getPaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, p.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, p.iHaveThePermission)
 	ctx.Step(`^I send a request to get the payment link by ID$`, p.iSendARequestToGetPaymentLinkByID)
-	ctx.Step(`^I send a request to get the payment link by short code "([^"]*)"$`, p.iSendARequestToGetThePaymentLinkByShortCode)
-	ctx.Step(`^the payment link should be retrieved successfully$`, p.thePaymentLinkShouldBeRetrievedSuccessfully)
-	ctx.Step(`^the response should contain the complete payment link details$`, p.theResponseShouldContainTheCompletePaymentLinkDetails)
-	ctx.Step(`^I send a request to get payment link with invalid ID "([^"]*)"$`, p.iSendARequestToGetPaymentLinkWithInvalidID)
+	ctx.Step(`^I send a request to get the payment link by short code "([^"]*)"$`,
+		p.iSendARequestToGetThePaymentLinkByShortCode)
+	ctx.Step(`^the payment link should be retrieved successfully$`,
+		p.thePaymentLinkShouldBeRetrievedSuccessfully)
+	ctx.Step(`^the response should contain the complete payment link details$`,
+		p.theResponseShouldContainTheCompletePaymentLinkDetails)
+	ctx.Step(`^I send a request to get payment link with invalid ID "([^"]*)"$`,
+		p.iSendARequestToGetPaymentLinkWithInvalidID)
 	ctx.Step(`^the request should fail with status (\d+)$`, p.theRequestShouldFailWithStatus)
 
 }

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
-	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
@@ -21,24 +20,22 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/google/uuid"
-	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
 
 type listPaymentLinksTest struct {
 	test.Instance
-	apiTest       src.ApiTest
-	pgxSeeder     seed.DB
-	merchant      dto.Merchant
-	currency      dto.Currency
-	branch        dto.Branch
-	wallet        dto.Wallet
-	user          map[string]any
-	acc           string
-	paymentLinks  []dto.PaymentLink
-	statusFilter  string
-	page          int
-	perPage       int
+	apiTest      src.ApiTest
+	pgxSeeder    seed.DB
+	merchant     dto.Merchant
+	currency     dto.Currency
+	branch       dto.Branch
+	user         map[string]any
+	acc          string
+	paymentLinks []dto.PaymentLink
+	statusFilter string
+	page         int
+	perPage      int
 }
 
 func TestListPaymentLinks(t *testing.T) {
@@ -91,7 +88,7 @@ func (l *listPaymentLinksTest) aMerchantHasBeenRegisteredInTheSystem(merchant *g
 		return err
 	}
 
-if _, err := l.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
+	if _, err := l.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
 		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 		MerchantID:  l.merchant.ID,
 		Type:        db.WalletTypeMAIN,
@@ -127,7 +124,6 @@ if _, err := l.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWal
 		return err
 	}
 
-	
 	// Seed test branch data
 	l.branch = dto.Branch{
 		ID:                 uuid.New(),
@@ -155,7 +151,6 @@ if _, err := l.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWal
 
 	return nil
 }
-
 
 func (l *listPaymentLinksTest) iAmLoggedInAsAMerchantUser() error {
 	err := l.pgxSeeder.Feed(test.PgxSeederTable{
@@ -199,32 +194,15 @@ func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinks
 	if err != nil {
 		return err
 	}
-
-	var linkData []map[string]interface{}
-	err = json.Unmarshal([]byte(body), &linkData)
+	err = json.Unmarshal([]byte(body), &l.paymentLinks)
 	if err != nil {
 		return err
 	}
 
-	l.paymentLinks = make([]dto.PaymentLink, len(linkData))
-
-	for i, data := range linkData {
-		paymentLink := dto.PaymentLink{
-			ID:          uuid.New(),
-			MerchantID:  l.merchant.ID,
-			Title:       data["title"].(string),
-			Description: data["description"].(string),
-			Amount:      decimal.NewFromFloat(data["amount"].(float64)),
-			Code:        data["code"].(string),
-			Status:      constant.Status(data["status"].(string)),
-			CurrencyID:  l.currency.ID,
-			LinkURL:     fmt.Sprintf("https://example.com/pay/%s", data["code"].(string)),
-			CreatedAt:   time.Now().Add(time.Duration(-i) * time.Hour), // Different creation times
-			UpdatedAt:   time.Now(),
-		}
-
-		l.paymentLinks[i] = paymentLink
-
+	for _, paymentLink := range l.paymentLinks {
+		paymentLink.ID = uuid.New()
+		paymentLink.MerchantID = l.merchant.ID
+		paymentLink.CurrencyID = l.currency.ID
 		err = l.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_links",
 			PrimaryKeyName: "id",
@@ -274,13 +252,9 @@ func (l *listPaymentLinksTest) iSendARequestToListPaymentLinksWithStatusFilter(s
 	return nil
 }
 
-
-
 func (l *listPaymentLinksTest) thePaymentLinksShouldBeListedSuccessfully() error {
 	return l.apiTest.AssertStatusCode(http.StatusOK)
 }
-
-
 
 func (l *listPaymentLinksTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -310,8 +284,9 @@ func (l *listPaymentLinksTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have the "([^"]*)" permission$`, l.iHaveThePermission)
 	ctx.Step(`^multiple payment links exist in the system$`, l.multiplePaymentLinksExistInTheSystem)
 	ctx.Step(`^I send a request to list payment links$`, l.iSendARequestToListPaymentLinks)
-	ctx.Step(`^I send a request to list payment links with status filter "([^"]*)"$`, l.iSendARequestToListPaymentLinksWithStatusFilter)
-	ctx.Step(`^the payment links should be listed successfully$`, l.thePaymentLinksShouldBeListedSuccessfully)
-
+	ctx.Step(`^I send a request to list payment links with status filter "([^"]*)"$`,
+		l.iSendARequestToListPaymentLinksWithStatusFilter)
+	ctx.Step(`^the payment links should be listed successfully$`,
+		l.thePaymentLinksShouldBeListedSuccessfully)
 
 }
