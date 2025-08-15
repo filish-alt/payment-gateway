@@ -23,12 +23,12 @@ Feature: List Payment Links
     @success
     Scenario: Filter payment links by status
         Given multiple payment links exist in the system
-            | title         | description           | amount |   code | status |   link_url    |
+            | title         | description           | amount |   code       | status |   link_url    |
             | Invoice #123  | Payment for services  | 100.50 | PAY123     | ACTIVE | https://example.com/link1  | 
-            | Invoice #124  | Payment for goods     | 250.00 | PAY124     | ACTIVE | https://example.com/link1  | 
+            | Invoice #124  | Payment for goods     | 250.00 | PAY124     | ACTIVE  | https://example.com/link1  | 
             | Invoice #125  | Payment for support   | 75.25  | PAY125     | INACTIVE | https://example.com/link1  |
         When I send a request to list payment links with status filter "ACTIVE"
         Then the payment links should be listed successfully
         
-       
+
 

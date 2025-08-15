@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform/utils"
@@ -421,7 +422,8 @@ func (p *paymentlink) GetPaymentLinkByShortCode(
 
 func (p *paymentlink) GetPaymentLinksByMerchant(
 	ctx context.Context,
-	merchantID string) ([]dto.PaymentLink, error) {
+	merchantID string,
+	param pagewave.PgnFltQueryParams) ([]dto.PaymentLink,*response.MetaData, error) {
 
 	_, err := uuid.Parse(merchantID)
 	if err != nil {
@@ -429,7 +431,7 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 
 		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
 
-		return nil, err
+		return nil,nil, err
 	}
 
 	parsedMerchantID, err := uuid.Parse(merchantID)
@@ -438,15 +440,64 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		p.log.Error(ctx, "invalid merchant id",
 			zap.String("merchant-id", merchantID), zap.Error(err))
 
-		return nil, err
+		return nil, nil,err
 	}
+   
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "title",
+			Type:   pagewave.String,
+			DBName: "pl.title",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+			},
+			DBName: "pl.status",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "pl.created_at",
+		},
+		{
+			Name:   "expires_at",
+			Type:   pagewave.Date,
+			DBName: "pl.expires_at",
+		},
+		{
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "pl.merchant_id",
+			DisableSearch: true,
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
 
-	paymentLinks, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, parsedMerchantID)
+
 	if err != nil {
-		return nil, err
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.log.Error(ctx, "invalid field provided for filter param", zap.Error(err))
+
+		return nil, nil, err
 	}
 
-	return paymentLinks, nil
+	paymentLinks,metadata, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, parsedMerchantID,filter)
+	if err != nil {
+		return nil,nil, err
+	}
+
+	return paymentLinks,metadata, nil
 }
 
 func (p *paymentlink) UpdatePaymentLink(

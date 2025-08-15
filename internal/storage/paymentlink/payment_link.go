@@ -3,14 +3,17 @@ package paymentlink
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	sqlcustom "dev.azure.com/2f-capital/go-packages/utils.git/sql"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -232,7 +235,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 			zap.Error(err), zap.String("payment-link-id", row.ID.String()))
 		return nil, err
 	}
-	
+
 	items := make([]dto.PaymentLinkItemInput, 0, len(productRows))
 	for _, prod := range productRows {
 		items = append(items, dto.PaymentLinkItemInput{
@@ -305,17 +308,73 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 }
 
 func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
-	merchantID uuid.UUID) ([]dto.PaymentLink, error) {
-	rows, err := p.persistenceQueries.GetPaymentLinksByMerchant(ctx, merchantID)
+	merchantID uuid.UUID,
+	param pagewave.FilterParams) ([]dto.PaymentLink, *response.MetaData, error) {
+	rows, metadata, err := p.persistenceQueries.GetPaymentLinksByMerchant(ctx, merchantID, param)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to retrieve payment links")
 		p.logger.Error(ctx, "unable to retrieve payment links", zap.Error(err))
 
-		return nil, err
+		return nil, nil, err
 	}
+ fmt.Println("DEBUG SQL****************:", metadata)
 
 	paymentLinks := make([]dto.PaymentLink, len(rows))
 	for i, row := range rows {
+		productRows, err := p.persistenceQueries.GetProductsForPaymentLink(ctx, row.ID)
+		if err != nil {
+			err = errors.ErrUnableToGet.Wrap(err, "failed to get products for payment link")
+			p.logger.Error(ctx, "failed to fetch linked products",
+				zap.Error(err), zap.String("payment-link-id", row.ID.String()))
+			return nil, nil, err
+		}
+
+		items := make([]dto.PaymentLinkItemInput, 0, len(productRows))
+		for _, prod := range productRows {
+			items = append(items, dto.PaymentLinkItemInput{
+				ProductID:         prod.ID,
+				Quantity:          prod.MerchantQuantity,
+				CustomerCanAdjust: prod.AllowCustomerQuantity,
+				MinQuantity:       prod.MinQuantity.Int64,
+				MaxQuantity:       prod.MaxQuantity.Int64,
+			})
+		}
+		wallet := dto.Wallet{}
+		if row.Wallet.Bytes != nil {
+			if err := json.Unmarshal(row.Wallet.Bytes, &wallet); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal wallet fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal wallet fields", zap.Error(err),
+					zap.String("wallet", string(row.Wallet.Bytes)))
+
+				return nil, nil, err
+			}
+
+		}
+		merchant := dto.Merchant{}
+		if row.Merchant.Bytes != nil {
+			if err := json.Unmarshal(row.Merchant.Bytes, &merchant); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal merchant fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal merchant fields", zap.Error(err),
+					zap.String("merchant", string(row.Merchant.Bytes)))
+
+				return nil, nil, err
+			}
+		}
+
+		currency := dto.Currency{}
+		if row.Currency.Bytes != nil {
+			if err := json.Unmarshal(row.Currency.Bytes, &currency); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal currency fields")
+				p.logger.Error(ctx,
+					"unable to unmarshal currency fields", zap.Error(err),
+					zap.String("currency", string(row.Currency.Bytes)))
+
+				return nil, nil, err
+			}
+		}
+
 		paymentLinks[i] = dto.PaymentLink{
 			ID:                row.ID,
 			MerchantID:        row.MerchantID,
@@ -333,10 +392,13 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 			PaymentMethodList: row.PaymentMethodList,
 			CreatedAt:         row.CreatedAt.Time,
 			UpdatedAt:         row.UpdatedAt,
+			Wallet:            wallet,
+			Merchant:          merchant,
+			Items:            items,
 		}
 	}
 
-	return paymentLinks, nil
+	return paymentLinks, metadata, nil
 }
 
 func (p *paymentLinkPersistence) UpdatePaymentLink(
@@ -361,7 +423,7 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 
 		return nil, err
 	}
-	
+
 	updatedProducts := make([]dto.PaymentLinkItemInput, 0, len(params.Items))
 	for _, product := range params.Items {
 		productRow, err := p.persistenceQueries.UpdatePaymentLinkProducts(ctx, db.UpdatePaymentLinkProductsParams{

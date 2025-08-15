@@ -2,6 +2,8 @@ package paymentlink
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -12,6 +14,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -130,20 +133,48 @@ func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	mID, _, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	param := pagewave.PgnFltQueryParams{}
+
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind payment link filter param data")
+		p.log.Error(ctx, "unable to bind payment link filter param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	mID, domain, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context", zap.Error(err))
 		_ = c.Error(err)
 		return
 	}
+  	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		p.log.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
 
-	data, err := p.paymentLinkModule.GetPaymentLinksByMerchant(ctx, mID)
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, metadata,err := p.paymentLinkModule.GetPaymentLinksByMerchant(ctx, mID, param)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
+	resJSON, err := json.MarshalIndent(data, "", "  ")   
+	 if err != nil {
+        fmt.Printf("Failed to marshal response: %v", err)    } else {
+        fmt.Printf("filter Dashboard Response:\n%s", string(resJSON))    }
 
-	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
 // UpdatePaymentLink

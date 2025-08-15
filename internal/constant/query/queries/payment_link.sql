@@ -132,32 +132,6 @@ LEFT JOIN wallets w ON pl.wallet_id = w.id
 WHERE pl.code = $1 AND pl.deleted_at IS NULL;
 
 
--- name: GetPaymentLinksByMerchant :many
-SELECT 
-    pl.id, 
-    pl.merchant_id, 
-    pl.title, 
-    pl.description, 
-    pl.amount, 
-    pl.currency_id, 
-    pl.customer_phone, 
-    pl.customer_name, 
-    pl.customer_email, 
-    pl.link_url, 
-    pl.code, 
-    pl.expires_at, 
-    pl.status, 
-    pl.payment_method_list, 
-    pl.wallet_id,
-    pl.created_at, 
-    pl.updated_at, 
-    pl.deleted_at,
-    pl.max_usage,
-    pl.total_amount
-FROM payment_links pl
-WHERE pl.merchant_id = $1 AND pl.deleted_at IS NULL
-ORDER BY pl.created_at DESC;
-
 -- name: UpdatePaymentLink :one
 UPDATE payment_links 
 SET 

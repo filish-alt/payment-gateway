@@ -204,7 +204,8 @@ type PaymentLink interface {
 	GetPaymentLinkByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.PaymentLink, error)
 	GetPaymentLinkByShortCode(ctx context.Context, shortCode string) (*dto.PaymentLink, error)
 	GetPaymentLinksByMerchant(ctx context.Context,
-		merchantID uuid.UUID) ([]dto.PaymentLink, error)
+		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.PaymentLink,
+		*response.MetaData, error)
 	UpdatePaymentLink(ctx context.Context, id, merchanID uuid.UUID,
 		params dto.UpdatePaymentLink) (*dto.PaymentLink, error)
 	CheckShortCodeExists(ctx context.Context, shortCode string) (bool, error)

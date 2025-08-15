@@ -30,6 +30,7 @@ type listPaymentLinksTest struct {
 	merchant     dto.Merchant
 	currency     dto.Currency
 	branch       dto.Branch
+	wallet       dto.Wallet
 	user         map[string]any
 	acc          string
 	paymentLinks []dto.PaymentLink
@@ -203,6 +204,7 @@ func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinks
 		paymentLink.ID = uuid.New()
 		paymentLink.MerchantID = l.merchant.ID
 		paymentLink.CurrencyID = l.currency.ID
+		paymentLink.Wallet.ID  =l.wallet.ID
 		err = l.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_links",
 			PrimaryKeyName: "id",

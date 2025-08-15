@@ -96,8 +96,9 @@ type PaymentLink interface {
 		merchantID string) (*dto.PaymentLink, error)
 	GetPaymentLinkByShortCode(ctx context.Context,
 		shortCode string) (*dto.PaymentLinkDetail, error)
-	GetPaymentLinksByMerchant(ctx context.Context, 
-		merchantID string) ([]dto.PaymentLink, error)
+	GetPaymentLinksByMerchant(ctx context.Context,
+		merchantID string, param pagewave.PgnFltQueryParams) ([]dto.PaymentLink,
+		*response.MetaData, error)
 	UpdatePaymentLink(ctx context.Context, linkID,
 		merchantID string, param dto.UpdatePaymentLink) (*dto.PaymentLink, error)
 	InitiatePaymentFromLink(ctx context.Context,
