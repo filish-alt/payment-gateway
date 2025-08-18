@@ -738,12 +738,13 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 	}
 }
 
-// AuthenticatePIN validates PIN from request body (JSON/form data) with header fallback
-// Prefers secure request body method over less secure header method
+// AuthenticatePIN validates PIN from request body (JSON or form data)
+// Uses body caching for JSON so downstream handlers can bind again
 func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
 
+		// Extract user
 		ssoID, ok := ctx.Value("x-user-id").(string)
 		if !ok {
 			err := errors.ErrAuthError.New("user not authenticated")
@@ -755,42 +756,44 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 			return
 		}
 
-		var pin string
+		// Detect content type
+		contentType := strings.ToLower(c.GetHeader("Content-Type"))
 
-		var pinSource string
+		var (
+			pinReq    dto.VerifyPinRequest
+			bindErr   error
+			pinSource string
+		)
 
-		// Method 1: Try to get PIN from request body (JSON or form data) - PREFERRED & SECURE
-		var pinRequest dto.VerifyPinRequest
-		if err := c.ShouldBind(&pinRequest); err == nil && pinRequest.Pin != "" {
-			pin = pinRequest.Pin
-			pinSource = "request_body"
+		switch {
+		case strings.HasPrefix(contentType, "application/json"):
+			bindErr = c.ShouldBindBodyWith(&pinReq, binding.JSON)
+			pinSource = "json_body"
 
-			a.logger.Debug(ctx, "PIN received via secure request body method",
-				zap.String("sso_id", ssoID),
-				zap.String("content_type", c.GetHeader("Content-Type")),
-				zap.String("ip", c.ClientIP()))
-		} else {
-			// Method 2: Fallback to header-based PIN - LESS SECURE (backward compatibility)
-			headerPin := c.GetHeader("X-User-PIN")
-			if headerPin != "" {
-				pin = headerPin
-				pinSource = "header"
-				// Log warning for less secure method
-				a.logger.Warn(ctx, "PIN received via less secure header method - consider migrating to request body",
-					zap.String("sso_id", ssoID),
-					zap.String("ip", c.ClientIP()),
-					zap.String("security_risk", "headers_may_be_logged"))
-			}
+		case strings.HasPrefix(contentType, "application/x-www-form-urlencoded"),
+			strings.HasPrefix(contentType, "multipart/form-data"):
+			bindErr = c.ShouldBind(&pinReq)
+			pinSource = "form_body"
+
+		default:
+			err := errors.ErrBadRequest.New("unsupported content type")
+
+			a.logger.Error(ctx, "unsupported content type", zap.String("content_type", contentType))
+			_ = c.Error(err)
+			c.Abort()
+
+			return
 		}
 
-		// Validate PIN is provided from either source
-		if pin == "" {
-			err := errors.ErrBadRequest.New("PIN is required in request body (preferred) or X-User-PIN header")
+		// Check binding result
+		if bindErr != nil || pinReq.Pin == "" {
+			err := errors.ErrBadRequest.New("PIN is required in request body")
 
-			a.logger.Error(ctx, "PIN not provided via any supported method",
+			a.logger.Error(ctx, "PIN not provided or invalid",
 				zap.String("sso_id", ssoID),
 				zap.String("ip", c.ClientIP()),
-				zap.String("supported_methods", "request_body_json|request_body_form|header"))
+				zap.String("supported_methods", "json_body|form_body"),
+				zap.Error(bindErr))
 
 			_ = c.Error(err)
 			c.Abort()
@@ -798,14 +801,12 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 			return
 		}
 
-		// Add PIN source to context for audit purposes
+		// Add audit info
 		ctx = context.WithValue(ctx, constant.ContextKey("pin_source"), pinSource)
 		c.Request = c.Request.WithContext(ctx)
 
-		// Use session manager to validate PIN
-		err := a.sessionManager.ValidatePIN(ctx, ssoID, pin)
-		if err != nil {
-			// Log the authentication attempt with source method
+		// Validate PIN
+		if err := a.sessionManager.ValidatePIN(ctx, ssoID, pinReq.Pin); err != nil {
 			a.logger.Warn(ctx, "PIN validation failed",
 				zap.String("sso_id", ssoID),
 				zap.String("pin_source", pinSource),
@@ -817,12 +818,6 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 
 			return
 		}
-
-		// Log successful PIN validation
-		a.logger.Info(ctx, "PIN validation successful",
-			zap.String("sso_id", ssoID),
-			zap.String("pin_source", pinSource),
-			zap.String("ip", c.ClientIP()))
 
 		c.Next()
 	}
