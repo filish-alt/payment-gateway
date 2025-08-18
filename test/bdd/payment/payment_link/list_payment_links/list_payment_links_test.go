@@ -205,7 +205,7 @@ func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinks
 		paymentLink.ID = uuid.New()
 		paymentLink.MerchantID = l.merchant.ID
 		paymentLink.CurrencyID = l.currency.ID
-		paymentLink.Wallet.ID  =l.wallet.ID
+		paymentLink.Wallet.ID = l.wallet.ID
 		err = l.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_links",
 			PrimaryKeyName: "id",
@@ -247,8 +247,9 @@ func (l *listPaymentLinksTest) iSendARequestToListPaymentLinks() error {
 func (l *listPaymentLinksTest) iSendARequestToListPaymentLinksWithStatusFilter(status string) error {
 	l.statusFilter = status
 	filter := fmt.Sprintf(`[{"column_field":"status","operator_value":"=","value":"%s"}]`, status)
-	encoded := url.QueryEscape(filter) 
-	l.apiTest.URL = "/api/v2/merchants/" + l.merchant.ID.String() + "/payment-links?filter=" + encoded + "&link_operator=AND"
+	encoded := url.QueryEscape(filter)
+	l.apiTest.URL = "/api/v2/merchants/" + l.merchant.ID.String() +
+		"/payment-links?filter=" + encoded + "&link_operator=AND"
 	l.apiTest.Method = http.MethodGet
 	l.apiTest.SetHeader("Content-Type", "application/json")
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)

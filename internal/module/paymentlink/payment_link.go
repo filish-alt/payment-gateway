@@ -491,7 +491,8 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		return nil, nil, err
 	}
 
-	paymentLinks, metadata, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, parsedMerchantID, filter)
+	paymentLinks, metadata, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, 
+		parsedMerchantID, filter)
 	if err != nil {
 		return nil, nil, err
 	}
