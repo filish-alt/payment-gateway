@@ -122,10 +122,10 @@ func (p *paymentLink) GetPaymentLinkByID(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id	   path		string	false	"merchant id"
-//	@param			filter_param	query		doc.PgnFltQueryParams
-//	@Success		200			{object}	doc.SuccessResponse{data=[]dto.PaymentLink}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@param			merchant_id		path		string					false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentLink}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/payment-links [get]
 //	@security		BearerAuth
 func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
