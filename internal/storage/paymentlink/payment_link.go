@@ -3,7 +3,7 @@ package paymentlink
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/errors/sqlcerr"
@@ -317,7 +317,6 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 
 		return nil, nil, err
 	}
- fmt.Println("DEBUG SQL****************:", metadata)
 
 	paymentLinks := make([]dto.PaymentLink, len(rows))
 	for i, row := range rows {

@@ -2,8 +2,6 @@ package paymentlink
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -124,7 +122,8 @@ func (p *paymentLink) GetPaymentLinkByID(c *gin.Context) {
 //	@Tags			payment-links
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_id	path		string	false	"merchant id"
+//	@param			merchant_id	   path		string	false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams
 //	@Success		200			{object}	doc.SuccessResponse{data=[]dto.PaymentLink}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/payment-links [get]
@@ -150,7 +149,7 @@ func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-  	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
 			Internal: true,
@@ -164,15 +163,12 @@ func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 		return
 	}
 
-	data, metadata,err := p.paymentLinkModule.GetPaymentLinksByMerchant(ctx, mID, param)
+	data, metadata, err := p.paymentLinkModule.GetPaymentLinksByMerchant(ctx, mID, param)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	resJSON, err := json.MarshalIndent(data, "", "  ")   
-	 if err != nil {
-        fmt.Printf("Failed to marshal response: %v", err)    } else {
-        fmt.Printf("filter Dashboard Response:\n%s", string(resJSON))    }
+	
 
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }

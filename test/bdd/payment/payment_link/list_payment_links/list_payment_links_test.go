@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"testing"
 
 	"paymentgateway/internal/constant"
@@ -245,7 +246,9 @@ func (l *listPaymentLinksTest) iSendARequestToListPaymentLinks() error {
 
 func (l *listPaymentLinksTest) iSendARequestToListPaymentLinksWithStatusFilter(status string) error {
 	l.statusFilter = status
-	l.apiTest.URL = "/api/v2/merchants/" + l.merchant.ID.String() + "/payment-links?status=" + status
+	filter := fmt.Sprintf(`[{"column_field":"status","operator_value":"=","value":"%s"}]`, status)
+	encoded := url.QueryEscape(filter) 
+	l.apiTest.URL = "/api/v2/merchants/" + l.merchant.ID.String() + "/payment-links?filter=" + encoded + "&link_operator=AND"
 	l.apiTest.Method = http.MethodGet
 	l.apiTest.SetHeader("Content-Type", "application/json")
 	l.apiTest.SetHeader("Authorization", "Bearer "+l.acc)

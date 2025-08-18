@@ -3,7 +3,6 @@ package persistencedb
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/response"
 	"time"
@@ -48,7 +47,11 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 	
 	baseWhere := "pl.deleted_at IS NULL AND pl.merchant_id = '" + merchantID.String() + "'"
 	
+
+	
 	filterParam := pagewave.GetFilterSQLWithCustomWhere(baseWhere, param)
+	
+	
 	
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
@@ -133,6 +136,7 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 		},
 	}, filterParam)
 
+
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
@@ -140,9 +144,8 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 
 	defer rows.Close()
 
-	var count int
 	var items []GetPaymentLinkListRow
-fmt.Println("SQL ********************************",sql)
+	var count int
 	for rows.Next() {
 		var i GetPaymentLinkListRow
 		if err := rows.Scan(
