@@ -423,7 +423,7 @@ func (p *paymentlink) GetPaymentLinkByShortCode(
 func (p *paymentlink) GetPaymentLinksByMerchant(
 	ctx context.Context,
 	merchantID string,
-	param pagewave.PgnFltQueryParams) ([]dto.PaymentLink,*response.MetaData, error) {
+	param pagewave.PgnFltQueryParams) ([]dto.PaymentLink, *response.MetaData, error) {
 
 	_, err := uuid.Parse(merchantID)
 	if err != nil {
@@ -431,7 +431,7 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 
 		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
 
-		return nil,nil, err
+		return nil, nil, err
 	}
 
 	parsedMerchantID, err := uuid.Parse(merchantID)
@@ -440,9 +440,9 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		p.log.Error(ctx, "invalid merchant id",
 			zap.String("merchant-id", merchantID), zap.Error(err))
 
-		return nil, nil,err
+		return nil, nil, err
 	}
-   
+
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "title",
@@ -484,7 +484,6 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		PerPage: 10,
 	})
 
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		p.log.Error(ctx, "invalid field provided for filter param", zap.Error(err))
@@ -492,12 +491,12 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		return nil, nil, err
 	}
 
-	paymentLinks,metadata, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, parsedMerchantID,filter)
+	paymentLinks, metadata, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, parsedMerchantID, filter)
 	if err != nil {
-		return nil,nil, err
+		return nil, nil, err
 	}
 
-	return paymentLinks,metadata, nil
+	return paymentLinks, metadata, nil
 }
 
 func (p *paymentlink) UpdatePaymentLink(
