@@ -123,6 +123,7 @@ const (
 	EtSwitch   PaymentProvider = "ETSWITCH"
 	Airtime    PaymentProvider = "AIRTIME"
 	CBEMobile  PaymentProvider = "CBE_MOBILE"
+	Wallet     PaymentProvider = "WALLET"
 )
 
 type IDType string

@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type Users struct {
+type UserDetail struct {
 	ID    uuid.UUID `json:"id"`
 	SsoID string    `json:"sso_id"`
 	UserInfo
@@ -23,6 +23,34 @@ type Users struct {
 	PGReceivableWalletID string               `json:"-"`
 	UpdatedAt            time.Time            `json:"updated_at,omitempty"`
 }
+type Users struct {
+	ID                   uuid.UUID            `json:"id"`
+	SsoID                string               `json:"sso_id"`
+	Status               constant.Status      `json:"status,omitempty"`
+	CreatedAt            time.Time            `json:"created_at,omitempty"`
+	Roles                []opa.UserTenantRole `json:"roles,omitempty"`
+	WalletID             string               `json:"-"`
+	PGReceivableWalletID string               `json:"-"`
+	UpdatedAt            time.Time            `json:"updated_at,omitempty"`
+}
+
+func (u *UserDetail) ConvertToUsers() *Users {
+	if u == nil {
+		return nil
+	}
+
+	return &Users{
+		ID:                   u.ID,
+		SsoID:                u.SsoID,
+		Status:               u.Status,
+		CreatedAt:            u.CreatedAt,
+		Roles:                u.Roles,
+		WalletID:             u.WalletID,
+		PGReceivableWalletID: u.PGReceivableWalletID,
+		UpdatedAt:            u.UpdatedAt,
+	}
+}
+
 type UserPermissions struct {
 	Merchant    Merchant         `json:"merchant"`
 	Permissions []opa.Permission `json:"permissions"`
@@ -54,34 +82,8 @@ func (s SetPinRequest) Validate() error {
 		validation.Field(&s.Pin,
 			validation.Required.Error("new PIN is required"),
 			validation.Length(4, 4).Error("PIN must be exactly 4 digits"),
-			validation.By(func(value interface{}) error {
-				pin, ok := value.(string)
-				if !ok {
-					return errors.ErrUnsupported
-				}
-
-				// Enhanced PIN validation with better patterns
-				re := regexp2.MustCompile(
-					`^(?!(\d)\1{3})`+
-						`(?!0123|1234|2345|3456|4567|5678|6789|7890|9876|8765|7654|6543|5432|4321|3210|0987|`+
-						`9876|8765|7654|6543|5432|4321|3210|2109|1098|0987)`+
-						`(?!0000|1111|2222|3333|4444|5555|6666|7777|8888|9999)`+
-						`(?!19\d\d|20\d\d)`+
-						`(?!0[1-9]\d[1-9]|1[0-2]\d[1-9])\d{4}$`,
-					regexp2.None,
-				)
-
-				matched, err := re.MatchString(pin)
-				if err != nil {
-					return fmt.Errorf("failed to validate PIN: %w", err)
-				}
-
-				if !matched {
-					return fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated digits, birth years, or dates")
-				}
-
-				return nil
-			})),
+			ValidateStrongPin(),
+		),
 		validation.Field(&s.ConfirmPin,
 			validation.When(s.Pin != "",
 				validation.Required.Error("confirm PIN is required"),
@@ -113,7 +115,7 @@ type UpdatePinRequest struct {
 // VerifyPinRequest represents the payload for PIN verification.
 type VerifyPinRequest struct {
 	// The PIN to be verified.
-	Pin string `json:"pin"`
+	Pin string `json:"pin" form:"pin"`
 }
 
 // ConfirmResetPinRequest represents the payload for confirming PIN reset.
@@ -206,6 +208,39 @@ type LockData struct {
 	Reason      string    `json:"reason"`
 	Type        string    `json:"type"` // "login" or "pin"
 }
+
+// ValidateStrongPin returns a custom ozzo-validation rule for a strong PIN
+func ValidateStrongPin() validation.Rule {
+	return validation.By(func(value interface{}) error {
+		pin, ok := value.(string)
+		if !ok {
+			return validation.ErrDateInvalid
+		}
+
+		re := regexp2.MustCompile(
+			`^(?!(\d)\1{3})`+ // no repeated digits
+				`(?!0123|1234|2345|3456|4567|5678|6789|7890|9876|8765|7654|6543|5432|4321|3210|0987|`+
+				`9876|8765|7654|6543|5432|4321|3210|2109|1098|0987)`+ // no common sequences
+				`(?!0000|1111|2222|3333|4444|5555|6666|7777|8888|9999)`+ // no repeated patterns
+				`(?!19\d\d|20\d\d)`+ // no birth years
+				`(?!0[1-9]\d[1-9]|1[0-2]\d[1-9])\d{4}$`, // no month-day like 0315
+			regexp2.None,
+		)
+
+		matched, err := re.MatchString(pin)
+		if err != nil {
+			return fmt.Errorf("failed to validate PIN: %w", err)
+		}
+
+		if !matched {
+			return ErrWeakPin
+		}
+
+		return nil
+	})
+}
+
+var ErrWeakPin = fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated digits, birth years, or dates")
 
 // BiometricDevice represents a registered biometric device associated with a user.
 type BiometricDevice struct {

@@ -249,6 +249,10 @@ type ConfirmPaymentIntent struct {
 	// OTP
 	OTP string `json:"otp,omitempty"            example:"123456"`
 }
+type ConfirmPaymentIntentForWallet struct {
+	// DiscountCode a code to apply discount
+	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
+}
 
 func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 	return validation.ValidateStruct(&c,

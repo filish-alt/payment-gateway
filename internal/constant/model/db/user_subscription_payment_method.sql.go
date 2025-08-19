@@ -71,6 +71,47 @@ func (q *Queries) CreateUserSubscriptionMethods(ctx context.Context, arg CreateU
 	return i, err
 }
 
+const getUserSubscriptionMethodsByUserSubscriptionID = `-- name: GetUserSubscriptionMethodsByUserSubscriptionID :many
+SELECT id, user_subscription_id, payment_method_id, status, created_at, updated_at, deleted_at, reason_failed, total_cycles_paid, failed_attempts, last_failed_at, next_retry_at
+FROM user_subscription_payment_methods
+WHERE user_subscription_id = $1
+  AND deleted_at IS NULL
+ORDER BY created_at DESC
+`
+
+func (q *Queries) GetUserSubscriptionMethodsByUserSubscriptionID(ctx context.Context, userSubscriptionID uuid.UUID) ([]UserSubscriptionPaymentMethod, error) {
+	rows, err := q.db.Query(ctx, getUserSubscriptionMethodsByUserSubscriptionID, userSubscriptionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []UserSubscriptionPaymentMethod
+	for rows.Next() {
+		var i UserSubscriptionPaymentMethod
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserSubscriptionID,
+			&i.PaymentMethodID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.ReasonFailed,
+			&i.TotalCyclesPaid,
+			&i.FailedAttempts,
+			&i.LastFailedAt,
+			&i.NextRetryAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUserSubscriptionPaymentMethodByID = `-- name: GetUserSubscriptionPaymentMethodByID :one
 select "id",
     "user_subscription_id",

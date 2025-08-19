@@ -357,7 +357,20 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 
 	return res, nil
 }
+func (p *paymentIntent) userHavesufficientBalance(ctx context.Context,
+	walletID string,
+	amount decimal.Decimal) (bool, error) {
+	wallet, err := p.acc.GetAccount(ctx, walletID)
+	if err != nil {
+		return false, err
+	}
 
+	if wallet.Data.Balance.LessThan(amount) {
+		return false, nil
+	}
+
+	return true, nil
+}
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 	paymentID string, param dto.ValidateCustomerConsent) error {
 	if err := param.Validate(); err != nil {

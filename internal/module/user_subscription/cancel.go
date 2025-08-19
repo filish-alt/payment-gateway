@@ -47,6 +47,19 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	}
 
 	switch paymentMethod.Name {
+	case constant.Wallet:
+		// For wallet subscriptions, no provider configuration or API calls needed
+		s.logger.Info(ctx, "Cancelling wallet subscription",
+			zap.String("subscription_id", userSub.ID.String()),
+			zap.String("payment_method_id", userPaymentMethod.ID.String()))
+
+		if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     userPaymentMethod.ID,
+				Status: constant.StatusCancelled,
+			}); err != nil {
+			return nil, err
+		}
 	case constant.Telebirr:
 		c := &s.teleBirrConfig
 		if ok {
@@ -394,6 +407,30 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		if err := s.etswitch.Cancel(ctx, userMandate.PaymentProviderMandateID, config); err != nil {
 			return
 		}
+	case constant.Wallet:
+		// Handle wallet subscription cancellation
+		s.logger.Info(ctx, "Cancelling wallet subscription",
+			zap.String("subscription_id", userSubscription.ID.String()),
+			zap.String("customer_id", userSubscription.Customer.ID.String()),
+			zap.String("payment_method_id", uspm.ID.String()))
+
+		// For wallet subscriptions, we simply update the payment method status to cancelled
+		// No external provider call needed since it's an internal wallet system
+		if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
+			dto.UpdateUserSubscriptionMethodsParams{
+				ID:     uspm.ID,
+				Status: constant.StatusCancelled,
+			}); err != nil {
+			s.logger.Error(ctx, "Failed to cancel wallet subscription payment method",
+				zap.Error(err),
+				zap.String("subscription_payment_method_id", uspm.ID.String()))
+
+			return
+		}
+
+		s.logger.Info(ctx, "Wallet subscription cancelled successfully",
+			zap.String("subscription_id", userSubscription.ID.String()),
+			zap.String("payment_method_id", uspm.ID.String()))
 	}
 }
 

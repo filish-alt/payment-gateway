@@ -26,6 +26,8 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
+	CheckoutSubscriptionForWallet(ctx context.Context,
+		id string, userID string, param dto.CheckoutSubscriptionForWallet) (interface{}, error)
 	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
@@ -207,7 +209,7 @@ type User interface {
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
 		mID string,
-	) ([]dto.Users, *response.MetaData, error)
+	) ([]dto.UserDetail, *response.MetaData, error)
 	GetUserByPhone(ctx context.Context, phone string) (*dto.UserInfo, error)
 	InviteUser(ctx context.Context, phone string, invitationType constant.InvitationType) error
 }
@@ -222,6 +224,9 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
+	ConfirmPaymentIntentForWallet(ctx context.Context,
+		paymentID, userID string,
+		param dto.ConfirmPaymentIntentForWallet) (interface{}, error)
 	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
 	TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
@@ -313,7 +318,7 @@ type Wallet interface {
 	TransferBalance(ctx context.Context,
 		fromMerchantID string,
 		param dto.CreateWalletTransfer) (*dto.WalletTransfer, error)
-	Deposit(ctx context.Context, param dto.InitDeposit) (interface{}, error)
+	Deposit(ctx context.Context, param dto.InitDeposit) (*dto.InitDepositResponse, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,

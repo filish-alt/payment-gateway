@@ -32,7 +32,7 @@ func (w *wallet) CreateTopupPaymentIntent(ctx context.Context,
 		PaymentReason:   db.PaymentReason(param.PaymentReason),
 		Extra:           utils.MapJSONOrNull(extra),
 		ReturnUrl:       param.ReturnURL,
-		PaymentMethodID: param.PaymentMethodID,
+		PaymentMethodID: param.PaymentMethod,
 	})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create topup payment intent")

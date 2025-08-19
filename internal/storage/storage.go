@@ -234,8 +234,8 @@ type PayOut interface {
 type Users interface {
 	CreateUsers(ctx context.Context, SSOID string) (*dto.Users, error)
 	CheckIfUserExists(ctx context.Context, SSOID string) (bool, error)
-	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
-	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
+	GetUserByID(ctx context.Context, SSOID string) (*dto.UserDetail, error)
+	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.UserDetail,
 		*response.MetaData, error)
 	UserExists(ctx context.Context, userID string) (bool, error)
 	UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error)

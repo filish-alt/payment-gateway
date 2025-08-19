@@ -11,7 +11,7 @@ import (
 func (p *wallet) confirmPaymentWithMpesa(
 	ctx context.Context,
 	paymentIntent dto.Deposit,
-	user dto.Users,
+	user dto.UserDetail,
 ) (interface{}, error) {
 	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
