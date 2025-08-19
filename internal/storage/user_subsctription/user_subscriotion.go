@@ -298,27 +298,10 @@ func (u *userSubscriptionPersistence) UpdateUserSubscription(ctx context.Context
 			return nil, err
 		}
 	}
-	//map created user subscription value to user subscription dto
-	return &dto.UserSubscription{
-		ID:                  updatedUserSubscription.ID,
-		LastPaid:            updatedUserSubscription.LastPaid.Time,
-		Status:              constant.Status(updatedUserSubscription.Status),
-		CreatedAt:           updatedUserSubscription.CreatedAt,
-		UpdatedAt:           updatedUserSubscription.UpdatedAt,
-		NextPaymentExpected: updatedUserSubscription.NextPaymentExpected.Time,
-		TotalCyclesPaid:     updatedUserSubscription.TotalCyclesPaid.Int64,
-		TrialStart:          updatedUserSubscription.TrialStart.Time,
-		TrialEnd:            updatedUserSubscription.TrialEnd.Time,
-		CurrentPeriodStart:  updatedUserSubscription.CurrentPeriodStart.Time,
-		CurrentPeriodEnd:    updatedUserSubscription.CurrentPeriodEnd.Time,
-		CancelledAt:         updatedUserSubscription.CancelledAt.Time,
-		ThirdPartyID:        updatedUserSubscription.ThirdPartyID,
-		CallBackURL:         updatedUserSubscription.CallBackUrl,
-		ReturnURL:           updatedUserSubscription.ReturnUrl,
-		Extra:               extraMap,
-		CancellationDetail:  cancellationDetailMap,
-		PaymentMethodList:   param.PaymentMethodList,
-	}, nil
+	// map updated user subscription value to user subscription dto
+	return u.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+		ID: param.ID,
+	})
 }
 func (u *userSubscriptionPersistence) GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error) {
 	return u.GetActiveUserSubscriptionsWithMaxRetries(ctx, 10) // Default value
