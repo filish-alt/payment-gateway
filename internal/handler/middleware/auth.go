@@ -1,8 +1,11 @@
 package middleware
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -749,7 +752,9 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 		if !ok {
 			err := errors.ErrAuthError.New("user not authenticated")
 
-			a.logger.Error(ctx, "user not authenticated for PIN verification", zap.String("ip", c.ClientIP()))
+			a.logger.Error(ctx, "user not authenticated for PIN verification",
+				zap.String("ip", c.ClientIP()))
+
 			_ = c.Error(err)
 			c.Abort()
 
@@ -765,10 +770,33 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 			pinSource string
 		)
 
+		var bodyBytes []byte
+
+		if c.Request.Body != nil && c.Request.ContentLength > 0 {
+			var err error
+
+			bodyBytes, err = io.ReadAll(c.Request.Body)
+			if err != nil {
+				_ = c.Error(errors.ErrBadRequest.New("failed to read request body"))
+				c.Abort()
+
+				return
+			}
+			// reset for Gin
+			c.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
+		}
+
 		switch {
 		case strings.HasPrefix(contentType, "application/json"):
-			bindErr = c.ShouldBindBodyWith(&pinReq, binding.JSON)
+			if len(bodyBytes) > 0 {
+				// Bind from copied body
+				bindErr = json.Unmarshal(bodyBytes, &pinReq)
+			}
+
 			pinSource = "json_body"
+
+			// reset again so handler can bind as usual
+			c.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
 		case strings.HasPrefix(contentType, "application/x-www-form-urlencoded"),
 			strings.HasPrefix(contentType, "multipart/form-data"):
@@ -778,7 +806,9 @@ func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 		default:
 			err := errors.ErrBadRequest.New("unsupported content type")
 
-			a.logger.Error(ctx, "unsupported content type", zap.String("content_type", contentType))
+			a.logger.Error(ctx, "unsupported content type",
+				zap.String("content_type", contentType))
+
 			_ = c.Error(err)
 			c.Abort()
 
