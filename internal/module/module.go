@@ -103,6 +103,8 @@ type PaymentLink interface {
 		merchantID string, param dto.UpdatePaymentLink) (*dto.PaymentLink, error)
 	InitiatePaymentFromLink(ctx context.Context,
 		shortCode string, param dto.PaymentLinkCheckout) (*dto.PaymentIntent, error)
+	ValidatePaymentLink(ctx context.Context,
+	link *dto.PaymentLink) error
 }
 type PriceConfig interface {
 	CreatePriceConfig(

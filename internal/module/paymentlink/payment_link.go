@@ -204,6 +204,27 @@ func (p *paymentlink) ValidatePaymentLink(ctx context.Context,
 
 	}
 
+	// Check usage validation if max usage is set
+	if link.MaxUsage > 0 {
+		successfulCount, err := p.paymentLinkStorage.CountSuccessfulPaymentsByPaymentLink(ctx, link.ID)
+		if err != nil {
+			p.log.Error(ctx, "failed to count successful payments for payment link",
+				zap.String("payment-link-id", link.ID.String()), zap.Error(err))
+			return errors.ErrInternalServerError.Wrap(err, "unable to validate payment link usage")
+		}
+
+		if successfulCount >= link.MaxUsage {
+			err := errors.ErrBadRequest.New("payment link has reached maximum usage limit")
+			p.log.Error(ctx, "payment link usage limit exceeded",
+				zap.String("payment-link-id", link.ID.String()),
+				zap.Int64("current-usage", successfulCount),
+				zap.Int64("max-usage", link.MaxUsage),
+				zap.Error(err))
+
+			return err
+		}
+	}
+
 	return nil
 }
 

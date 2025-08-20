@@ -13,7 +13,7 @@ Feature: Create Payment Link
     @success
     Scenario: Successfully create a payment link
         When I fill out the following payment link details
-            | title         | description           | total_amount | customer_phone | customer_name | customer_email    | expires_at              | is_product_based|   status |
+            | title         | description           | total_amount | customer_phone | customer_name | customer_email    | expires_at         | is_product_basedn|   status |
             | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2025-08-28T23:59:59Z   |   NO             | ACTIVE |
         And I send a request to create the payment link
         Then the payment link should be created successfully

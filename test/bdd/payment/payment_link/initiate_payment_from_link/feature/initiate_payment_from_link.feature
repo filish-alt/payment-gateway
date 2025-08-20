@@ -59,5 +59,16 @@ Feature: Initiate Payment From Link
             | customer_name |
             | John Doe      |
         Then the payment initiation should fail
-       
 
+    @failure
+    Scenario: Initiate payment from link that has reached max usage limit should fail
+        Given a payment link exists with max usage limit
+            | title         | description           | total_amount | code       | status | link_url                  | is_product_based | expires_at            | max_usage |
+            | Invoice #129  | Payment for services  | 50.00        | PAY129     | ACTIVE | https://example.com/link  | NO               | 2025-08-28T23:59:59Z  | 2         |
+        And the payment link has already reached its maximum usage
+        When I provide customer details and initiate payment
+            | customer_phone | customer_name | customer_email    |
+            | +251912345678  | John Doe      | john@example.com  |
+        Then the payment initiation should fail
+      
+       

@@ -216,27 +216,24 @@ func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLi
 				p.paymentLink.TotalAmount = dec
 			}
 
-			// status conversion
 			statusStr := fmt.Sprintf("%v", row["status"])
 			if statusStr != "" && statusStr != "<nil>" {
 				p.paymentLink.Status = constant.Status(statusStr)
 			}
 
-			// product-based flag
 			isProductBasedStr := fmt.Sprintf("%v", row["is_product_based"])
 			if isProductBasedStr != "" && isProductBasedStr != "<nil>" {
 				p.paymentLink.IsProductBased = constant.StatusBool(isProductBasedStr)
 			}
 		}
 
-		// --- Handle item fields ---
 		productName := fmt.Sprintf("%v", row["product_name"])
 		if productName == "" || productName == "<nil>" {
-			// If no product, skip this row
+
 			continue
 		}
 
-		// find product ID
+	
 		var matchedProductID uuid.UUID
 		for _, v := range p.products {
 			if v.Name == productName {
@@ -248,7 +245,6 @@ func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLi
 			return fmt.Errorf("no matching product found for %q", productName)
 		}
 
-		// parse quantities
 		quantity, err := strconv.ParseInt(fmt.Sprintf("%v", row["quantity"]), 10, 32)
 		if err != nil {
 			return fmt.Errorf("invalid quantity: %w", err)
@@ -276,7 +272,6 @@ func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLi
 		})
 	}
 
-	// assign once
 	p.paymentLink.Items = items
 	p.paymentLink.CurrencyID = p.currency.ID
 	p.paymentLink.WalletID = p.wallet.ID

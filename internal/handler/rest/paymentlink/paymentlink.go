@@ -244,10 +244,6 @@ func (p *paymentLink) GetPaymentLinkByShortCode(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	resJSON, err := json.MarshalIndent(paymentLinkDetail, "", "  ")   
-	 if err != nil {
-        fmt.Printf("Failed to marshal response: %v", err)    } else {
-        fmt.Printf("Split Dashboard Response:\n%s", string(resJSON))    }
 
 	response.SendSuccessResponse(c, http.StatusOK, paymentLinkDetail, nil)
 }

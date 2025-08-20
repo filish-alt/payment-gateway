@@ -175,7 +175,6 @@ type PaymentIntent interface {
 		merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error)
 	PaymentTypeSummaryByMerchant(ctx context.Context,
 		arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error)
-
 	GetSplitDashboard(
 		ctx context.Context,
 		merchantID uuid.UUID,
@@ -209,6 +208,8 @@ type PaymentLink interface {
 	UpdatePaymentLink(ctx context.Context, id, merchanID uuid.UUID,
 		params dto.UpdatePaymentLink) (*dto.PaymentLink, error)
 	CheckShortCodeExists(ctx context.Context, shortCode string) (bool, error)
+	CountSuccessfulPaymentsByPaymentLink(ctx context.Context,
+	 paymentLinkID uuid.UUID) (int64, error)
 }
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)

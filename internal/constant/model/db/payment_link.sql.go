@@ -41,6 +41,21 @@ func (q *Queries) CountPaymentLinksByMerchant(ctx context.Context, merchantID uu
 	return count, err
 }
 
+const countSuccessfulPaymentsByPaymentLink = `-- name: CountSuccessfulPaymentsByPaymentLink :one
+SELECT COUNT(*) AS successful_count
+FROM payment_intents
+WHERE payment_link_id = $1
+  AND status = 'SUCCEEDED'
+  AND deleted_at IS NULL
+`
+
+func (q *Queries) CountSuccessfulPaymentsByPaymentLink(ctx context.Context, paymentLinkID uuid.NullUUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countSuccessfulPaymentsByPaymentLink, paymentLinkID)
+	var successful_count int64
+	err := row.Scan(&successful_count)
+	return successful_count, err
+}
+
 const createPaymentLink = `-- name: CreatePaymentLink :one
 INSERT INTO payment_links (
     code,

@@ -492,3 +492,19 @@ func (p *paymentLinkPersistence) CheckShortCodeExists(ctx context.Context, code 
 
 	return exists, nil
 }
+
+func (p *paymentLinkPersistence) CountSuccessfulPaymentsByPaymentLink(ctx context.Context,
+	id uuid.UUID) (int64, error) {
+	paymentLinkID := sqlcustom.UUIDOrNull(id)
+	count, err := p.persistenceQueries.CountSuccessfulPaymentsByPaymentLink(ctx, paymentLinkID)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to count successful payments for payment link")
+		p.logger.Error(ctx, "unable to count successful payments for payment link",
+			zap.String("payment_link_id", paymentLinkID.UUID.String()),
+			zap.Error(err))
+
+		return 0, err
+	}
+
+	return count, nil
+}

@@ -142,6 +142,12 @@ WHERE id = sqlc.arg('id')
  And merchant_id= sqlc.arg('merchant_id') AND deleted_at IS NULL
 RETURNING *;
 
+-- name: CountSuccessfulPaymentsByPaymentLink :one
+SELECT COUNT(*) AS successful_count
+FROM payment_intents
+WHERE payment_link_id = sqlc.arg('payment_link_id')
+  AND status = 'SUCCEEDED'
+  AND deleted_at IS NULL;
 
 -- name: DeletePaymentLink :exec
 UPDATE payment_links 
@@ -159,3 +165,4 @@ SELECT EXISTS(
 -- name: CountPaymentLinksByMerchant :one
 SELECT COUNT(*) FROM payment_links 
 WHERE merchant_id = $1 AND deleted_at IS NULL;
+
