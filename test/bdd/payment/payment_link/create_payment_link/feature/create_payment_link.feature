@@ -13,7 +13,7 @@ Feature: Create Payment Link
     @success
     Scenario: Successfully create a payment link
         When I fill out the following payment link details
-            | title         | description           | amount | customer_phone | customer_name | customer_email    | expires_at              | is_product_based|   status |
+            | title         | description           | total_amount | customer_phone | customer_name | customer_email    | expires_at              | is_product_based|   status |
             | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2025-08-28T23:59:59Z   |   NO             | ACTIVE |
         And I send a request to create the payment link
         Then the payment link should be created successfully
@@ -21,20 +21,21 @@ Feature: Create Payment Link
     @success
     Scenario: Create payment link with minimal required fields
         When I fill out the following payment link details
-            | title        | amount | expires_at             | is_product_based | status |
-            | Simple Link  | 50.00  | 2025-08-28T23:59:59Z   | NO              |  ACTIVE  |
+            | title        | total_amount  | expires_at             | is_product_based | status |
+            | Simple Link  | 50.00         | 2025-08-28T23:59:59Z   | NO              |  ACTIVE  |
         And I send a request to create the payment link
         Then the payment link should be created successfully
     @success
     Scenario: Create payment link successfully
       Given there are a list of registered products:
-        | name                 | description  | status     | payment_type    |
-        | Sewasew Music Stream | test product | ACTIVE     | RECURRING       |
-        | Ride Food            | test2 product| ACTIVE     | RECURRING       |    
-      When I fill out the following payment link details
-        | title            | expires_at           | product_name            | quantity | customer_can_adjust | min_quantity | max_quantity |amount|is_product_based| status   |
-        | Simple Link      | 2025-08-30T23:59:59Z | Sewasew Music Stream    | 1        | true                | 1            | 3            |0     | YES           | ACTIVE    |
-        | Simple Link      | 2025-08-30T23:59:59Z | Ride Food               | 2        | true                | 2            | 2            |0     | YES            |  ACTIVE  |
+        | name                 | description  | status     | product_type    | amount |
+        | Sewasew Music Stream | test product | ACTIVE     | ONETIME         | 5000   |
+        | Ride Food            | test2 product| ACTIVE     | ONETIME         | 5000   |  
+       When I fill out product-based payment link details
+        | title            | expires_at           | product_name            | quantity | customer_can_adjust | min_quantity | max_quantity |total_amount|is_product_based| status   |
+        | Simple Link      | 2025-08-30T23:59:59Z | Sewasew Music Stream    | 1        | true                | 1            | 3            |0           | YES            | ACTIVE    |
+        | Simple Link      | 2025-08-30T23:59:59Z | Ride Food               | 2        | true                | 2            | 2            |0           | YES            |  ACTIVE  |
+      And I send a request to create the payment link
       Then the payment link should be created successfully
    
 

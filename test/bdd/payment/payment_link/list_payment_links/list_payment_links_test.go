@@ -189,7 +189,7 @@ func (l *listPaymentLinksTest) iHaveThePermission(perm string) error {
 func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinksTable *godog.Table) error {
 	body, err := l.apiTest.ReadRows(paymentLinksTable, []src.Type{
 		{
-			Column: "amount",
+			Column: "total_amount",
 			Kind:   src.Number,
 		},
 	}, true)
@@ -210,17 +210,17 @@ func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinks
 			TableName:      "payment_links",
 			PrimaryKeyName: "id",
 			Data: map[string]any{
-				"id":          paymentLink.ID,
-				"merchant_id": paymentLink.MerchantID,
-				"title":       paymentLink.Title,
-				"description": paymentLink.Description,
-				"amount":      paymentLink.Amount,
-				"code":        paymentLink.Code,
-				"status":      paymentLink.Status,
-				"currency_id": paymentLink.CurrencyID,
-				"link_url":    paymentLink.LinkURL,
-				"created_at":  paymentLink.CreatedAt,
-				"updated_at":  paymentLink.UpdatedAt,
+				"id":           paymentLink.ID,
+				"merchant_id":  paymentLink.MerchantID,
+				"title":        paymentLink.Title,
+				"description":  paymentLink.Description,
+				"total_amount": paymentLink.TotalAmount,
+				"code":         paymentLink.Code,
+				"status":       paymentLink.Status,
+				"currency_id":  paymentLink.CurrencyID,
+				"link_url":     paymentLink.LinkURL,
+				"created_at":   paymentLink.CreatedAt,
+				"updated_at":   paymentLink.UpdatedAt,
 			},
 		})
 

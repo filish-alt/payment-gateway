@@ -42,7 +42,6 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		Code:           param.Code,
 		Title:          param.Title,
 		Description:    sqlcustom.StringOrNull(param.Description),
-		Amount:         sqlcustom.DecimalOrNull(param.Amount),
 		CurrencyID:     param.CurrencyID,
 		CustomerPhone:  sqlcustom.StringOrNull(param.Phone),
 		CustomerName:   sqlcustom.StringOrNull(param.CustomerName),
@@ -62,7 +61,7 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		return nil, err
 	}
 	// Handle optional products
-	productIDs := make([]uuid.UUID, 0, len(param.Items))
+	items := make([]dto.PaymentLinkItemInput, 0, len(param.Items))
 	for _, item := range param.Items {
 		err := s.persistenceQueries.AddProductToPaymentLink(ctx, db.AddProductToPaymentLinkParams{
 			PaymentLinkID:         link.ID,
@@ -78,14 +77,21 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 
 			return nil, err
 		}
-		productIDs = append(productIDs, item.ProductID)
+		items = append(items, dto.PaymentLinkItemInput{
+			ProductID:         item.ProductID,
+			Quantity:          item.Quantity,
+			CustomerCanAdjust: item.CustomerCanAdjust,
+			MinQuantity:       item.MinQuantity,
+			MaxQuantity:       item.MaxQuantity,
+		})
 	}
+
 	return &dto.PaymentLink{
 		ID:                link.ID,
 		MerchantID:        link.MerchantID,
 		Title:             link.Title,
 		Description:       link.Description.String,
-		Amount:            link.Amount.Decimal,
+		TotalAmount:       link.TotalAmount.Decimal,
 		CurrencyID:        link.CurrencyID,
 		CustomerPhone:     link.CustomerPhone.String,
 		CustomerName:      link.CustomerName.String,
@@ -96,9 +102,10 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		PaymentMethodList: link.PaymentMethodList,
 		CreatedAt:         link.CreatedAt.Time,
 		UpdatedAt:         link.UpdatedAt,
-		ProductID:         productIDs,
 		ExpiresAt:         &link.ExpiresAt.Time,
 		MaxUsage:          link.MaxUsage.Int64,
+		Items:             items,
+		IsProductBased:    constant.StatusBool(link.IsProductBased),
 	}, nil
 }
 
@@ -188,7 +195,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		MerchantID:        row.MerchantID,
 		Title:             row.Title,
 		Description:       row.Description.String,
-		Amount:            row.Amount.Decimal,
+		TotalAmount:       row.TotalAmount.Decimal,
 		CurrencyID:        row.CurrencyID,
 		CustomerPhone:     row.CustomerPhone.String,
 		CustomerName:      row.CustomerName.String,
@@ -203,6 +210,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		Merchant:          merchant,
 		Wallet:            wallet,
 		Items:             items,
+		MaxUsage:          row.MaxUsage.Int64,
 	}
 
 	return paymentLink, nil
@@ -287,7 +295,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 		MerchantID:        row.MerchantID,
 		Title:             row.Title,
 		Description:       row.Description.String,
-		Amount:            row.Amount.Decimal,
+		TotalAmount:       row.TotalAmount.Decimal,
 		CurrencyID:        row.CurrencyID,
 		CustomerPhone:     row.CustomerPhone.String,
 		CustomerName:      row.CustomerName.String,
@@ -302,6 +310,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 		Merchant:          merchant,
 		CreatedAt:         row.CreatedAt.Time,
 		UpdatedAt:         row.UpdatedAt,
+		MaxUsage:          row.MaxUsage.Int64,
 	}
 
 	return paymentLink, nil
@@ -379,7 +388,7 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 			MerchantID:        row.MerchantID,
 			Title:             row.Title,
 			Description:       row.Description.String,
-			Amount:            row.Amount.Decimal,
+			TotalAmount:       row.TotalAmount.Decimal,
 			CurrencyID:        row.CurrencyID,
 			CustomerPhone:     row.CustomerPhone.String,
 			CustomerName:      row.CustomerName.String,
@@ -393,7 +402,7 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 			UpdatedAt:         row.UpdatedAt,
 			Wallet:            wallet,
 			Merchant:          merchant,
-			Items:            items,
+			Items:             items,
 		}
 	}
 
@@ -456,7 +465,7 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 		MerchantID:        row.MerchantID,
 		Title:             row.Title,
 		Description:       row.Description.String,
-		Amount:            row.Amount.Decimal,
+		TotalAmount:       row.TotalAmount.Decimal,
 		CurrencyID:        row.CurrencyID,
 		CustomerPhone:     row.CustomerPhone.String,
 		CustomerName:      row.CustomerName.String,

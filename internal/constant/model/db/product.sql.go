@@ -45,7 +45,7 @@ type CreateProductParams struct {
 	MerchantID  uuid.UUID
 	PictureUrl  sql.NullString
 	Amount      decimal.NullDecimal
-	Type        sql.NullString
+	Type        NullProductType
 	Name        string
 	Description sql.NullString
 	BranchID    uuid.NullUUID
@@ -166,7 +166,7 @@ type GetProductByIDRow struct {
 	Status        Status
 	PictureUrl    sql.NullString
 	Amount        decimal.NullDecimal
-	Type          sql.NullString
+	Type          NullProductType
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -218,7 +218,7 @@ type UpdateProductParams struct {
 	UpgradePolicy NullUpgradePolicy
 	PictureUrl    sql.NullString
 	Amount        decimal.NullDecimal
-	Type          sql.NullString
+	Type          NullProductType
 }
 
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {

@@ -170,7 +170,7 @@ func (p *getPaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLink *godog.Ta
 			"merchant_id":      p.merchant.ID,
 			"title":            pl.Title,
 			"description":      pl.Description,
-			"amount":           pl.Amount,
+			"total_amount":     pl.TotalAmount,
 			"currency_id":      p.currency.ID,
 			"customer_name":    pl.CustomerName,
 			"customer_email":   pl.CustomerEmail,

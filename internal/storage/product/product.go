@@ -39,7 +39,9 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		BranchID:    sql.UUIDOrNull(param.BranchID),
 		PictureUrl:  sql.StringOrNull(param.PictureURL),
 		Amount:      sql.DecimalOrNull(param.Amount),
-		Type:        sql.StringOrNull(string(param.PaymentType)),
+		Type: db.NullProductType{
+			ProductType: db.ProductType(param.ProductType),
+			Valid:       param.ProductType != ""},
 	})
 	if err != nil {
 		err := errors.ErrUnableToCreate.Wrap(err, "error creating the product")
@@ -55,7 +57,7 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		MerchantID:  product.MerchantID,
 		Description: product.Description.String,
 		Amount:      product.Amount.Decimal,
-		PaymentType: constant.PaymentType(product.Type.String),
+		ProductType: constant.ProductType(product.Type.ProductType),
 		Status:      constant.Status(product.Status),
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
@@ -124,7 +126,7 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
 		PictureURL:    product.PictureUrl.String,
 		Amount:        product.Amount.Decimal,
-		PaymentType:   constant.PaymentType(product.Type.String),
+		ProductType:   constant.ProductType(product.Type.ProductType),
 		Prices:        prices,
 	}, nil
 }

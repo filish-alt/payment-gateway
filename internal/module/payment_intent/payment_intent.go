@@ -229,7 +229,6 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 		SplitPaymentRules:   param.SplitPaymentRules,
 		WalletID:            wallet.ID,
 		Channel:             param.Channel,
-		PaymentLinkID:       param.PaymentLinkID,
 	})
 	if err != nil {
 		return nil, err

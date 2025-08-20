@@ -49,7 +49,6 @@ INSERT INTO payment_links (
     link_url,
     description,
     expires_at, 
-    amount,
     currency_id,
     customer_phone,
     customer_name,
@@ -61,8 +60,8 @@ INSERT INTO payment_links (
     is_product_based,
     wallet_id
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, amount, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
 `
 
 type CreatePaymentLinkParams struct {
@@ -72,7 +71,6 @@ type CreatePaymentLinkParams struct {
 	LinkUrl           string
 	Description       sql.NullString
 	ExpiresAt         sql.NullTime
-	Amount            decimal.NullDecimal
 	CurrencyID        uuid.UUID
 	CustomerPhone     sql.NullString
 	CustomerName      sql.NullString
@@ -93,7 +91,6 @@ func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkPa
 		arg.LinkUrl,
 		arg.Description,
 		arg.ExpiresAt,
-		arg.Amount,
 		arg.CurrencyID,
 		arg.CustomerPhone,
 		arg.CustomerName,
@@ -115,7 +112,6 @@ func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkPa
 		&i.Status,
 		&i.ExpiresAt,
 		&i.Description,
-		&i.Amount,
 		&i.CurrencyID,
 		&i.CustomerPhone,
 		&i.CustomerName,
@@ -156,7 +152,6 @@ SELECT
     pl.merchant_id, 
     pl.title, 
     pl.description, 
-    pl.amount, 
     pl.currency_id, 
     pl.customer_phone, 
     pl.customer_name, 
@@ -215,7 +210,6 @@ type GetPaymentLinkByIDRow struct {
 	MerchantID        uuid.UUID
 	Title             string
 	Description       sql.NullString
-	Amount            decimal.NullDecimal
 	CurrencyID        uuid.UUID
 	CustomerPhone     sql.NullString
 	CustomerName      sql.NullString
@@ -244,7 +238,6 @@ func (q *Queries) GetPaymentLinkByID(ctx context.Context, arg GetPaymentLinkByID
 		&i.MerchantID,
 		&i.Title,
 		&i.Description,
-		&i.Amount,
 		&i.CurrencyID,
 		&i.CustomerPhone,
 		&i.CustomerName,
@@ -273,7 +266,6 @@ SELECT
     pl.merchant_id, 
     pl.title, 
     pl.description, 
-    pl.amount, 
     pl.currency_id, 
     pl.customer_phone, 
     pl.customer_name, 
@@ -327,7 +319,6 @@ type GetPaymentLinkByShortCodeRow struct {
 	MerchantID        uuid.UUID
 	Title             string
 	Description       sql.NullString
-	Amount            decimal.NullDecimal
 	CurrencyID        uuid.UUID
 	CustomerPhone     sql.NullString
 	CustomerName      sql.NullString
@@ -356,7 +347,6 @@ func (q *Queries) GetPaymentLinkByShortCode(ctx context.Context, code string) (G
 		&i.MerchantID,
 		&i.Title,
 		&i.Description,
-		&i.Amount,
 		&i.CurrencyID,
 		&i.CustomerPhone,
 		&i.CustomerName,
@@ -390,7 +380,7 @@ SET
     updated_at = now()
 WHERE id = $6
  And merchant_id= $7 AND deleted_at IS NULL
-RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, amount, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
+RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
 `
 
 type UpdatePaymentLinkParams struct {
@@ -423,7 +413,6 @@ func (q *Queries) UpdatePaymentLink(ctx context.Context, arg UpdatePaymentLinkPa
 		&i.Status,
 		&i.ExpiresAt,
 		&i.Description,
-		&i.Amount,
 		&i.CurrencyID,
 		&i.CustomerPhone,
 		&i.CustomerName,

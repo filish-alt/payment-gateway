@@ -24,12 +24,12 @@ import (
 
 type initiatePaymentFromLinkTest struct {
 	test.Instance
-	apiTest   src.ApiTest
-	pgxSeeder seed.DB
-	merchant  dto.Merchant
-	currency  dto.Currency
-	branch    dto.Branch
-	user map[string]any
+	apiTest         src.ApiTest
+	pgxSeeder       seed.DB
+	merchant        dto.Merchant
+	currency        dto.Currency
+	branch          dto.Branch
+	user            map[string]any
 	paymentLink     dto.CreatePaymentLinkInput
 	customerDetails dto.PaymentLinkCheckout
 }
@@ -151,7 +151,7 @@ func (i *initiatePaymentFromLinkTest) aMerchantHasBeenRegisteredInTheSystem(merc
 func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(paymentLinkTable *godog.Table) error {
 	body, err := i.apiTest.ReadRow(paymentLinkTable, []src.Type{
 		{
-			Column: "amount",
+			Column: "total_amount",
 			Kind:   src.Number,
 		},
 	}, true)
@@ -183,7 +183,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 			"merchant_id":      pl.MerchantID,
 			"title":            pl.Title,
 			"description":      pl.Description,
-			"amount":           pl.Amount,
+			"total_amount":     pl.TotalAmount,
 			"currency_id":      pl.CurrencyID,
 			"expires_at":       pl.ExpiresAt,
 			"is_product_based": pl.IsProductBased,
@@ -191,6 +191,99 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 			"code":             pl.Code,
 			"wallet_id":        pl.WalletID,
 			"status":           pl.Status,
+		},
+	})
+	if err != nil {
+		return err
+	}
+	productID := uuid.New()
+
+	// Insert product
+	if err := i.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "products",
+		PrimaryKeyName: "id",
+		Data: map[string]any{
+			"id":          productID,
+			"name":        "Test Product",
+			"status":      "ACTIVE",
+			"description": "new product",
+			"amount":      800,
+			"type":        constant.PaymentTypeOneTime,
+			"merchant_id": i.merchant.ID,
+		},
+	}); err != nil {
+		return err
+	}
+
+	for _, item := range pl.Items {
+		err = i.pgxSeeder.Feed(test.PgxSeederTable{
+			TableName:      "payment_link_products",
+			PrimaryKeyName: "id",
+			Data: map[string]interface{}{
+				"payment_link_id":         pl.ID,
+				"product_id":              item.ProductID,
+				"merchant_quantity":       item.Quantity,
+				"allow_customer_quantity": item.CustomerCanAdjust,
+				"min_quantity":            item.MinQuantity,
+				"max_quantity":            item.MaxQuantity,
+			},
+		})
+		if err != nil {
+			return err
+		}
+	}
+	i.paymentLink = pl
+
+	fmt.Println("payment link", i.paymentLink)
+	return err
+}
+
+func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(paymentLinkTable *godog.Table) error {
+	body, err := i.apiTest.ReadRow(paymentLinkTable, []src.Type{
+		{
+			Column: "total_amount",
+			Kind:   src.Number,
+		},
+	}, true)
+	if err != nil {
+		return err
+	}
+	pl := dto.CreatePaymentLinkInput{}
+	err = json.Unmarshal([]byte(body), &pl)
+	if err != nil {
+		return err
+	}
+
+	pl.ID = uuid.New()
+
+	wallet, err := i.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), i.merchant.ID)
+	if err != nil {
+		return err
+	}
+	i.paymentLink.WalletID = wallet.ID
+	i.paymentLink.MerchantID = i.merchant.ID
+	pl.MerchantID = i.merchant.ID
+	pl.WalletID = wallet.ID
+	pl.CurrencyID = i.currency.ID
+	err = i.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "payment_links",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"id":               pl.ID,
+			"merchant_id":      pl.MerchantID,
+			"title":            pl.Title,
+			"description":      pl.Description,
+			"total_amount":     pl.TotalAmount,
+			"currency_id":      pl.CurrencyID,
+			"expires_at":       pl.ExpiresAt,
+			"is_product_based": pl.IsProductBased,
+			"link_url":         pl.LinkURL,
+			"code":             pl.Code,
+			"wallet_id":        pl.WalletID,
+			"status":           pl.Status,
+			"customer_phone" :  pl.Phone,
+			"customer_name":    pl.CustomerName,
+			"customer_email":   pl.CustomerEmail,
 		},
 	})
 	if err != nil {
@@ -263,6 +356,14 @@ func (i *initiatePaymentFromLinkTest) iProvideCustomerDetailsAndInitiatePayment(
 	return nil
 }
 
+func (i *initiatePaymentFromLinkTest) iInitiatePaymentWithoutProvidingCustomerDetails() error {
+	i.apiTest.URL = "/api/v2/checkout/payment-links/" + i.paymentLink.Code + "/initiate"
+	i.apiTest.Method = http.MethodPost
+	i.apiTest.SetHeader("Content-Type", "application/json")
+	i.apiTest.SendRequest()
+
+	return nil
+}
 func (i *initiatePaymentFromLinkTest) iInitiatePaymentWithIncompleteCustomerDetails(customerTable *godog.Table) error {
 	body, err := i.apiTest.ReadRow(customerTable, nil, true)
 	if err != nil {
@@ -326,7 +427,9 @@ func (i *initiatePaymentFromLinkTest) InitializeScenario(ctx *godog.ScenarioCont
 
 	ctx.Step(`^a merchant has been registered in the system$`, i.aMerchantHasBeenRegisteredInTheSystem)
 	ctx.Step(`^a payment link exists without pre-bound customer$`, i.aPaymentLinkExistsWithoutPreBoundCustomer)
+	ctx.Step(`^a payment link exists with pre-bound customer$`, i.aPaymentLinkExistsWithPreBoundCustomer)
 	ctx.Step(`^I provide customer details and initiate payment$`, i.iProvideCustomerDetailsAndInitiatePayment)
+	ctx.Step(`^I initiate payment without providing customer details$`,i.iInitiatePaymentWithoutProvidingCustomerDetails)
 	ctx.Step(`^I initiate payment with incomplete customer details$`, i.iInitiatePaymentWithIncompleteCustomerDetails)
 	ctx.Step(`^the payment should be initiated successfully$`, i.thePaymentShouldBeInitiatedSuccessfully)
 	ctx.Step(`^a payment intent should be created$`, i.aPaymentIntentShouldBeCreated)

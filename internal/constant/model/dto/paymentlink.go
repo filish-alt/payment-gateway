@@ -14,10 +14,6 @@ import (
 type PaymentLinkDetail struct {
 	PaymentLink           PaymentLink               `json:"payment_link"`
 	AllowedPaymentMethods []PaymentMethod           `json:"allowed_payment_methods,omitempty"`
-	AutomaticDiscount     DiscountApplicationDetail `json:"automatic_discount,omitempty"`
-	IsExpired             bool                      `json:"is_expired"`
-	CanAccess             bool                      `json:"can_access"`
-	AccessMessage         string                    `json:"access_message,omitempty"`
 }
 
 type PaymentLink struct {
@@ -28,9 +24,7 @@ type PaymentLink struct {
 	Title string `json:"title,omitempty"`
 
 	Description string `json:"description,omitempty"`
-
-	Amount decimal.Decimal `json:"amount,omitempty"`
-
+	
 	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 	// Pre-bound customer phone number (optional)
 	CustomerPhone string `json:"customer_phone,omitempty"`
@@ -53,11 +47,10 @@ type PaymentLink struct {
 	Merchant Merchant `json:"merchant,omitempty"`
 
 	Wallet Wallet `json:"wallet,omitempty"`
-	// Timestamps
-	ProductID      []uuid.UUID            `json:"product_id"`
+
 	IsProductBased constant.StatusBool    `json:"is_product_based"`
 	Items          []PaymentLinkItemInput `json:"items"`
-	TotalAmount    decimal.Decimal        `json:"total_amount"`
+	TotalAmount    decimal.Decimal        `json:"total_amount,omitempty"`
 	CreatedAt      time.Time              `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	UpdatedAt      time.Time              `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 }
@@ -69,7 +62,7 @@ type CreatePaymentLinkInput struct {
 	Title          string              `json:"title"`
 	IsProductBased constant.StatusBool `json:"is_product_based"`
 	Description    string              `json:"description,omitempty"`
-	Amount         decimal.Decimal     `json:"amount"`
+
 	CurrencyID     uuid.UUID           `json:"currency_id,omitempty"`
 	// Pre-bind customer phone number (optional)
 	Phone string `json:"phone,omitempty"`
@@ -100,24 +93,6 @@ type PaymentLinkItemInput struct {
 	MaxQuantity       int64     `json:"max_quantity"`
 }
 
-type CreatePaymentLinkResponse struct {
-	ID          uuid.UUID       `json:"id"`
-	URL         string          `json:"url"`
-	MerchantID  uuid.UUID       `json:"merchant_id"`
-	Title       string          `json:"title"`
-	ExpiresAt   time.Time       `json:"expires_at"`
-	Products    []Product       `json:"products"`
-	TotalAmount decimal.Decimal `json:"total_amount"`
-}
-
-type PaymentLinkOutput struct {
-	ID         uuid.UUID   `json:"id"`
-	ProductID  []uuid.UUID `json:"product_id"`
-	MerchantID uuid.UUID   `json:"merchant_id"`
-	Title      string      `json:"title"`
-	ExpiresAt  time.Time   `json:"expires_at"`
-	Status     string      `json:"status"`
-}
 
 type UpdatePaymentLink struct {
 	Title       string                 `json:"title,omitempty" example:"Updated Invoice Payment"`

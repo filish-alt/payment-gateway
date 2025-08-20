@@ -67,7 +67,6 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList:        param.PaymentMethodList,
 		WalletID:                 sql.UUIDOrNull(param.WalletID),
-		PaymentLinkID:            sql.UUIDOrNull(param.PaymentLinkID),
 		Channel: db.NullPaymentChannel{
 			PaymentChannel: db.PaymentChannel(param.Channel),
 			Valid:          param.Channel != ""},

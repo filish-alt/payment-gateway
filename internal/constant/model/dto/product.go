@@ -34,7 +34,7 @@ type Product struct {
 	// Possible values:
 	// * ONETIME
 	// * RECURRING
-	PaymentType constant.PaymentType `json:"payment_type,omitempty" `
+	ProductType constant.ProductType `json:"product_type,omitempty" `
 
 	// Description of the product
 	Description string `json:"description,omitempty" example:"Product A Description"`
@@ -65,8 +65,9 @@ type CreateProduct struct {
 	// Possible values:
 	// * ONETIME
 	// * RECURRING
-	PaymentType constant.PaymentType `json:"payment_type" `
-}
+	ProductType constant.ProductType `json:"product_type,omitempty" `
+
+	}
 
 func (c CreateProduct) Validate() error {
 	return validation.ValidateStruct(&c,
@@ -75,10 +76,10 @@ func (c CreateProduct) Validate() error {
 		),
 		validation.Field(&c.Amount,
 			validation.By(func(value interface{}) error {
-				if c.PaymentType == constant.PaymentTypeOneTime && c.Amount.Cmp(decimal.Zero) <= 0 {
+				if constant.PaymentType(c.ProductType) == constant.PaymentType(constant.ProductTypeOneTime) && c.Amount.Cmp(decimal.Zero) <= 0 {
 					return fmt.Errorf("amount must be greater than zero for one-time products")
 				}
-				if c.PaymentType == constant.PaymentTypeRecurring && c.Amount.Cmp(decimal.Zero) != 0 {
+				if constant.PaymentType(c.ProductType) == constant.PaymentType(constant.ProductTypeRecurring) && c.Amount.Cmp(decimal.Zero) != 0 {
 					return fmt.Errorf("amount must be zero for recurring products (price is defined separately)")
 				}
 				return nil

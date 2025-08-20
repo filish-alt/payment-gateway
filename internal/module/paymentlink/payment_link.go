@@ -83,6 +83,7 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	merchant, err := p.merchantPersistence.GetMerchantByID(ctx, mID)
 	if err != nil {
 		return nil, err
+
 	}
 
 	_, err = p.currencyPersistence.GetCurrenciesByID(ctx, input.CurrencyID)
@@ -116,43 +117,43 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 		}
 	}
 	var totalAmount decimal.Decimal
-	var paymentType constant.PaymentType
-	if input.IsProductBased != constant.StatusBoolYes {
-		input.TotalAmount = input.Amount
-	}
+	var productType constant.ProductType
+	if input.IsProductBased == constant.StatusBoolYes {
 
-	for i, item := range input.Items {
-		product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
-		if err != nil {
-			return nil, err
-		}
-
-		if i == 0 {
-			paymentType = product.PaymentType
-		} else {
-			if product.PaymentType != paymentType {
-				err := errors.ErrInvalidUserInput.New("all selected products must have the same payment type")
-				p.log.Error(ctx, "products have different type",
-					zap.Any("product-id", product.ID), zap.Error(err))
-
+		for i, item := range input.Items {
+			product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
+			if err != nil {
 				return nil, err
 			}
-		}
-		var lineTotal decimal.Decimal
-		if product.PaymentType == constant.PaymentTypeRecurring {
-			if len(product.Prices) == 0 {
-				return nil, fmt.Errorf("no price found for recurring product %s", product.ID)
+
+			if i == 0 {
+				productType = constant.ProductType(product.ProductType)
+			} else {
+				if product.ProductType != productType {
+					err := errors.ErrInvalidUserInput.New("all selected products must have the same payment type")
+					p.log.Error(ctx, "products have different type",
+						zap.Any("product-id", product.ID), zap.Error(err))
+
+					return nil, err
+				}
 			}
-			//	price := product.Prices[0]
-			lineTotal = product.Prices[0].Amount
+			var lineTotal decimal.Decimal
+			if constant.ProductType(product.ProductType) == constant.ProductTypeRecurring {
+				if len(product.Prices) == 0 {
+					return nil, fmt.Errorf("no price found for recurring product %s", product.ID)
+				}
+				//	price := product.Prices[0]
+				lineTotal = product.Prices[0].Amount
 
-		} else {
-			lineTotal = product.Amount
+			} else {
+				lineTotal = product.Amount
+			}
+			totalAmount = totalAmount.Add(lineTotal)
+
 		}
-		totalAmount = totalAmount.Add(lineTotal)
-
+		input.TotalAmount = totalAmount
+		fmt.Println("module amount", totalAmount)
 	}
-	input.TotalAmount = totalAmount
 
 	input.LinkURL = fmt.Sprintf("%s/%s", p.paymentURL, shortCode)
 
@@ -186,9 +187,18 @@ func (p *paymentlink) ValidatePaymentLink(ctx context.Context,
 	now := time.Now().UTC()
 
 	if !link.ExpiresAt.IsZero() && now.After(*link.ExpiresAt) {
-		err := errors.ErrForbidden.New("payment link is expired")
+		err := errors.ErrBadRequest.New("payment link is expired")
 		p.log.Error(ctx, "payment link is expired",
 			zap.Any("link-id", link.ID), zap.Error(err))
+
+		return err
+
+	}
+
+	if link.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("payment-link is not active")
+		p.log.Error(ctx, "inactive payment link",
+			zap.String("payment-link-id", link.ID.String()), zap.Error(err))
 
 		return err
 
@@ -202,28 +212,12 @@ func (p *paymentlink) InitiatePaymentFromLink(
 	shortCode string,
 	param dto.PaymentLinkCheckout) (*dto.PaymentIntent, error) {
 
-	paymentLink, err := p.paymentLinkStorage.GetPaymentLinkByShortCode(ctx, shortCode)
+	paymentLink, err := p.GetPaymentLinkByShortCode(ctx, shortCode)
 	if err != nil {
 		return nil, err
 	}
 
-	if paymentLink.Status != constant.StatusActive {
-		err := errors.ErrBadRequest.New("payment link is not active")
-
-		p.log.Error(ctx, "payment link is not active")
-
-		return nil, err
-	}
-
-	if paymentLink.ExpiresAt != nil && paymentLink.ExpiresAt.Before(time.Now()) {
-		err := errors.ErrBadRequest.New("payment link has expired")
-
-		p.log.Error(ctx, "payment link has expired")
-
-		return nil, err
-	}
-
-	hasPreBoundPhone := paymentLink.CustomerPhone != ""
+	hasPreBoundPhone := paymentLink.PaymentLink.CustomerPhone != ""
 
 	if err := param.Validate(hasPreBoundPhone); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid checkout data")
@@ -232,9 +226,9 @@ func (p *paymentlink) InitiatePaymentFromLink(
 		return nil, err
 	}
 
-	customerPhone := paymentLink.CustomerPhone
-	customerName := paymentLink.CustomerName
-	customerEmail := paymentLink.CustomerEmail
+	customerPhone := paymentLink.PaymentLink.CustomerPhone
+	customerName := paymentLink.PaymentLink.CustomerName
+	customerEmail := paymentLink.PaymentLink.CustomerEmail
 
 	if customerPhone == "" {
 		customerPhone = param.CustomerPhone
@@ -252,7 +246,7 @@ func (p *paymentlink) InitiatePaymentFromLink(
 		FullName:    customerName,
 		PhoneNumber: customerPhone,
 		Email:       customerEmail,
-		MerchantID:  paymentLink.MerchantID,
+		MerchantID:  paymentLink.PaymentLink.MerchantID,
 	}
 
 	customer, err := p.customerPersistence.CreateCustomer(ctx, customerData)
@@ -260,12 +254,12 @@ func (p *paymentlink) InitiatePaymentFromLink(
 		return nil, err
 	}
 
-	merchant, err := p.merchantPersistence.GetMerchantByID(ctx, paymentLink.MerchantID)
+	merchant, err := p.merchantPersistence.GetMerchantByID(ctx, paymentLink.PaymentLink.MerchantID)
 	if err != nil {
 		return nil, err
 	}
 
-	currency, err := p.currencyPersistence.GetCurrenciesByID(ctx, paymentLink.CurrencyID)
+	currency, err := p.currencyPersistence.GetCurrenciesByID(ctx, paymentLink.PaymentLink.CurrencyID)
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +269,7 @@ func (p *paymentlink) InitiatePaymentFromLink(
 		return nil, err
 	}
 
-	wallet, err := p.getTargetWallet(ctx, paymentLink.MerchantID, paymentLink.Wallet.ID)
+	wallet, err := p.getTargetWallet(ctx, paymentLink.PaymentLink.MerchantID, paymentLink.PaymentLink.Wallet.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -295,26 +289,26 @@ func (p *paymentlink) InitiatePaymentFromLink(
 			pc = append(pc, p.ID)
 		}
 
-		paymentLink.PaymentMethodList = pc
+		paymentLink.PaymentLink.PaymentMethodList = pc
 	}
 
 	paymentIntent, err := p.paymentIntentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: "",
 		PaymentType:         constant.PaymentTypeOneTime,
 		Status:              constant.StatusPending,
-		Amount:              paymentLink.Amount,
-		CallBackURL:         paymentLink.Merchant.CallbackURL,
-		ReturnURL:           paymentLink.Merchant.ReturnURL,
-		MerchantID:          paymentLink.MerchantID,
-		Description:         paymentLink.Description,
+		Amount:              paymentLink.PaymentLink.TotalAmount,
+		CallBackURL:         paymentLink.PaymentLink.Merchant.CallbackURL,
+		ReturnURL:           paymentLink.PaymentLink.Merchant.ReturnURL,
+		MerchantID:          paymentLink.PaymentLink.MerchantID,
+		Description:         paymentLink.PaymentLink.Description,
 		BillRefNO:           utils.GenerateCustomRandomString(utils.SmallLetters+utils.Digits, 8),
 		SplitBill:           constant.StatusBoolNO,
-		CurrencyID:          paymentLink.CurrencyID,
+		CurrencyID:          paymentLink.PaymentLink.CurrencyID,
 		CustomerID:          customer.ID,
-		PaymentMethodList:   paymentLink.PaymentMethodList,
+		PaymentMethodList:   paymentLink.PaymentLink.PaymentMethodList,
 		ConfigVersion:       config.Version,
 		WalletID:            wallet.ID,
-		PaymentLinkID:       paymentLink.ID,
+		PaymentLinkID:       paymentLink.PaymentLink.ID,
 		Channel:             constant.LinkPayment,
 	})
 	if err != nil {
@@ -376,20 +370,9 @@ func (p *paymentlink) GetPaymentLinkByShortCode(
 		return nil, err
 	}
 
-	isExpired := false
-	canAccess := true
-	accessMessage := ""
-
 	err = p.ValidatePaymentLink(ctx, paymentLink)
-	if err == nil {
-		isExpired = true
-		canAccess = false
-		accessMessage = "This payment link has expired"
-	}
-
-	if paymentLink.Status != constant.StatusActive {
-		canAccess = false
-		accessMessage = "This payment link is not active"
+	if err != nil {
+		return nil, err
 	}
 
 	pm, _, err := p.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
@@ -414,9 +397,6 @@ func (p *paymentlink) GetPaymentLinkByShortCode(
 	return &dto.PaymentLinkDetail{
 		PaymentLink:           *paymentLink,
 		AllowedPaymentMethods: allowedMethods,
-		IsExpired:             isExpired,
-		CanAccess:             canAccess,
-		AccessMessage:         accessMessage,
 	}, nil
 }
 
@@ -491,7 +471,7 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		return nil, nil, err
 	}
 
-	paymentLinks, metadata, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx, 
+	paymentLinks, metadata, err := p.paymentLinkStorage.GetPaymentLinksByMerchant(ctx,
 		parsedMerchantID, filter)
 	if err != nil {
 		return nil, nil, err

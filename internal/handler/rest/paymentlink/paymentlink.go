@@ -41,7 +41,7 @@ func Init(paymentLinkModule module.PaymentLink, log logit.Logger, timeout time.D
 //	@Produce		json
 //	@param			merchant_id	path		string						true	"merchant id"
 //	@param			paymentlink	body		dto.CreatePaymentLinkInput	true	"paymentlink detail"
-//	@Success		201			{object}	doc.SuccessResponse{data=dto.CreatePaymentLinkResponse,meta_data=interface{}}
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.PaymentLink,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/merchants/{merchant_id}/paymentlink [post]
 //	@security		BearerAuth
@@ -75,6 +75,7 @@ func (p *paymentLink) CreatePaymentLink(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+		
 
 	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
 }
@@ -243,6 +244,10 @@ func (p *paymentLink) GetPaymentLinkByShortCode(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
+	resJSON, err := json.MarshalIndent(paymentLinkDetail, "", "  ")   
+	 if err != nil {
+        fmt.Printf("Failed to marshal response: %v", err)    } else {
+        fmt.Printf("Split Dashboard Response:\n%s", string(resJSON))    }
 
 	response.SendSuccessResponse(c, http.StatusOK, paymentLinkDetail, nil)
 }

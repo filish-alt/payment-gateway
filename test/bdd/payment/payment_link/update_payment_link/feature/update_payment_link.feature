@@ -8,7 +8,7 @@ Feature: Update Payment Link
             | name                | status | merchant_name | email            | phone_number | address           | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | callback_url                 |
             | sewasew multi media | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | 1234567890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
         And a payment link exists in the system
-            | title         | description           | amount | short_code | status |
+            | title         | description           | total_amount    | short_code | status |
             | Invoice #123  | Payment for services  | 100.50 | PAY123     | ACTIVE |
         And I am logged in as a merchant user
         And I have the "update-payment-link" permission

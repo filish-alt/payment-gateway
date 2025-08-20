@@ -23,7 +23,7 @@ Feature: create product
     Scenario: fail product creation miss of amount for onetime type
         And I want to create a program
         And Fill out the following details about the program
-            | name | description  | payment_type |
+            | name | description  | product_type |
             | ride | 2511234567   | ONETIME      |
         When I send a request to create the product
         Then product should be fail 

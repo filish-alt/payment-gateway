@@ -234,9 +234,10 @@ func (ns NullMethods) Value() (driver.Value, error) {
 type PaymentChannel string
 
 const (
-	PaymentChannelQR     PaymentChannel = "QR"
-	PaymentChannelLINK   PaymentChannel = "LINK"
-	PaymentChannelDIRECT PaymentChannel = "DIRECT"
+	PaymentChannelQR   PaymentChannel = "QR"
+	PaymentChannelLINK PaymentChannel = "LINK"
+	PaymentChannelWEB  PaymentChannel = "WEB"
+	PaymentChannelPUSH PaymentChannel = "PUSH"
 )
 
 func (e *PaymentChannel) Scan(src interface{}) error {
@@ -406,6 +407,48 @@ func (ns NullPaymentType) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.PaymentType), nil
+}
+
+type ProductType string
+
+const (
+	ProductTypeONETIME   ProductType = "ONETIME"
+	ProductTypeRECURRING ProductType = "RECURRING"
+)
+
+func (e *ProductType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ProductType(s)
+	case string:
+		*e = ProductType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ProductType: %T", src)
+	}
+	return nil
+}
+
+type NullProductType struct {
+	ProductType ProductType
+	Valid       bool // Valid is true if ProductType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullProductType) Scan(value interface{}) error {
+	if value == nil {
+		ns.ProductType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ProductType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullProductType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ProductType), nil
 }
 
 type QrCodesType string
@@ -1012,7 +1055,6 @@ type PaymentLink struct {
 	Status            Status
 	ExpiresAt         sql.NullTime
 	Description       sql.NullString
-	Amount            decimal.NullDecimal
 	CurrencyID        uuid.UUID
 	CustomerPhone     sql.NullString
 	CustomerName      sql.NullString
@@ -1128,7 +1170,7 @@ type Product struct {
 	DeletedAt     sql.NullTime
 	PictureUrl    sql.NullString
 	Amount        decimal.NullDecimal
-	Type          sql.NullString
+	Type          NullProductType
 }
 
 type QrCode struct {

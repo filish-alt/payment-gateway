@@ -8,7 +8,6 @@ CREATE TABLE payment_links (
   status status NOT NULL DEFAULT 'ACTIVE',
   expires_at TIMESTAMP,
   description STRING NULL,
-  amount DECIMAL NULL,
   currency_id UUID NOT NULL,
   customer_phone STRING NULL,
   customer_name STRING NULL,

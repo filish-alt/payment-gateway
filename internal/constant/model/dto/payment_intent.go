@@ -114,8 +114,8 @@ type CreatePaymentIntent struct {
 	PaymentMethodList        []uuid.UUID              `json:"payment_method_list,omitempty"`
 	SplitPaymentRules        []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 	WalletID                 uuid.UUID                `json:"wallet_id"`
-	PaymentLinkID            uuid.UUID                `json:"payment_link_id,omitempty"`
 	Channel                  constant.Channel         `json:"channel,omitempty"`
+	PaymentLinkID            uuid.UUID                `json:"payment_link_id,omitempty"`
 }
 
 type InitPaymentIntent struct {
@@ -155,9 +155,8 @@ type InitPaymentIntent struct {
 	// SplitPaymentRules defines how to distribute the payment amount when split
 	SplitPaymentRules []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
 	// WalletID identifies the wallet to be used for the payment
-	WalletID      uuid.UUID        `json:"wallet_id,omitempty"`
-	PaymentLinkID uuid.UUID        `json:"payment_link_id,omitempty"`
-	Channel       constant.Channel `json:"channel"`
+	WalletID uuid.UUID        `json:"wallet_id,omitempty"`
+	Channel  constant.Channel `json:"channel"`
 }
 
 func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
@@ -187,16 +186,7 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			validation.Required.Error("split bill is required"),
 			validation.In(constant.StatusBoolYes, constant.StatusBoolNO).Error("split bill must be YES or NO"),
 		),
-		validation.Field(&c.Channel,validation.By(func(value interface{}) error {
-		  if c.Channel == constant.LinkPayment && c.PaymentLinkID == uuid.Nil {
-		    return fmt.Errorf("payment_link_id is required for link payment channel")
-		    }
-			return nil
-         },
 
-		 ),
-		),
-			
 		validation.Field(&c.Customer, validation.By(func(value interface{}) error {
 			customer, ok := value.(Customer)
 			if !ok {

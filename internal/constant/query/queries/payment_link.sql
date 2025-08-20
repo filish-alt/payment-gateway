@@ -7,7 +7,6 @@ INSERT INTO payment_links (
     link_url,
     description,
     expires_at, 
-    amount,
     currency_id,
     customer_phone,
     customer_name,
@@ -19,7 +18,7 @@ INSERT INTO payment_links (
     is_product_based,
     wallet_id
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 RETURNING *;
 
 -- name: GetPaymentLinkByID :one
@@ -28,7 +27,6 @@ SELECT
     pl.merchant_id, 
     pl.title, 
     pl.description, 
-    pl.amount, 
     pl.currency_id, 
     pl.customer_phone, 
     pl.customer_name, 
@@ -83,7 +81,6 @@ SELECT
     pl.merchant_id, 
     pl.title, 
     pl.description, 
-    pl.amount, 
     pl.currency_id, 
     pl.customer_phone, 
     pl.customer_name, 

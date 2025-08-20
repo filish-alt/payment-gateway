@@ -142,6 +142,14 @@ const (
 	PaymentTypeTopUp     PaymentType = "TOPUP"
 )
 
+type ProductType string
+
+const (
+	ProductTypeRecurring ProductType = "RECURRING"
+	ProductTypeOneTime   ProductType = "ONETIME"
+)
+
+
 type Channel string
 
 const (

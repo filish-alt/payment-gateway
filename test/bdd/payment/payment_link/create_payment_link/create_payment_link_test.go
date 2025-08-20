@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
+
 	"testing"
 	"time"
 
@@ -36,8 +38,8 @@ type createPaymentLinkTest struct {
 	wallet      dto.Wallet
 	user        map[string]any
 	acc         string
-	products  []dto.Product
-	productID uuid.UUID
+	products    []dto.Product
+	productID   uuid.UUID
 }
 
 func TestCreatePaymentLink(t *testing.T) {
@@ -151,11 +153,10 @@ func (p *createPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	return nil
 }
 
-
 func (p *createPaymentLinkTest) iFillOutTheFollowingPaymentLinkDetails(paymentLink *godog.Table) error {
 	body, err := p.apiTest.ReadRow(paymentLink, []src.Type{
 		{
-			Column: "amount",
+			Column: "total_amount",
 			Kind:   src.Number,
 		},
 	}, true)
@@ -180,8 +181,117 @@ func (p *createPaymentLinkTest) iFillOutTheFollowingPaymentLinkDetails(paymentLi
 	return nil
 }
 
+func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLink *godog.Table) error {
+	body, err := p.apiTest.ReadRows(paymentLink, nil, true)
+	if err != nil {
+		return err
+	}
+
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(body), &rows); err != nil {
+		return err
+	}
+
+	items := make([]dto.PaymentLinkItemInput, 0, len(rows))
+
+	for i, row := range rows {
+
+		if i == 0 {
+			p.paymentLink.Title = fmt.Sprintf("%v", row["title"])
+
+			expiresAtStr := fmt.Sprintf("%v", row["expires_at"])
+			if expiresAtStr != "" && expiresAtStr != "<nil>" {
+				t, err := time.Parse(time.RFC3339, expiresAtStr)
+				if err != nil {
+					return fmt.Errorf("invalid expires_at: %w", err)
+				}
+				p.paymentLink.ExpiresAt = &t
+			}
+
+			if totalAmountStr := fmt.Sprintf("%v", row["total_amount"]); totalAmountStr != "" && totalAmountStr != "<nil>" {
+				dec, err := decimal.NewFromString(totalAmountStr)
+				if err != nil {
+					return fmt.Errorf("invalid total_amount: %w", err)
+				}
+				p.paymentLink.TotalAmount = dec
+			}
+
+			// status conversion
+			statusStr := fmt.Sprintf("%v", row["status"])
+			if statusStr != "" && statusStr != "<nil>" {
+				p.paymentLink.Status = constant.Status(statusStr)
+			}
+
+			// product-based flag
+			isProductBasedStr := fmt.Sprintf("%v", row["is_product_based"])
+			if isProductBasedStr != "" && isProductBasedStr != "<nil>" {
+				p.paymentLink.IsProductBased = constant.StatusBool(isProductBasedStr)
+			}
+		}
+
+		// --- Handle item fields ---
+		productName := fmt.Sprintf("%v", row["product_name"])
+		if productName == "" || productName == "<nil>" {
+			// If no product, skip this row
+			continue
+		}
+
+		// find product ID
+		var matchedProductID uuid.UUID
+		for _, v := range p.products {
+			if v.Name == productName {
+				matchedProductID = v.ID
+				break
+			}
+		}
+		if matchedProductID == uuid.Nil {
+			return fmt.Errorf("no matching product found for %q", productName)
+		}
+
+		// parse quantities
+		quantity, err := strconv.ParseInt(fmt.Sprintf("%v", row["quantity"]), 10, 32)
+		if err != nil {
+			return fmt.Errorf("invalid quantity: %w", err)
+		}
+		minQuantity, err := strconv.ParseInt(fmt.Sprintf("%v", row["min_quantity"]), 10, 64)
+		if err != nil {
+			return fmt.Errorf("invalid min_quantity: %w", err)
+		}
+		maxQuantity, err := strconv.ParseInt(fmt.Sprintf("%v", row["max_quantity"]), 10, 64)
+		if err != nil {
+			return fmt.Errorf("invalid max_quantity: %w", err)
+		}
+		customerCanAdjust, err := strconv.ParseBool(fmt.Sprintf("%v", row["customer_can_adjust"]))
+		if err != nil {
+			return fmt.Errorf("invalid customer_can_adjust: %w", err)
+		}
+
+		items = append(items, dto.PaymentLinkItemInput{
+			ID:                uuid.New(),
+			ProductID:         matchedProductID,
+			Quantity:          int32(quantity),
+			CustomerCanAdjust: customerCanAdjust,
+			MinQuantity:       minQuantity,
+			MaxQuantity:       maxQuantity,
+		})
+	}
+
+	// assign once
+	p.paymentLink.Items = items
+	p.paymentLink.CurrencyID = p.currency.ID
+	p.paymentLink.WalletID = p.wallet.ID
+
+	reqBody, err := json.Marshal(p.paymentLink)
+	if err != nil {
+		return err
+	}
+
+	p.apiTest.Body = string(reqBody)
+	return nil
+}
+
 func (p *createPaymentLinkTest) iSendARequestToCreateThePaymentLink() error {
-	p.apiTest.URL = "/api/v2/merchants/" + p.merchant.ID.String() + "/paymentlink"
+	p.apiTest.URL = "/api/v2/merchants/" + p.merchant.ID.String() + "/payment-links"
 	p.apiTest.Method = http.MethodPost
 	p.apiTest.SetHeader("Content-Type", "application/json")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
@@ -193,8 +303,6 @@ func (p *createPaymentLinkTest) iSendARequestToCreateThePaymentLink() error {
 func (p *createPaymentLinkTest) thePaymentLinkShouldBeCreatedSuccessfully() error {
 	return p.apiTest.AssertStatusCode(http.StatusCreated)
 }
-
-
 
 func (s *createPaymentLinkTest) thereAreAListOfRegisteredProducts(products *godog.Table) error {
 	body, err := s.apiTest.ReadRows(products, nil, true)
@@ -212,7 +320,7 @@ func (s *createPaymentLinkTest) thereAreAListOfRegisteredProducts(products *godo
 		s.products[i].ID = v.ID
 		v.MerchantID = s.merchant.ID
 
-		if v.PaymentType == constant.PaymentTypeRecurring {
+		if constant.ProductType(v.ProductType) == constant.ProductTypeRecurring {
 			v.Amount = decimal.NewFromInt(0)
 		}
 		s.productID = v.ID
@@ -225,7 +333,7 @@ func (s *createPaymentLinkTest) thereAreAListOfRegisteredProducts(products *godo
 				"status":      v.Status,
 				"description": v.Description,
 				"amount":      v.Amount,
-				"type":        v.PaymentType,
+				"type":        v.ProductType,
 				"merchant_id": v.MerchantID,
 			},
 		})
@@ -239,7 +347,7 @@ func (s *createPaymentLinkTest) thereAreAListOfRegisteredProducts(products *godo
 	}
 
 	for _, v := range s.products {
-		if v.PaymentType == constant.PaymentTypeRecurring {
+		if constant.ProductType(v.ProductType) == constant.ProductTypeRecurring {
 			err = s.pgxSeeder.Feed(test.PgxSeederTable{
 				TableName:      "prices",
 				PrimaryKeyName: "id",
@@ -266,7 +374,6 @@ func (s *createPaymentLinkTest) thereAreAListOfRegisteredProducts(products *godo
 
 	return nil
 }
-
 
 func (p *createPaymentLinkTest) iAmLoggedInAsAMerchantUser() error {
 	err := p.pgxSeeder.Feed(test.PgxSeederTable{
@@ -303,10 +410,10 @@ func (p *createPaymentLinkTest) iHaveThePermission(perm string) error {
 func (p *createPaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.PersistDB.TruncateTable(ctx, p.Logger.Named("create payment link test"), []string{
-			"payment_links", 
-			"wallets", 
+			"payment_links",
+			"wallets",
 			"merchants",
-			"currencies", 
+			"currencies",
 			"users",
 			"branches",
 		})
@@ -324,8 +431,9 @@ func (p *createPaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I am logged in as a merchant user$`, p.iAmLoggedInAsAMerchantUser)
 	ctx.Step(`^I have the "([^"]*)" permission$`, p.iHaveThePermission)
 	ctx.Step(`^I fill out the following payment link details$`, p.iFillOutTheFollowingPaymentLinkDetails)
+	ctx.Step(`^I fill out product-based payment link details$`, p.iFillOutProductBasedPaymentLinkDetails)
 	ctx.Step(`^I send a request to create the payment link$`, p.iSendARequestToCreateThePaymentLink)
 	ctx.Step(`^the payment link should be created successfully$`, p.thePaymentLinkShouldBeCreatedSuccessfully)
-    ctx.Step(`^there are a list of registered products:$`, p.thereAreAListOfRegisteredProducts)
-	
+	ctx.Step(`^there are a list of registered products:$`, p.thereAreAListOfRegisteredProducts)
+
 }

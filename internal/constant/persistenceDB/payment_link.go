@@ -23,7 +23,6 @@ type GetPaymentLinkListRow struct {
 	Status            constant.Status
 	ExpiresAt         sql.NullTime
 	Description       sql.NullString
-	Amount            decimal.NullDecimal
 	CurrencyID        uuid.UUID
 	CustomerPhone     sql.NullString
 	CustomerName      sql.NullString
@@ -63,7 +62,6 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
     pl.status,
     pl.expires_at,
     pl.description,
-    pl.amount,
     pl.currency_id,
     pl.customer_phone,
     pl.customer_name,
@@ -157,7 +155,6 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 			&i.Status,
 			&i.ExpiresAt,
 			&i.Description,
-			&i.Amount,
 			&i.CurrencyID,
 			&i.CustomerPhone,
 			&i.CustomerName,
