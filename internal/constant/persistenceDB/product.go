@@ -32,23 +32,24 @@ type Product struct {
 	Prices        []Price
 }
 type Price struct {
-	ID                uuid.UUID
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       string
-	Amount            decimal.NullDecimal
-	Expiration        time.Time
-	Frequency         db.Frequency
-	Status            db.Status
-	Currency          db.Currency
-	Product           db.Product
-	RecurringCycle    sql.NullInt64
-	FrequencyInterval sql.NullInt64
-	GracePeriod       sql.NullString
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
-	DeletedAt         sql.NullTime
+	ID                     uuid.UUID
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            string
+	Amount                 decimal.NullDecimal
+	Expiration             time.Time
+	Frequency              db.Frequency
+	Status                 db.Status
+	Currency               db.Currency
+	Product                db.Product
+	RecurringCycle         sql.NullInt64
+	FrequencyInterval      sql.NullInt64
+	GracePeriod            sql.NullString
+	ImmediateCancelRequire db.StatusBool
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	DeletedAt              sql.NullTime
 }
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
@@ -81,6 +82,8 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 					'frequency_interval',pr.frequency_interval,
 					'status',pr.status,
 					'recurring_cycle',pr.recurring_cycle,
+					'grace_period',pr.grace_period::string,
+					'immediate_cancel_require',pr.immediate_cancel_require,
 					'created_at',pr.created_at,
 					'updated_at',pr.updated_at,
 					'currency',json_build_object(
