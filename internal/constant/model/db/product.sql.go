@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
+	"github.com/shopspring/decimal"
 )
 
 const checkIfProductExist = `-- name: CheckIfProductExist :one
@@ -35,14 +36,16 @@ func (q *Queries) CheckIfProductExist(ctx context.Context, arg CheckIfProductExi
 }
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO "products" ("merchant_id","picture_url", "name", "description", "branch_id")
-VALUES ($1, $2, $3, $4,$5) 
-RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url
+INSERT INTO "products" ("merchant_id","picture_url","amount","type","name", "description", "branch_id")
+VALUES ($1, $2, $3, $4,$5,$6,$7) 
+RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url, amount, type
 `
 
 type CreateProductParams struct {
 	MerchantID  uuid.UUID
 	PictureUrl  sql.NullString
+	Amount      decimal.NullDecimal
+	Type        NullProductType
 	Name        string
 	Description sql.NullString
 	BranchID    uuid.NullUUID
@@ -52,6 +55,8 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 	row := q.db.QueryRow(ctx, createProduct,
 		arg.MerchantID,
 		arg.PictureUrl,
+		arg.Amount,
+		arg.Type,
 		arg.Name,
 		arg.Description,
 		arg.BranchID,
@@ -69,6 +74,8 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.PictureUrl,
+		&i.Amount,
+		&i.Type,
 	)
 	return i, err
 }
@@ -78,7 +85,7 @@ UPDATE "products" as us
 SET
 "deleted_at"=now()
 WHERE id = $1
-RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url
+RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url, amount, type
 `
 
 func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (Product, error) {
@@ -96,6 +103,8 @@ func (q *Queries) DeleteProduct(ctx context.Context, id uuid.UUID) (Product, err
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.PictureUrl,
+		&i.Amount,
+		&i.Type,
 	)
 	return i, err
 }
@@ -109,6 +118,8 @@ SELECT
  p.description,
  p.status,
  p.picture_url,
+ p.amount,
+ p.type,
  p.upgrade_policy,
  p.created_at,
  p.updated_at,
@@ -154,6 +165,8 @@ type GetProductByIDRow struct {
 	Description   sql.NullString
 	Status        Status
 	PictureUrl    sql.NullString
+	Amount        decimal.NullDecimal
+	Type          NullProductType
 	UpgradePolicy UpgradePolicy
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -171,6 +184,8 @@ func (q *Queries) GetProductByID(ctx context.Context, arg GetProductByIDParams) 
 		&i.Description,
 		&i.Status,
 		&i.PictureUrl,
+		&i.Amount,
+		&i.Type,
 		&i.UpgradePolicy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -187,9 +202,11 @@ SET
 "description" = COALESCE($5, description),
 "upgrade_policy" = COALESCE($6, upgrade_policy),
 "picture_url" = COALESCE($7, picture_url),
+"amount" = COALESCE($8, amount),
+"type" = COALESCE($9, type),
 "updated_at"=now()
 WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
-RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url
+RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url, amount, type
 `
 
 type UpdateProductParams struct {
@@ -200,6 +217,8 @@ type UpdateProductParams struct {
 	Description   sql.NullString
 	UpgradePolicy NullUpgradePolicy
 	PictureUrl    sql.NullString
+	Amount        decimal.NullDecimal
+	Type          NullProductType
 }
 
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
@@ -211,6 +230,8 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		arg.Description,
 		arg.UpgradePolicy,
 		arg.PictureUrl,
+		arg.Amount,
+		arg.Type,
 	)
 	var i Product
 	err := row.Scan(
@@ -225,6 +246,8 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.PictureUrl,
+		&i.Amount,
+		&i.Type,
 	)
 	return i, err
 }

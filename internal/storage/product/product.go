@@ -38,6 +38,10 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		Description: sql.StringOrNull(param.Description),
 		BranchID:    sql.UUIDOrNull(param.BranchID),
 		PictureUrl:  sql.StringOrNull(param.PictureURL),
+		Amount:      sql.DecimalOrNull(param.Amount),
+		Type: db.NullProductType{
+			ProductType: db.ProductType(param.ProductType),
+			Valid:       param.ProductType != ""},
 	})
 	if err != nil {
 		err := errors.ErrUnableToCreate.Wrap(err, "error creating the product")
@@ -52,6 +56,8 @@ func (p *product) CreateProduct(ctx context.Context, param dto.Product) (*dto.Pr
 		BranchID:    product.BranchID.UUID,
 		MerchantID:  product.MerchantID,
 		Description: product.Description.String,
+		Amount:      product.Amount.Decimal,
+		ProductType: constant.ProductType(product.Type.ProductType),
 		Status:      constant.Status(product.Status),
 		CreatedAt:   product.CreatedAt,
 		UpdatedAt:   product.UpdatedAt,
@@ -119,6 +125,8 @@ func (p *product) GetProductByID(ctx context.Context, id, merchantID uuid.UUID) 
 		UpdatedAt:     product.UpdatedAt,
 		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
 		PictureURL:    product.PictureUrl.String,
+		Amount:        product.Amount.Decimal,
+		ProductType:   constant.ProductType(product.Type.ProductType),
 		Prices:        prices,
 	}, nil
 }
@@ -173,6 +181,8 @@ func (p *product) GetAllProducts(ctx context.Context,
 			PictureURL:  v.PictureURL.String,
 			CreatedAt:   v.CreatedAt,
 			UpdatedAt:   v.UpdatedAt,
+			ProductType: constant.ProductType(v.Type.ProductType),
+			Amount:      v.Amount.Decimal,
 			Prices:      price,
 		})
 	}
@@ -256,6 +266,9 @@ func (p *product) UpdateProduct(
 		Name:        sql.StringOrNull(param.Name),
 		Description: sql.StringOrNull(param.Description),
 		Status:      db.NullStatus{Status: db.Status(param.Status), Valid: param.Status != ""},
+		Amount:      sql.DecimalOrNull(param.Amount),
+		Type: db.NullProductType{ProductType: db.ProductType(param.ProductType),
+			Valid: param.ProductType != ""},
 		UpgradePolicy: db.NullUpgradePolicy{UpgradePolicy: db.UpgradePolicy(param.UpgradePolicy),
 			Valid: param.UpgradePolicy != ""},
 	})
@@ -286,6 +299,8 @@ func (p *product) UpdateProduct(
 		Status:        constant.Status(product.Status),
 		UpgradePolicy: constant.UpgradePolicy(product.UpgradePolicy),
 		PictureURL:    product.PictureUrl.String,
+		Amount:        product.Amount.Decimal,
+		ProductType:   constant.ProductType(product.Type.ProductType),
 		CreatedAt:     product.CreatedAt,
 		UpdatedAt:     product.UpdatedAt,
 	}, nil

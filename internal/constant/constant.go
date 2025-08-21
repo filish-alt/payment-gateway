@@ -143,6 +143,22 @@ const (
 	PaymentTypeTopUp     PaymentType = "TOPUP"
 )
 
+type ProductType string
+
+const (
+	ProductTypeRecurring ProductType = "RECURRING"
+	ProductTypeOneTime   ProductType = "ONETIME"
+)
+
+
+type Channel string
+
+const (
+	QRPayment     Channel = "QR"
+	LinkPayment   Channel = "LINK"
+	DirectPayment Channel = "DIRECT"
+)
+
 type TransactionType string
 
 const (

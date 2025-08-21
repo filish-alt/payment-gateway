@@ -19,6 +19,8 @@ INSERT INTO
     "merchant_id",
     "config_version",
     "payment_method_list",
+    "channel",
+    "payment_link_id",
     "provider_cut",
     "wallet_id"
   )
@@ -42,7 +44,9 @@ VALUES (
     $17,
     $18,
     $19,
-    $20
+    $20,
+    $21,
+    $22
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one

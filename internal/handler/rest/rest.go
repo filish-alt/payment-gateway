@@ -70,7 +70,14 @@ type Product interface {
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
 }
-
+type PaymentLink interface{
+	CreatePaymentLink(ctx *gin.Context)
+	GetPaymentLinkByID(ctx *gin.Context)
+	GetPaymentLinksByMerchant(ctx *gin.Context)
+	UpdatePaymentLink(ctx *gin.Context)
+	GetPaymentLinkByShortCode(ctx *gin.Context)
+	InitiatePaymentFromLink(ctx *gin.Context)
+}
 type ZemenBank interface {
 	Query(ctx *gin.Context)
 	Confirm(ctx *gin.Context)

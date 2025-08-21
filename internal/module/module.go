@@ -90,6 +90,24 @@ type Product interface {
 		merchantID, productID string, param dto.UpdateProduct) (*dto.Product, error)
 	DeleteProduct(ctx context.Context, merchantID, productID string) (*dto.Product, error)
 }
+
+type PaymentLink interface {
+	CreatePaymentLink(ctx context.Context, merchantID string,
+		param dto.CreatePaymentLinkInput) (*dto.PaymentLink, error)
+	GetPaymentLinkByID(ctx context.Context, linkID,
+		merchantID string) (*dto.PaymentLink, error)
+	GetPaymentLinkByShortCode(ctx context.Context,
+		shortCode string) (*dto.PaymentLinkDetail, error)
+	GetPaymentLinksByMerchant(ctx context.Context,
+		merchantID string, param pagewave.PgnFltQueryParams) ([]dto.PaymentLink,
+		*response.MetaData, error)
+	UpdatePaymentLink(ctx context.Context, linkID,
+		merchantID string, param dto.UpdatePaymentLink) (*dto.PaymentLink, error)
+	InitiatePaymentFromLink(ctx context.Context,
+		shortCode string, param dto.PaymentLinkCheckout) (*dto.PaymentIntent, error)
+	ValidatePaymentLink(ctx context.Context,
+	link *dto.PaymentLink) error
+}
 type PriceConfig interface {
 	CreatePriceConfig(
 		ctx context.Context,

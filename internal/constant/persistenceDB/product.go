@@ -24,6 +24,8 @@ type Product struct {
 	Status        db.Status
 	UpgradePolicy db.UpgradePolicy
 	PictureURL    sql.NullString `json:"picture_url,omitempty"`
+	Amount        decimal.NullDecimal
+	Type          db.NullProductType
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
@@ -63,6 +65,8 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 		"p.branch_id",
 		"p.merchant_id",
 		"p.picture_url",
+		"p.amount",
+		"p.type",
 		"p.created_at",
 		"p.updated_at",
 		`json_agg(json_build_object(
@@ -131,6 +135,8 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 			&i.BranchID,
 			&i.MerchantID,
 			&i.PictureURL,
+			&i.Amount,
+			&i.Type,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Prices,
