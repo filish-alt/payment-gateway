@@ -194,9 +194,8 @@ func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLi
 
 	items := make([]dto.PaymentLinkItemInput, 0, len(rows))
 
-	for i, row := range rows {
+	for _, row := range rows {
 
-		if i == 0 {
 			p.paymentLink.Title = fmt.Sprintf("%v", row["title"])
 
 			expiresAtStr := fmt.Sprintf("%v", row["expires_at"])
@@ -225,7 +224,7 @@ func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLi
 			if isProductBasedStr != "" && isProductBasedStr != "<nil>" {
 				p.paymentLink.IsProductBased = constant.StatusBool(isProductBasedStr)
 			}
-		}
+		
 
 		productName := fmt.Sprintf("%v", row["product_name"])
 		if productName == "" || productName == "<nil>" {

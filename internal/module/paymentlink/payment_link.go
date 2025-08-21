@@ -116,45 +116,13 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 			return nil, err
 		}
 	}
-	var totalAmount decimal.Decimal
-	var productType constant.ProductType
+
 	if input.IsProductBased == constant.StatusBoolYes {
-
-		for i, item := range input.Items {
-			product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
-			if err != nil {
-				return nil, err
-			}
-
-			if i == 0 {
-				productType = constant.ProductType(product.ProductType)
-			} else {
-				if product.ProductType != productType {
-					err := errors.ErrInvalidUserInput.New("all selected products must have the same payment type")
-					p.log.Error(ctx, "products have different type",
-						zap.Any("product-id", product.ID), zap.Error(err))
-
-					return nil, err
-				}
-			}
-			var lineTotal decimal.Decimal
-			if constant.ProductType(product.ProductType) == constant.ProductTypeRecurring {
-				if len(product.Prices) == 0 {
-					err := errors.ErrNoRecordFound.New("no price found for recurring product")
-					p.log.Error(ctx, "no price found for recurring product",
-						zap.Any("product-id", product.ID), zap.Error(err))
-					return nil, err
-				}
-				lineTotal = product.Prices[0].Amount
-
-			} else {
-				lineTotal = product.Amount
-			}
-			totalAmount = totalAmount.Add(lineTotal)
-
+		totalAmount, err := p.calculateTotalAmount(ctx, input.Items, mID)
+		if err != nil {
+			return nil, err
 		}
 		input.TotalAmount = totalAmount
-		fmt.Println("module amount", totalAmount)
 	}
 
 	input.LinkURL = fmt.Sprintf("%s/%s", p.paymentURL, shortCode)
@@ -165,6 +133,46 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	}
 
 	return paymentLink, nil
+}
+func (p *paymentlink) calculateTotalAmount(ctx context.Context,
+	items []dto.PaymentLinkItemInput, mID uuid.UUID) (decimal.Decimal, error) {
+	var totalAmount decimal.Decimal
+	var productType constant.ProductType
+
+	for i, item := range items {
+		product, err := p.productStorage.GetProductByID(ctx, item.ProductID, mID)
+		if err != nil {
+			return decimal.Zero, err
+		}
+
+		if i == 0 {
+			productType = constant.ProductType(product.ProductType)
+		} else if product.ProductType != productType {
+			err := errors.ErrInvalidUserInput.New("all selected products must have the same payment type")
+			p.log.Error(ctx, "products have different type",
+				zap.Any("product-id", product.ID), zap.Error(err))
+
+			return decimal.Zero, err
+		}
+
+		var lineTotal decimal.Decimal
+		if constant.ProductType(product.ProductType) == constant.ProductTypeRecurring {
+			if len(product.Prices) == 0 {
+				err := errors.ErrNoRecordFound.New("no price found for recurring product")
+				p.log.Error(ctx, "no price found for recurring product",
+					zap.Any("product-id", product.ID), zap.Error(err))
+				return decimal.Zero, err
+			}
+			lineTotal = product.Prices[0].Amount
+		} else {
+			lineTotal = product.Amount
+
+		}
+
+		totalAmount = totalAmount.Add(lineTotal)
+	}
+
+	return totalAmount, nil
 }
 
 func (p *paymentlink) generateUniqueShortCode(ctx context.Context) (string, error) {

@@ -28,7 +28,7 @@ Feature: Create Payment Link
     @success
     Scenario: Create payment link successfully
       Given there are a list of registered products:
-        | name                 | description  | status     | product_type    | total_amount |
+        | name                 | description  | status     | product_type    | amount |
         | Sewasew Music Stream | test product | ACTIVE     | ONETIME         | 5000   |
         | Ride Food            | test2 product| ACTIVE     | ONETIME         | 5000   |  
        When I fill out product-based payment link details
