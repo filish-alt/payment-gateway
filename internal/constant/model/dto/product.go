@@ -66,8 +66,7 @@ type CreateProduct struct {
 	// * ONETIME
 	// * RECURRING
 	ProductType constant.ProductType `json:"product_type,omitempty" `
-
-	}
+}
 
 func (c CreateProduct) Validate() error {
 	return validation.ValidateStruct(&c,
@@ -76,10 +75,12 @@ func (c CreateProduct) Validate() error {
 		),
 		validation.Field(&c.Amount,
 			validation.By(func(value interface{}) error {
-				if constant.PaymentType(c.ProductType) == constant.PaymentType(constant.ProductTypeOneTime) && c.Amount.Cmp(decimal.Zero) <= 0 {
+				if constant.ProductType(c.ProductType) == constant.ProductType(constant.ProductTypeOneTime) &&
+					c.Amount.Cmp(decimal.Zero) <= 0 {
 					return fmt.Errorf("amount must be greater than zero for one-time products")
 				}
-				if constant.PaymentType(c.ProductType) == constant.PaymentType(constant.ProductTypeRecurring) && c.Amount.Cmp(decimal.Zero) != 0 {
+				if constant.ProductType(c.ProductType) == constant.ProductType(constant.ProductTypeRecurring) &&
+					c.Amount.Cmp(decimal.Zero) != 0 {
 					return fmt.Errorf("amount must be zero for recurring products (price is defined separately)")
 				}
 				return nil
@@ -104,7 +105,15 @@ type UpdateProduct struct {
 	// * INACTIVE
 	// picture URL of the product
 	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
-	Status     string `json:"status,omitempty" example:"ACTIVE"`
+
+	Amount decimal.Decimal `json:"amount,omitempty"`
+
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	ProductType constant.ProductType `json:"product_type,omitempty" `
+
+	Status string `json:"status,omitempty" example:"ACTIVE"`
 }
 
 func (c UpdateProduct) Validate() error {
@@ -125,4 +134,3 @@ func (c UpdateProduct) Validate() error {
 		),
 	)
 }
-

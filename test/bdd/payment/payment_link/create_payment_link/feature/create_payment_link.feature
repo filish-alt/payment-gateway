@@ -13,7 +13,7 @@ Feature: Create Payment Link
     @success
     Scenario: Successfully create a payment link
         When I fill out the following payment link details
-            | title         | description           | total_amount | customer_phone | customer_name | customer_email    | expires_at         | is_product_basedn|   status |
+            | title         | description           | total_amount | customer_phone | customer_name | customer_email    | expires_at         | is_product_based |   status |
             | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2025-08-28T23:59:59Z   |   NO             | ACTIVE |
         And I send a request to create the payment link
         Then the payment link should be created successfully
@@ -28,7 +28,7 @@ Feature: Create Payment Link
     @success
     Scenario: Create payment link successfully
       Given there are a list of registered products:
-        | name                 | description  | status     | product_type    | amount |
+        | name                 | description  | status     | product_type    | total_amount |
         | Sewasew Music Stream | test product | ACTIVE     | ONETIME         | 5000   |
         | Ride Food            | test2 product| ACTIVE     | ONETIME         | 5000   |  
        When I fill out product-based payment link details

@@ -16,8 +16,8 @@ Feature: Update Payment Link
     @success
     Scenario: Successfully update payment link title and description
         When I update the payment link with the following details
-            | title              | description               |
-            | Updated Invoice #123| Updated payment description |
+            | title                 | description               |  status  |
+            | Updated Invoice #123| Updated payment description |  ACTIVE |
         Then the payment link should be updated successfully
        
 
@@ -26,7 +26,7 @@ Feature: Update Payment Link
     Scenario: Update multiple fields at once
         When I update the payment link with the following details
             | title              | description               | status   | expires_at              |
-            | Multi Update Test  | Updated description       | INACTIVE | 2025-06-30T23:59:59Z   |
+            | Multi Update Test  | Updated description       | INACTIVE | 2026-06-30T23:59:59Z    |
         Then the payment link should be updated successfully
         
 

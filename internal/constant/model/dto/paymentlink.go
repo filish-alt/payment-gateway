@@ -103,6 +103,41 @@ type UpdatePaymentLink struct {
 	Items       []PaymentLinkItemInput `json:"items"`
 }
 
+func (u UpdatePaymentLink) Validate() error {
+	return validation.ValidateStruct(&u,
+		validation.Field(&u.ExpiresAt,
+			validation.When(!u.ExpiresAt.IsZero(),
+				validation.By(func(value interface{}) error {
+					expiresAt, ok := value.(time.Time)
+					if !ok {
+						return fmt.Errorf("expires_at must be a valid date")
+					}
+
+					if expiresAt.Before(time.Now()) {
+						return fmt.Errorf("expires_at must be in the future")
+					}
+
+					return nil
+				}),
+			),
+		),
+		validation.Field(&u.MaxUsage,
+			validation.When(u.MaxUsage > 0,
+				validation.Min(int64(1)).Error("max_usage must be at least 1"),
+			),
+		),
+	validation.Field(&u.Status,
+		validation.When(string(u.Status) != "",
+			validation.In(
+				constant.StatusActive,
+				constant.StatusInactive,
+			).Error("invalid payment link status provided"),
+		),
+	),
+
+	)
+}
+
 type PaymentLinkCheckout struct {
 	CustomerPhone string `json:"customer_phone,omitempty" example:"+251912345678"`
 	CustomerName  string `json:"customer_name,omitempty" example:"John Doe"`
@@ -219,6 +254,11 @@ func (c CreatePaymentLinkInput) Validate(pm []PaymentMethod) error {
 		validation.Field(&c.ReturnURL,
 			validation.When(c.ReturnURL != "",
 				is.URL.Error("invalid return url"),
+			),
+		),
+		validation.Field(&c.MaxUsage,
+			validation.When(c.MaxUsage > 0,
+				validation.Min(int64(1)).Error("max_usage must be at least 1"),
 			),
 		),
 	)

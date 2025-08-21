@@ -75,7 +75,6 @@ func (p *paymentLink) CreatePaymentLink(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-		
 
 	response.SendSuccessResponse(c, http.StatusCreated, result, nil)
 }
@@ -153,7 +152,6 @@ func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,
-			Internal: true,
 		})
 	if err != nil {
 		p.log.Error(ctx, "unable to add merchant filter to param",
@@ -169,7 +167,6 @@ func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	
 
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }

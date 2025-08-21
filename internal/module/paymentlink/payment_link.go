@@ -140,9 +140,11 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 			var lineTotal decimal.Decimal
 			if constant.ProductType(product.ProductType) == constant.ProductTypeRecurring {
 				if len(product.Prices) == 0 {
-					return nil, fmt.Errorf("no price found for recurring product %s", product.ID)
+					err := errors.ErrNoRecordFound.New("no price found for recurring product")
+					p.log.Error(ctx, "no price found for recurring product",
+						zap.Any("product-id", product.ID), zap.Error(err))
+					return nil, err
 				}
-				//	price := product.Prices[0]
 				lineTotal = product.Prices[0].Amount
 
 			} else {
@@ -521,6 +523,13 @@ func (p *paymentlink) UpdatePaymentLink(
 		err = errors.ErrInvalidUserInput.Wrap(err, "payment-link-id must be valid uuid")
 		p.log.Error(ctx, "invalid payment-link id",
 			zap.String("payment-link-id", linkID), zap.Error(err))
+
+		return nil, err
+	}
+
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.log.Error(ctx, "invalid input", zap.Error(err))
 
 		return nil, err
 	}

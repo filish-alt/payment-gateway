@@ -60,7 +60,7 @@ SET
 "upgrade_policy" = COALESCE(sqlc.narg('upgrade_policy'), upgrade_policy),
 "picture_url" = COALESCE(sqlc.narg('picture_url'), picture_url),
 "amount" = COALESCE(sqlc.narg('amount'), amount),
-"type" = COALESCE(sqlc.narg('type'), picture_url),
+"type" = COALESCE(sqlc.narg('type'), type),
 "updated_at"=now()
 WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
 RETURNING *;

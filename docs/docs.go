@@ -8251,7 +8251,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.CreatePaymentLinkResponse"
+                                            "$ref": "#/definitions/dto.PaymentLink"
                                         },
                                         "meta_data": {}
                                     }
@@ -15439,6 +15439,17 @@ const docTemplate = `{
                 "PaymentTypeTopUp"
             ]
         },
+        "constant.ProductType": {
+            "type": "string",
+            "enum": [
+                "RECURRING",
+                "ONETIME"
+            ],
+            "x-enum-varnames": [
+                "ProductTypeRecurring",
+                "ProductTypeOneTime"
+            ]
+        },
         "constant.QrCodeType": {
             "type": "string",
             "enum": [
@@ -16380,9 +16391,6 @@ const docTemplate = `{
         "dto.CreatePaymentLinkInput": {
             "type": "object",
             "properties": {
-                "amount": {
-                    "type": "number"
-                },
                 "call_back_url": {
                     "description": "CallBackURL URL for payment notifications",
                     "type": "string"
@@ -16453,35 +16461,6 @@ const docTemplate = `{
                 },
                 "wallet_id": {
                     "description": "Wallet ID for the payment",
-                    "type": "string"
-                }
-            }
-        },
-        "dto.CreatePaymentLinkResponse": {
-            "type": "object",
-            "properties": {
-                "expires_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "merchant_id": {
-                    "type": "string"
-                },
-                "products": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.Product"
-                    }
-                },
-                "title": {
-                    "type": "string"
-                },
-                "total_amount": {
-                    "type": "number"
-                },
-                "url": {
                     "type": "string"
                 }
             }
@@ -16613,18 +16592,18 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Product A"
                 },
-                "payment_type": {
-                    "description": "Possible values:\n* ONETIME\n* RECURRING",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/constant.PaymentType"
-                        }
-                    ]
-                },
                 "picture_url": {
                     "description": "picture URL of the product",
                     "type": "string",
                     "example": "https://example.com/product-a.jpg"
+                },
+                "product_type": {
+                    "description": "Possible values:\n* ONETIME\n* RECURRING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.ProductType"
+                        }
+                    ]
                 }
             }
         },
@@ -17210,39 +17189,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.DiscountApplicationDetail": {
-            "type": "object",
-            "properties": {
-                "applied": {
-                    "description": "Applied indicates whether the discount was successfully applied.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/constant.StatusBool"
-                        }
-                    ]
-                },
-                "discount": {
-                    "description": "Discount contains details of the applied discount.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/dto.Discount"
-                        }
-                    ]
-                },
-                "discounted_amount": {
-                    "description": "DiscountedAmount is the amount after the discount was applied.",
-                    "type": "number"
-                },
-                "message": {
-                    "description": "Message provides feedback to the user (e.g., success or reason for failure).",
-                    "type": "string"
-                },
-                "old_amount": {
-                    "description": "OldAmount is the amount before the discount was applied.",
-                    "type": "number"
-                }
-            }
-        },
         "dto.DiscountList": {
             "type": "object",
             "properties": {
@@ -17587,9 +17533,6 @@ const docTemplate = `{
                     "description": "Extra contains additional metadata for the payment",
                     "type": "object",
                     "additionalProperties": true
-                },
-                "payment_link_id": {
-                    "type": "string"
                 },
                 "payment_method_list": {
                     "description": "PaymentMethodList specifies allowed payment methods for this intent\nExample: [CBE, TELEBIRR, AWASH]",
@@ -18099,9 +18042,6 @@ const docTemplate = `{
         "dto.PaymentLink": {
             "type": "object",
             "properties": {
-                "amount": {
-                    "type": "number"
-                },
                 "code": {
                     "description": "code for the link (for easier sharing)",
                     "type": "string"
@@ -18162,13 +18102,6 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
-                "product_id": {
-                    "description": "Timestamps",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "status": {
                     "$ref": "#/definitions/constant.Status"
                 },
@@ -18208,23 +18141,11 @@ const docTemplate = `{
         "dto.PaymentLinkDetail": {
             "type": "object",
             "properties": {
-                "access_message": {
-                    "type": "string"
-                },
                 "allowed_payment_methods": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.PaymentMethod"
                     }
-                },
-                "automatic_discount": {
-                    "$ref": "#/definitions/dto.DiscountApplicationDetail"
-                },
-                "can_access": {
-                    "type": "boolean"
-                },
-                "is_expired": {
-                    "type": "boolean"
                 },
                 "payment_link": {
                     "$ref": "#/definitions/dto.PaymentLink"
@@ -18796,14 +18717,6 @@ const docTemplate = `{
                     "type": "string",
                     "example": "Product A"
                 },
-                "payment_type": {
-                    "description": "Possible values:\n* ONETIME\n* RECURRING",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/constant.PaymentType"
-                        }
-                    ]
-                },
                 "picture_url": {
                     "description": "product picture URL",
                     "type": "string",
@@ -18815,6 +18728,14 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.Price"
                     }
+                },
+                "product_type": {
+                    "description": "Possible values:\n* ONETIME\n* RECURRING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.ProductType"
+                        }
+                    ]
                 },
                 "status": {
                     "description": "Status of the product\n* PENDING\n* ACTIVE\n* INACTIVE",
@@ -19499,6 +19420,9 @@ const docTemplate = `{
         "dto.UpdateProduct": {
             "type": "object",
             "properties": {
+                "amount": {
+                    "type": "number"
+                },
                 "description": {
                     "description": "Description of the product.",
                     "type": "string",
@@ -19513,6 +19437,14 @@ const docTemplate = `{
                     "description": "Status of the product\n* PENDING\n* ACTIVE\n* INACTIVE\npicture URL of the product",
                     "type": "string",
                     "example": "https://example.com/product-a.jpg"
+                },
+                "product_type": {
+                    "description": "Possible values:\n* ONETIME\n* RECURRING",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.ProductType"
+                        }
+                    ]
                 },
                 "status": {
                     "type": "string",

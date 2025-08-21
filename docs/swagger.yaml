@@ -296,6 +296,14 @@ definitions:
     - PaymentTypeBiller
     - PaymentTypeCancel
     - PaymentTypeTopUp
+  constant.ProductType:
+    enum:
+    - RECURRING
+    - ONETIME
+    type: string
+    x-enum-varnames:
+    - ProductTypeRecurring
+    - ProductTypeOneTime
   constant.QrCodeType:
     enum:
     - DYNAMIC
@@ -1020,8 +1028,6 @@ definitions:
     type: object
   dto.CreatePaymentLinkInput:
     properties:
-      amount:
-        type: number
       call_back_url:
         description: CallBackURL URL for payment notifications
         type: string
@@ -1071,25 +1077,6 @@ definitions:
         type: number
       wallet_id:
         description: Wallet ID for the payment
-        type: string
-    type: object
-  dto.CreatePaymentLinkResponse:
-    properties:
-      expires_at:
-        type: string
-      id:
-        type: string
-      merchant_id:
-        type: string
-      products:
-        items:
-          $ref: '#/definitions/dto.Product'
-        type: array
-      title:
-        type: string
-      total_amount:
-        type: number
-      url:
         type: string
     type: object
   dto.CreatePaymentProvider:
@@ -1200,17 +1187,17 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
-      payment_type:
-        allOf:
-        - $ref: '#/definitions/constant.PaymentType'
-        description: |-
-          Possible values:
-          * ONETIME
-          * RECURRING
       picture_url:
         description: picture URL of the product
         example: https://example.com/product-a.jpg
         type: string
+      product_type:
+        allOf:
+        - $ref: '#/definitions/constant.ProductType'
+        description: |-
+          Possible values:
+          * ONETIME
+          * RECURRING
     type: object
   dto.CreateQrCode:
     properties:
@@ -1682,27 +1669,6 @@ definitions:
         format: date-time
         type: string
     type: object
-  dto.DiscountApplicationDetail:
-    properties:
-      applied:
-        allOf:
-        - $ref: '#/definitions/constant.StatusBool'
-        description: Applied indicates whether the discount was successfully applied.
-      discount:
-        allOf:
-        - $ref: '#/definitions/dto.Discount'
-        description: Discount contains details of the applied discount.
-      discounted_amount:
-        description: DiscountedAmount is the amount after the discount was applied.
-        type: number
-      message:
-        description: Message provides feedback to the user (e.g., success or reason
-          for failure).
-        type: string
-      old_amount:
-        description: OldAmount is the amount before the discount was applied.
-        type: number
-    type: object
   dto.DiscountList:
     properties:
       discount:
@@ -1967,8 +1933,6 @@ definitions:
         additionalProperties: true
         description: Extra contains additional metadata for the payment
         type: object
-      payment_link_id:
-        type: string
       payment_method_list:
         description: |-
           PaymentMethodList specifies allowed payment methods for this intent
@@ -2344,8 +2308,6 @@ definitions:
     type: object
   dto.PaymentLink:
     properties:
-      amount:
-        type: number
       code:
         description: code for the link (for easier sharing)
         type: string
@@ -2388,11 +2350,6 @@ definitions:
         items:
           type: string
         type: array
-      product_id:
-        description: Timestamps
-        items:
-          type: string
-        type: array
       status:
         $ref: '#/definitions/constant.Status'
       title:
@@ -2420,18 +2377,10 @@ definitions:
     type: object
   dto.PaymentLinkDetail:
     properties:
-      access_message:
-        type: string
       allowed_payment_methods:
         items:
           $ref: '#/definitions/dto.PaymentMethod'
         type: array
-      automatic_discount:
-        $ref: '#/definitions/dto.DiscountApplicationDetail'
-      can_access:
-        type: boolean
-      is_expired:
-        type: boolean
       payment_link:
         $ref: '#/definitions/dto.PaymentLink'
     type: object
@@ -2878,13 +2827,6 @@ definitions:
         description: Name of the product
         example: Product A
         type: string
-      payment_type:
-        allOf:
-        - $ref: '#/definitions/constant.PaymentType'
-        description: |-
-          Possible values:
-          * ONETIME
-          * RECURRING
       picture_url:
         description: product picture URL
         example: https://example.com/product-a.jpg
@@ -2894,6 +2836,13 @@ definitions:
         items:
           $ref: '#/definitions/dto.Price'
         type: array
+      product_type:
+        allOf:
+        - $ref: '#/definitions/constant.ProductType'
+        description: |-
+          Possible values:
+          * ONETIME
+          * RECURRING
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
@@ -3424,6 +3373,8 @@ definitions:
     type: object
   dto.UpdateProduct:
     properties:
+      amount:
+        type: number
       description:
         description: Description of the product.
         example: Updated description for Product A
@@ -3441,6 +3392,13 @@ definitions:
           picture URL of the product
         example: https://example.com/product-a.jpg
         type: string
+      product_type:
+        allOf:
+        - $ref: '#/definitions/constant.ProductType'
+        description: |-
+          Possible values:
+          * ONETIME
+          * RECURRING
       status:
         example: ACTIVE
         type: string
@@ -9163,7 +9121,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.CreatePaymentLinkResponse'
+                  $ref: '#/definitions/dto.PaymentLink'
                 meta_data: {}
               type: object
         "400":

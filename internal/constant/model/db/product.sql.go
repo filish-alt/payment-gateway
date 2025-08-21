@@ -203,7 +203,7 @@ SET
 "upgrade_policy" = COALESCE($6, upgrade_policy),
 "picture_url" = COALESCE($7, picture_url),
 "amount" = COALESCE($8, amount),
-"type" = COALESCE($9, picture_url),
+"type" = COALESCE($9, type),
 "updated_at"=now()
 WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
 RETURNING id, name, branch_id, merchant_id, description, status, upgrade_policy, created_at, updated_at, deleted_at, picture_url, amount, type
