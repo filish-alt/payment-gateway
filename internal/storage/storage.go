@@ -175,7 +175,6 @@ type PaymentIntent interface {
 		merchantID uuid.UUID) ([]dto.TransactionSummaryRow, error)
 	PaymentTypeSummaryByMerchant(ctx context.Context,
 		arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error)
-
 	GetSplitDashboard(
 		ctx context.Context,
 		merchantID uuid.UUID,
@@ -198,6 +197,20 @@ type Product interface {
 	DeleteProduct(ctx context.Context, productID uuid.UUID) (*dto.Product, error)
 }
 
+type PaymentLink interface {
+	CreatePaymentLink(ctx context.Context, mID uuid.UUID,
+		input dto.CreatePaymentLinkInput) (*dto.PaymentLink, error)
+	GetPaymentLinkByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.PaymentLink, error)
+	GetPaymentLinkByShortCode(ctx context.Context, shortCode string) (*dto.PaymentLink, error)
+	GetPaymentLinksByMerchant(ctx context.Context,
+		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.PaymentLink,
+		*response.MetaData, error)
+	UpdatePaymentLink(ctx context.Context, id, merchanID uuid.UUID,
+		params dto.UpdatePaymentLink) (*dto.PaymentLink, error)
+	CheckShortCodeExists(ctx context.Context, shortCode string) (bool, error)
+	CountSuccessfulPaymentsByPaymentLink(ctx context.Context,
+	 paymentLinkID uuid.UUID) (int64, error)
+}
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
 	GetAllCurrencies(ctx context.Context, param pagewave.FilterParams) (
@@ -234,8 +247,8 @@ type PayOut interface {
 type Users interface {
 	CreateUsers(ctx context.Context, SSOID string) (*dto.Users, error)
 	CheckIfUserExists(ctx context.Context, SSOID string) (bool, error)
-	GetUserByID(ctx context.Context, SSOID string) (*dto.Users, error)
-	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
+	GetUserByID(ctx context.Context, SSOID string) (*dto.UserDetail, error)
+	GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.UserDetail,
 		*response.MetaData, error)
 	UserExists(ctx context.Context, userID string) (bool, error)
 	UpdateUsers(ctx context.Context, req dto.UpdateUser) (*dto.Users, error)

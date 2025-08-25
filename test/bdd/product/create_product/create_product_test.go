@@ -121,6 +121,12 @@ func (c *createProduct) programCreationShouldBeFailWithFieldErrorMessage(errMsg 
 	return c.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", errMsg)
 }
 
+func (c *createProduct) productshouldbefail() error {
+	if err := c.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
+		return err
+	}
+	return nil
+}
 func (c *createProduct) iAmLoggedInAsAMerchantUser() error {
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "users",
@@ -169,6 +175,7 @@ func (c *createProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I send a request to create the product$`, c.iSendARequestToCreateTheProduct)
 	ctx.Step(`^I want to create a program$`, c.iWantToCreateAProgram)
 	ctx.Step(`^product should be created successfully$`, c.productShouldBeCreatedSuccessfully)
+	ctx.Step(`^product should be fail$`, c.productshouldbefail)
 	ctx.Step(
 		`^program creation should be fail with field error message "([^"]*)"$`,
 		c.programCreationShouldBeFailWithFieldErrorMessage,

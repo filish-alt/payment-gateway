@@ -19,6 +19,8 @@ INSERT INTO
     "merchant_id",
     "config_version",
     "payment_method_list",
+    "channel",
+    "payment_link_id",
     "provider_cut",
     "wallet_id"
   )
@@ -42,7 +44,9 @@ VALUES (
     $17,
     $18,
     $19,
-    $20
+    $20,
+    $21,
+    $22
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one
@@ -220,6 +224,14 @@ WHERE d.id =  @discount_id
       ((ca.amount * d.amount / 100) * 
       (COALESCE((SELECT total_usage_count FROM discount_usage), 0) + 1))
   ));
+
+-- name: GetPaymentIntentsByUserSubscriptionID :many
+SELECT *
+FROM payment_intents pi
+JOIN user_subscription_payment_methods uspm ON pi.user_subscription_method_id = uspm.id
+WHERE uspm.user_subscription_id = $1
+  AND pi.deleted_at IS NULL
+ORDER BY pi.created_at DESC;
 
 -- name: GetTransactionSummaryWithPeriod :many
 WITH time_periods AS (

@@ -142,6 +142,7 @@ platforms:
   inivitation_url_user: "https://pgsso.a2p.et/register"
   inivitation_url_merchant: "https://pgmerchantportal.a2p.et/register"
   checkout_base_url: "https://pgcheckout.a2p.et"
+  payment_link_page: "/payment-links"
   one_time_checkout_page: "/checkout/%s/onetime"
   recurring_checkout_page: "/checkout/%s/recurring"
   return_url: "/notify"

@@ -111,7 +111,7 @@ func (u *user) GetUsers(
 	ctx context.Context,
 	param pagewave.PgnFltQueryParams,
 	mID string,
-) ([]dto.Users, *response.MetaData, error) {
+) ([]dto.UserDetail, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name:   "first_name",

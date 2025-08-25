@@ -123,6 +123,7 @@ const (
 	EtSwitch   PaymentProvider = "ETSWITCH"
 	Airtime    PaymentProvider = "AIRTIME"
 	CBEMobile  PaymentProvider = "CBE_MOBILE"
+	Wallet     PaymentProvider = "WALLET"
 )
 
 type IDType string
@@ -140,6 +141,22 @@ const (
 	PaymentTypeBiller    PaymentType = "BILLER"
 	PaymentTypeCancel    PaymentType = "CANCEL"
 	PaymentTypeTopUp     PaymentType = "TOPUP"
+)
+
+type ProductType string
+
+const (
+	ProductTypeRecurring ProductType = "RECURRING"
+	ProductTypeOneTime   ProductType = "ONETIME"
+)
+
+
+type Channel string
+
+const (
+	QRPayment     Channel = "QR"
+	LinkPayment   Channel = "LINK"
+	DirectPayment Channel = "DIRECT"
 )
 
 type TransactionType string
