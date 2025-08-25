@@ -13,6 +13,7 @@ require (
 	dev.azure.com/2f-capital/go-packages/promise.git v0.0.3
 	dev.azure.com/2f-capital/go-packages/utils.git v0.0.5
 	dev.azure.com/2f-capital/go-packages/wetest.git v0.1.12
+	dev.azure.com/2f-capital/testproject/merchantportalclient.git v1.0.34
 	github.com/aead/chacha20poly1305 v0.0.0-20201124145622-1a5aba2a8b29
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/aws/aws-sdk-go v1.55.5
@@ -135,7 +136,6 @@ require (
 	github.com/tidwall/pretty v1.2.0 // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
 	github.com/ugorji/go/codec v1.2.12 // indirect
-	gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient v1.0.34 // indirect
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.59.0 // indirect
 	go.opentelemetry.io/otel/trace v1.34.0 // indirect
 	go.uber.org/atomic v1.9.0 // indirect

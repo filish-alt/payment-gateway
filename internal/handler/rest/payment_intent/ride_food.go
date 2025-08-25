@@ -7,7 +7,7 @@ import (
 	"paymentgateway/internal/handler/middleware"
 
 	"github.com/gin-gonic/gin"
-	mp "gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient"
+	mp "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"go.uber.org/zap"
 )
 

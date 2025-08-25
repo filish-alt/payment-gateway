@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	mpc "gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient/checkout/validate_callback"
+	mpc "dev.azure.com/2f-capital/testproject/merchantportalclient.git/checkout/validate_callback"
 	"go.uber.org/zap"
 
-	mp "gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient"
+	mp "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 )
 
 func (p *paymentIntent) CallBack(ctx context.Context, param mp.ProductPaymentRequest) error {

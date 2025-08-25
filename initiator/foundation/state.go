@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/spf13/viper"
-	"gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient"
+	 "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"

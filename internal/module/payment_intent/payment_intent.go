@@ -19,10 +19,10 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"dev.azure.com/2f-capital/testproject/merchantportalclient.git"
+	mpc "dev.azure.com/2f-capital/testproject/merchantportalclient.git/checkout/onetime"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
-	"gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient"
-	mpc "gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient/checkout/onetime"
 	"go.uber.org/zap"
 )
 

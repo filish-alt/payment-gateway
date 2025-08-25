@@ -14,6 +14,8 @@ dev.azure.com/2f-capital/go-packages/utils.git v0.0.5 h1:LchBCQv0G1pgH73N9LN/PQm
 dev.azure.com/2f-capital/go-packages/utils.git v0.0.5/go.mod h1:EBaQdZ67/j4/+AS4tS73O8M/h2p+i1Or1oIBIFyGz4E=
 dev.azure.com/2f-capital/go-packages/wetest.git v0.1.12 h1:kVld+SJlLNbwxOdKPGS/TAKf5t4Rn5w3TIMokOr126E=
 dev.azure.com/2f-capital/go-packages/wetest.git v0.1.12/go.mod h1:izQ8tygbpXvhx9My6rh34+8r0gwCZJraf+Kr4CJvKkU=
+dev.azure.com/2f-capital/testproject/merchantportalclient.git v1.0.34 h1:Bu82IBHk+U1DajgBDkOoUdlWQArd3crW4Tso7Hg8vD8=
+dev.azure.com/2f-capital/testproject/merchantportalclient.git v1.0.34/go.mod h1:klOdMSKL3zrePTi1hdmjgU2BTBAkk5c0aE/6s791uXk=
 github.com/Azure/go-ansiterm v0.0.0-20230124172434-306776ec8161 h1:L/gRVlceqvL25UVaW/CKtUDjefjrs0SPonmDGUVOYP0=
 github.com/Azure/go-ansiterm v0.0.0-20230124172434-306776ec8161/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
@@ -444,8 +446,6 @@ github.com/ugorji/go/codec v1.2.12 h1:9LC83zGrHhuUA9l16C9AHXAqEV/2wBQ4nkvumAE65E
 github.com/ugorji/go/codec v1.2.12/go.mod h1:UNopzCgEMSXjBc6AOMqYvWC1ktqTAfzJZUZgYf6w6lg=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 github.com/zenazn/goji v0.9.0/go.mod h1:7S9M489iMyHBNxwZnk9/EHS098H4/F6TATF2mIxtB1Q=
-gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient v1.0.34 h1:7rTi1LJEYfHA/8L1cyMfuF9bi/nr2JghK/zvno8f8QU=
-gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient v1.0.34/go.mod h1:ycJJ7d3b2URn7QoDhEr4R/vQi/9DfPrtl92u4xtFMSc=
 go.opentelemetry.io/auto/sdk v1.1.0 h1:cH53jehLUN6UFLY71z+NDOiNJqDdPRaXzTel0sJySYA=
 go.opentelemetry.io/auto/sdk v1.1.0/go.mod h1:3wSPjt5PWp2RhlCcmmOial7AvC4DQqZb7a7wCow3W8A=
 go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.59.0 h1:CV7UdSGJt/Ao6Gp4CXckLxVRRsRgDHoI8XjbL3PDl8s=

@@ -175,9 +175,9 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 		role: role.Init(log.Named("role-module"), platform.Opa),
 		user: user.Init(
 			log.Named("user-module"), platform.Opa, persistence.Users,
-			platform.SSO, platform.SMS, viper.GetString("platforms.inivitation_url_user"),
-			viper.GetString("platforms.inivitation_url_merchant"),
-			viper.GetString("platforms.message"),
+			platform.SSO, platform.SMS, state.SMSMessage.UserURL,
+			state.SMSMessage.MerchantURL,
+			state.SMSMessage.Message,
 		),
 
 		Permission: permission.Init(
