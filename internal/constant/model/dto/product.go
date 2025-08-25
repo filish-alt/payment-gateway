@@ -79,10 +79,12 @@ func (c CreateProduct) Validate() error {
 					c.Amount.Cmp(decimal.Zero) <= 0 {
 					return fmt.Errorf("amount must be greater than zero for one-time products")
 				}
+
 				if constant.ProductType(c.ProductType) == constant.ProductType(constant.ProductTypeRecurring) &&
 					c.Amount.Cmp(decimal.Zero) != 0 {
 					return fmt.Errorf("amount must be zero for recurring products (price is defined separately)")
 				}
+
 				return nil
 			})),
 	)

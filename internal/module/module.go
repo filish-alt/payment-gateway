@@ -13,6 +13,8 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/model/response"
 
+	mp "gitlab.com/2ftimeplc/2fbackend/repo/merchantportalclient"
+
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
@@ -106,7 +108,7 @@ type PaymentLink interface {
 	InitiatePaymentFromLink(ctx context.Context,
 		shortCode string, param dto.PaymentLinkCheckout) (*dto.PaymentIntent, error)
 	ValidatePaymentLink(ctx context.Context,
-	link *dto.PaymentLink) error
+		link *dto.PaymentLink) error
 }
 type PriceConfig interface {
 	CreatePriceConfig(
@@ -269,6 +271,7 @@ type PaymentIntent interface {
 		merchantID string,
 		req dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
+	CallBack(ctx context.Context, resp mp.ProductPaymentRequest) error
 }
 
 type Asset interface {

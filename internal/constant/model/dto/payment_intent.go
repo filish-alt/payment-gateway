@@ -247,7 +247,7 @@ type ConfirmPaymentIntent struct {
 	// Payment platform for the subscription checkout.
 	// * SDK
 	// * WEB
-	PaymentPlatform PaymentPlatform `json:"payment_platform"         example:"WEB"`
+	PaymentPlatform constant.PaymentPlatform `json:"payment_platform"         example:"WEB"`
 	// DiscountCode a code to apply discount
 	DiscountCode string `json:"discount_code,omitempty"  example:"seifu@2fcapital"`
 	// Customer Bank Account Number
@@ -275,7 +275,10 @@ func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 		),
 		validation.Field(&c.PaymentPlatform,
 			validation.Required.Error("payment platform is required"),
-			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("payment platform must be either WEB or SDK"),
+			validation.In(
+				constant.PaymentPlatformWEB,
+				constant.PaymentPlatformSDK,
+			).Error("payment platform must be either WEB or SDK"),
 		),
 		validation.Field(&c.OTP,
 			validation.When(pm.Name == constant.Zemen || pm.Name == constant.AmharaBank,

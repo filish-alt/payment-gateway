@@ -233,6 +233,14 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Permission: permissions[prm.ViewDashboardOverview],
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/callback",
+			Handler: handler.CallBack,
+			Domain: []state.Domain{
+				authDomains.Provider,
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)

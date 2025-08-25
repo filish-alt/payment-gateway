@@ -210,6 +210,8 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.config,
 			persistence.accounts,
 			persistence.wallet,
+			viper.GetString("ride_plus.pg_call_back_url"),
+			viper.GetString("ride_plus.portal_checkout_url"),
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
@@ -269,6 +271,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.wallet,
 			persistence.config,
 			persistence.PaymentIntent,
-		    viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),),
+			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page")),
 	}
 }

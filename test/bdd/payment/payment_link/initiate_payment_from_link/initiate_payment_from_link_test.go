@@ -158,7 +158,9 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 	if err != nil {
 		return err
 	}
+
 	pl := dto.CreatePaymentLinkInput{}
+
 	err = json.Unmarshal([]byte(body), &pl)
 	if err != nil {
 		return err
@@ -170,11 +172,13 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 	if err != nil {
 		return err
 	}
+
 	i.paymentLink.WalletID = wallet.ID
 	i.paymentLink.MerchantID = i.merchant.ID
 	pl.MerchantID = i.merchant.ID
 	pl.WalletID = wallet.ID
 	pl.CurrencyID = i.currency.ID
+
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
@@ -196,6 +200,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 	if err != nil {
 		return err
 	}
+
 	productID := uuid.New()
 
 	// Insert product
@@ -232,9 +237,11 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 			return err
 		}
 	}
+
 	i.paymentLink = pl
 
 	fmt.Println("payment link", i.paymentLink)
+
 	return err
 }
 
@@ -248,7 +255,9 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 	if err != nil {
 		return err
 	}
+
 	pl := dto.CreatePaymentLinkInput{}
+
 	err = json.Unmarshal([]byte(body), &pl)
 	if err != nil {
 		return err
@@ -260,11 +269,13 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 	if err != nil {
 		return err
 	}
+
 	i.paymentLink.WalletID = wallet.ID
 	i.paymentLink.MerchantID = i.merchant.ID
 	pl.MerchantID = i.merchant.ID
 	pl.WalletID = wallet.ID
 	pl.CurrencyID = i.currency.ID
+
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
@@ -281,7 +292,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 			"code":             pl.Code,
 			"wallet_id":        pl.WalletID,
 			"status":           pl.Status,
-			"customer_phone" :  pl.Phone,
+			"customer_phone":   pl.Phone,
 			"customer_name":    pl.CustomerName,
 			"customer_email":   pl.CustomerEmail,
 		},
@@ -289,6 +300,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 	if err != nil {
 		return err
 	}
+
 	productID := uuid.New()
 
 	// Insert product
@@ -325,9 +337,11 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 			return err
 		}
 	}
+
 	i.paymentLink = pl
 
 	fmt.Println("payment link", i.paymentLink)
+
 	return err
 }
 
@@ -371,6 +385,7 @@ func (i *initiatePaymentFromLinkTest) iInitiatePaymentWithIncompleteCustomerDeta
 	}
 
 	var customerData map[string]interface{}
+
 	err = json.Unmarshal([]byte(body), &customerData)
 	if err != nil {
 		return err
@@ -420,7 +435,9 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithMaxUsageLimit(paymen
 	if err != nil {
 		return err
 	}
+
 	pl := dto.CreatePaymentLinkInput{}
+
 	err = json.Unmarshal([]byte(body), &pl)
 	if err != nil {
 		return err
@@ -432,11 +449,13 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithMaxUsageLimit(paymen
 	if err != nil {
 		return err
 	}
+
 	i.paymentLink.WalletID = wallet.ID
 	i.paymentLink.MerchantID = i.merchant.ID
 	pl.MerchantID = i.merchant.ID
 	pl.WalletID = wallet.ID
 	pl.CurrencyID = i.currency.ID
+
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
@@ -459,6 +478,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithMaxUsageLimit(paymen
 	if err != nil {
 		return err
 	}
+
 	i.paymentLink = pl
 
 	return nil
@@ -469,6 +489,7 @@ func (i *initiatePaymentFromLinkTest) thePaymentLinkHasAlreadyReachedItsMaximumU
 	for j := 0; j < int(i.paymentLink.MaxUsage); j++ {
 		// Create a customer
 		customerID := uuid.New()
+
 		err := i.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "customers",
 			PrimaryKeyName: "id",
@@ -487,25 +508,26 @@ func (i *initiatePaymentFromLinkTest) thePaymentLinkHasAlreadyReachedItsMaximumU
 
 		// Create a successful payment intent linked to this payment link
 		paymentIntentID := uuid.New()
+
 		err = i.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"id":                        paymentIntentID,
-				"third_party_payment_id":    fmt.Sprintf("TXN_%d", j+1),
-				"payment_type":              "ONETIME",
-				"amount":                    i.paymentLink.TotalAmount,
-				"status":                    "SUCCEEDED", 
-				"currency_id":               i.currency.ID,
-				"callback_url":              "https://example.com/callback",
-				"return_url":                "https://example.com/return",
-				"merchant_id":               i.merchant.ID,
-				"description":               "Test payment",
-				"bill_ref_no":               fmt.Sprintf("BILL_%d", j+1),
-				"split_bill":                "NO",
-				"customer_id":               customerID,
-				"payment_link_id":           i.paymentLink.ID,
-				"channel":                   "LINK",
+				"id":                     paymentIntentID,
+				"third_party_payment_id": fmt.Sprintf("TXN_%d", j+1),
+				"payment_type":           "ONETIME",
+				"amount":                 i.paymentLink.TotalAmount,
+				"status":                 "SUCCEEDED",
+				"currency_id":            i.currency.ID,
+				"callback_url":           "https://example.com/callback",
+				"return_url":             "https://example.com/return",
+				"merchant_id":            i.merchant.ID,
+				"description":            "Test payment",
+				"bill_ref_no":            fmt.Sprintf("BILL_%d", j+1),
+				"split_bill":             "NO",
+				"customer_id":            customerID,
+				"payment_link_id":        i.paymentLink.ID,
+				"channel":                "LINK",
 			},
 		})
 		if err != nil {
@@ -515,7 +537,6 @@ func (i *initiatePaymentFromLinkTest) thePaymentLinkHasAlreadyReachedItsMaximumU
 
 	return nil
 }
-
 
 func (i *initiatePaymentFromLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -542,13 +563,11 @@ func (i *initiatePaymentFromLinkTest) InitializeScenario(ctx *godog.ScenarioCont
 	ctx.Step(`^a payment link exists with max usage limit$`, i.aPaymentLinkExistsWithMaxUsageLimit)
 	ctx.Step(`^the payment link has already reached its maximum usage$`, i.thePaymentLinkHasAlreadyReachedItsMaximumUsage)
 	ctx.Step(`^I provide customer details and initiate payment$`, i.iProvideCustomerDetailsAndInitiatePayment)
-	ctx.Step(`^I initiate payment without providing customer details$`,i.iInitiatePaymentWithoutProvidingCustomerDetails)
+	ctx.Step(`^I initiate payment without providing customer details$`, i.iInitiatePaymentWithoutProvidingCustomerDetails)
 	ctx.Step(`^I initiate payment with incomplete customer details$`, i.iInitiatePaymentWithIncompleteCustomerDetails)
 	ctx.Step(`^the payment should be initiated successfully$`, i.thePaymentShouldBeInitiatedSuccessfully)
 	ctx.Step(`^a payment intent should be created$`, i.aPaymentIntentShouldBeCreated)
 	ctx.Step(`^the payment link should be updated with the payment intent ID$`,
 		i.thePaymentLinkShouldBeUpdatedWithThePaymentIntentID)
 	ctx.Step(`^the payment initiation should fail$`, i.thePaymentInitiationShouldFail)
-	
-
 }
