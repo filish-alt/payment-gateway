@@ -175,9 +175,9 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 		role: role.Init(log.Named("role-module"), platform.Opa),
 		user: user.Init(
 			log.Named("user-module"), platform.Opa, persistence.Users,
-			platform.SSO, platform.SMS, viper.GetString("platforms.inivitation_url_user"),
-			viper.GetString("platforms.inivitation_url_merchant"),
-			viper.GetString("platforms.message"),
+			platform.SSO, platform.SMS, state.SMSMessage.UserURL,
+			state.SMSMessage.MerchantURL,
+			state.SMSMessage.Message,
 		),
 
 		Permission: permission.Init(
@@ -210,6 +210,8 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.config,
 			persistence.accounts,
 			persistence.wallet,
+			viper.GetString("ride_plus.pg_call_back_url"),
+			viper.GetString("ride_plus.portal_checkout_url"),
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
@@ -269,6 +271,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.wallet,
 			persistence.config,
 			persistence.PaymentIntent,
-		    viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),),
+			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page")),
 	}
 }

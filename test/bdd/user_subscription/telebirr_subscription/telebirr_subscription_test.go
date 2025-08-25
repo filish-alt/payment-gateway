@@ -410,7 +410,7 @@ func (t *TelebirrSubscription) userinitiateSubscriptionSuccessfully() error {
 func (t *TelebirrSubscription) theUserChoosesToPayWithTelebirr() error {
 	checkout := dto.CheckoutSubscription{
 		PaymentMethod:   t.paymentMethod.ID,
-		PaymentPlatform: dto.PaymentPlatformWEB,
+		PaymentPlatform: constant.PaymentPlatformWEB,
 	}
 
 	body, err := json.Marshal(checkout)

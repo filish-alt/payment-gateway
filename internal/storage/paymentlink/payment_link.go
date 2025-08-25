@@ -62,6 +62,7 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 	}
 	// Handle optional products
 	items := make([]dto.PaymentLinkItemInput, 0, len(param.Items))
+
 	for _, item := range param.Items {
 		err := s.persistenceQueries.AddProductToPaymentLink(ctx, db.AddProductToPaymentLinkParams{
 			PaymentLinkID:         link.ID,
@@ -77,6 +78,7 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 
 			return nil, err
 		}
+
 		items = append(items, dto.PaymentLinkItemInput{
 			ProductID:         item.ProductID,
 			Quantity:          item.Quantity,
@@ -168,7 +170,6 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 
 			return nil, err
 		}
-
 	}
 
 	productRows, err := p.persistenceQueries.GetProductsForPaymentLink(ctx, id)
@@ -176,6 +177,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		err = errors.ErrUnableToGet.Wrap(err, "failed to get products for payment link")
 		p.logger.Error(ctx, "failed to fetch linked products",
 			zap.Error(err), zap.String("payment-link-id", id.String()))
+
 		return nil, err
 	}
 
@@ -236,11 +238,13 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 
 		return nil, err
 	}
+
 	productRows, err := p.persistenceQueries.GetProductsForPaymentLink(ctx, row.ID)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "failed to get products for payment link")
 		p.logger.Error(ctx, "failed to fetch linked products",
 			zap.Error(err), zap.String("payment-link-id", row.ID.String()))
+
 		return nil, err
 	}
 
@@ -254,6 +258,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 			MaxQuantity:       prod.MaxQuantity.Int64,
 		})
 	}
+
 	wallet := dto.Wallet{}
 	if row.Wallet.Bytes != nil {
 		if err := json.Unmarshal(row.Wallet.Bytes, &wallet); err != nil {
@@ -264,8 +269,8 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 
 			return nil, err
 		}
-
 	}
+
 	merchant := dto.Merchant{}
 	if row.Merchant.Bytes != nil {
 		if err := json.Unmarshal(row.Merchant.Bytes, &merchant); err != nil {
@@ -328,12 +333,14 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 	}
 
 	paymentLinks := make([]dto.PaymentLink, len(rows))
+
 	for i, row := range rows {
 		productRows, err := p.persistenceQueries.GetProductsForPaymentLink(ctx, row.ID)
 		if err != nil {
 			err = errors.ErrUnableToGet.Wrap(err, "failed to get products for payment link")
 			p.logger.Error(ctx, "failed to fetch linked products",
 				zap.Error(err), zap.String("payment-link-id", row.ID.String()))
+
 			return nil, nil, err
 		}
 
@@ -347,6 +354,7 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 				MaxQuantity:       prod.MaxQuantity.Int64,
 			})
 		}
+
 		wallet := dto.Wallet{}
 		if row.Wallet.Bytes != nil {
 			if err := json.Unmarshal(row.Wallet.Bytes, &wallet); err != nil {
@@ -357,8 +365,8 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 
 				return nil, nil, err
 			}
-
 		}
+
 		merchant := dto.Merchant{}
 		if row.Merchant.Bytes != nil {
 			if err := json.Unmarshal(row.Merchant.Bytes, &merchant); err != nil {
@@ -433,6 +441,7 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 	}
 
 	updatedProducts := make([]dto.PaymentLinkItemInput, 0, len(params.Items))
+
 	for _, product := range params.Items {
 		productRow, err := p.persistenceQueries.UpdatePaymentLinkProducts(ctx, db.UpdatePaymentLinkProductsParams{
 			ID:                    product.ID,
@@ -447,6 +456,7 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 			err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment link product")
 			p.logger.Error(ctx, "unable to update payment link product",
 				zap.Error(err), zap.Any("product", product))
+
 			return nil, err
 		}
 
@@ -496,6 +506,7 @@ func (p *paymentLinkPersistence) CheckShortCodeExists(ctx context.Context, code 
 func (p *paymentLinkPersistence) CountSuccessfulPaymentsByPaymentLink(ctx context.Context,
 	id uuid.UUID) (int64, error) {
 	paymentLinkID := sqlcustom.UUIDOrNull(id)
+
 	count, err := p.persistenceQueries.CountSuccessfulPaymentsByPaymentLink(ctx, paymentLinkID)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to count successful payments for payment link")

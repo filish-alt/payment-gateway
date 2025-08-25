@@ -34,11 +34,11 @@ type confirmPaymentTest struct {
 }
 
 type selectedMethod struct {
-	PaymentMethod   string              `json:"payment_method"`
-	PaymentPlatform dto.PaymentPlatform `json:"payment_platform"`
-	MethodType      string              `json:"method_type"`
-	AccountNumber   string              `json:"account_number"`
-	OTP             string              `json:"otp"`
+	PaymentMethod   string                   `json:"payment_method"`
+	PaymentPlatform constant.PaymentPlatform `json:"payment_platform"`
+	MethodType      string                   `json:"method_type"`
+	AccountNumber   string                   `json:"account_number"`
+	OTP             string                   `json:"otp"`
 }
 
 func TestConfirmPayment(t *testing.T) {

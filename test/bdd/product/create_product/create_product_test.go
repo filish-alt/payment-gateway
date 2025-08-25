@@ -125,6 +125,7 @@ func (c *createProduct) productshouldbefail() error {
 	if err := c.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
+
 	return nil
 }
 func (c *createProduct) iAmLoggedInAsAMerchantUser() error {

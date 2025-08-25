@@ -43,15 +43,10 @@ type GetPaymentLinkListRow struct {
 // GetPaymentLinksByMerchant fetches payment links for a specific merchant with pagination and filtering
 func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 	merchantID uuid.UUID, param pagewave.FilterParams) ([]GetPaymentLinkListRow, *response.MetaData, error) {
-	
 	baseWhere := "pl.deleted_at IS NULL AND pl.merchant_id = '" + merchantID.String() + "'"
-	
 
-	
 	filterParam := pagewave.GetFilterSQLWithCustomWhere(baseWhere, param)
-	
-	
-	
+
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
     pl.id,
@@ -134,7 +129,6 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 		},
 	}, filterParam)
 
-
 	rows, err := q.pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
@@ -143,7 +137,9 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 	defer rows.Close()
 
 	var items []GetPaymentLinkListRow
+
 	var count int
+
 	for rows.Next() {
 		var i GetPaymentLinkListRow
 		if err := rows.Scan(
