@@ -50,8 +50,6 @@ type InitDeposit struct {
 	UserID string `json:"-"`
 	// Status indicates the current state of the deposit transaction.
 	Status constant.Status `json:"-"`
-	// PaymentMethodID is the identifier for the payment method used in the deposit.
-	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
 	// Amount is the monetary value of the top-up in decimal format.
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// CurrencyID is the UUID representing the currency in which the top-up is made.
@@ -113,4 +111,9 @@ func (c InitDeposit) Validate() error {
 			),
 		),
 	)
+}
+
+type InitDepositResponse struct {
+	ID  uuid.UUID   `json:"id"`
+	URL interface{} `json:"url"`
 }

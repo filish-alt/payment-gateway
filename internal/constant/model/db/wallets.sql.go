@@ -294,7 +294,7 @@ func (q *Queries) GetQRCodePaymentChannels(ctx context.Context, qrCodeID uuid.UU
 
 const getQRCodeProducts = `-- name: GetQRCodeProducts :many
 SELECT 
-    p.id, p.name, p.branch_id, p.merchant_id, p.description, p.status, p.upgrade_policy, p.created_at, p.updated_at, p.deleted_at, p.picture_url
+    p.id, p.name, p.branch_id, p.merchant_id, p.description, p.status, p.upgrade_policy, p.created_at, p.updated_at, p.deleted_at, p.picture_url, p.amount, p.type
 FROM qr_code_products qcp
 JOIN products p ON qcp.product_id = p.id
 WHERE qcp.qr_code_id = $1 
@@ -324,6 +324,8 @@ func (q *Queries) GetQRCodeProducts(ctx context.Context, qrCodeID uuid.UUID) ([]
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.PictureUrl,
+			&i.Amount,
+			&i.Type,
 		); err != nil {
 			return nil, err
 		}

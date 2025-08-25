@@ -1,3 +1,8 @@
+
+
+
+
+
 package usersubscription
 
 import (
@@ -20,6 +25,7 @@ type userSubscription struct {
 	teleBirrConfig   state.TLConfig
 	airtimeConfig    state.AirtimeConfig
 	smsConfig        state.SMSCred
+	userPersistence  storage.Users
 
 	// Storage
 	userSubscriptionPersistence storage.UserSubscription
@@ -104,6 +110,7 @@ func InitUserSubscription(
 	wallet storage.Wallet,
 	retryConfig RetryConfig,
 	sso platform.SSO,
+	userPersistence storage.Users,
 ) module.UserSubscription {
 	return &userSubscription{
 		teleBirrConfig:              teleBirrConfig,
@@ -139,5 +146,6 @@ func InitUserSubscription(
 		wallet:                      wallet,
 		retryConfig:                 retryConfig,
 		sso:                         sso,
+		userPersistence:             userPersistence,
 	}
 }

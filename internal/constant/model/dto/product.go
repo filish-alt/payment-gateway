@@ -1,11 +1,13 @@
 package dto
 
 import (
+	"fmt"
 	"paymentgateway/internal/constant"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 )
 
 type Product struct {
@@ -26,6 +28,14 @@ type Product struct {
 	UpgradePolicy constant.UpgradePolicy `json:"upgrade_policy,omitempty" example:"ADDED"`
 	// product picture URL
 	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
+	//amount is the price of the product
+	Amount decimal.Decimal `json:"amount,omitempty"`
+
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	ProductType constant.ProductType `json:"product_type,omitempty" `
+
 	// Description of the product
 	Description string `json:"description,omitempty" example:"Product A Description"`
 	// Status of the product
@@ -48,6 +58,14 @@ type CreateProduct struct {
 	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
 	// Description of the product
 	Description string `json:"description" example:"This is Product A"`
+
+	//amount is the price of the product
+	Amount decimal.Decimal `json:"amount,omitempty"`
+
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	ProductType constant.ProductType `json:"product_type,omitempty" `
 }
 
 func (c CreateProduct) Validate() error {
@@ -55,6 +73,18 @@ func (c CreateProduct) Validate() error {
 		validation.Field(&c.Name,
 			validation.Required.Error("product name is required"),
 		),
+		validation.Field(&c.Amount,
+			validation.By(func(value interface{}) error {
+				if constant.ProductType(c.ProductType) == constant.ProductType(constant.ProductTypeOneTime) &&
+					c.Amount.Cmp(decimal.Zero) <= 0 {
+					return fmt.Errorf("amount must be greater than zero for one-time products")
+				}
+				if constant.ProductType(c.ProductType) == constant.ProductType(constant.ProductTypeRecurring) &&
+					c.Amount.Cmp(decimal.Zero) != 0 {
+					return fmt.Errorf("amount must be zero for recurring products (price is defined separately)")
+				}
+				return nil
+			})),
 	)
 }
 
@@ -75,7 +105,15 @@ type UpdateProduct struct {
 	// * INACTIVE
 	// picture URL of the product
 	PictureURL string `json:"picture_url,omitempty" example:"https://example.com/product-a.jpg"`
-	Status     string `json:"status,omitempty" example:"ACTIVE"`
+
+	Amount decimal.Decimal `json:"amount,omitempty"`
+
+	// Possible values:
+	// * ONETIME
+	// * RECURRING
+	ProductType constant.ProductType `json:"product_type,omitempty" `
+
+	Status string `json:"status,omitempty" example:"ACTIVE"`
 }
 
 func (c UpdateProduct) Validate() error {

@@ -328,8 +328,8 @@ func GetClientInfo(c *gin.Context) dto.ClientInfo {
 	}
 }
 
-func GetUserFromContext(ctx context.Context) (*dto.Users, bool) {
-	user, ok := ctx.Value(constant.ContextKey("x-user")).(*dto.Users)
+func GetUserFromContext(ctx context.Context) (*dto.UserDetail, bool) {
+	user, ok := ctx.Value(constant.ContextKey("x-user")).(*dto.UserDetail)
 	return user, ok
 }
 

@@ -8,6 +8,7 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 	CheckoutSubscription(ctx *gin.Context)
+	CheckoutSubscriptionForWallet(ctx *gin.Context)
 	GetUserSubscription(ctx *gin.Context)
 	TeleDDMCreateCallback(c *gin.Context)
 	TeleDDMInitTransCallback(c *gin.Context)
@@ -69,7 +70,14 @@ type Product interface {
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
 }
-
+type PaymentLink interface{
+	CreatePaymentLink(ctx *gin.Context)
+	GetPaymentLinkByID(ctx *gin.Context)
+	GetPaymentLinksByMerchant(ctx *gin.Context)
+	UpdatePaymentLink(ctx *gin.Context)
+	GetPaymentLinkByShortCode(ctx *gin.Context)
+	InitiatePaymentFromLink(ctx *gin.Context)
+}
 type ZemenBank interface {
 	Query(ctx *gin.Context)
 	Confirm(ctx *gin.Context)
@@ -132,6 +140,7 @@ type PaymentIntent interface {
 	EnatbankCallBackNotification(c *gin.Context)
 	GetTransactionSummary(c *gin.Context)
 	GetPaymentTypeSummaryByMerchant(c *gin.Context)
+	ConfirmPaymentIntentForWallet(c *gin.Context)
 	GetSplitDashboard(c *gin.Context)
 }
 

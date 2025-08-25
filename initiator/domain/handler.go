@@ -16,6 +16,7 @@ import (
 	paymentprovider "paymentgateway/internal/handler/rest/paymentProvider"
 	paymentintent "paymentgateway/internal/handler/rest/payment_intent"
 	paymentmethod "paymentgateway/internal/handler/rest/payment_method"
+	"paymentgateway/internal/handler/rest/paymentlink"
 	"paymentgateway/internal/handler/rest/payout"
 	"paymentgateway/internal/handler/rest/permission"
 	"paymentgateway/internal/handler/rest/price"
@@ -57,6 +58,7 @@ type Handler struct {
 	wallet           rest.Wallet
 	callback         rest.Callback
 	activityLog      rest.ActivityLog
+	paymentLink      rest.PaymentLink
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -90,5 +92,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		callback: callback.NewCallback(log.Named("callback-handler"), module.Callback, timeout),
 		activityLog: activitylog.NewActivityLog(log.Named("activity-log-handler"),
 			module.ActivityLog, timeout),
+		paymentLink: paymentlink.Init(module.PaymentLink, log.Named("payment-link-handler"), timeout),
 	}
 }

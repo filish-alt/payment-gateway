@@ -5,8 +5,8 @@ from products
 where LOWER('name')=LOWER($1) and  merchant_id=$2 and branch_id =$3 and deleted_at is null) AS product_exists;
 
 -- name: CreateProduct :one
-INSERT INTO "products" ("merchant_id","picture_url", "name", "description", "branch_id")
-VALUES ($1, $2, $3, $4,$5) 
+INSERT INTO "products" ("merchant_id","picture_url","amount","type","name", "description", "branch_id")
+VALUES ($1, $2, $3, $4,$5,$6,$7) 
 RETURNING *;
 
 -- name: GetProductByID :one
@@ -18,6 +18,8 @@ SELECT
  p.description,
  p.status,
  p.picture_url,
+ p.amount,
+ p.type,
  p.upgrade_policy,
  p.created_at,
  p.updated_at,
@@ -57,6 +59,8 @@ SET
 "description" = COALESCE(sqlc.narg('description'), description),
 "upgrade_policy" = COALESCE(sqlc.narg('upgrade_policy'), upgrade_policy),
 "picture_url" = COALESCE(sqlc.narg('picture_url'), picture_url),
+"amount" = COALESCE(sqlc.narg('amount'), amount),
+"type" = COALESCE(sqlc.narg('type'), type),
 "updated_at"=now()
 WHERE id = $1 AND merchant_id = $2 AND deleted_at IS NULL
 RETURNING *;

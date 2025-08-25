@@ -270,8 +270,23 @@ func InitMockAccounting() accounting_client.AccountingClient {
 			// ride plus bank accounts
 
 			{
-				ID:             "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058",
+				ID:             "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
 				ParentID:       "1000",
+				AccountHolder:  "PAYMENT_GATEWAY",
+				Name:           "bank account parent",
+				NormalBalance:  string(accounting_client.BalanceTypeDebit),
+				Status:         accounting_client.AccountStatusActive,
+				Balance:        decimal.NewFromInt(0),
+				Type:           accounting_client.AccountTypeHead,
+				OpeningBalance: decimal.NewFromInt(0),
+				CanGoNegative:  true,
+				IsInternal:     true,
+				CreatedAt:      time.Now(),
+				UpdatedAt:      time.Now(),
+			},
+			{
+				ID:             "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058",
+				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
 				AccountHolder:  "RIDE-PLUS",
 				Name:           "bank account parent",
 				NormalBalance:  string(accounting_client.BalanceTypeDebit),
@@ -360,7 +375,7 @@ func InitMockAccounting() accounting_client.AccountingClient {
 				UpdatedAt:      time.Now(),
 			},
 			{
-				ID:             "1000-770f5b7d-ecf0-4c71-a876-6fb9a836e058",
+				ID:             "1000-cbe-birr-account-6407-43f8-9cd5-999f8daa5f64",
 				ParentID:       "1000-b0c74700-6407-43f8-9cd5-999f8daa5f64",
 				AccountHolder:  "PAYMENT_GATEWAY",
 				Name:           "cbe birr",

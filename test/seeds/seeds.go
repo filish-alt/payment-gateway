@@ -107,7 +107,7 @@ func CreateTable(db *pgxpool.Pool, log logit.Logger) error {
 func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 	users := []UserInfo{
 		{
-			ID:             uuid.MustParse("cef6dd6d-9a45-4f76-b43c-db73561e6a14"),
+			ID:             uuid.MustParse("cef6dd6d-9a45-4f76-b43c-db73561e6a14"), // Keep static for test consistency
 			FirstName:      "Teddy",
 			MiddleName:     "Michael",
 			LastName:       "David",
@@ -119,7 +119,7 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 			UserName:       "Teddy",
 		},
 		{
-			ID:             uuid.MustParse("9c175888-d898-4761-b7eb-3bf3ab6a22ea"),
+			ID:             uuid.MustParse("9c175888-d898-4761-b7eb-3bf3ab6a22ea"), // Keep static for test consistency
 			FirstName:      "John",
 			MiddleName:     "Junior",
 			LastName:       "Dough",
@@ -131,7 +131,7 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 			UserName:       "Teddy",
 		},
 		{
-			ID:             uuid.MustParse("dffd558e-63c6-4f94-a9ce-03d85f3c462a"),
+			ID:             uuid.MustParse("dffd558e-63c6-4f94-a9ce-03d85f3c462a"), // Keep static for test consistency
 			FirstName:      "Teddy",
 			MiddleName:     "Michael",
 			LastName:       "David",
@@ -143,7 +143,7 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 			UserName:       "Teddy",
 		},
 		{
-			ID:             uuid.MustParse("42f0ba99-e5c0-4292-a515-6ccc439372b0"),
+			ID:             uuid.MustParse("42f0ba99-e5c0-4292-a515-6ccc439372b0"), // Keep static for test consistency
 			FirstName:      "Teddy",
 			MiddleName:     "Michael",
 			LastName:       "David",
@@ -155,7 +155,7 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 			UserName:       "Teddy",
 		},
 		{
-			ID:             uuid.MustParse("63c01e0c-b4f8-4ec4-b67e-ef7fce6f9c5c"),
+			ID:             uuid.MustParse("63c01e0c-b4f8-4ec4-b67e-ef7fce6f9c5c"), // Keep static for test consistency
 			FirstName:      "Teddy",
 			MiddleName:     "Michael",
 			LastName:       "David",
@@ -167,7 +167,7 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 			UserName:       "Teddy",
 		},
 		{
-			ID:             uuid.MustParse("a186462b-6e96-4bea-827e-e94124bd2e2e"),
+			ID:             uuid.MustParse("a186462b-6e96-4bea-827e-e94124bd2e2e"), // Keep static for test consistency
 			FirstName:      "Teddy",
 			MiddleName:     "Michael",
 			LastName:       "David",
@@ -217,7 +217,7 @@ func CreateUsers(db *pgxpool.Pool, user UserInfo, log logit.Logger) error {
 			profile_picture,
 			status,
 			password
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9,$10,$11)`,
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9,$10,$11) ON CONFLICT (id) DO NOTHING`,
 		user.ID,
 		user.FirstName,
 		user.MiddleName,

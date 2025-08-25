@@ -16,3 +16,9 @@ lint:
 	- golangci-lint run ./...
 startdocker:
 	sudo docker start stockshow2f
+db_up:
+	- docker-compose -f docker-compose.yaml up -d
+db_down:
+	- docker-compose -f docker-compose.yaml down
+db_logs:
+	- docker compose -f docker-compose.yaml logs -f
