@@ -19,6 +19,8 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/nexus.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"dev.azure.com/2f-capital/testproject/merchantportalclient.git"
+	mpc "dev.azure.com/2f-capital/testproject/merchantportalclient.git/checkout/onetime"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -60,6 +62,10 @@ type paymentIntent struct {
 	account         storage.Accounts
 	config          storage.Config
 	wallet          storage.Wallet
+
+	// ride food
+	pgCallBackURL     string
+	portalCheckoutURL string
 }
 
 func Init(logger logit.Logger,
@@ -91,7 +97,8 @@ func Init(logger logit.Logger,
 	config storage.Config,
 	account storage.Accounts,
 	wallet storage.Wallet,
-
+	pgCallBackURL string,
+	portalCheckoutURL string,
 ) module.PaymentIntent {
 	return &paymentIntent{
 		logger:                   logger,
@@ -123,6 +130,8 @@ func Init(logger logit.Logger,
 		config:              config,
 		account:             account,
 		wallet:              wallet,
+		pgCallBackURL:       pgCallBackURL,
+		portalCheckoutURL:   portalCheckoutURL,
 	}
 }
 
@@ -239,6 +248,38 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 	pay.Currency = *currency
 	pay.Wallet = *wallet
 	pay.TopayURL = fmt.Sprintf(p.topayURL, pay.ID.String())
+
+	if param.Extra != nil && param.Extra["source"] == "ride_food" {
+		oneTimeRsp, err := mpc.OneTimePayment(ctx, mpc.PaymentRequest{
+			ProductPaymentID: pay.ID.String(),
+			CustomerName:     customer.FullName,
+			CustomerPhone:    customer.PhoneNumber,
+			TransactionName:  string(constant.PaymentTypeOneTime),
+			CustomerType:     "USER",
+			Amount:           param.Amount.String(),
+			CallbackURL:      p.pgCallBackURL,
+			Action:           merchantportalclient.TOP_UP,
+			PaymentReturnURL: merchant.ReturnURL,
+			ReturnURL:        p.portalCheckoutURL,
+			Extra:            merchantportalclient.TOP_UP,
+		})
+		if err != nil {
+			if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+				ID:           pay.ID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: err.Error(),
+			}); err != nil {
+				return nil, err
+			}
+
+			err := errors.ErrBadRequest.Wrap(err, err.Error())
+			p.logger.Warn(ctx, "error in merchant portal", zap.Error(err))
+
+			return nil, err
+		}
+
+		pay.TopayURL = p.portalCheckoutURL + oneTimeRsp.Data.ID.String()
+	}
 
 	return pay, nil
 }

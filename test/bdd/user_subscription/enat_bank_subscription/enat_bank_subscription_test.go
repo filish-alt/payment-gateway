@@ -318,7 +318,7 @@ func (s *enatbankSubscriptionTest) theUserAlreadySubscribeFor(plan string) error
 func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEnatbank() error {
 	request := dto.CheckoutSubscription{
 		PaymentMethod:   s.method.ID,
-		PaymentPlatform: dto.PaymentPlatformWEB,
+		PaymentPlatform: constant.PaymentPlatformWEB,
 	}
 
 	body, err := json.Marshal(&request)
@@ -477,7 +477,7 @@ func (s *enatbankSubscriptionTest) theUserSendsCheckoutSubscriptionRequestWithEn
 
 	request := dto.CheckoutSubscription{
 		PaymentMethod:   s.method.ID,
-		PaymentPlatform: dto.PaymentPlatformWEB,
+		PaymentPlatform: constant.PaymentPlatformWEB,
 		DiscountCode:    s.Discount.DiscountCode,
 	}
 

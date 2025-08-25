@@ -66,9 +66,12 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	mID, err := uuid.Parse(id)
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
 		p.log.Error(ctx, "invalid merchant id", zap.String("merchant-id", id))
+
 		return nil, err
 	}
+
 	pm, _, err := p.paymentMethodPersistence.GetAllPaymentMethods(ctx, pagewave.FilterParams{})
 	if err != nil {
 		return nil, err
@@ -80,10 +83,10 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 
 		return nil, err
 	}
+
 	merchant, err := p.merchantPersistence.GetMerchantByID(ctx, mID)
 	if err != nil {
 		return nil, err
-
 	}
 
 	_, err = p.currencyPersistence.GetCurrenciesByID(ctx, input.CurrencyID)
@@ -107,6 +110,7 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 	if input.Description == "" {
 		input.Description = "Payment for goods."
 	}
+
 	for _, item := range input.Items {
 		if err := item.Validate(); err != nil {
 			err := errors.ErrInvalidUserInput.Wrap(err, "invalid product item")
@@ -122,6 +126,7 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 		if err != nil {
 			return nil, err
 		}
+
 		input.TotalAmount = totalAmount
 	}
 
@@ -137,6 +142,7 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 func (p *paymentlink) calculateTotalAmount(ctx context.Context,
 	items []dto.PaymentLinkItemInput, mID uuid.UUID) (decimal.Decimal, error) {
 	var totalAmount decimal.Decimal
+
 	var productType constant.ProductType
 
 	for i, item := range items {
@@ -156,17 +162,19 @@ func (p *paymentlink) calculateTotalAmount(ctx context.Context,
 		}
 
 		var lineTotal decimal.Decimal
+
 		if constant.ProductType(product.ProductType) == constant.ProductTypeRecurring {
 			if len(product.Prices) == 0 {
 				err := errors.ErrNoRecordFound.New("no price found for recurring product")
 				p.log.Error(ctx, "no price found for recurring product",
 					zap.Any("product-id", product.ID), zap.Error(err))
+
 				return decimal.Zero, err
 			}
+
 			lineTotal = product.Prices[0].Amount
 		} else {
 			lineTotal = product.Amount
-
 		}
 
 		totalAmount = totalAmount.Add(lineTotal)
@@ -202,7 +210,6 @@ func (p *paymentlink) ValidatePaymentLink(ctx context.Context,
 			zap.Any("link-id", link.ID), zap.Error(err))
 
 		return err
-
 	}
 
 	if link.Status != constant.StatusActive {
@@ -211,7 +218,6 @@ func (p *paymentlink) ValidatePaymentLink(ctx context.Context,
 			zap.String("payment-link-id", link.ID.String()), zap.Error(err))
 
 		return err
-
 	}
 
 	// Check usage validation if max usage is set
@@ -242,7 +248,6 @@ func (p *paymentlink) InitiatePaymentFromLink(
 	ctx context.Context,
 	shortCode string,
 	param dto.PaymentLinkCheckout) (*dto.PaymentIntent, error) {
-
 	paymentLink, err := p.GetPaymentLinkByShortCode(ctx, shortCode)
 	if err != nil {
 		return nil, err
@@ -304,6 +309,7 @@ func (p *paymentlink) InitiatePaymentFromLink(
 	if err != nil {
 		return nil, err
 	}
+
 	if wallet.Status != constant.StatusActive {
 		err := errors.ErrBadRequest.New("the selected wallet is not active")
 		p.log.Error(ctx,
@@ -395,7 +401,6 @@ func (p *paymentlink) GetPaymentLinkByID(
 func (p *paymentlink) GetPaymentLinkByShortCode(
 	ctx context.Context,
 	shortCode string) (*dto.PaymentLinkDetail, error) {
-
 	paymentLink, err := p.paymentLinkStorage.GetPaymentLinkByShortCode(ctx, shortCode)
 	if err != nil {
 		return nil, err
@@ -435,7 +440,6 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 	ctx context.Context,
 	merchantID string,
 	param pagewave.PgnFltQueryParams) ([]dto.PaymentLink, *response.MetaData, error) {
-
 	_, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
@@ -516,7 +520,6 @@ func (p *paymentlink) UpdatePaymentLink(
 	linkID,
 	merchantID string,
 	param dto.UpdatePaymentLink) (*dto.PaymentLink, error) {
-
 	mID, err := uuid.Parse(merchantID)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")

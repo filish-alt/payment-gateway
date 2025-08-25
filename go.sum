@@ -14,6 +14,8 @@ dev.azure.com/2f-capital/go-packages/utils.git v0.0.5 h1:LchBCQv0G1pgH73N9LN/PQm
 dev.azure.com/2f-capital/go-packages/utils.git v0.0.5/go.mod h1:EBaQdZ67/j4/+AS4tS73O8M/h2p+i1Or1oIBIFyGz4E=
 dev.azure.com/2f-capital/go-packages/wetest.git v0.1.12 h1:kVld+SJlLNbwxOdKPGS/TAKf5t4Rn5w3TIMokOr126E=
 dev.azure.com/2f-capital/go-packages/wetest.git v0.1.12/go.mod h1:izQ8tygbpXvhx9My6rh34+8r0gwCZJraf+Kr4CJvKkU=
+dev.azure.com/2f-capital/testproject/merchantportalclient.git v1.0.34 h1:Bu82IBHk+U1DajgBDkOoUdlWQArd3crW4Tso7Hg8vD8=
+dev.azure.com/2f-capital/testproject/merchantportalclient.git v1.0.34/go.mod h1:klOdMSKL3zrePTi1hdmjgU2BTBAkk5c0aE/6s791uXk=
 github.com/Azure/go-ansiterm v0.0.0-20230124172434-306776ec8161 h1:L/gRVlceqvL25UVaW/CKtUDjefjrs0SPonmDGUVOYP0=
 github.com/Azure/go-ansiterm v0.0.0-20230124172434-306776ec8161/go.mod h1:xomTg63KZ2rFqZQzSB4Vz2SUXa1BpHTVz9L5PTmPC4E=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=

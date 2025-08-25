@@ -196,6 +196,7 @@ func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinks
 	if err != nil {
 		return err
 	}
+
 	err = json.Unmarshal([]byte(body), &l.paymentLinks)
 	if err != nil {
 		return err
@@ -294,5 +295,4 @@ func (l *listPaymentLinksTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		l.iSendARequestToListPaymentLinksWithStatusFilter)
 	ctx.Step(`^the payment links should be listed successfully$`,
 		l.thePaymentLinksShouldBeListedSuccessfully)
-
 }

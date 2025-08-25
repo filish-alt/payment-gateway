@@ -119,7 +119,6 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		PaymentLinkID:            paymentIntent.PaymentLinkID.UUID,
 		Channel:                  constant.Channel(paymentIntent.Channel.PaymentChannel),
 	}, nil
-
 }
 
 func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
@@ -639,5 +638,3 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 		ActiveSubMerchants:      subMerchants,
 	}, nil
 }
-
-
