@@ -156,8 +156,8 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 func (s *userSubscription) handleUserDomain(ctx context.Context, param *pagewave.PgnFltQueryParams) error {
 	user, ok := utils.GetUserFromContext(ctx)
 	if !ok {
-		err := errors.ErrAuthError.New("user not authorized")
-		s.logger.Error(ctx, "user not authorized", zap.Error(err))
+		err := errors.ErrAuthError.New("user sso id not found")
+		s.logger.Error(ctx, "user sso id not found", zap.Error(err))
 
 		return err
 	}
@@ -762,7 +762,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
-			Type:                   accounting_client.TransactionTypeDeposit,
+			Type:                   accounting_client.TransactionTypeTransfer,
 			ProductPaymentID:       paymentIntent.ID.String(),
 			Note:                   us.Price.Description,
 			PaymentReferenceNumber: trx.ID.String(),

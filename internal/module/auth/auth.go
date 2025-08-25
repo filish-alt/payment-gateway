@@ -134,7 +134,7 @@ func (a *auth) Token(ctx context.Context,
 			return nil, false, err
 		}
 
-		user = *u
+		user = *u.ConvertToUsers()
 	}
 
 	if user.WalletID == "" {

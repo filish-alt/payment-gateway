@@ -81,6 +81,11 @@ const (
 	UploadAsset                  Permissions = "upload-asset"
 	GetTransactionsList          Permissions = "get-transactions-list"
 	ViewDashboardOverview        Permissions = "view-dashboard-overview"
+	CreatePaymentLink            Permissions = "create-payment-link"
+	GetPaymentLink               Permissions = "get-payment-link"
+	ListPaymentLinks             Permissions = "list-payment-links"
+	UpdatePaymentLink            Permissions = "update-payment-link"
+	GetPaymentLinkStats          Permissions = "get-payment-link-stats"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -1148,5 +1153,81 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				},
 			},
 		},
+		CreatePaymentLink: {
+			{
+				Name:        "Create Payment Link",
+				Description: "Allows creating payment link",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:payment-links:create",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		GetPaymentLink: {
+			{
+				Name:        "Get Payment Link",
+				Description: "Allows viewing payment link details",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:payment-links:get",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		ListPaymentLinks: {
+			{
+				Name:        "List Payment Links",
+				Description: "Allows listing payment links for merchant",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:payment-links:list",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		UpdatePaymentLink: {
+			{
+				Name:        "Update Payment Link",
+				Description: "Allows updating payment link details",
+				Statement: opa.Statement{
+					Action:   http.MethodPut,
+					Resource: "payment-gateway:payment-links:update",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		GetPaymentLinkStats: {
+			{
+				Name:        "Get Payment Link Statistics",
+				Description: "Allows viewing payment link analytics",
+				Statement: opa.Statement{
+					Action:   http.MethodGet,
+					Resource: "payment-gateway:payment-links:stats",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+	
 	}
 }

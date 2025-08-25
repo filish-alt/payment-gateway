@@ -85,6 +85,8 @@ INSERT INTO
     "merchant_id",
     "config_version",
     "payment_method_list",
+    "channel",
+    "payment_link_id",
     "provider_cut",
     "wallet_id"
   )
@@ -108,9 +110,11 @@ VALUES (
     $17,
     $18,
     $19,
-    $20
+    $20,
+    $21,
+    $22
   )
-RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id
 `
 
 type CreatePaymentIntentParams struct {
@@ -132,6 +136,8 @@ type CreatePaymentIntentParams struct {
 	MerchantID               uuid.UUID
 	ConfigVersion            sql.NullInt32
 	PaymentMethodList        []uuid.UUID
+	Channel                  NullPaymentChannel
+	PaymentLinkID            uuid.NullUUID
 	ProviderCut              decimal.NullDecimal
 	WalletID                 uuid.NullUUID
 }
@@ -156,6 +162,8 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		arg.MerchantID,
 		arg.ConfigVersion,
 		arg.PaymentMethodList,
+		arg.Channel,
+		arg.PaymentLinkID,
 		arg.ProviderCut,
 		arg.WalletID,
 	)
@@ -187,13 +195,15 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		&i.ProviderCut,
 		&i.PaymentMethodList,
 		&i.WalletID,
+		&i.Channel,
+		&i.PaymentLinkID,
 	)
 	return i, err
 }
 
 const getPaymentIntentDetail = `-- name: GetPaymentIntentDetail :one
 SELECT
-  p.id, p.third_party_payment_id, p.payment_type, p.amount, p.reason_failed, p.currency_id, p.callback_url, p.return_url, p.branch_id, p.description, p.extra, p.status, p.split_bill, p.bill_ref_no, p.created_at, p.updated_at, p.deleted_at, p.expire_at, p.user_subscription_method_id, p.customer_id, p.merchant_id, p.discount_id, p.config_version, p.provider_cut, p.payment_method_list, p.wallet_id,
+  p.id, p.third_party_payment_id, p.payment_type, p.amount, p.reason_failed, p.currency_id, p.callback_url, p.return_url, p.branch_id, p.description, p.extra, p.status, p.split_bill, p.bill_ref_no, p.created_at, p.updated_at, p.deleted_at, p.expire_at, p.user_subscription_method_id, p.customer_id, p.merchant_id, p.discount_id, p.config_version, p.provider_cut, p.payment_method_list, p.wallet_id, p.channel, p.payment_link_id,
   json_build_object(
     'id', cu.id,
     'full_name', cu.full_name,
@@ -307,6 +317,8 @@ type GetPaymentIntentDetailRow struct {
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
 	WalletID                 uuid.NullUUID
+	Channel                  NullPaymentChannel
+	PaymentLinkID            uuid.NullUUID
 	Customer                 pgtype.JSON
 	Currency                 pgtype.JSON
 	Merchant                 pgtype.JSON
@@ -344,6 +356,8 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 		&i.ProviderCut,
 		&i.PaymentMethodList,
 		&i.WalletID,
+		&i.Channel,
+		&i.PaymentLinkID,
 		&i.Customer,
 		&i.Currency,
 		&i.Merchant,
@@ -351,6 +365,115 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 		&i.SplitPaymentRules,
 	)
 	return i, err
+}
+
+const getPaymentIntentsByUserSubscriptionID = `-- name: GetPaymentIntentsByUserSubscriptionID :many
+SELECT pi.id, third_party_payment_id, payment_type, amount, pi.reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, pi.status, split_bill, bill_ref_no, pi.created_at, pi.updated_at, pi.deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, uspm.id, user_subscription_id, payment_method_id, uspm.status, uspm.created_at, uspm.updated_at, uspm.deleted_at, uspm.reason_failed, total_cycles_paid, failed_attempts, last_failed_at, next_retry_at
+FROM payment_intents pi
+JOIN user_subscription_payment_methods uspm ON pi.user_subscription_method_id = uspm.id
+WHERE uspm.user_subscription_id = $1
+  AND pi.deleted_at IS NULL
+ORDER BY pi.created_at DESC
+`
+
+type GetPaymentIntentsByUserSubscriptionIDRow struct {
+	ID                       uuid.UUID
+	ThirdPartyPaymentID      string
+	PaymentType              string
+	Amount                   decimal.Decimal
+	ReasonFailed             sql.NullString
+	CurrencyID               uuid.UUID
+	CallbackUrl              string
+	ReturnUrl                string
+	BranchID                 uuid.NullUUID
+	Description              sql.NullString
+	Extra                    pgtype.JSON
+	Status                   PaymentStatus
+	SplitBill                StatusBool
+	BillRefNo                sql.NullString
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DeletedAt                sql.NullTime
+	ExpireAt                 sql.NullTime
+	UserSubscriptionMethodID uuid.NullUUID
+	CustomerID               uuid.UUID
+	MerchantID               uuid.UUID
+	DiscountID               uuid.NullUUID
+	ConfigVersion            sql.NullInt32
+	ProviderCut              decimal.NullDecimal
+	PaymentMethodList        []uuid.UUID
+	WalletID                 uuid.NullUUID
+	ID_2                     uuid.UUID
+	UserSubscriptionID       uuid.UUID
+	PaymentMethodID          uuid.UUID
+	Status_2                 SubscriptionStatus
+	CreatedAt_2              time.Time
+	UpdatedAt_2              time.Time
+	DeletedAt_2              sql.NullTime
+	ReasonFailed_2           sql.NullString
+	TotalCyclesPaid          sql.NullInt64
+	FailedAttempts           sql.NullInt32
+	LastFailedAt             sql.NullTime
+	NextRetryAt              sql.NullTime
+}
+
+func (q *Queries) GetPaymentIntentsByUserSubscriptionID(ctx context.Context, userSubscriptionID uuid.UUID) ([]GetPaymentIntentsByUserSubscriptionIDRow, error) {
+	rows, err := q.db.Query(ctx, getPaymentIntentsByUserSubscriptionID, userSubscriptionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetPaymentIntentsByUserSubscriptionIDRow
+	for rows.Next() {
+		var i GetPaymentIntentsByUserSubscriptionIDRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ThirdPartyPaymentID,
+			&i.PaymentType,
+			&i.Amount,
+			&i.ReasonFailed,
+			&i.CurrencyID,
+			&i.CallbackUrl,
+			&i.ReturnUrl,
+			&i.BranchID,
+			&i.Description,
+			&i.Extra,
+			&i.Status,
+			&i.SplitBill,
+			&i.BillRefNo,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.ExpireAt,
+			&i.UserSubscriptionMethodID,
+			&i.CustomerID,
+			&i.MerchantID,
+			&i.DiscountID,
+			&i.ConfigVersion,
+			&i.ProviderCut,
+			&i.PaymentMethodList,
+			&i.WalletID,
+			&i.ID_2,
+			&i.UserSubscriptionID,
+			&i.PaymentMethodID,
+			&i.Status_2,
+			&i.CreatedAt_2,
+			&i.UpdatedAt_2,
+			&i.DeletedAt_2,
+			&i.ReasonFailed_2,
+			&i.TotalCyclesPaid,
+			&i.FailedAttempts,
+			&i.LastFailedAt,
+			&i.NextRetryAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getTransactionSummaryWithPeriod = `-- name: GetTransactionSummaryWithPeriod :many
@@ -433,7 +556,7 @@ SET
   "updated_at" = now()
 WHERE
   id = $1
-  and deleted_at is null RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id
+  and deleted_at is null RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id
 `
 
 type UpdatePaymentIntentParams struct {
@@ -488,6 +611,8 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		&i.ProviderCut,
 		&i.PaymentMethodList,
 		&i.WalletID,
+		&i.Channel,
+		&i.PaymentLinkID,
 	)
 	return i, err
 }

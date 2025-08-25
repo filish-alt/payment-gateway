@@ -65,6 +65,13 @@ from user_subscription_payment_methods
 where id = $1
     and deleted_at is NULL;
 
+-- name: GetUserSubscriptionMethodsByUserSubscriptionID :many
+SELECT *
+FROM user_subscription_payment_methods
+WHERE user_subscription_id = $1
+  AND deleted_at IS NULL
+ORDER BY created_at DESC;
+
 -- name: CheckExistedUSPMToday :one
 SELECT COUNT(*) > 1 AS more_than_one
 FROM user_subscription_payment_methods uspm

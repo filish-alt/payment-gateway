@@ -10,7 +10,8 @@ import (
 	"go.uber.org/zap"
 )
 
-func (w *wallet) Deposit(ctx context.Context, param dto.InitDeposit) (interface{}, error) {
+func (w *wallet) Deposit(ctx context.Context,
+	param dto.InitDeposit) (*dto.InitDepositResponse, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		w.logger.Error(ctx, "invalid Input", zap.Error(err))
@@ -50,14 +51,14 @@ func (w *wallet) Deposit(ctx context.Context, param dto.InitDeposit) (interface{
 	}
 
 	pay, err := w.walletPersistence.CreateTopupPaymentIntent(ctx, dto.InitDeposit{
-		UserID:          user.SsoID,
-		Amount:          param.Amount,
-		CurrencyID:      param.CurrencyID,
-		Status:          constant.StatusProcessing,
-		PaymentReason:   string(constant.PaymentReasonWALLETTOPUP),
-		PaymentMethodID: param.PaymentMethod,
-		Extra:           param.Extra,
-		ReturnURL:       param.ReturnURL,
+		UserID:        user.SsoID,
+		Amount:        param.Amount,
+		CurrencyID:    param.CurrencyID,
+		Status:        constant.StatusProcessing,
+		PaymentReason: string(constant.PaymentReasonWALLETTOPUP),
+		PaymentMethod: param.PaymentMethod,
+		Extra:         param.Extra,
+		ReturnURL:     param.ReturnURL,
 	})
 	if err != nil {
 		return nil, err
@@ -66,7 +67,7 @@ func (w *wallet) Deposit(ctx context.Context, param dto.InitDeposit) (interface{
 	method := map[constant.PaymentProvider]func(
 		ctx context.Context,
 		paymentIntent dto.Deposit,
-		user dto.Users,
+		user dto.UserDetail,
 	) (interface{}, error){
 		constant.EnatBank: w.confirmPaymentWithEnatBank,
 		constant.Telebirr: w.confirmPaymentWithTeleBirr,
@@ -96,5 +97,8 @@ func (w *wallet) Deposit(ctx context.Context, param dto.InitDeposit) (interface{
 		return nil, err
 	}
 
-	return res, nil
+	return &dto.InitDepositResponse{
+		ID:  pay.ID,
+		URL: res,
+	}, nil
 }

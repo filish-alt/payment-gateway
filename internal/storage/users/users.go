@@ -73,7 +73,7 @@ func (u *Users) CheckIfUserExists(ctx context.Context, SSOID string) (bool, erro
 
 	return true, nil
 }
-func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.Users,
+func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenant string) ([]dto.UserDetail,
 	*response.MetaData, error) {
 	data, metadata, err := u.db.GetUsers(ctx, tenant, param)
 	if err != nil {
@@ -83,9 +83,9 @@ func (u *Users) GetUsers(ctx context.Context, param pagewave.FilterParams, tenan
 		return nil, nil, err
 	}
 
-	var users = make([]dto.Users, 0, len(data))
+	var users = make([]dto.UserDetail, 0, len(data))
 	for _, user := range data {
-		users = append(users, dto.Users{
+		users = append(users, dto.UserDetail{
 			ID:    user.ID,
 			SsoID: user.SsoID.String(),
 			UserInfo: dto.UserInfo{
@@ -232,7 +232,6 @@ func (u *Users) GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHisto
 
 	return pinHistory, nil
 }
-
 func (u *Users) UpsertBiometricDevice(ctx context.Context, ssoID string,
 	clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
 	biometricDevice, err := u.db.UpsertBiometricDevice(ctx, ssoID, clientInfo.DeviceFingerprint, param)
@@ -274,7 +273,7 @@ func (u *Users) GetUserBiometricData(ctx context.Context, ssoID string) (*dto.Bi
 	}, nil
 }
 
-func (u *Users) GetUserByID(ctx context.Context, ssoID string) (*dto.Users, error) {
+func (u *Users) GetUserByID(ctx context.Context, ssoID string) (*dto.UserDetail, error) {
 	userWithInfo, err := u.db.GetUserByID(ctx, ssoID)
 	if err != nil {
 		u.logger.Error(ctx, "failed to get enriched user from persistence layer",
@@ -284,7 +283,7 @@ func (u *Users) GetUserByID(ctx context.Context, ssoID string) (*dto.Users, erro
 		return nil, err
 	}
 
-	return &dto.Users{
+	return &dto.UserDetail{
 		ID:                   userWithInfo.ID,
 		SsoID:                userWithInfo.SsoID,
 		Status:               constant.Status(userWithInfo.Status),

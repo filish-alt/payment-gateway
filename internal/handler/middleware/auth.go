@@ -1,10 +1,14 @@
 package middleware
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
@@ -737,37 +741,108 @@ func (a *authMiddleware) Authenticate() gin.HandlerFunc {
 	}
 }
 
-// AuthenticatePIN extracts PIN from X-User-PIN header with enhanced security
+// AuthenticatePIN validates PIN from request body (JSON or form data)
+// Uses body caching for JSON so downstream handlers can bind again
 func (a *authMiddleware) AuthenticatePIN() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ctx := c.Request.Context()
 
+		// Extract user
 		ssoID, ok := ctx.Value("x-user-id").(string)
 		if !ok {
 			err := errors.ErrAuthError.New("user not authenticated")
 
-			a.logger.Error(ctx, "user not authenticated for PIN verification", zap.String("ip", c.ClientIP()))
+			a.logger.Error(ctx, "user not authenticated for PIN verification",
+				zap.String("ip", c.ClientIP()))
+
 			_ = c.Error(err)
 			c.Abort()
 
 			return
 		}
 
-		// Get PIN from header
-		pin := c.GetHeader("X-User-PIN")
-		if pin == "" {
-			err := errors.ErrBadRequest.New("PIN is required in X-User-PIN header")
+		// Detect content type
+		contentType := strings.ToLower(c.GetHeader("Content-Type"))
 
-			a.logger.Error(ctx, "PIN not provided in header", zap.String("sso_id", ssoID), zap.String("ip", c.ClientIP()))
+		var (
+			pinReq    dto.VerifyPinRequest
+			bindErr   error
+			pinSource string
+		)
+
+		var bodyBytes []byte
+
+		if c.Request.Body != nil && c.Request.ContentLength > 0 {
+			var err error
+
+			bodyBytes, err = io.ReadAll(c.Request.Body)
+			if err != nil {
+				_ = c.Error(errors.ErrBadRequest.New("failed to read request body"))
+				c.Abort()
+
+				return
+			}
+			// reset for Gin
+			c.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
+		}
+
+		switch {
+		case strings.HasPrefix(contentType, "application/json"):
+			if len(bodyBytes) > 0 {
+				// Bind from copied body
+				bindErr = json.Unmarshal(bodyBytes, &pinReq)
+			}
+
+			pinSource = "json_body"
+
+			// reset again so handler can bind as usual
+			c.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
+
+		case strings.HasPrefix(contentType, "application/x-www-form-urlencoded"),
+			strings.HasPrefix(contentType, "multipart/form-data"):
+			bindErr = c.ShouldBind(&pinReq)
+			pinSource = "form_body"
+
+		default:
+			err := errors.ErrBadRequest.New("unsupported content type")
+
+			a.logger.Error(ctx, "unsupported content type",
+				zap.String("content_type", contentType))
+
 			_ = c.Error(err)
 			c.Abort()
 
 			return
 		}
 
-		// Use new session manager to validate PIN
-		err := a.sessionManager.ValidatePIN(ctx, ssoID, pin)
-		if err != nil {
+		// Check binding result
+		if bindErr != nil || pinReq.Pin == "" {
+			err := errors.ErrBadRequest.New("PIN is required in request body")
+
+			a.logger.Error(ctx, "PIN not provided or invalid",
+				zap.String("sso_id", ssoID),
+				zap.String("ip", c.ClientIP()),
+				zap.String("supported_methods", "json_body|form_body"),
+				zap.Error(bindErr))
+
+			_ = c.Error(err)
+			c.Abort()
+
+			return
+		}
+
+		// Add audit info
+		ctx = context.WithValue(ctx, constant.ContextKey("pin_source"), pinSource)
+		c.Request = c.Request.WithContext(ctx)
+
+		// Validate PIN
+		if err := a.sessionManager.ValidatePIN(ctx, ssoID, pinReq.Pin); err != nil {
+			a.logger.Warn(ctx, "PIN validation failed",
+				zap.String("sso_id", ssoID),
+				zap.String("pin_source", pinSource),
+				zap.String("ip", c.ClientIP()),
+				zap.Error(err))
+
 			_ = c.Error(err)
 			c.Abort()
 

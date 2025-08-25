@@ -24,29 +24,32 @@ type Product struct {
 	Status        db.Status
 	UpgradePolicy db.UpgradePolicy
 	PictureURL    sql.NullString `json:"picture_url,omitempty"`
+	Amount        decimal.NullDecimal
+	Type          db.NullProductType
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	DeletedAt     sql.NullTime
 	Prices        []Price
 }
 type Price struct {
-	ID                uuid.UUID
-	Name              string
-	ProductID         uuid.UUID
-	CurrencyID        uuid.UUID
-	Description       string
-	Amount            decimal.NullDecimal
-	Expiration        time.Time
-	Frequency         db.Frequency
-	Status            db.Status
-	Currency          db.Currency
-	Product           db.Product
-	RecurringCycle    sql.NullInt64
-	FrequencyInterval sql.NullInt64
-	GracePeriod       sql.NullString
-	CreatedAt         time.Time
-	UpdatedAt         time.Time
-	DeletedAt         sql.NullTime
+	ID                     uuid.UUID
+	Name                   string
+	ProductID              uuid.UUID
+	CurrencyID             uuid.UUID
+	Description            string
+	Amount                 decimal.NullDecimal
+	Expiration             time.Time
+	Frequency              db.Frequency
+	Status                 db.Status
+	Currency               db.Currency
+	Product                db.Product
+	RecurringCycle         sql.NullInt64
+	FrequencyInterval      sql.NullInt64
+	GracePeriod            sql.NullString
+	ImmediateCancelRequire db.StatusBool
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	DeletedAt              sql.NullTime
 }
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
@@ -63,6 +66,8 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 		"p.branch_id",
 		"p.merchant_id",
 		"p.picture_url",
+		"p.amount",
+		"p.type",
 		"p.created_at",
 		"p.updated_at",
 		`json_agg(json_build_object(
@@ -77,6 +82,8 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 					'frequency_interval',pr.frequency_interval,
 					'status',pr.status,
 					'recurring_cycle',pr.recurring_cycle,
+					'grace_period',pr.grace_period::string,
+					'immediate_cancel_require',pr.immediate_cancel_require,
 					'created_at',pr.created_at,
 					'updated_at',pr.updated_at,
 					'currency',json_build_object(
@@ -131,6 +138,8 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 			&i.BranchID,
 			&i.MerchantID,
 			&i.PictureURL,
+			&i.Amount,
+			&i.Type,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Prices,

@@ -92,6 +92,7 @@ func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }
+
 func (s *userSubscription) EnatbankCallBackNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
 	defer cancel()
