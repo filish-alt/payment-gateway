@@ -397,6 +397,10 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 			return nil, errors.ErrInvalidUserInput.New("merchant_id not found in transaction detail")
 		}
 
+		if merchantIDStr == "" || merchantIDStr == uuid.Nil.String() {
+			transactions = append(transactions, *v.Transaction)
+			continue
+		}
 		merchantID, err := uuid.Parse(merchantIDStr)
 		if err != nil {
 			return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid merchant_id format")
