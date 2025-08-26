@@ -105,7 +105,6 @@ func (u *updatePaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	}); err != nil {
 		return err
 	}
-	
 
 	// Test currency data
 	u.currency = dto.Currency{
@@ -154,7 +153,6 @@ func (u *updatePaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	return nil
 }
 
-
 func (u *updatePaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLinkTable *godog.Table) error {
 	body, err := u.apiTest.ReadRow(paymentLinkTable, []src.Type{
 		{
@@ -171,22 +169,21 @@ func (u *updatePaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLinkTable *
 		return err
 	}
 
-  
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":          u.paymentLink.ID,
-			"merchant_id": u.merchant.ID,
-			"title":       u.paymentLink.Title,
-			"description": u.paymentLink.Description,
-			"total_amount":u.paymentLink.TotalAmount,
-			"code":        u.paymentLink.Code,
-			"status":      u.paymentLink.Status,
-			"currency_id": u.currency.ID,
-			"link_url":    u.paymentLink.LinkURL,
-			"created_at":  u.paymentLink.CreatedAt,
-			"updated_at":  u.paymentLink.UpdatedAt,
+			"id":           u.paymentLink.ID,
+			"merchant_id":  u.merchant.ID,
+			"title":        u.paymentLink.Title,
+			"description":  u.paymentLink.Description,
+			"total_amount": u.paymentLink.TotalAmount,
+			"code":         u.paymentLink.Code,
+			"status":       u.paymentLink.Status,
+			"currency_id":  u.currency.ID,
+			"link_url":     u.paymentLink.LinkURL,
+			"created_at":   u.paymentLink.CreatedAt,
+			"updated_at":   u.paymentLink.UpdatedAt,
 		},
 	})
 
@@ -227,14 +224,13 @@ func (u *updatePaymentLinkTest) iHaveThePermission(perm string) error {
 
 	tenant := u.merchant.ID.String()
 	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
-	
+
 	if err == nil {
 		u.hasPermission = true
 	}
 
 	return err
 }
-
 
 func (u *updatePaymentLinkTest) iUpdateThePaymentLinkWithTheFollowingDetails(updateTable *godog.Table) error {
 	body, err := u.apiTest.ReadRow(updateTable, nil, true)
@@ -243,37 +239,41 @@ func (u *updatePaymentLinkTest) iUpdateThePaymentLinkWithTheFollowingDetails(upd
 	}
 
 	var updateData map[string]interface{}
+
 	err = json.Unmarshal([]byte(body), &updateData)
 	if err != nil {
 		return err
 	}
 
 	updatePayload := dto.UpdatePaymentLink{}
-	
+
 	if title, exists := updateData["title"]; exists && title != nil {
 		titleStr, ok := title.(string)
 		if !ok {
 			return fmt.Errorf("title is not a string")
 		}
+
 		updatePayload.Title = titleStr
 	}
-	
+
 	if description, exists := updateData["description"]; exists && description != nil {
 		descStr, ok := description.(string)
 		if !ok {
 			return fmt.Errorf("description is not a string")
 		}
+
 		updatePayload.Description = descStr
 	}
-	
+
 	if status, exists := updateData["status"]; exists && status != nil {
-		statusVal ,ok:= status.(string)
+		statusVal, ok := status.(string)
 		if !ok {
 			return fmt.Errorf("status is not a string")
 		}
+
 		updatePayload.Status = constant.Status(statusVal)
 	}
-	
+
 	if expiresAt, exists := updateData["expires_at"]; exists && expiresAt != nil {
 		expiresAtStr, ok := expiresAt.(string)
 		if !ok {
@@ -307,7 +307,7 @@ func (u *updatePaymentLinkTest) iUpdateThePaymentLinkWithTheFollowingDetails(upd
 
 func (u *updatePaymentLinkTest) iTryToUpdateAPaymentLinkWithID(paymentLinkID string) error {
 	u.targetPaymentLinkID = paymentLinkID
-	
+
 	updatePayload := dto.UpdatePaymentLink{
 		Title: "Test Update",
 	}
@@ -330,11 +330,6 @@ func (u *updatePaymentLinkTest) iTryToUpdateAPaymentLinkWithID(paymentLinkID str
 func (u *updatePaymentLinkTest) thePaymentLinkShouldBeUpdatedSuccessfully() error {
 	return u.apiTest.AssertStatusCode(http.StatusOK)
 }
-
-
-
-
-
 
 func (u *updatePaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -366,6 +361,4 @@ func (u *updatePaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I update the payment link with the following details$`, u.iUpdateThePaymentLinkWithTheFollowingDetails)
 	ctx.Step(`^I try to update a payment link with ID "([^"]*)"$`, u.iTryToUpdateAPaymentLinkWithID)
 	ctx.Step(`^the payment link should be updated successfully$`, u.thePaymentLinkShouldBeUpdatedSuccessfully)
-	
-	
 }

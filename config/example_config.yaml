@@ -332,4 +332,12 @@ auth_config:
   enforce_client_consistency: true
   pin_otp_duration: 5m
   challenge_timeout: 5m
-
+ride_plus:
+  pg_call_back_url: "https://rideplus.et/api/v1/payment/notify"
+  portal_checkout_url: "https://rideplus.et/checkout/%s"
+merchant_portal:
+  branch_id: a59ebbfc-680f-4e0a-8e4f-2fbd5e947f46
+  product_id: 84c9949c-1b35-4698-9980-0e897130a4da
+  secret_key: 452db4e1-252d-43ba-80e0-bc4a6766a5d6
+  merchant_portal_url: http://172.16.3.8:8181
+  checkout_url: https://api.a2p.et:3331/checkout/

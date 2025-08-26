@@ -85,6 +85,7 @@ func (p *getPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *god
 	}); err != nil {
 		return err
 	}
+
 	if _, err := p.PersistDB.Queries.CreateWallet(context.Background(), db.CreateWalletParams{
 		WalletID:    "2000-3e8395e8-c554-45b2-b87c-0751507cd55b",
 		MerchantID:  p.merchant.ID,
@@ -183,6 +184,7 @@ func (p *getPaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLink *godog.Ta
 	if err != nil {
 		return err
 	}
+
 	productID := uuid.New()
 
 	// Insert product
@@ -221,8 +223,8 @@ func (p *getPaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLink *godog.Ta
 	}
 
 	p.createtLink = pl
-	return nil
 
+	return nil
 }
 
 func (p *getPaymentLinkTest) iSendARequestToGetPaymentLinkByID() error {
@@ -278,7 +280,6 @@ func (p *getPaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I send a request to get payment link with invalid ID "([^"]*)"$`,
 		p.iSendARequestToGetPaymentLinkWithInvalidID)
 	ctx.Step(`^the request should fail with status (\d+)$`, p.theRequestShouldFailWithStatus)
-
 }
 
 func (p *getPaymentLinkTest) iAmLoggedInAsAMerchantUser() error {

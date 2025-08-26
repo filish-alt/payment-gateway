@@ -147,8 +147,10 @@ func (p *paymentLink) GetPaymentLinksByMerchant(c *gin.Context) {
 	if err != nil {
 		p.log.Error(ctx, "unable to get merchant id from context", zap.Error(err))
 		_ = c.Error(err)
+
 		return
 	}
+
 	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
 		utils.FilterableFlags{
 			Merchant: true,

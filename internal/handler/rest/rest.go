@@ -70,7 +70,7 @@ type Product interface {
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)
 }
-type PaymentLink interface{
+type PaymentLink interface {
 	CreatePaymentLink(ctx *gin.Context)
 	GetPaymentLinkByID(ctx *gin.Context)
 	GetPaymentLinksByMerchant(ctx *gin.Context)
@@ -142,6 +142,7 @@ type PaymentIntent interface {
 	GetPaymentTypeSummaryByMerchant(c *gin.Context)
 	ConfirmPaymentIntentForWallet(c *gin.Context)
 	GetSplitDashboard(c *gin.Context)
+	CallBack(c *gin.Context)
 }
 
 type Asset interface {

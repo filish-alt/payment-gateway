@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/spf13/viper"
+	 "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -270,7 +271,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		AmharaBankCashInAccount: viper.GetString(
 			"service.accounting.chart_of_account.bank.amhara_bank_account.in",
 		),
-		ZemenBankBankCashInAccount: viper.GetString(
+		ZemenBankCashInAccount: viper.GetString(
 			"service.accounting.chart_of_account.bank.zemen_bank_account.in",
 		),
 		EtSwitchCashInAccount: viper.GetString(
@@ -459,6 +460,11 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			zap.Error(err),
 		)
 	}
+
+	merchantportalclient.API_URL = viper.GetString("merchant_portal.merchant_portal_url")
+	merchantportalclient.KEY = viper.GetString("merchant_portal.secret_key")
+	merchantportalclient.BranchID = viper.GetString("merchant_portal.branch_id")
+	merchantportalclient.ProductID = viper.GetString("merchant_portal.product_id")
 
 	return State{
 		AuthDomains:      authDomains,

@@ -23,7 +23,7 @@ func SendSuccessResponse(ctx *gin.Context, statusCode int, data interface{},
 }
 
 func SendErrorResponse(ctx *gin.Context, err *ErrorResponse) {
-	ctx.AbortWithStatusJSON(err.Code, Response{
+	ctx.AbortWithStatusJSON(int(err.Code), Response{
 		OK:    false,
 		Error: err,
 	})

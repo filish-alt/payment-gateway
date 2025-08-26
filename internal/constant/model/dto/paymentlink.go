@@ -12,8 +12,8 @@ import (
 )
 
 type PaymentLinkDetail struct {
-	PaymentLink           PaymentLink               `json:"payment_link"`
-	AllowedPaymentMethods []PaymentMethod           `json:"allowed_payment_methods,omitempty"`
+	PaymentLink           PaymentLink     `json:"payment_link"`
+	AllowedPaymentMethods []PaymentMethod `json:"allowed_payment_methods,omitempty"`
 }
 
 type PaymentLink struct {
@@ -24,7 +24,7 @@ type PaymentLink struct {
 	Title string `json:"title,omitempty"`
 
 	Description string `json:"description,omitempty"`
-	
+
 	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 	// Pre-bound customer phone number (optional)
 	CustomerPhone string `json:"customer_phone,omitempty"`
@@ -63,7 +63,7 @@ type CreatePaymentLinkInput struct {
 	IsProductBased constant.StatusBool `json:"is_product_based"`
 	Description    string              `json:"description,omitempty"`
 
-	CurrencyID     uuid.UUID           `json:"currency_id,omitempty"`
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
 	// Pre-bind customer phone number (optional)
 	Phone string `json:"phone,omitempty"`
 	// Pre-bound customer name (optional)
@@ -92,7 +92,6 @@ type PaymentLinkItemInput struct {
 	MinQuantity       int64     `json:"min_quantity"`
 	MaxQuantity       int64     `json:"max_quantity"`
 }
-
 
 type UpdatePaymentLink struct {
 	Title       string                 `json:"title,omitempty" example:"Updated Invoice Payment"`
@@ -126,15 +125,14 @@ func (u UpdatePaymentLink) Validate() error {
 				validation.Min(int64(1)).Error("max_usage must be at least 1"),
 			),
 		),
-	validation.Field(&u.Status,
-		validation.When(string(u.Status) != "",
-			validation.In(
-				constant.StatusActive,
-				constant.StatusInactive,
-			).Error("invalid payment link status provided"),
+		validation.Field(&u.Status,
+			validation.When(string(u.Status) != "",
+				validation.In(
+					constant.StatusActive,
+					constant.StatusInactive,
+				).Error("invalid payment link status provided"),
+			),
 		),
-	),
-
 	)
 }
 
@@ -166,9 +164,11 @@ func (p PaymentLinkItemInput) Validate() error {
 				if !p.CustomerCanAdjust && p.MinQuantity > 0 {
 					return fmt.Errorf("min_quantity can only be set if customer_can_adjust is true")
 				}
+
 				if p.MinQuantity > int64(p.Quantity) {
 					return fmt.Errorf("quantity cannot be less than min")
 				}
+
 				return nil
 			})),
 		validation.Field(&p.MaxQuantity,
@@ -176,16 +176,17 @@ func (p PaymentLinkItemInput) Validate() error {
 				if !p.CustomerCanAdjust && p.MaxQuantity > 0 {
 					return fmt.Errorf("max_quantity can only be set if customer_can_adjust is true")
 				}
+
 				if int64(p.Quantity) > p.MaxQuantity {
 					return fmt.Errorf("quantity cannot be greater than max")
 				}
+
 				return nil
 			})),
 		validation.Field(&p.Quantity,
 			validation.Required.Error("quantity is required"),
 		),
 	)
-
 }
 
 func (c CreatePaymentLinkInput) Validate(pm []PaymentMethod) error {

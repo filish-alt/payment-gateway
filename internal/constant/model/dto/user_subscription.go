@@ -253,13 +253,6 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 	)
 }
 
-type PaymentPlatform string
-
-const (
-	PaymentPlatformSDK PaymentPlatform = "SDK"
-	PaymentPlatformWEB PaymentPlatform = "WEB"
-)
-
 // CheckoutSubscription represents the parameters for checking out a subscription.
 type CheckoutSubscription struct {
 	// Unique identifier for the selected payment method.
@@ -267,7 +260,7 @@ type CheckoutSubscription struct {
 	// Payment platform for the subscription checkout.
 	// * SDK
 	// * WEB
-	PaymentPlatform PaymentPlatform `json:"payment_platform" example:"WEB"`
+	PaymentPlatform constant.PaymentPlatform `json:"payment_platform" example:"WEB"`
 	// DiscountCode a code to apply discount
 	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
 }
@@ -302,7 +295,7 @@ func (c CheckoutSubscription) Validate() error {
 		),
 		validation.Field(&c.PaymentPlatform,
 			validation.Required.Error("payment platform is required"),
-			validation.In(PaymentPlatformWEB, PaymentPlatformSDK).Error("invalid payment platform provided"),
+			validation.In(constant.PaymentPlatformWEB, constant.PaymentPlatformSDK).Error("invalid payment platform provided"),
 		),
 	)
 }
