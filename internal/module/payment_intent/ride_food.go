@@ -67,7 +67,7 @@ func (p *paymentIntent) CallBack(ctx context.Context, param mp.ProductPaymentReq
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
 
-	if mp.PaymentFailed != resp.Status {
+	if mp.PaymentFailed == resp.Status {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = resp.ReasonFailed
 	}
