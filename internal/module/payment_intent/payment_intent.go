@@ -260,7 +260,7 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 			CallbackURL:      p.pgCallBackURL,
 			Action:           merchantportalclient.TOP_UP,
 			PaymentReturnURL: merchant.ReturnURL,
-			ReturnURL:        p.portalCheckoutURL,
+			ReturnURL:        pay.ReturnURL,
 			Extra:            merchantportalclient.TOP_UP,
 		})
 		if err != nil {
