@@ -53,3 +53,103 @@ func (p *paymentIntent) confirmPaymentWithAwashBank(
 
 	return p.awashPlatform.MerchantCustomerDebitRequest(ctx, param)
 }
+
+func (p *paymentIntent) AwashbankCallBackNotification(ctx context.Context,
+	param awash.CallbackPayload) error {
+	pID, err := uuid.Parse(param.ExternalReference)
+	if err != nil {
+		return err
+	}
+
+	exists, err := p.userWalletPersistence.CheckTopupPaymentIntentExists(ctx, pID)
+	if err != nil {
+		return err
+	}
+
+	if exists {
+		return p.AwashbankWalletCallBackNotification(ctx, param, pID)
+	}
+
+	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	if err != nil {
+		return err
+	}
+
+	if pi.Status == constant.StatusSucceeded {
+		return nil
+	}
+
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.AwashBank)
+	if err != nil {
+		return err
+	}
+
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              pID,
+		PaymentMethodName:      constant.AwashBank,
+		UniqueRefNo:            param.TransactionID,
+		PaymentProviderAccount: p.accountingParams.AwashBankCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
+	if param.ReturnCode != "0" {
+		sc.PaymentSucceeded = constant.StatusBoolNO
+		sc.ReasonFailed = param.ReturnMessage
+	}
+
+	if _, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+		MerchantID:        pi.MerchantID,
+		PaymentMethodID:   paymentMethod.ID,
+		PaymentMethodName: paymentMethod.Name,
+	}); err != nil {
+		return err
+	}
+
+	if Ok {
+		account, _, err := p.account.GetAccount(ctx, pi.MerchantID, "")
+		if err != nil {
+			return err
+		}
+
+		sc.MerchantProviderAccount = account.AwashBankAccountIn
+	}
+
+	if _, err := p.webPaymentConfirmation(ctx, sc); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (p *paymentIntent) AwashbankWalletCallBackNotification(ctx context.Context,
+	param awash.CallbackPayload,
+	pID uuid.UUID) error {
+	paymentIntent, err := p.userWalletPersistence.GetTopupPaymentIntentByID(ctx, pID)
+	if err != nil {
+		return nil, err
+	}
+
+	if paymentIntent.Status == constant.StatusSucceeded {
+		return nil
+	}
+
+	sc := dto.WebPaymentConfirmation{
+		PaymentID:              pID,
+		PaymentMethodName:      constant.AwashBank,
+		UniqueRefNo:            param.TransactionID,
+		PaymentProviderAccount: p.accountingParams.AwashBankCashInAccount,
+		PaymentSucceeded:       constant.StatusBoolYes,
+		TransTime:              time.Now().Format(time.RFC3339),
+	}
+	if param.ReturnCode != "0" {
+		sc.PaymentSucceeded = constant.StatusBoolNO
+		sc.ReasonFailed = param.ReturnMessage
+	}
+
+	err = p.userWalletPaymentConfirmation(ctx, sc)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
