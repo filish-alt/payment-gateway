@@ -11,18 +11,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// import (
-// 	"context"
-// 	"paymentgateway/internal/constant/errors"
-// 	"paymentgateway/internal/constant/model/dto"
-// 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
-// 	"paymentgateway/internal/constant/state"
-// 	"time"
-
-// 	"github.com/shopspring/decimal"
-// 	"go.uber.org/zap"
-// )
-
 func (p *paymentIntent) confirmPaymentWithAwashBank(
 	ctx context.Context,
 	paymentIntent dto.PaymentIntent,

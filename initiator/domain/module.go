@@ -212,6 +212,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.wallet,
 			viper.GetString("ride_plus.pg_call_back_url"),
 			viper.GetString("ride_plus.portal_checkout_url"),
+			platform.Awash,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(

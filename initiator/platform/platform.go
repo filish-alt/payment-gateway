@@ -36,6 +36,7 @@ type Layer struct {
 	Pubsub     platform.PubSub
 	Airtime    platform.Airtime
 	SMS        platform.SMS
+	Awash      platform.Awash
 }
 
 func InitPlatform(log logit.Logger, state foundation.State,
@@ -68,6 +69,7 @@ func InitPlatform(log logit.Logger, state foundation.State,
 		Pubsub:   InitPubSub(redisClient, rs, log.Named("pubsub-client")),
 		Airtime:  InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
+		Awash:    InitAwash(httpClient, log.Named("awash"), state.AwashConfig),
 	}
 }
 
@@ -102,5 +104,5 @@ func InitPlatformMock(
 		Pubsub:  InitPubSubMock(redisClient, log.Named("pubsub-client")),
 		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
-	}
+		Awash:   InitAwash(httpClient, log.Named("awash"), state.AwashConfig)}
 }
