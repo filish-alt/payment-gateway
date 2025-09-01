@@ -250,6 +250,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		CBEBirrCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in"),
 		CBEMobileCashInAccount: viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in"),
 		MpesaCashInAccount:     viper.GetString("service.accounting.chart_of_account.bank.mpesa_account.in"),
+		AwashCashInAccount:     viper.GetString("service.accounting.chart_of_account.bank.awash_account.in"),
 		MerchantsAccountParentID: viper.GetString(
 			"service.accounting.chart_of_account.merchant_account",
 		),
@@ -472,6 +473,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		MerchantTill:   viper.GetString("platforms.banks.awash.merchant_till"),
 		Password:       viper.GetString("platforms.banks.awash.password"),
 		TimeoutSeconds: viper.GetInt("platforms.banks.awash.timeout_seconds"),
+		CallbackURL:    viper.GetString("platforms.banks.awash.callback_url"),
 	}
 	if err := awashConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some awash configs",

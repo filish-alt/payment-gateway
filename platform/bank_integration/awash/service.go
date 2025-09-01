@@ -15,7 +15,7 @@ import (
 // MerchantCustomerDebitRequest initiates a debit request from bank to wallet
 func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 	req awash.DebitRequest) (*awash.DebitResponse, error) {
-	
+
 	// Validate the request
 	if err := req.Validate(); err != nil {
 		a.log.Error(ctx, "invalid debit request", zap.Error(err))
@@ -26,6 +26,11 @@ func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 	if err := a.config.Validate(); err != nil {
 		a.log.Error(ctx, "invalid awash config", zap.Error(err))
 		return nil, fmt.Errorf("invalid awash config: %w", err)
+	}
+	body, err := a.createDebitRequest(ctx, req)
+	if err != nil {
+		a.log.Error(ctx, "failed to create debit request", zap.Error(err))
+		return nil, fmt.Errorf("failed to create debit request: %w", err)
 	}
 
 	a.log.Info(ctx, "initiating merchant customer debit request",
@@ -47,7 +52,7 @@ func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 			r.Header.Set("Content-Type", "application/json")
 			r.Header.Set("Accept", "application/json")
 		},
-		req,
+		body,
 		&response,
 	)
 	if err != nil {
@@ -94,7 +99,7 @@ func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 // MerchantCustomerDebitStatus checks the status of a debit transaction
 func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 	req awash.DebitStatusRequest) (*awash.DebitStatusResponse, error) {
-	
+
 	// Validate the request
 	if err := req.Validate(); err != nil {
 		a.log.Error(ctx, "invalid debit status request", zap.Error(err))
@@ -111,6 +116,11 @@ func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 		zap.String("request_id", req.Authorization.RequestID),
 		zap.String("external_reference", req.PaymentRequest.ExternalReference),
 	)
+	body, err := a.CreateDebitStatusRequest(ctx, req.PaymentRequest.ExternalReference)
+	if err != nil {
+		a.log.Error(ctx, "failed to create debit status request", zap.Error(err))
+		return nil, fmt.Errorf("failed to create debit status request: %w", err)
+	}
 
 	var response awash.DebitStatusResponse
 
@@ -124,7 +134,7 @@ func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 			r.Header.Set("Content-Type", "application/json")
 			r.Header.Set("Accept", "application/json")
 		},
-		req,
+		body,
 		&response,
 	)
 	if err != nil {
@@ -170,9 +180,9 @@ func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 }
 
 // CreateDebitRequest creates a debit request with proper authorization
-func (a *AwashClient) CreateDebitRequest(ctx context.Context,
-	payerPhone, reason, amount, externalReference, callbackURL string) (*awash.DebitRequest, error) {
-	
+func (a *AwashClient) createDebitRequest(ctx context.Context,
+	req awash.DebitRequest) (*awash.DebitRequest, error) {
+
 	// Generate a unique request ID using UnixNano to avoid collisions
 	requestID := fmt.Sprintf("AWPEEU-%d", time.Now().UnixNano())
 
@@ -189,17 +199,17 @@ func (a *AwashClient) CreateDebitRequest(ctx context.Context,
 
 	// Create the payment request
 	paymentRequest := awash.PaymentRequest{
-		PayerPhone:        payerPhone,
-		Reason:            reason,
-		Amount:            amount,
-		ExternalReference: externalReference,
-		CallbackURL:       callbackURL,
+		PayerPhone:        req.PaymentRequest.PayerPhone,
+		Reason:            req.PaymentRequest.Reason,
+		Amount:            req.PaymentRequest.Amount,
+		ExternalReference: req.PaymentRequest.ExternalReference,
+		CallbackURL:       a.config.CallbackURL,
 	}
 
 	// Create and return the complete request
 	request := &awash.DebitRequest{
-		Authorization:   authorization,
-		PaymentRequest:  paymentRequest,
+		Authorization:  authorization,
+		PaymentRequest: paymentRequest,
 	}
 
 	return request, nil
@@ -208,7 +218,7 @@ func (a *AwashClient) CreateDebitRequest(ctx context.Context,
 // CreateDebitStatusRequest creates a status request for checking transaction status
 func (a *AwashClient) CreateDebitStatusRequest(ctx context.Context,
 	externalReference string) (*awash.DebitStatusRequest, error) {
-	
+
 	// Generate a unique request ID using UnixNano to avoid collisions
 	requestID := fmt.Sprintf("AWPEEU-%d", time.Now().UnixNano())
 
@@ -230,8 +240,8 @@ func (a *AwashClient) CreateDebitStatusRequest(ctx context.Context,
 
 	// Create and return the complete request
 	request := &awash.DebitStatusRequest{
-		Authorization:   authorization,
-		PaymentRequest:  paymentRequest,
+		Authorization:  authorization,
+		PaymentRequest: paymentRequest,
 	}
 
 	return request, nil
@@ -240,11 +250,11 @@ func (a *AwashClient) CreateDebitStatusRequest(ctx context.Context,
 // ParseDebitCallback parses and validates an incoming callback request from Awash
 func (a *AwashClient) ParseDebitCallback(r *http.Request) (*awash.CallbackPayload, error) {
 	var callback awash.CallbackPayload
-	
+
 	if err := json.NewDecoder(r.Body).Decode(&callback); err != nil {
 		return nil, fmt.Errorf("failed to decode callback payload: %w", err)
 	}
-	
+
 	// Log the callback for debugging
 	a.log.Info(context.Background(), "received debit callback",
 		zap.String("transaction_id", callback.TransactionID),
@@ -253,6 +263,6 @@ func (a *AwashClient) ParseDebitCallback(r *http.Request) (*awash.CallbackPayloa
 		zap.Float64("amount", callback.Amount),
 		zap.Int("return_code", callback.ReturnCode),
 	)
-	
+
 	return &callback, nil
 }

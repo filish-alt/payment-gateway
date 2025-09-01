@@ -18,24 +18,28 @@ type AwashConfig struct {
 	MerchantTill   string `json:"merchant_till"`
 	Password       string `json:"password"`
 	TimeoutSeconds int    `json:"timeout_seconds"`
+	CallbackURL    string `json:"callback_url,omitempty"`
 }
 
 // Validate validates the AwashConfig
 func (config AwashConfig) Validate() error {
 	return validation.ValidateStruct(&config,
-		validation.Field(&config.BaseURL, 
+		validation.Field(&config.BaseURL,
 			validation.Required.Error("base URL is required"),
 			is.URL.Error("base URL must be a valid URL")),
-		validation.Field(&config.MerchantCode, 
+		validation.Field(&config.MerchantCode,
 			validation.Required.Error("merchant code is required")),
-		validation.Field(&config.MerchantTill, 
+		validation.Field(&config.MerchantTill,
 			validation.Required.Error("merchant till is required")),
-		validation.Field(&config.Password, 
+		validation.Field(&config.Password,
 			validation.Required.Error("password is required")),
-		validation.Field(&config.TimeoutSeconds, 
+		validation.Field(&config.TimeoutSeconds,
 			validation.Required.Error("timeout seconds is required"),
 			validation.Min(1).Error("timeout must be at least 1 second"),
 			validation.Max(300).Error("timeout must not exceed 300 seconds")),
+		validation.Field(&config.CallbackURL,
+			validation.Required.Error("callback URL is required"),
+			is.URL.Error("callback URL must be a valid URL")),
 	)
 }
 

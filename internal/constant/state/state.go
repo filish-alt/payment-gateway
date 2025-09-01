@@ -100,6 +100,7 @@ type AccountingParams struct {
 	AmharaBankCashInAccount string
 	ZemenBankCashInAccount  string
 	EtSwitchCashInAccount   string
+	AwashCashInAccount      string
 
 	// Liability 2000
 	MerchantsAccountParentID string
