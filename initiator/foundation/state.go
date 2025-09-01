@@ -11,8 +11,8 @@ import (
 	"paymentgateway/platform/asset"
 	"time"
 
+	"dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"github.com/spf13/viper"
-	 "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -43,6 +43,7 @@ type State struct {
 	ActivityLog            state.ActivityLogConfig
 	PartnerMerchantConfigs state.PartnerMerchantConfigs
 	AuthConfig             state.AuthConfig
+	AwashConfig            state.AwashConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -465,6 +466,18 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	merchantportalclient.KEY = viper.GetString("merchant_portal.secret_key")
 	merchantportalclient.BranchID = viper.GetString("merchant_portal.branch_id")
 	merchantportalclient.ProductID = viper.GetString("merchant_portal.product_id")
+	awashConfig := state.AwashConfig{
+		BaseURL:        viper.GetString("platforms.banks.awash.base_url"),
+		MerchantCode:   viper.GetString("platforms.banks.awash.merchant_code"),
+		MerchantTill:   viper.GetString("platforms.banks.awash.merchant_till"),
+		Password:       viper.GetString("platforms.banks.awash.password"),
+		TimeoutSeconds: viper.GetInt("platforms.banks.awash.timeout_seconds"),
+	}
+	if err := awashConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some awash configs",
+			zap.Error(err),
+		)
+	}
 
 	return State{
 		AuthDomains:      authDomains,
@@ -501,6 +514,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		},
 		PartnerMerchantConfigs: partnerMerchantConfigs,
 		AuthConfig:             authConfig,
+		AwashConfig:            awashConfig,
 	}
 }
 

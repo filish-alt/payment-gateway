@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/constant/state"
 
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/awash"
 	zemenbank "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
 	"github.com/google/uuid"
@@ -119,6 +120,17 @@ type Airtime interface {
 type SMS interface {
 	Send(context.Context, dto.Message) error
 }
+
+type Awash interface {
+	// MerchantCustomerDebitRequest initiates a debit request from bank to wallet
+	MerchantCustomerDebitRequest(ctx context.Context,
+		req awash.DebitRequest) (*awash.DebitResponse, error)
+	
+	// MerchantCustomerDebitStatus checks the status of a debit transaction
+	MerchantCustomerDebitStatus(ctx context.Context,
+		req awash.DebitStatusRequest) (*awash.DebitStatusResponse, error)
+}
+
 type PubSub interface {
 	SendMessage(ctx context.Context, eventMessage dto.PubSubEvent) (int64, error)
 	RegisterHandler(handler dto.ResponseHandler, eventType string)

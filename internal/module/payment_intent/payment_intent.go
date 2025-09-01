@@ -47,6 +47,7 @@ type paymentIntent struct {
 	callBack           storage.CallBack
 	httpClient         platform.HTTPClient
 	mpesaParams        state.MPesaConfig
+	awashPlatform      platform.Awash
 	// Biller
 	driver struct {
 		ShortCode   string
@@ -99,6 +100,7 @@ func Init(logger logit.Logger,
 	wallet storage.Wallet,
 	pgCallBackURL string,
 	portalCheckoutURL string,
+	awashPlatform platform.Awash,
 ) module.PaymentIntent {
 	return &paymentIntent{
 		logger:                   logger,
@@ -132,6 +134,7 @@ func Init(logger logit.Logger,
 		wallet:              wallet,
 		pgCallBackURL:       pgCallBackURL,
 		portalCheckoutURL:   portalCheckoutURL,
+		awashPlatform:       awashPlatform,
 	}
 }
 
