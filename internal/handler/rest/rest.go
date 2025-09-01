@@ -143,6 +143,7 @@ type PaymentIntent interface {
 	ConfirmPaymentIntentForWallet(c *gin.Context)
 	GetSplitDashboard(c *gin.Context)
 	CallBack(c *gin.Context)
+	AwashbankCallBackNotification(c *gin.Context)
 }
 
 type Asset interface {

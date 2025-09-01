@@ -2,9 +2,12 @@ package paymentintent
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/awash"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -79,29 +82,30 @@ func (p *paymentIntent) AwashbankCallBackNotification(ctx context.Context,
 		return nil
 	}
 
-	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.AwashBank)
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, constant.Awash)
 	if err != nil {
 		return err
 	}
 
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
-		PaymentMethodName:      constant.AwashBank,
+		PaymentMethodName:      constant.Awash,
 		UniqueRefNo:            param.TransactionID,
-		PaymentProviderAccount: p.accountingParams.AwashBankCashInAccount,
+		PaymentProviderAccount: p.accountingParams.AwashCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
-	if param.ReturnCode != "0" {
+	if param.ReturnCode != 0 {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.ReturnMessage
 	}
 
-	if _, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
+	_, Ok, err := p.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        pi.MerchantID,
 		PaymentMethodID:   paymentMethod.ID,
 		PaymentMethodName: paymentMethod.Name,
-	}); err != nil {
+	})
+	if err != nil {
 		return err
 	}
 
@@ -111,7 +115,7 @@ func (p *paymentIntent) AwashbankCallBackNotification(ctx context.Context,
 			return err
 		}
 
-		sc.MerchantProviderAccount = account.AwashBankAccountIn
+		sc.MerchantProviderAccount = account.AwashAccountIn
 	}
 
 	if _, err := p.webPaymentConfirmation(ctx, sc); err != nil {
@@ -126,7 +130,7 @@ func (p *paymentIntent) AwashbankWalletCallBackNotification(ctx context.Context,
 	pID uuid.UUID) error {
 	paymentIntent, err := p.userWalletPersistence.GetTopupPaymentIntentByID(ctx, pID)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	if paymentIntent.Status == constant.StatusSucceeded {
@@ -135,13 +139,13 @@ func (p *paymentIntent) AwashbankWalletCallBackNotification(ctx context.Context,
 
 	sc := dto.WebPaymentConfirmation{
 		PaymentID:              pID,
-		PaymentMethodName:      constant.AwashBank,
+		PaymentMethodName:      constant.Awash,
 		UniqueRefNo:            param.TransactionID,
-		PaymentProviderAccount: p.accountingParams.AwashBankCashInAccount,
+		PaymentProviderAccount: p.accountingParams.AwashCashInAccount,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
 	}
-	if param.ReturnCode != "0" {
+	if param.ReturnCode != 0 {
 		sc.PaymentSucceeded = constant.StatusBoolNO
 		sc.ReasonFailed = param.ReturnMessage
 	}

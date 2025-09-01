@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/airtime"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/awash"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/cbemobile"
 	zemenbankDto "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
@@ -272,6 +273,7 @@ type PaymentIntent interface {
 		req dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
 	CallBack(ctx context.Context, resp mp.ProductPaymentRequest) error
+	AwashbankCallBackNotification(ctx context.Context, param awash.CallbackPayload) error
 }
 
 type Asset interface {
