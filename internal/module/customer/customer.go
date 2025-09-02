@@ -401,6 +401,7 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 			transactions = append(transactions, *v.Transaction)
 			continue
 		}
+
 		merchantID, err := uuid.Parse(merchantIDStr)
 		if err != nil {
 			return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid merchant_id format")

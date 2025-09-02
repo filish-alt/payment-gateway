@@ -104,5 +104,5 @@ func InitPlatformMock(
 		Pubsub:  InitPubSubMock(redisClient, log.Named("pubsub-client")),
 		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
-		Awash:   InitAwash(httpClient, log.Named("awash"), state.AwashConfig)}
+		Awash:   InitAwashMock(httpClient, log.Named("awash"), state.AwashConfig)}
 }

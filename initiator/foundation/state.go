@@ -467,6 +467,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	merchantportalclient.KEY = viper.GetString("merchant_portal.secret_key")
 	merchantportalclient.BranchID = viper.GetString("merchant_portal.branch_id")
 	merchantportalclient.ProductID = viper.GetString("merchant_portal.product_id")
+
 	awashConfig := state.AwashConfig{
 		BaseURL:        viper.GetString("platforms.banks.awash.base_url"),
 		MerchantCode:   viper.GetString("platforms.banks.awash.merchant_code"),
