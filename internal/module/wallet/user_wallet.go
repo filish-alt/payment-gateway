@@ -72,6 +72,7 @@ func (w *wallet) Deposit(ctx context.Context,
 		constant.EnatBank: w.confirmPaymentWithEnatBank,
 		constant.Telebirr: w.confirmPaymentWithTeleBirr,
 		constant.MPesa:    w.confirmPaymentWithMpesa,
+		constant.Awash:    w.confirmPaymentWithAwash,
 	}
 
 	py, ok := method[paymentMethod.Name]
