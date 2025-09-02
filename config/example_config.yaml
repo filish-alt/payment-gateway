@@ -247,7 +247,7 @@ platforms:
       get_recurrent_report_path: /epg/rest/getRecurrentReport.do
       recurrence_type: MANUAL
     awash:
-      base_url: https://awashbank.com
+      payment_initiate_url: https://awashbank.com
       merchant_code: 0455
       merchant_till: TILL001122
       password: ridepass

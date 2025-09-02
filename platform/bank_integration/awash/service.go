@@ -49,7 +49,7 @@ func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 	resp, err := a.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		providerConfig.GetDebitRequestURL(),
+		providerConfig.PaymentInitiateURL,
 		"application/json",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")
@@ -133,7 +133,7 @@ func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 	resp, err := a.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		a.config.GetDebitStatusURL(),
+		a.config.PaymentInitiateURL,
 		"application/json",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")

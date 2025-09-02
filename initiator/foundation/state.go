@@ -469,12 +469,12 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	merchantportalclient.ProductID = viper.GetString("merchant_portal.product_id")
 
 	awashConfig := state.AwashConfig{
-		BaseURL:        viper.GetString("platforms.banks.awash.base_url"),
-		MerchantCode:   viper.GetString("platforms.banks.awash.merchant_code"),
-		MerchantTill:   viper.GetString("platforms.banks.awash.merchant_till"),
-		Password:       viper.GetString("platforms.banks.awash.password"),
-		TimeoutSeconds: viper.GetInt("platforms.banks.awash.timeout_seconds"),
-		CallbackURL:    viper.GetString("platforms.banks.awash.callback_url"),
+		PaymentInitiateURL: viper.GetString("platforms.banks.awash.payment initiate URL"),
+		MerchantCode:       viper.GetString("platforms.banks.awash.merchant_code"),
+		MerchantTill:       viper.GetString("platforms.banks.awash.merchant_till"),
+		Password:           viper.GetString("platforms.banks.awash.password"),
+		TimeoutSeconds:     viper.GetInt("platforms.banks.awash.timeout_seconds"),
+		CallbackURL:        viper.GetString("platforms.banks.awash.callback_url"),
 	}
 	if err := awashConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some awash configs",

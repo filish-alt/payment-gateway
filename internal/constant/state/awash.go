@@ -13,20 +13,20 @@ config models for Awash Bank Integration
 
 // AwashConfig represents the configuration for Awash bank integration
 type AwashConfig struct {
-	BaseURL        string `json:"base_url"`
-	MerchantCode   string `json:"merchant_code"`
-	MerchantTill   string `json:"merchant_till"`
-	Password       string `json:"password"`
-	TimeoutSeconds int    `json:"timeout_seconds"`
-	CallbackURL    string `json:"callback_url,omitempty"`
+	PaymentInitiateURL string `json:"payment_initiate_url"`
+	MerchantCode       string `json:"merchant_code"`
+	MerchantTill       string `json:"merchant_till"`
+	Password           string `json:"password"`
+	TimeoutSeconds     int    `json:"timeout_seconds"`
+	CallbackURL        string `json:"callback_url,omitempty"`
 }
 
 // Validate validates the AwashConfig
 func (config AwashConfig) Validate() error {
 	return validation.ValidateStruct(&config,
-		validation.Field(&config.BaseURL,
-			validation.Required.Error("base URL is required"),
-			is.URL.Error("base URL must be a valid URL")),
+		validation.Field(&config.PaymentInitiateURL,
+			validation.Required.Error("payment initiate URL is required"),
+			is.URL.Error("payment initiate URL must be a valid URL")),
 		validation.Field(&config.MerchantCode,
 			validation.Required.Error("merchant code is required")),
 		validation.Field(&config.MerchantTill,
@@ -41,14 +41,4 @@ func (config AwashConfig) Validate() error {
 			validation.Required.Error("callback URL is required"),
 			is.URL.Error("callback URL must be a valid URL")),
 	)
-}
-
-// GetDebitRequestURL returns the full URL for debit requests
-func (config AwashConfig) GetDebitRequestURL() string {
-	return config.BaseURL + "/MerchantRS/DebitRequest"
-}
-
-// GetDebitStatusURL returns the full URL for debit status checks
-func (config AwashConfig) GetDebitStatusURL() string {
-	return config.BaseURL + "/MerchantRS/DebitStatus"
 }
