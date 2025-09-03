@@ -9,7 +9,7 @@ Feature: Get Payment Link
             | sewasew multi media | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | 1234567890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
         And a payment link exists in the system
             | title         | description           | amount | customer_phone | customer_name | customer_email    | expires_at              | is_product_based  |   link_url               |  code  |
-            | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2025-08-28T23:59:59Z    |   YES             | https://example.com/link |  PAY123   |
+            | Invoice #123  | Payment for services  | 100.50 | +251912345678  | John Doe      | john@example.com  | 2055-08-28T23:59:59Z    |   YES             | https://example.com/link |  PAY123   |
 
     @success
     Scenario: Merchant gets payment link by ID
