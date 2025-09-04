@@ -169,7 +169,6 @@ func (s *userSubscription) handleUserDomain(ctx context.Context, param *pagewave
 		param.Filter = pagewave.CreateFilter("customer_phone_number", "=", parsedPhone)
 	}
 
-
 	return nil
 }
 
@@ -189,7 +188,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 				string(constant.StatusProcessing),
-				string(constant.StatusCancelled),
+				string(constant.StatusCanceled),
 				string(constant.StatusPassDue),
 			},
 			DBName: "us.status",
@@ -201,7 +200,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
 				string(constant.StatusInactive),
 				string(constant.StatusPending),
 				string(constant.StatusProcessing),
-				string(constant.StatusCancelled),
+				string(constant.StatusCanceled),
 			},
 			DBName: "uspm.status",
 		},
@@ -416,6 +415,32 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	if err != nil {
 		return nil, err
 	}
+
+	pm, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+	if err != nil {
+		return &sc.Payment, err
+	}
+
+	//check if transaction already exist
+	exist, err := s.paymentIntent.CheckTransactionExists(ctx, sc.UniqueRefNo, pm.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if exist {
+		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
+		s.logger.Error(ctx,
+			"transaction already exist",
+			zap.Error(err),
+			zap.String("user_subscription_id", us.ID.String()),
+			zap.String("user_subscription_payment_method_id", uspm.ID.String()),
+
+			zap.String("bill_ref_no", sc.UniqueRefNo),
+		)
+
+		return nil, err
+	}
+
 	// failure payment path
 	if sc.PaymentSucceeded != constant.StatusBoolYes { //nolint:nestif
 		p, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -440,11 +465,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			}
 		}
 
-		pm, err := s.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
-		if err != nil {
-			return p, err
-		}
-
 		if pm.RequirePaymentInitiation == constant.StatusBoolYes {
 			if err := s.updateRetryMechanismAfterFailure(ctx, uspm.FailedAttempts, uspm.ID, sc.ReasonFailed); err != nil {
 				return nil, err
@@ -453,28 +473,6 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 		// Todo: send failed callback
 		return p, nil
-	}
-
-	//check if transaction already exist
-	exist, err := s.paymentIntent.CheckTransactionExists(ctx, dto.CreateTransaction{
-		ProviderTransID: sc.UniqueRefNo,
-		PaymentMethodID: uspm.PaymentMethodID,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	if exist {
-		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
-		s.logger.Error(ctx,
-			"transaction already exist",
-			zap.Error(err),
-			zap.String("user_subscription_id", us.ID.String()),
-			zap.String("user_subscription_payment_method_id", uspm.ID.String()),
-			zap.String("bill_ref_no", sc.UniqueRefNo),
-		)
-
-		return nil, err
 	}
 
 	// check if the customer have active subscription with the same productID
@@ -512,9 +510,12 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 	}
 
-	paymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     sc.Payment.ID,
-		Status: constant.StatusAccountingTransactionPending,
+	intent, err := s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:              sc.Payment.ID,
+		Status:          constant.StatusAccountingTransactionPending,
+		ProviderTransID: sc.UniqueRefNo,
+		PaymentMethodID: uspm.PaymentMethodID,
+		TransTime:       sc.TransTime,
 	})
 	if err != nil {
 		return nil, err
@@ -531,7 +532,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
-			ID:              paymentIntent.UserSubscriptionMethodID,
+			ID:              intent.UserSubscriptionMethodID,
 			Status:          constant.StatusActive,
 			TotalCyclesPaid: uspm.TotalCyclesPaid + 1,
 			FailedAttempts:  &failedAttempts,
@@ -612,21 +613,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	config, err := s.config.GetConfigByVersion(ctx, paymentIntent.ConfigVersion)
-	if err != nil {
-		return nil, err
-	}
-
-	//make local the transaction
-	trx, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
-		ProviderTransID: sc.UniqueRefNo,
-		Amount:          paymentIntent.Amount,
-		CustomerID:      us.Customer.ID,
-		PaymentID:       paymentIntent.ID,
-		PaymentMethodID: uspm.PaymentMethodID,
-		TransTime:       sc.TransTime,
-		Status:          constant.StatusAccountingTransactionPending,
-	})
+	config, err := s.config.GetConfigByVersion(ctx, intent.ConfigVersion)
 	if err != nil {
 		return nil, err
 	}
@@ -646,134 +633,35 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		}
 	}
 
-	amount := paymentIntent.Amount.Sub(discountValue)
-	ledgers := []accounting_client.Ledgers{}
+	amount := intent.Amount.Sub(discountValue)
 
-	serviceFee := config.ServiceFee
-	if !merchant.ServiceFee.IsZero() {
-		serviceFee = merchant.ServiceFee
-	}
+	var ledgers []accounting_client.Ledgers
 
-	ProviderCut := amount.
-		Mul(sc.Payment.ProviderCut.
-			Div(decimal.NewFromFloat(100))).Round(4)
 	//Ledgers
 	if !custom || sc.MerchantProviderAccount == sc.PaymentProviderAccount {
-		cash := amount.Sub(ProviderCut)
-
-		Vat := amount.
-			Mul(serviceFee.
-				Div(decimal.NewFromFloat(100))).
-			Mul(config.Vat.
-				Div(decimal.NewFromFloat(100))).Round(4)
-		// this service fee does not include vat
-		serviceFee := amount.
-			Mul(serviceFee.
-				Div(decimal.NewFromFloat(100))).Sub(Vat).Round(4)
-		MerchantPayment := amount.Sub(serviceFee).Sub(Vat)
-
-		wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, merchant.ID)
-		if err != nil {
-			return nil, err
-		}
-
-		ledgers = append(ledgers, []accounting_client.Ledgers{
-			{
-				AccountID:            sc.PaymentProviderAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               cash,
-			},
-			{
-				AccountID:            s.accountingParams.OperationalCost,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               ProviderCut,
-			},
-			{
-				AccountID:            wallet.WalletID,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               MerchantPayment,
-			},
-			{
-				AccountID:            s.accountingParams.ServiceCharge,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               serviceFee,
-			},
-			{
-				AccountID:            s.accountingParams.VatAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               Vat,
-			},
-		}...)
+		ledgers, err = s.generateStandardLedgers(ctx, amount, *config, *merchant, sc)
 	} else {
-		account, _, err := s.accounting.GetAccount(ctx, merchant.ID, "")
-		if err != nil {
-			return nil, err
-		}
-
-		cash := amount.Sub(discountValue)
-		Vat := amount.Sub(discountValue).
-			Mul(serviceFee.
-				Div(decimal.NewFromFloat(100))).
-			Mul(config.Vat.
-				Div(decimal.NewFromFloat(100)))
-		// this service fee does not include vat
-		serviceFee := amount.Sub(discountValue).
-			Mul(serviceFee.
-				Div(decimal.NewFromFloat(100))).Sub(Vat)
-		ledgers = append(ledgers, []accounting_client.Ledgers{
-			{
-				AccountID:            sc.MerchantProviderAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               cash.Sub(ProviderCut),
-			},
-			{
-				AccountID:            account.MerchantRevenue,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               cash,
-			},
-			{
-				AccountID:            account.OperationalCostAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               serviceFee.Add(Vat).Add(ProviderCut),
-			},
-			{
-				AccountID:            account.PgPayable,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               serviceFee.Add(Vat),
-			},
-			// PG Side
-			{
-				AccountID:            s.accountingParams.ReceivableAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
-				Amount:               serviceFee.Add(Vat),
-			},
-			{
-				AccountID:            s.accountingParams.ServiceChargeCustom,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               serviceFee,
-			},
-			{
-				AccountID:            s.accountingParams.VatAccount,
-				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
-				Amount:               Vat,
-			},
-		}...)
+		ledgers, err = s.generateCustomLedgers(ctx, amount, *config, *merchant, sc)
 	}
 
-	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+	if err != nil {
+		return nil, err
+	}
+
+	accResp, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
-			ProductPaymentID:       paymentIntent.ID.String(),
+			ProductPaymentID:       intent.ID.String(),
 			Note:                   us.Price.Description,
-			PaymentReferenceNumber: trx.ID.String(),
+			PaymentReferenceNumber: sc.UniqueRefNo,
 			Detail: map[string]interface{}{
 				"customer_id":                 us.Customer.ID,
 				"customer_phone":              us.Customer.PhoneNumber,
 				"user_subscription_id":        us.ID,
 				"merchant_id":                 merchant.ID,
-				"amount":                      paymentIntent.Amount,
+				"amount":                      intent.Amount,
 				"subscription_payment_method": uspm.ID,
-				"payment_intent_id":           paymentIntent.ID,
+				"payment_intent_id":           intent.ID,
 				"payment_method_type":         sc.PaymentMethodName,
 				"id":                          us.ID,
 				"type":                        constant.PaymentTypeRecurring,
@@ -788,42 +676,176 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 		return nil, err
 	}
 
-	_, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:               trx.ID,
+	intent, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:               intent.ID,
 		Status:           constant.StatusSucceeded,
-		AccTransactionID: accTransaction.Data.Transaction.ID,
+		AccTransactionID: accResp.Data.Transaction.ID,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	paymentIntent, err = s.paymentIntent.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     paymentIntent.ID,
-		Status: constant.StatusSucceeded,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	cbs := s.TranslateSubscriptionPaymentStatus(paymentIntent, us)
+	cbs := s.TranslateSubscriptionPaymentStatus(intent, us)
 	if err := s.HandleSubscriptionCallback(ctx, dto.CreateCallbackParams{
-		URL:                paymentIntent.CallBackURL,
+		URL:                intent.CallBackURL,
 		Method:             constant.MethodPost,
-		PaymentType:        paymentIntent.PaymentType,
+		PaymentType:        intent.PaymentType,
 		Status:             constant.StatusProcessing,
 		CallBackAction:     cbs.Type,
 		Source:             cbs.Source,
-		MerchantID:         paymentIntent.MerchantID,
-		PaymentIntentID:    paymentIntent.ID,
+		MerchantID:         intent.MerchantID,
+		PaymentIntentID:    intent.ID,
 		UserSubscriptionID: us.ID,
 		PaymentProvider:    sc.PaymentMethodName,
-		TransactionID:      trx.ID,
 		Locked:             constant.StatusBoolNO,
-	}, paymentIntent); err != nil {
+	}, intent); err != nil {
 		return nil, err
 	}
 
-	return paymentIntent, nil
+	return intent, nil
+}
+
+func (s *userSubscription) generateStandardLedgers(ctx context.Context,
+	amount decimal.Decimal,
+	config dto.Config,
+	merchant dto.Merchant,
+	sc dto.SubscriptionPaymentConfirmation,
+) ([]accounting_client.Ledgers, error) {
+	fb, err := s.Compute(amount, config, merchant, sc.Payment.ProviderCut)
+	if err != nil {
+		return nil, err
+	}
+
+	cash := amount.Sub(fb.ProviderCut)
+	Vat := fb.Vat
+	serviceFee := fb.ServiceFee
+	MerchantPayment := fb.NetToMerchant
+	ProviderCut := fb.ProviderCut
+
+	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, merchant.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return []accounting_client.Ledgers{
+		{
+			AccountID:            sc.PaymentProviderAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               cash,
+		},
+		{
+			AccountID:            s.accountingParams.OperationalCost,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               ProviderCut,
+		},
+		{
+			AccountID:            wallet.WalletID,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               MerchantPayment,
+		},
+		{
+			AccountID:            s.accountingParams.ServiceCharge,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               serviceFee,
+		},
+		{
+			AccountID:            s.accountingParams.VatAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               Vat,
+		},
+	}, nil
+}
+
+func (s *userSubscription) generateCustomLedgers(ctx context.Context,
+	amount decimal.Decimal,
+	config dto.Config,
+	merchant dto.Merchant,
+	sc dto.SubscriptionPaymentConfirmation,
+) ([]accounting_client.Ledgers, error) {
+	account, _, err := s.accounting.GetAccount(ctx, merchant.ID, "")
+	if err != nil {
+		return nil, err
+	}
+
+	fb, err := s.Compute(amount, config, merchant, sc.Payment.ProviderCut)
+	if err != nil {
+		return nil, err
+	}
+
+	Vat := fb.Vat
+	serviceFee := fb.ServiceFee
+	ProviderCut := fb.ProviderCut
+
+	return []accounting_client.Ledgers{
+		{
+			AccountID:            sc.MerchantProviderAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               amount.Sub(ProviderCut),
+		},
+		{
+			AccountID:            account.MerchantRevenue,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               amount,
+		},
+		{
+			AccountID:            account.OperationalCostAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               serviceFee.Add(Vat).Add(ProviderCut),
+		},
+		{
+			AccountID:            account.PgPayable,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               serviceFee.Add(Vat),
+		},
+		// PG Side
+		{
+			AccountID:            s.accountingParams.ReceivableAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+			Amount:               serviceFee.Add(Vat),
+		},
+		{
+			AccountID:            s.accountingParams.ServiceChargeCustom,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               serviceFee,
+		},
+		{
+			AccountID:            s.accountingParams.VatAccount,
+			CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+			Amount:               Vat,
+		},
+	}, nil
+}
+
+func (s *userSubscription) Compute(
+	amount decimal.Decimal,
+	cfg dto.Config,
+	merchant dto.Merchant,
+	providerCutPct decimal.Decimal,
+) (FeeBreakdown, error) {
+	serviceFeePct := cfg.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFeePct = merchant.ServiceFee
+	}
+
+	providerCut := amount.Mul(providerCutPct.Div(decimal.NewFromFloat(100))).Round(4)
+	vat := amount.Mul(serviceFeePct.Div(decimal.NewFromFloat(100))).Mul(cfg.Vat.Div(decimal.NewFromFloat(100))).Round(4)
+	serviceFee := amount.Mul(serviceFeePct.Div(decimal.NewFromFloat(100))).Sub(vat).Round(4)
+	netToMerchant := amount.Sub(serviceFee).Sub(vat)
+
+	return FeeBreakdown{
+		NetToMerchant: netToMerchant,
+		ServiceFee:    serviceFee,
+		Vat:           vat,
+		ProviderCut:   providerCut,
+	}, nil
+}
+
+// FeeBreakdown is a normalized breakdown of fees.
+type FeeBreakdown struct {
+	NetToMerchant decimal.Decimal
+	ServiceFee    decimal.Decimal
+	Vat           decimal.Decimal
+	ProviderCut   decimal.Decimal
 }
 
 func (s *userSubscription) WsMessage(ctx context.Context, sc dto.UserSubscription) error {
@@ -1041,7 +1063,7 @@ func (s *userSubscription) TranslateSubscriptionStatus(
 	case constant.StatusPassDue:
 		sr.Type = string(constant.FailedToRenewSubscription)
 		sr.Source = string(constant.SubscriptionSuspended)
-	case constant.StatusCancelled:
+	case constant.StatusCanceled:
 		sr.Type = string(constant.UserSubscriptionCancelled)
 		sr.Source = string(constant.SubscriptionCancelled)
 	}

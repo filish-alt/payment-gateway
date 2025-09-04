@@ -933,6 +933,7 @@ func (w *walletSubscriptionInitialTest) thePaymentIntentShouldBeReverted() error
 		// No payment intents found - this is acceptable for early failures
 		w.Logger.Info(context.Background(),
 			"No payment intents found for failed subscription - this is expected for early failures")
+
 		return nil
 	}
 
@@ -960,7 +961,6 @@ func (w *walletSubscriptionInitialTest) theCustomerAlreadyHasAnActiveWalletSubsc
 		"NO",
 		time.Now(),
 		w.userSubscription.ID.String())
-
 	if err != nil {
 		return err
 	}

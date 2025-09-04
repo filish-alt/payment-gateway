@@ -332,7 +332,6 @@ func (t *telebirrCallBack) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"branch_id":              t.payment.BranchID,
 			"customer_id":            cID,
 			"merchant_id":            t.merchant.ID,
-			"split_bill":             t.payment.SplitBill,
 			"status":                 constant.StatusProcessing,
 			"bill_ref_no":            t.payment.BillRefNO,
 			"description":            t.payment.Description,
@@ -378,7 +377,7 @@ func (t *telebirrCallBack) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.thePaymentIntentStatusShouldBeSuccededAndTransactionMustBeCompleted)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
-			[]string{"transactions",
+			[]string{
 				"payment_intents",
 				"currencies",
 				"branches",

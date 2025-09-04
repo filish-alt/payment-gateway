@@ -35,7 +35,7 @@ func (q *PersistenceDB) GetAllCurrencies(ctx context.Context,
 		Alias: "cr",
 	}, nil, filter)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}

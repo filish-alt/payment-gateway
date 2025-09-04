@@ -25,15 +25,15 @@ import (
 
 type getPaymentLinkTest struct {
 	test.Instance
-	apiTest     src.ApiTest
-	pgxSeeder   seed.DB
-	createtLink dto.CreatePaymentLinkInput
-	paymentLink dto.PaymentLink
-	merchant    dto.Merchant
-	currency    dto.Currency
-	branch      dto.Branch
-	user        map[string]any
-	acc         string
+	apiTest       src.ApiTest
+	pgxSeeder     seed.DB
+	createtLinkID uuid.UUID
+	paymentLink   dto.PaymentLink
+	merchant      dto.Merchant
+	currency      dto.Currency
+	branch        dto.Branch
+	user          map[string]any
+	acc           string
 }
 
 func TestGetPaymentLink(t *testing.T) {
@@ -74,6 +74,7 @@ func (p *getPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *god
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -102,15 +103,16 @@ func (p *getPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *god
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -133,15 +135,16 @@ func (p *getPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *god
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
-
 	if err != nil {
 		p.Instance.Logger.Named("Create payment link Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -154,36 +157,39 @@ func (p *getPaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLink *godog.Ta
 		return err
 	}
 
-	pl := dto.CreatePaymentLinkInput{}
+	pl := dto.CreatePaymentLink{}
 
 	err = json.Unmarshal([]byte(body), &pl)
 	if err != nil {
 		return err
 	}
 
-	pl.ID = uuid.New()
+	pl.IsProductBased = constant.StatusBoolNO
+	if len(pl.Items) > 0 {
+		pl.IsProductBased = constant.StatusBoolYes
+	}
 
-	err = p.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "payment_links",
-		PrimaryKeyName: "id",
-		Data: map[string]interface{}{
-			"id":               pl.ID,
-			"merchant_id":      p.merchant.ID,
-			"title":            pl.Title,
-			"description":      pl.Description,
-			"total_amount":     pl.TotalAmount,
-			"currency_id":      p.currency.ID,
-			"customer_name":    pl.CustomerName,
-			"customer_email":   pl.CustomerEmail,
-			"expires_at":       pl.ExpiresAt,
-			"is_product_based": pl.IsProductBased,
-			"link_url":         pl.LinkURL,
-			"code":             pl.Code,
-		},
+	rec, err := p.PersistDB.CreatePaymentLink(context.Background(), db.CreatePaymentLinkParams{
+		MerchantID:     p.merchant.ID,
+		Title:          pl.Title,
+		Description:    sql.StringOrNull(pl.Description),
+		TotalAmount:    sql.DecimalOrNull(pl.TotalAmount),
+		CurrencyID:     p.currency.ID,
+		CustomerName:   sql.StringOrNull(pl.CustomerName),
+		CustomerEmail:  sql.StringOrNull(pl.CustomerEmail),
+		CustomerPhone:  sql.StringOrNull(pl.CustomerPhone),
+		ExpiresAt:      sql.TimeOrNullpntr(pl.ExpiresAt),
+		IsProductBased: db.StatusBool(pl.IsProductBased),
+		LinkUrl:        pl.LinkURL,
+		Code:           pl.Code,
+		WalletID:       sql.UUIDOrNull(pl.WalletID),
+		MaxUsage:       sql.Int64OrNull(pl.MaxUsage),
 	})
 	if err != nil {
 		return err
 	}
+
+	p.createtLinkID = rec.ID
 
 	productID := uuid.New()
 
@@ -209,7 +215,7 @@ func (p *getPaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLink *godog.Ta
 			TableName:      "payment_link_products",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"payment_link_id":         pl.ID,
+				"payment_link_id":         p.createtLinkID.ID,
 				"product_id":              item.ProductID,
 				"merchant_quantity":       item.Quantity,
 				"allow_customer_quantity": item.CustomerCanAdjust,
@@ -222,13 +228,11 @@ func (p *getPaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLink *godog.Ta
 		}
 	}
 
-	p.createtLink = pl
-
 	return nil
 }
 
 func (p *getPaymentLinkTest) iSendARequestToGetPaymentLinkByID() error {
-	p.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payment-links/%s", p.merchant.ID, p.createtLink.ID)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payment-links/%s", p.merchant.ID, p.createtLinkID)
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()

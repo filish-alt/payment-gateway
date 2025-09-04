@@ -26,7 +26,7 @@ func (q *PersistenceDB) GetAllPaymentMethods(ctx context.Context,
 		"updated_at",
 	}, "payment_methods", filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}

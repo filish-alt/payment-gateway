@@ -36,7 +36,6 @@ func (maker *tokenMaker) VerifyJwtToken(signingMethod jwt.SigningMethod, token s
 			return nil, fmt.Errorf("unsupported signing method: %v", t.Header["alg"])
 		}
 	})
-
 	if err != nil {
 		return false, claims
 	}

@@ -41,7 +41,7 @@ func INIT(persistence storage.Discount,
 
 func (d *discount) CreateDiscounts(ctx context.Context,
 	mID string, req dto.CreateDiscountParams) (*dto.Discount, error) {
-	if err := validation.Validate(req); err != nil {
+	if err := req.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		d.logger.Error(ctx,
 			"Invalid Input", zap.Error(err), zap.String("merchant-id", mID))

@@ -104,6 +104,24 @@ func (s *userSubscription) ConfirmCallBack(
 		return nil, err
 	}
 
+	//check if transaction already exist
+	exist, err := s.paymentIntent.CheckTransactionExists(ctx, param.BillRefNo, paymentMethod.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if exist {
+		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
+		s.logger.Error(ctx,
+			"transaction already exist",
+			zap.Error(err),
+			zap.String("user_subscription_id", subscription.ID.String()),
+			zap.String("bill_ref_no", param.BillRefNo),
+		)
+
+		return nil, err
+	}
+
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		Status:                   constant.StatusProcessing,
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -181,7 +199,7 @@ func (s *userSubscription) enatBankCancelUserSubscription(
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     uspm.ID,
-			Status: constant.StatusCancelled,
+			Status: constant.StatusCanceled,
 		}); err != nil {
 		return err
 	}

@@ -121,18 +121,38 @@ func (p *paymentlink) CreatePaymentLink(ctx context.Context, id string,
 		}
 	}
 
-	if input.IsProductBased == constant.StatusBoolYes {
+	isProductBased := constant.StatusBoolNO
+
+	if len(input.Items) > 0 {
 		totalAmount, err := p.calculateTotalAmount(ctx, input.Items, mID)
 		if err != nil {
 			return nil, err
 		}
 
+		isProductBased = constant.StatusBoolYes
 		input.TotalAmount = totalAmount
 	}
 
-	input.LinkURL = fmt.Sprintf("%s/%s", p.paymentURL, shortCode)
-
-	paymentLink, err := p.paymentLinkStorage.CreatePaymentLink(ctx, mID, input)
+	paymentLink, err := p.paymentLinkStorage.CreatePaymentLink(ctx, mID, dto.CreatePaymentLink{
+		MerchantID:        mID,
+		Code:              shortCode,
+		LinkURL:           fmt.Sprintf("%s/%s", p.paymentURL, shortCode),
+		Title:             input.Title,
+		Description:       input.Description,
+		IsProductBased:    isProductBased,
+		CurrencyID:        input.CurrencyID,
+		CustomerPhone:     input.CustomerPhone,
+		CustomerName:      input.CustomerName,
+		CustomerEmail:     input.CustomerEmail,
+		PaymentMethodList: input.PaymentMethodList,
+		CallBackURL:       input.CallBackURL,
+		ReturnURL:         input.ReturnURL,
+		WalletID:          input.WalletID,
+		ExpiresAt:         input.ExpiresAt,
+		Items:             input.Items,
+		MaxUsage:          input.MaxUsage,
+		TotalAmount:       input.TotalAmount,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -226,6 +246,7 @@ func (p *paymentlink) ValidatePaymentLink(ctx context.Context,
 		if err != nil {
 			p.log.Error(ctx, "failed to count successful payments for payment link",
 				zap.String("payment-link-id", link.ID.String()), zap.Error(err))
+
 			return errors.ErrInternalServerError.Wrap(err, "unable to validate payment link usage")
 		}
 
@@ -330,23 +351,22 @@ func (p *paymentlink) InitiatePaymentFromLink(
 	}
 
 	paymentIntent, err := p.paymentIntentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ThirdPartyPaymentID: "",
-		PaymentType:         constant.PaymentTypeOneTime,
-		Status:              constant.StatusPending,
-		Amount:              paymentLink.PaymentLink.TotalAmount,
-		CallBackURL:         paymentLink.PaymentLink.Merchant.CallbackURL,
-		ReturnURL:           paymentLink.PaymentLink.Merchant.ReturnURL,
-		MerchantID:          paymentLink.PaymentLink.MerchantID,
-		Description:         paymentLink.PaymentLink.Description,
-		BillRefNO:           utils.GenerateCustomRandomString(utils.SmallLetters+utils.Digits, 8),
-		SplitBill:           constant.StatusBoolNO,
-		CurrencyID:          paymentLink.PaymentLink.CurrencyID,
-		CustomerID:          customer.ID,
-		PaymentMethodList:   paymentLink.PaymentLink.PaymentMethodList,
-		ConfigVersion:       config.Version,
-		WalletID:            wallet.ID,
-		PaymentLinkID:       paymentLink.PaymentLink.ID,
-		Channel:             constant.LinkPayment,
+		PaymentType:       constant.PaymentTypeOneTime,
+		Status:            constant.StatusPending,
+		Amount:            paymentLink.PaymentLink.TotalAmount,
+		CallBackURL:       paymentLink.PaymentLink.Merchant.CallbackURL,
+		ReturnURL:         paymentLink.PaymentLink.Merchant.ReturnURL,
+		MerchantID:        paymentLink.PaymentLink.MerchantID,
+		Description:       paymentLink.PaymentLink.Description,
+		BillRefNO:         utils.GenerateCustomRandomString(utils.SmallLetters+utils.Digits, 8),
+		CurrencyID:        paymentLink.PaymentLink.CurrencyID,
+		CustomerID:        customer.ID,
+		PaymentMethodList: paymentLink.PaymentLink.PaymentMethodList,
+		ConfigVersion:     config.Version,
+		WalletID:          wallet.ID,
+		PaymentLinkID:     paymentLink.PaymentLink.ID,
+		Channel:           constant.LinkPayment,
+		SplitBill:         constant.StatusBoolNO,
 	})
 	if err != nil {
 		err = errors.ErrInternalServerError.Wrap(err, "unable to create payment intent")
@@ -498,7 +518,6 @@ func (p *paymentlink) GetPaymentLinksByMerchant(
 		},
 		PerPage: 10,
 	})
-
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
 		p.log.Error(ctx, "invalid field provided for filter param", zap.Error(err))

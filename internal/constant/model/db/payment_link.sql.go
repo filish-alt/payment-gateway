@@ -68,14 +68,13 @@ INSERT INTO payment_links (
     customer_phone,
     customer_name,
     customer_email,
-    status,
     max_usage, 
     total_amount,
     payment_method_list,
     is_product_based,
     wallet_id
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 RETURNING id, merchant_id, wallet_id, title, link_url, status, expires_at, description, currency_id, customer_phone, customer_name, customer_email, payment_method_list, is_product_based, created_at, updated_at, deleted_at, total_amount, max_usage, code
 `
 
@@ -90,7 +89,6 @@ type CreatePaymentLinkParams struct {
 	CustomerPhone     sql.NullString
 	CustomerName      sql.NullString
 	CustomerEmail     sql.NullString
-	Status            Status
 	MaxUsage          sql.NullInt64
 	TotalAmount       decimal.NullDecimal
 	PaymentMethodList []uuid.UUID
@@ -110,7 +108,6 @@ func (q *Queries) CreatePaymentLink(ctx context.Context, arg CreatePaymentLinkPa
 		arg.CustomerPhone,
 		arg.CustomerName,
 		arg.CustomerEmail,
-		arg.Status,
 		arg.MaxUsage,
 		arg.TotalAmount,
 		arg.PaymentMethodList,
@@ -181,6 +178,7 @@ SELECT
     pl.updated_at, 
     pl.deleted_at,
     pl.max_usage,
+    pl.is_product_based,
     pl.total_amount,
     json_build_object(
         'id', m.id, 
@@ -239,6 +237,7 @@ type GetPaymentLinkByIDRow struct {
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
 	MaxUsage          sql.NullInt64
+	IsProductBased    StatusBool
 	TotalAmount       decimal.NullDecimal
 	Merchant          pgtype.JSON
 	Currency          pgtype.JSON
@@ -267,6 +266,7 @@ func (q *Queries) GetPaymentLinkByID(ctx context.Context, arg GetPaymentLinkByID
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.MaxUsage,
+		&i.IsProductBased,
 		&i.TotalAmount,
 		&i.Merchant,
 		&i.Currency,
@@ -294,6 +294,7 @@ SELECT
     pl.created_at, 
     pl.updated_at, 
     pl.deleted_at,
+    pl.is_product_based,
     pl.max_usage,
     pl.total_amount,
     json_build_object(
@@ -347,6 +348,7 @@ type GetPaymentLinkByShortCodeRow struct {
 	CreatedAt         sql.NullTime
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
+	IsProductBased    StatusBool
 	MaxUsage          sql.NullInt64
 	TotalAmount       decimal.NullDecimal
 	Merchant          pgtype.JSON
@@ -375,6 +377,7 @@ func (q *Queries) GetPaymentLinkByShortCode(ctx context.Context, code string) (G
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.IsProductBased,
 		&i.MaxUsage,
 		&i.TotalAmount,
 		&i.Merchant,

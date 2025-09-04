@@ -930,7 +930,6 @@ func (a *authMiddleware) SessionTimeoutCheck() gin.HandlerFunc {
 			}
 		}
 
-		// Continue processing if session is valid
 		c.Next()
 	}
 }

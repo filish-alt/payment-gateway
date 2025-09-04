@@ -240,7 +240,7 @@ ORDER BY period
 
 type GetSplitGraphDataParams struct {
 	GroupBy    interface{}
-	MerchantID uuid.UUID
+	MerchantID uuid.NullUUID
 	StartDate  time.Time
 	EndDate    time.Time
 }

@@ -132,6 +132,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		if eventPtr.Type == "ephemeral" {
 			p.logger.Debug(ctx, "bypassing ephemeral key expiration",
 				zap.String("key", msg.Payload))
+
 			return
 		}
 

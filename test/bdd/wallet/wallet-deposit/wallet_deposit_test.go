@@ -89,7 +89,7 @@ func (w *walletDepositTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	// Clean up after each scenario
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := w.PersistDB.TruncateTable(context.Background(), w.Logger,
-			[]string{"users", "currencies", "payment_methods", "topup_payment_intents"})
+			[]string{"users", "currencies", "payment_methods", "payment_intents"})
 		if err != nil {
 			w.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
@@ -123,6 +123,7 @@ func (w *walletDepositTest) theCurrencyExistInTheSystem(currency string) error {
 	if err != nil {
 		w.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -141,6 +142,7 @@ func (w *walletDepositTest) theFollowingPaymentMethodsAreAvailable(paymentMethod
 
 	for i, pm := range w.paymentMethods {
 		w.paymentMethods[i].ID = uuid.New()
+
 		err = w.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_methods",
 			PrimaryKeyName: "id",
@@ -156,10 +158,10 @@ func (w *walletDepositTest) theFollowingPaymentMethodsAreAvailable(paymentMethod
 				"payout_support":    constant.StatusBool(pm.PayoutSupport),
 			},
 		})
-
 		if err != nil {
 			w.Logger.Error(context.Background(),
 				"error unable to seed test payment method", zap.Error(err))
+
 			return err
 		}
 	}
@@ -213,6 +215,7 @@ func (w *walletDepositTest) iHaveFilledTheWalletDepositFormWith(deposit *godog.T
 	for _, pm := range w.paymentMethods {
 		if pm.Name == constant.PaymentProvider(w.depositForm.PaymentMethod) {
 			pmID = pm.ID
+			break
 		}
 	}
 
@@ -267,7 +270,7 @@ func (w *walletDepositTest) thePaymentStatusShouldBeSetTo(expectedStatus string)
 	}
 
 	rows, err := w.Conn.Query(context.Background(),
-		`select status from topup_payment_intents where user_id=$1 LIMIT 1`,
+		`select status from payment_intents where payer_user_id=$1 AND payment_type='TOPUP' ORDER BY created_at DESC LIMIT 1`,
 		userID)
 	if err != nil {
 		return err

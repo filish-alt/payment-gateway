@@ -285,14 +285,14 @@ func (u *userSubscription) etSwitchCancelUserSubscription(
 	if _, err = u.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     uspm.ID,
-			Status: constant.StatusCancelled,
+			Status: constant.StatusCanceled,
 		}); err != nil {
 		return err
 	}
 
 	_, err = u.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 		ID:     mandate.ID,
-		Status: constant.StatusCancelled,
+		Status: constant.StatusCanceled,
 	})
 
 	return err

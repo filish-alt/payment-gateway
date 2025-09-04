@@ -153,6 +153,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 					zap.String("key", lockKey), zap.Error(err))
 			}
 		}()
+
 		p.logger.Info(ctx, "processing key expiration",
 			zap.String("key", msg.Payload),
 			zap.String("channel", msg.Channel),
@@ -173,6 +174,7 @@ func (p *pubsub) handleMessage(msg *goredislib.Message) {
 		if eventPtr.Type == "ephemeral" {
 			p.logger.Debug(ctx, "bypassing ephemeral key expiration",
 				zap.String("key", msg.Payload))
+
 			return
 		}
 

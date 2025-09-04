@@ -328,7 +328,6 @@ func (p *confirmWalletPaymentTest) iHaveFilledInTheWalletPaymentRequestWithTheFo
 			"branch_id":              p.payment.BranchID,
 			"customer_id":            cID,
 			"merchant_id":            p.merchant.ID,
-			"split_bill":             p.payment.SplitBill,
 			"status":                 constant.StatusPending,
 			"bill_ref_no":            p.payment.BillRefNO,
 			"description":            p.payment.Description,

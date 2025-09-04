@@ -439,7 +439,7 @@ func (t *TestAirtimeSubscription) InitializeScenario(ctx *godog.ScenarioContext)
 		t.theUserSubscriptionStatusCouldBeACTIVE)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
-			[]string{"user_mandate", "merchant_keys", "transactions", "payment_intents", "user_subscription_payment_methods",
+			[]string{"user_mandate", "merchant_keys", "payment_intents", "user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
 			t.Logger.Error(ctx, "error while truncating tables")

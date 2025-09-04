@@ -276,9 +276,20 @@ func (u *Users) GetUserBiometricData(ctx context.Context, ssoID string) (*dto.Bi
 func (u *Users) GetUserByID(ctx context.Context, ssoID string) (*dto.UserDetail, error) {
 	userWithInfo, err := u.db.GetUserByID(ctx, ssoID)
 	if err != nil {
-		u.logger.Error(ctx, "failed to get enriched user from persistence layer",
-			zap.Error(err),
-			zap.String("sso-id", ssoID))
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			u.logger.Error(ctx,
+				"user not found",
+				zap.String("user-id", ssoID),
+			)
+
+			return nil, errors.ErrNoRecordFound.Wrap(err, "user not found")
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get the user")
+		u.logger.Error(ctx,
+			"unable to get the user",
+			zap.String("user-sso-id", ssoID),
+			zap.Error(err))
 
 		return nil, err
 	}

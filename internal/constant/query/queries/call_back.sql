@@ -1,7 +1,6 @@
 -- name: CreateCallback :one
 INSERT INTO call_backs (
         merchant_id,
-        transaction_id,
         payment_type,
         payment_provider,
         trials,
@@ -15,10 +14,9 @@ INSERT INTO call_backs (
         created_at,
         locked
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING "id",
     "merchant_id",
-    "transaction_id",
     "payment_type",
     "payment_provider",
     "trials",
@@ -48,7 +46,6 @@ set status = COALESCE(sqlc.narg('status'), status),
 where id = $1
 RETURNING "id",
     "merchant_id",
-    "transaction_id",
     "payment_type",
     "payment_provider",
     "trials",
@@ -69,7 +66,6 @@ RETURNING "id",
 -- name: GetCallBackByID :one 
 select id,
     merchant_id,
-    transaction_id,
     payment_type,
     payment_provider,
     trials,
@@ -97,7 +93,6 @@ where id = $1
 SELECT
     id,
     merchant_id,
-    transaction_id,
     payment_type,
     payment_provider,
     trials,

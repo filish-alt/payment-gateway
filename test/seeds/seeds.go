@@ -7,6 +7,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -204,35 +205,49 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 }
 
 func CreateUsers(db *pgxpool.Pool, user UserInfo, log logit.Logger) error {
-	_, err := db.Exec(context.Background(),
-		`INSERT INTO sso.users (
-			id,
-			first_name,
-			middle_name,
-			last_name,
-			user_name,
-			phone,
-			email,
-			gender,
-			profile_picture,
-			status,
-			password
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9,$10,$11) ON CONFLICT (id) DO NOTHING`,
-		user.ID,
-		user.FirstName,
-		user.MiddleName,
-		user.LastName,
-		user.UserName,
-		user.Phone,
-		user.Email,
-		user.Phone,
-		user.Gender,
-		user.Status,
-		user.Password,
-	)
+	// First, check if a user exists with the same email or phone
+	var existingID string
+
+	err := db.QueryRow(context.Background(),
+		`SELECT id FROM sso.users WHERE email = $1 OR phone = $2 LIMIT 1`,
+		user.Email, user.Phone).Scan(&existingID)
+	if err != nil && err != pgx.ErrNoRows {
+		log.Error(context.Background(), "error checking for existing user", zap.Error(err))
+		return err
+	}
+
+	// If a user exists with same email or phone, update that record with the new ID
+	if existingID != "" {
+		_, err = db.Exec(context.Background(),
+			`UPDATE sso.users SET
+				id = $1
+			WHERE id = $2`,
+			user.ID,
+			existingID,
+		)
+	} else {
+		// No existing user found, try to insert using UPSERT
+		_, err = db.Exec(context.Background(),
+			`INSERT INTO sso.users (
+				id, first_name, middle_name, last_name, user_name, 
+				phone, email, gender, profile_picture, status, password
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)	ON CONFLICT (id) DO NOTHING`,
+			user.ID,
+			user.FirstName,
+			user.MiddleName,
+			user.LastName,
+			user.UserName,
+			user.Phone,
+			user.Email,
+			user.Gender,
+			user.ProfilePicture,
+			user.Status,
+			user.Password,
+		)
+	}
+
 	if err != nil {
-		log.Error(context.Background(), "unable to seed users to sso table", zap.Error(err))
-		return nil
+		return err
 	}
 
 	return nil

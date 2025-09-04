@@ -936,7 +936,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have the "([^"]*)" permission$`, t.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
-			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
+			[]string{"user_mandate", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies", "products", "branches", "customers", "merchants", "wallets", "configs", "users", "wallets"})
 		if err != nil {

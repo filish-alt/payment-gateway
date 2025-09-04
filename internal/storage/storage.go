@@ -151,17 +151,14 @@ type PaymentMethod interface {
 type PaymentIntent interface {
 	CreatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
 	UpdatePaymentIntent(ctx context.Context, param dto.CreatePaymentIntent) (*dto.PaymentIntent, error)
-	CreateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
-	UpdateTransaction(ctx context.Context, param dto.CreateTransaction) (*dto.CreateTransaction, error)
-	GetTransactionByID(ctx context.Context, id uuid.UUID) (*dto.Transaction, error)
 	GetPaymentIntentDetail(ctx context.Context, id, merchanID uuid.UUID) (*dto.PaymentIntent, error)
-	CheckTransactionExists(ctx context.Context, param dto.CreateTransaction) (bool, error)
+	CheckTransactionExists(
+		ctx context.Context,
+		providerTransID string,
+		paymentMethodID uuid.UUID) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentIntent,
 		*response.MetaData, error)
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
-	GetTransactionByProviderTransID(ctx context.Context,
-		id string) (*dto.CreateTransaction, error)
-	GetTransactionsByPaymentID(ctx context.Context, id uuid.UUID) ([]dto.Transaction, error)
 	CreateSplitPaymentRule(
 		ctx context.Context,
 		params dto.CreateSplitPaymentRule,
@@ -180,6 +177,7 @@ type PaymentIntent interface {
 		merchantID uuid.UUID,
 		q dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
+	ListUserMoneyRequests(ctx context.Context, userID string, query dto.ListMoneyRequestsQuery) ([]dto.MoneyRequest, error)
 }
 
 type Product interface {
@@ -199,7 +197,7 @@ type Product interface {
 
 type PaymentLink interface {
 	CreatePaymentLink(ctx context.Context, mID uuid.UUID,
-		input dto.CreatePaymentLinkInput) (*dto.PaymentLink, error)
+		input dto.CreatePaymentLink) (*dto.PaymentLink, error)
 	GetPaymentLinkByID(ctx context.Context, id, merchantID uuid.UUID) (*dto.PaymentLink, error)
 	GetPaymentLinkByShortCode(ctx context.Context, shortCode string) (*dto.PaymentLink, error)
 	GetPaymentLinksByMerchant(ctx context.Context,
@@ -209,7 +207,7 @@ type PaymentLink interface {
 		params dto.UpdatePaymentLink) (*dto.PaymentLink, error)
 	CheckShortCodeExists(ctx context.Context, shortCode string) (bool, error)
 	CountSuccessfulPaymentsByPaymentLink(ctx context.Context,
-	 paymentLinkID uuid.UUID) (int64, error)
+		paymentLinkID uuid.UUID) (int64, error)
 }
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)
@@ -344,14 +342,30 @@ type Wallet interface {
 	CreateQRPaymentToken(ctx context.Context, param dto.CreateQRPaymentToken) (*dto.QrPaymentToken, error)
 	ValidateQRPaymentToken(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
 	MarkQRPaymentTokenAsUsed(ctx context.Context, tokenHash string) (*dto.QrPaymentToken, error)
-	CreateTopupPaymentIntent(ctx context.Context, param dto.InitDeposit) (*dto.Deposit, error)
-	UpdateTopupPaymentIntent(ctx context.Context, param dto.UpdateTopupPaymentIntent) (*dto.Deposit, error)
-	CheckTopupPaymentIntentExists(ctx context.Context, id uuid.UUID) (bool, error)
-	GetTopupPaymentIntentByID(ctx context.Context, id uuid.UUID) (*dto.Deposit, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,
 		param dto.ActivityLog) (*dto.ActivityLog, error)
 	GetMerchantActivityLogs(ctx context.Context,
 		param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error)
+}
+
+type P2P interface {
+	CreateBillShare(ctx context.Context, req dto.CreateBillShare, payerID string) (*dto.BillShare, error)
+	GetBillShareByID(ctx context.Context, shareID uuid.UUID) (*dto.BillShare, error)
+	UpdateBillShare(ctx context.Context, shareID uuid.UUID, updates dto.UpdateBillShare) (*dto.BillShare, error)
+	DeleteBillShare(ctx context.Context, shareID uuid.UUID) error
+	UpdateBillShareParticipantStatus(
+		ctx context.Context,
+		participantID uuid.UUID,
+		param dto.UpdateBillShareParticipant,
+	) (*dto.BillShareParticipant, error)
+	CheckBillShareCompletion(ctx context.Context, shareID uuid.UUID) (bool, error)
+	GetBillShareWithParticipant(
+		ctx context.Context,
+		shareID uuid.UUID,
+		userID string,
+	) (*dto.BillShare, *dto.BillShareParticipant, error)
+	// For participants: Get incoming bill share requests
+	GetUserBillShareRequests(ctx context.Context, userID string) ([]dto.BillShareRequest, error)
 }
