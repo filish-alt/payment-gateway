@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/google/uuid"
@@ -63,7 +64,7 @@ func (p *paymentIntent) confirmPaymentWithEnatBank(
 		TransDateTime:   time.Now().String(),
 		TransactionType: string(paymentIntent.PaymentType),
 		ReturnURL:       paymentIntent.ReturnURL,
-		Remark:          paymentIntent.Description,
+		Remark:          utils.SanitizePaymentDescription(paymentIntent.Description),
 		Status:          string(paymentIntent.Status),
 	}
 
