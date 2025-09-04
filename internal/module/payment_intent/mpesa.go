@@ -34,7 +34,7 @@ func (p *paymentIntent) confirmPaymentWithMpesa(
 		PartyA:           paymentIntent.Customer.PhoneNumber,
 		PhoneNumber:      paymentIntent.Customer.PhoneNumber,
 		AccountReference: hash,
-		TransactionDesc:  paymentIntent.Description,
+		TransactionDesc:  utils.SanitizePaymentDescription(paymentIntent.Description),
 	},
 		paymentIntent.ID.String())
 }
