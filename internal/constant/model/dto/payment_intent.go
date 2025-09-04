@@ -206,11 +206,6 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 
 			return ValidatePhone(customer.PhoneNumber)
 		})),
-		validation.Field(&c.Description, validation.When(c.Description != "",
-			validation.Match(regexp.MustCompile("^[a-zA-Z0-9 ]+$")).
-				Error("must contain only letters and numbers"),
-		),
-		),
 		validation.Field(&c.ReturnURL, validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
 		validation.Field(
 			&c.CallBackURL,
