@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"paymentgateway/internal/constant"
-	"regexp"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
