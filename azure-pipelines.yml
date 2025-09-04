@@ -29,7 +29,7 @@ stages:
     jobs:
       - job: lint
         displayName: Linting check with golangci
-        container: golangci/golangci-lint:v2.0.2
+        container: golangci/golangci-lint:v2.2.2
         steps:
           # - task: Cache@2
           #   displayName: Fetch go mod cache
