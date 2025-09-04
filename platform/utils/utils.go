@@ -30,6 +30,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
+	"regexp"
 )
 
 const (
@@ -381,4 +382,23 @@ func GenerateHMAC(data, secret string) string {
 func VerifyHMAC(data, receivedMAC, secret string) bool {
 	expectedMAC := GenerateHMAC(data, secret)
 	return hmac.Equal([]byte(expectedMAC), []byte(receivedMAC))
+}
+
+const (
+	DefaultPaymentDescription = "Purchase"
+)
+
+var alphanumericWithSpaces = regexp.MustCompile(`^[a-zA-Z0-9 ]+$`)
+
+func SanitizePaymentDescription(description string) string {
+	if IsValidPaymentDescription(description) {
+		return strings.TrimSpace(description)
+	}
+
+	return DefaultPaymentDescription
+}
+
+func IsValidPaymentDescription(description string) bool {
+	description = strings.TrimSpace(description)
+	return description != "" && alphanumericWithSpaces.MatchString(description)
 }
