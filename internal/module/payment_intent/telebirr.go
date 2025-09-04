@@ -62,7 +62,7 @@ func (p *paymentIntent) confirmPaymentWithTeleBirr(
 		BizContent: telebirr.BizContent{
 			MerchOrderID: hash,
 			TotalAmount:  paymentIntent.Amount.Sub(discount).String(),
-			Title:        paymentIntent.Description,
+			Title:        utils.SanitizePaymentDescription(paymentIntent.Description),
 			RedirectURL:  paymentIntent.ReturnURL,
 			CallbackInfo: paymentIntent.ID.String(),
 		},
