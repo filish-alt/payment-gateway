@@ -31,7 +31,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
-	"regexp"
 )
 
 const (
