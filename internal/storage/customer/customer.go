@@ -254,6 +254,7 @@ func (c *customerPersistence) GetCustomerTransactions(ctx context.Context,
 	if err != nil {
 		c.logger.Error(ctx, "failed to fetch customer transactions", zap.Error(err),
 			zap.String("customer_phone", phone))
+
 		return nil, nil, err
 	}
 

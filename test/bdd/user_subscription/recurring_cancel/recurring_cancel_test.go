@@ -292,7 +292,7 @@ func (r *RecurringSubscription) firstUserCancelsSubscriptionAndTheSubscriptionIg
 		db.UpdateUserSubscriptionMethodsParams{
 			ID: r.userSubscriptionPaymentMethod[0].ID,
 			Status: db.NullSubscriptionStatus{
-				SubscriptionStatus: db.SubscriptionStatus(constant.StatusCancelled),
+				SubscriptionStatus: db.SubscriptionStatus(constant.StatusCanceled),
 				Valid:              true,
 			},
 		})
@@ -430,7 +430,7 @@ func (r *RecurringSubscription) theFirstUserSubscriptionCouldNotHavePaymentInten
 		return err
 	}
 
-	if sub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
+	if sub.Status != db.SubscriptionStatus(constant.StatusCanceled) {
 		return fmt.Errorf("status could be Cancele")
 	}
 	// pi, err := r.PersistDB.Queries.GetPaymentIntentByConversationID(context.Background(),

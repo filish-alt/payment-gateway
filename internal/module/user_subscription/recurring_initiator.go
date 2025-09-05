@@ -28,21 +28,21 @@ type RetryConfig struct {
 
 // Valid subscription status transitions
 var validStatusTransitions = map[constant.Status][]constant.Status{
-	constant.StatusActive: {constant.StatusPassDue, constant.StatusCancelling, constant.StatusCancelled},
+	constant.StatusActive: {constant.StatusPassDue, constant.StatusCancelling, constant.StatusCanceled},
 	constant.StatusPassDue: {
 		constant.StatusActive,
 		constant.StatusFailed,
 		constant.StatusCancelling,
-		constant.StatusCancelled,
+		constant.StatusCanceled,
 	},
 	constant.StatusFailed: {
 		constant.StatusActive,
 		constant.StatusPassDue,
 		constant.StatusCancelling,
-		constant.StatusCancelled,
+		constant.StatusCanceled,
 	},
-	constant.StatusCancelling: {constant.StatusCancelled},
-	constant.StatusCancelled:  {},
+	constant.StatusCancelling: {constant.StatusCanceled},
+	constant.StatusCanceled:   {},
 	constant.StatusExpired:    {constant.StatusActive, constant.StatusPassDue, constant.StatusFailed},
 	constant.StatusPending:    {constant.StatusActive, constant.StatusFailed},
 }
@@ -386,7 +386,7 @@ func (s *userSubscription) InitiateRecurringCancellSubscription(ctx context.Cont
 	}
 
 	for _, subscription := range uscancell {
-		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusCancelled); err != nil {
+		if err := s.handleSubscriptionStatusAndWebhook(ctx, subscription, constant.StatusCanceled); err != nil {
 			s.logger.Error(ctx, "Failed to update subscription to past due", zap.Error(err))
 		}
 	}
@@ -651,7 +651,6 @@ func (s *userSubscription) processExternalProviderRecurringPayment(
 	// Get wallet information
 	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
-		logger.Error(ctx, "Failed to get primary wallet", zap.Error(err))
 		return err
 	}
 

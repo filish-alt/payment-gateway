@@ -56,7 +56,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     userPaymentMethod.ID,
-				Status: constant.StatusCancelled,
+				Status: constant.StatusCanceled,
 			}); err != nil {
 			return nil, err
 		}
@@ -135,7 +135,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	us, err := s.userSubscriptionPersistence.UpdateUserSubscription(ctx,
 		dto.UserSubscription{
 			ID:                 userSub.ID,
-			Status:             constant.StatusCancelled,
+			Status:             constant.StatusCanceled,
 			CancelledAt:        time.Now(),
 			CancellationDetail: feedback,
 		})
@@ -367,7 +367,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     uspm.ID,
-				Status: constant.StatusCancelled,
+				Status: constant.StatusCanceled,
 			}); err != nil {
 			return
 		}
@@ -419,7 +419,7 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 		if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     uspm.ID,
-				Status: constant.StatusCancelled,
+				Status: constant.StatusCanceled,
 			}); err != nil {
 			s.logger.Error(ctx, "Failed to cancel wallet subscription payment method",
 				zap.Error(err),

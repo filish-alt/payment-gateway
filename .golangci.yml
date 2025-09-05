@@ -18,10 +18,10 @@ linters:
     - revive
     - tagliatelle
     - unparam
-    - wsl      
+    - wsl_v5      
     - whitespace    
     - noctx         
-    - errname       
+    - errname
   disable:
     - govet
     - revive
@@ -43,6 +43,10 @@ linters:
         rules:
           json: snake
         use-field-name: true
+    wsl_v5:
+      allow-first-in-block: true
+      allow-whole-block: false
+      branch-max-lines: 2
   exclusions:
     generated: lax
     presets:

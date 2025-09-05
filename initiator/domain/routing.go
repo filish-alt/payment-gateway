@@ -20,6 +20,7 @@ import (
 	"paymentgateway/internal/glue/routing/deprecated"
 	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
+	"paymentgateway/internal/glue/routing/p2p"
 	paymentprovider "paymentgateway/internal/glue/routing/paymentProvider"
 	paymentintent "paymentgateway/internal/glue/routing/payment_intent"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
@@ -162,8 +163,6 @@ func InitRouter(
 		state.AuthDomains, authMiddleware)
 	account.InitRoute(group, handler.account, log.Named("account-routes"), state.AuthDomains, permissions, authMiddleware)
 	wallet.InitRoute(group, handler.wallet, log.Named("wallet-routes"), state.AuthDomains, permissions, authMiddleware)
-	wallet.InitUserWalletRoute(group, handler.wallet, log.Named("user-wallet-routes"),
-		state.AuthDomains, permissions, authMiddleware)
 	callback.InitRoute(group, handler.callback,
 		log.Named("callback-routes"),
 		state.AuthDomains,
@@ -173,6 +172,10 @@ func InitRouter(
 		handler.userSubscription, handler.payout, handler.zemenbank, log.Named("deprecated-routes"),
 		state.AuthDomains, authMiddleware)
 
+	activitylog.InitRoute(group, handler.activityLog, log.Named("activity-log"),
+		state.AuthDomains, permissions, authMiddleware)
+
+	p2p.InitRoute(group, handler.p2p, log.Named("bill-sharing"), state.AuthDomains, authMiddleware)
 	// register permissions
 	var x []opa.RegisterPermission
 	for _, v := range permissions {
@@ -182,7 +185,4 @@ func InitRouter(
 	if err := platformLayer.Opa.BulkCreatePermission(context.Background(), x); err != nil {
 		log.Fatal(context.Background(), "unable to register permissions", zap.Error(err))
 	}
-
-	activitylog.InitRoute(group, handler.activityLog, log.Named("activity-log"),
-		state.AuthDomains, permissions, authMiddleware)
 }

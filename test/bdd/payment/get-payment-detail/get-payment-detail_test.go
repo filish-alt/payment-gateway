@@ -251,7 +251,6 @@ func (g *getPaymentDetail) theMerchantCreatesPaymentWithTheFollowingDetails(paym
 			"branch_id":              g.payment.BranchID,
 			"customer_id":            cID,
 			"merchant_id":            g.merchant.ID,
-			"split_bill":             g.payment.SplitBill,
 			"status":                 constant.StatusPending,
 			"bill_ref_no":            g.payment.BillRefNO,
 			"description":            g.payment.Description,

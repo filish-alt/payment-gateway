@@ -291,7 +291,6 @@ func (p *enatbankCallbackTest) thereIsAProcessingPayment(paymentData *godog.Tabl
 			"branch_id":              p.payment.BranchID,
 			"customer_id":            cID,
 			"merchant_id":            p.merchant.ID,
-			"split_bill":             p.payment.SplitBill,
 			"status":                 constant.StatusProcessing,
 			"bill_ref_no":            p.payment.BillRefNO,
 			"description":            p.payment.Description,
@@ -384,7 +383,7 @@ func (p *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the payment should be "([^"]*)"$`, p.thePaymentShouldBe)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.PersistDB.TruncateTable(context.Background(), p.Logger,
-			[]string{"call_backs", "transactions", "payment_intents",
+			[]string{"call_backs", "payment_intents",
 				"currencies",
 				"branches", "customers", "merchants", "wallets"})
 		if err != nil {

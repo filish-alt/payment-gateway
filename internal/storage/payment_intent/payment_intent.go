@@ -47,29 +47,35 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 	}
 
 	paymentIntent, err := p.persistenceQueries.CreatePaymentIntent(ctx, db.CreatePaymentIntentParams{
-		ThirdPartyPaymentID:      param.ThirdPartyPaymentID,
+		ThirdPartyPaymentID:      sql.StringOrNull(param.ThirdPartyPaymentID),
 		UserSubscriptionMethodID: sql.UUIDOrNull(param.UserSubscriptionMethodID),
 		PaymentType:              string(param.PaymentType),
 		Amount:                   param.Amount,
 		Status:                   db.PaymentStatus(param.Status),
 		ReasonFailed:             sql.StringOrNull(param.ReasonFailed),
 		CurrencyID:               param.CurrencyID,
-		CallbackUrl:              param.CallBackURL,
-		ReturnUrl:                param.ReturnURL,
+		CallbackUrl:              sql.StringOrNull(param.CallBackURL),
+		ReturnUrl:                sql.StringOrNull(param.ReturnURL),
 		BranchID:                 sql.UUIDOrNull(param.BranchID),
 		Description:              sql.StringOrNull(param.Description),
 		Extra:                    utils.MapJSONOrNull(extra),
-		CustomerID:               param.CustomerID,
+		CustomerID:               sql.UUIDOrNull(param.CustomerID),
 		SplitBill:                db.StatusBool(param.SplitBill),
 		BillRefNo:                sql.StringOrNull(param.BillRefNO),
-		MerchantID:               param.MerchantID,
+		MerchantID:               sql.UUIDOrNull(param.MerchantID),
 		ConfigVersion:            sql.PositiveInt32OrNull(param.ConfigVersion),
 		ProviderCut:              sql.DecimalOrNull(param.ProviderCut),
 		PaymentMethodList:        param.PaymentMethodList,
 		WalletID:                 sql.UUIDOrNull(param.WalletID),
 		Channel: db.NullPaymentChannel{
 			PaymentChannel: db.PaymentChannel(param.Channel),
-			Valid:          param.Channel != ""},
+			Valid:          param.Channel != constant.Channel(""),
+		},
+		PaymentLinkID:     sql.UUIDOrNull(param.PaymentLinkID),
+		PayerUserID:       sql.StringOrNull(param.PayerUserID),
+		ParticipantUserID: sql.StringOrNull(param.ParticipantUserID),
+		BillShareID:       sql.UUIDOrNull(param.BillShareID),
+		ParticipantID:     sql.UUIDOrNull(param.ParticipantID),
 	}, param.SplitPaymentRules)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -93,24 +99,24 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
 		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 		Amount:                   paymentIntent.Amount,
 		Status:                   constant.Status(paymentIntent.Status),
 		ReasonFailed:             paymentIntent.ReasonFailed.String,
 		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl,
-		ReturnURL:                paymentIntent.ReturnUrl,
+		CallBackURL:              paymentIntent.CallbackUrl.String,
+		ReturnURL:                paymentIntent.ReturnUrl.String,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
 		Extra:                    extraMap,
-		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
+		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID.UUID},
 		BillRefNO:                paymentIntent.BillRefNo.String,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
-		MerchantID:               paymentIntent.MerchantID,
+		MerchantID:               paymentIntent.MerchantID.UUID,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 		PaymentMethodList:        paymentIntent.PaymentMethodList,
@@ -118,6 +124,10 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		Wallet:                   dto.Wallet{ID: paymentIntent.WalletID.UUID},
 		PaymentLinkID:            paymentIntent.PaymentLinkID.UUID,
 		Channel:                  constant.Channel(paymentIntent.Channel.PaymentChannel),
+		PayerUserID:              paymentIntent.PayerUserID.String,
+		ParticipantUserID:        paymentIntent.ParticipantUserID.String,
+		BillShareID:              paymentIntent.BillShareID.UUID,
+		ParticipantID:            paymentIntent.ParticipantID.UUID,
 	}, nil
 }
 
@@ -131,21 +141,24 @@ func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	paymentIntent, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
+	if _, err := p.persistenceQueries.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
 		ID:         param.ID,
 		DiscountID: sql.UUIDOrNull(param.DiscountID),
 		Status: db.NullPaymentStatus{
 			PaymentStatus: db.PaymentStatus(param.Status),
 			Valid:         param.Status != constant.Status(""),
 		},
-		ReasonFailed:  sql.StringOrNull(param.ReasonFailed),
-		Description:   sql.StringOrNull(param.Description),
-		Extra:         utils.MapJSONOrNull(extra),
-		ConfigVersion: sql.PositiveInt32OrNull(param.ConfigVersion),
-		ProviderCut:   sql.DecimalOrNull(param.ProviderCut),
-		Amount:        sql.DecimalOrNull(param.Amount),
-	})
-	if err != nil {
+		ReasonFailed:     sql.StringOrNull(param.ReasonFailed),
+		Description:      sql.StringOrNull(param.Description),
+		Extra:            utils.MapJSONOrNull(extra),
+		ConfigVersion:    sql.PositiveInt32OrNull(param.ConfigVersion),
+		ProviderCut:      sql.DecimalOrNull(param.ProviderCut),
+		Amount:           sql.DecimalOrNull(param.Amount),
+		ProviderTransID:  sql.StringOrNull(param.ProviderTransID),
+		PaymentMethodID:  sql.UUIDOrNull(param.PaymentMethodID),
+		TransTime:        sql.StringOrNull(param.TransTime),
+		AccTransactionID: sql.UUIDOrNull(param.AccTransactionID),
+	}); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment intent")
 		p.logger.Error(ctx,
 			"unable to update payment intent", zap.Error(err))
@@ -153,42 +166,7 @@ func (p *paymentIntentPersistence) UpdatePaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	extraMap := make(map[string]any)
-	if paymentIntent.Extra.Bytes != nil {
-		if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
-			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
-			p.logger.Error(ctx,
-				"unable to unmarshal extra fields", zap.Error(err),
-				zap.String("extra", string(paymentIntent.Extra.Bytes)))
-
-			return nil, err
-		}
-	}
-
-	return &dto.PaymentIntent{
-		ID:                       paymentIntent.ID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
-		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
-		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
-		Amount:                   paymentIntent.Amount,
-		Status:                   constant.Status(paymentIntent.Status),
-		ReasonFailed:             paymentIntent.ReasonFailed.String,
-		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl,
-		ReturnURL:                paymentIntent.ReturnUrl,
-		BranchID:                 paymentIntent.BranchID.UUID,
-		Description:              paymentIntent.Description.String,
-		Extra:                    extraMap,
-		Customer:                 &dto.Customer{ID: paymentIntent.CustomerID},
-		BillRefNO:                paymentIntent.BillRefNo.String,
-		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
-		CreatedAt:                paymentIntent.CreatedAt,
-		UpdatedAt:                paymentIntent.UpdatedAt,
-		MerchantID:               paymentIntent.MerchantID,
-		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
-		ProviderCut:              paymentIntent.ProviderCut.Decimal,
-		PaymentMethodList:        paymentIntent.PaymentMethodList,
-	}, nil
+	return p.GetPaymentIntentDetail(ctx, param.ID, uuid.Nil)
 }
 
 func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
@@ -283,15 +261,15 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 	return &dto.PaymentIntent{
 		ID:                       paymentIntent.ID,
 		DiscountID:               paymentIntent.DiscountID.UUID,
-		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID,
+		ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
 		UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
 		PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
 		Amount:                   paymentIntent.Amount,
 		Status:                   constant.Status(paymentIntent.Status),
 		ReasonFailed:             paymentIntent.ReasonFailed.String,
 		CurrencyID:               paymentIntent.CurrencyID,
-		CallBackURL:              paymentIntent.CallbackUrl,
-		ReturnURL:                paymentIntent.ReturnUrl,
+		CallBackURL:              paymentIntent.CallbackUrl.String,
+		ReturnURL:                paymentIntent.ReturnUrl.String,
 		BranchID:                 paymentIntent.BranchID.UUID,
 		Description:              paymentIntent.Description.String,
 		PaymentMethodList:        paymentIntent.PaymentMethodList,
@@ -301,12 +279,24 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 		SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
 		CreatedAt:                paymentIntent.CreatedAt,
 		UpdatedAt:                paymentIntent.UpdatedAt,
-		MerchantID:               paymentIntent.MerchantID,
+		MerchantID:               paymentIntent.MerchantID.UUID,
 		Merchant:                 merchant,
 		Currency:                 currency,
 		ConfigVersion:            paymentIntent.ConfigVersion.Int32,
 		ProviderCut:              paymentIntent.ProviderCut.Decimal,
 		SplitPaymentRule:         splitRule,
+		WalletID:                 paymentIntent.WalletID.UUID,
+		PaymentLinkID:            paymentIntent.PaymentLinkID.UUID,
+		Channel:                  constant.Channel(paymentIntent.Channel.PaymentChannel),
+		PayerUserID:              paymentIntent.PayerUserID.String,
+		ParticipantUserID:        paymentIntent.ParticipantUserID.String,
+		BillShareID:              paymentIntent.BillShareID.UUID,
+		ParticipantID:            paymentIntent.ParticipantID.UUID,
+		// Transaction fields (consolidated from transactions table)
+		ProviderTransID:  paymentIntent.ProviderTransID.String,
+		PaymentMethodID:  paymentIntent.PaymentMethodID.UUID,
+		TransTime:        paymentIntent.TransTime.String,
+		AccTransactionID: paymentIntent.AccTransactionID.UUID,
 	}, nil
 }
 
@@ -394,7 +384,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 			CallBackURL:              payment.CallbackURL.String,
 			ReturnURL:                payment.ReturnURL.String,
 			BranchID:                 payment.BranchID.UUID,
-			MerchantID:               payment.MerchantID,
+			MerchantID:               payment.MerchantID.UUID,
 			Description:              payment.Description.String,
 			Extra:                    extraMap,
 			Customer:                 &cus,
@@ -408,7 +398,13 @@ func (p *paymentIntentPersistence) GetPaymentList(
 			ProviderCut:              payment.ProviderCut.Decimal,
 			PaymentMethodList:        payment.PaymentMethodList,
 			Wallet:                   wallet,
-			WalletID:                 payment.WalletID,
+			WalletID:                 payment.WalletID.UUID,
+			PaymentLinkID:            payment.PaymentLinkID.UUID,
+			Channel:                  constant.Channel(payment.Channel.PaymentChannel),
+			PayerUserID:              payment.PayerUserID.String,
+			ParticipantUserID:        payment.ParticipantUserID.String,
+			BillShareID:              payment.BillShareID.UUID,
+			ParticipantID:            payment.ParticipantID.UUID,
 		})
 	}
 
@@ -454,7 +450,7 @@ func (p *paymentIntentPersistence) GetTransactionSummary(
 	rows, err := p.persistenceQueries.GetTransactionSummaryWithPeriod(ctx,
 		db.GetTransactionSummaryWithPeriodParams{
 			ComparedBy:  string(comparedBy),
-			MerchantID:  merchantID,
+			MerchantID:  sql.UUIDOrNull(merchantID),
 			StartTime:   startTime,
 			EndTime:     endTime,
 			PaymentType: sql.StringOrNull(string(paymentType)),
@@ -514,7 +510,7 @@ func (p *paymentIntentPersistence) CreateSplitPaymentRule(
 func (p *paymentIntentPersistence) PaymentTypeSummaryByMerchant(ctx context.Context,
 	arg dto.PaymentTypeSummaryByMerchantParams) (*dto.PaymentTypeSummary, error) {
 	dbSummary, err := p.persistenceQueries.PaymentTypeSummaryByMerchant(ctx, db.PaymentTypeSummaryByMerchantParams{
-		MerchantID:      arg.MerchantID,
+		MerchantID:      sql.UUIDOrNull(arg.MerchantID),
 		CurrWindowStart: arg.StartDate,
 		CurrWindowEnd:   arg.EndDate,
 	})
@@ -562,7 +558,7 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 	q dto.SplitDashboardQuery,
 ) (*dto.SplitDashboardResponse, error) {
 	graphRows, err := p.persistenceQueries.GetSplitGraphData(ctx, db.GetSplitGraphDataParams{
-		MerchantID: merchantID,
+		MerchantID: sql.UUIDOrNull(merchantID),
 		StartDate:  q.CurrentStartDate,
 		EndDate:    q.CurrentEndDate,
 		GroupBy:    q.PeriodType,
@@ -637,4 +633,110 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 		ActiveSubMerchantsCount: count,
 		ActiveSubMerchants:      subMerchants,
 	}, nil
+}
+
+// ListUserMoneyRequests gets P2P transfers for a user with filtering
+func (p *paymentIntentPersistence) ListUserMoneyRequests(
+	ctx context.Context,
+	userID string,
+	query dto.ListMoneyRequestsQuery,
+) ([]dto.MoneyRequest, error) {
+	limit := 50
+	if query.Limit > 0 {
+		limit = query.Limit
+	}
+
+	params := db.ListUserMoneyRequestsParams{
+		UserID:    sql.StringOrNull(userID),
+		Limit:     limit,
+		Offset:    query.Offset,
+		UserType:  sql.StringOrNull(string(query.UserType)),
+		Status:    utils.PaymentStatusOrNull(string(query.Status)),
+		StartDate: sql.TimeOrNull(query.StartDate),
+		EndDate:   sql.TimeOrNull(query.EndDate),
+	}
+
+	rows, err := p.persistenceQueries.ListUserMoneyRequests(ctx, params)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get user P2P transfers")
+		p.logger.Error(ctx, "unable to get user P2P transfers", zap.Error(err))
+
+		return nil, err
+	}
+
+	result := make([]dto.MoneyRequest, 0, len(rows))
+
+	for _, row := range rows {
+		p, err := p.convertPaymentIntentToMoneyRequest(ctx, row)
+		if err != nil {
+			return nil, err
+		}
+
+		result = append(result, *p)
+	}
+
+	return result, nil
+}
+
+func (p *paymentIntentPersistence) convertPaymentIntentToMoneyRequest(
+	ctx context.Context,
+	pi db.PaymentIntent,
+) (*dto.MoneyRequest, error) {
+	senderUser, err := p.persistenceQueries.GetUserByID(ctx, pi.ParticipantUserID.String)
+	if err != nil {
+		return nil, err
+	}
+
+	recipientUser, err := p.persistenceQueries.GetUserByID(ctx, pi.PayerUserID.String)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.MoneyRequest{
+		ID:          pi.ID,
+		RequesterID: pi.ParticipantUserID.String,
+		FromUserID:  pi.PayerUserID.String,
+		Amount:      pi.Amount,
+		Note:        pi.Description.String,
+		Status:      constant.Status(pi.Status),
+		CreatedAt:   pi.CreatedAt,
+		UpdatedAt:   pi.UpdatedAt,
+		Requester: &dto.UserInfo{
+			ID:             senderUser.SsoID,
+			FirstName:      senderUser.FirstName.String,
+			LastName:       senderUser.LastName.String,
+			Phone:          senderUser.Phone.String,
+			Email:          senderUser.Email.String,
+			ProfilePicture: senderUser.ProfilePicture.String,
+		},
+		FromUser: &dto.UserInfo{
+			ID:             recipientUser.SsoID,
+			FirstName:      recipientUser.FirstName.String,
+			LastName:       recipientUser.LastName.String,
+			Phone:          recipientUser.Phone.String,
+			Email:          recipientUser.Email.String,
+			ProfilePicture: recipientUser.ProfilePicture.String,
+		},
+	}, nil
+}
+
+func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
+	providerTransID string, paymentMethodID uuid.UUID) (bool, error) {
+	exists, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
+		ProviderTransID: sql.StringOrNull(providerTransID),
+		PaymentMethodID: sql.UUIDOrNull(paymentMethodID),
+	})
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			return false, nil
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "unable to check provider transaction status")
+		p.logger.Error(ctx,
+			"unable to check provider transaction status", zap.Error(err))
+
+		return false, err
+	}
+
+	return exists, nil
 }

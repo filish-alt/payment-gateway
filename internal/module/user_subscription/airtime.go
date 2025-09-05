@@ -182,7 +182,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 		if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:            uspm.ID,
-				Status:        constant.StatusCancelled,
+				Status:        constant.StatusCanceled,
 				FailureReason: &req.Body.SyncOrderRelation.Text,
 			}); err != nil {
 			return err
@@ -207,7 +207,7 @@ func (s *userSubscription) AirtimeUnsubscribe(ctx context.Context, req airtime.E
 	} else {
 		_, err = s.userSubscriptionPersistence.UpdateUserSubscription(ctx, dto.UserSubscription{
 			ID:          us.ID,
-			Status:      constant.StatusCancelled,
+			Status:      constant.StatusCanceled,
 			CancelledAt: time.Now(),
 			CancellationDetail: dto.FeedBack{
 				Feedback: req.Body.SyncOrderRelation.Text,

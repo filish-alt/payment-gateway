@@ -272,6 +272,14 @@ type PaymentIntent interface {
 		req dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
 	CallBack(ctx context.Context, resp mp.ProductPaymentRequest) error
+	InitWalletTopUpIntent(
+		ctx context.Context,
+		param dto.InitDeposit,
+	) (*dto.InitDepositResponse, error)
+	ProcessProviderCallback(
+		ctx context.Context,
+		sc dto.WebPaymentConfirmation,
+	) (*dto.PaymentIntent, error)
 }
 
 type Asset interface {
@@ -339,7 +347,6 @@ type Wallet interface {
 	TransferBalance(ctx context.Context,
 		fromMerchantID string,
 		param dto.CreateWalletTransfer) (*dto.WalletTransfer, error)
-	Deposit(ctx context.Context, param dto.InitDeposit) (*dto.InitDepositResponse, error)
 }
 type ActivityLog interface {
 	CreateActivityLog(ctx context.Context,
@@ -347,4 +354,27 @@ type ActivityLog interface {
 	GetActivityLogList(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.ActivityLog,
 		*response.MetaData, error)
+}
+
+type P2P interface {
+	// Bill sharing functionality
+	CreateBillShare(ctx context.Context, param dto.CreateBillShare) (*dto.BillShare, error)
+	GetBillShare(ctx context.Context, shareID string) (*dto.BillShare, error)
+	UpdateBillShare(ctx context.Context, shareID string, payerID string, param dto.UpdateBillShare) (*dto.BillShare, error)
+	DeleteBillShare(ctx context.Context, shareID string, payerID string) (*dto.BillShare, error)
+	PayBillShare(ctx context.Context, shareID string, param dto.PayBillShare) (*dto.PaymentIntent, error)
+	// For participants: Get incoming bill share requests where they need to pay
+	GetUserBillShareRequests(ctx context.Context, userID string) ([]dto.BillShareRequest, error)
+	// Cancel bill share request (by payer)
+	CancelBillShare(ctx context.Context, shareID string, param dto.DeclineMoneyRequest) (*dto.BillShare, error)
+	// Decline bill share request (by participant)
+	DeclineBillShareRequest(ctx context.Context, shareID string, param dto.DeclineMoneyRequest) (*dto.BillShare, error)
+
+	// Money request (P2P) functionality
+	CreateMoneyRequest(ctx context.Context, param dto.CreateMoneyRequest) (*dto.MoneyRequest, error)
+	GetMoneyRequest(ctx context.Context, requestID string) (*dto.MoneyRequest, error)
+	ListUserMoneyRequests(ctx context.Context, query dto.ListMoneyRequestsQuery) ([]dto.MoneyRequest, error)
+	DeclineMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
+	// Cancel money request (by requester)
+	CancelMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
 }

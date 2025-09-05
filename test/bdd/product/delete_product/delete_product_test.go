@@ -432,7 +432,7 @@ func (d *deleteProduct) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I have the "([^"]*)" permission$`, d.iHaveThePermission)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := d.PersistDB.TruncateTable(context.Background(), d.Logger,
-			[]string{"user_mandate", "transactions", "payment_intents",
+			[]string{"user_mandate", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices", "users",
 				"currencies", "products", "branches", "customers", "merchants"})
 		if err != nil {

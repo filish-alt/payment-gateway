@@ -7,8 +7,8 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"time"
 
-	"github.com/google/uuid"
 	mpc "dev.azure.com/2f-capital/testproject/merchantportalclient.git/checkout/validate_callback"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	mp "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
@@ -72,7 +72,7 @@ func (p *paymentIntent) CallBack(ctx context.Context, param mp.ProductPaymentReq
 		sc.ReasonFailed = resp.ReasonFailed
 	}
 
-	_, err = p.webPaymentConfirmation(ctx, sc)
+	_, err = p.ProcessProviderCallback(ctx, sc)
 
 	return err
 }

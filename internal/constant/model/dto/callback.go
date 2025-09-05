@@ -13,7 +13,6 @@ import (
 type CallBack struct {
 	ID                 uuid.UUID                `json:"id"`
 	MerchantID         uuid.UUID                `json:"merchant_id"`
-	TransactionID      uuid.UUID                `json:"transaction_id"`
 	PaymentType        constant.PaymentType     `json:"payment_type"`
 	PaymentProvider    constant.PaymentProvider `json:"payment_provider"`
 	Trials             int64                    `json:"trials"`
@@ -57,8 +56,8 @@ type CreateCallbackParams struct {
 	PaymentIntentID    uuid.UUID                `json:"payment_intent_id"`
 	UserSubscriptionID uuid.UUID                `json:"user_subscription_id"`
 	PaymentProvider    constant.PaymentProvider `json:"payment_provider"`
-	TransactionID      uuid.UUID                `json:"transaction_id"`
-	Locked             constant.StatusBool      `json:"locked"`
+	// TransactionID      uuid.UUID                `json:"transaction_id"`
+	Locked constant.StatusBool `json:"locked"`
 }
 
 func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
@@ -172,42 +171,6 @@ func (c CreateCallbackParams) Validate(pi *PaymentIntent) error {
 		validation.Field(&c.PaymentProvider, validation.When(
 			c.PaymentType != constant.PaymentTypeCancel,
 			validation.Required.Error("payment provider is required")),
-		),
-		validation.Field(&c.TransactionID,
-			validation.By(func(value interface{}) error {
-				if pi == nil {
-					return nil
-				}
-
-				if pi.Status != constant.StatusSucceeded {
-					return nil
-				}
-
-				v, ok := value.(uuid.UUID)
-				if !ok {
-					return fmt.Errorf("transaction id must be type of UUID")
-				}
-
-				if v == uuid.Nil {
-					return fmt.Errorf("transaction id must be valid uuid")
-				}
-
-				return nil
-			}),
-			validation.When(
-				c.PaymentType == constant.PaymentTypeCancel || (pi != nil && pi.Status == constant.StatusFailed),
-				validation.By(func(value interface{}) error {
-					v, ok := value.(uuid.UUID)
-					if !ok {
-						return fmt.Errorf("transaction id must be type of UUID")
-					}
-
-					if v != uuid.Nil {
-						return fmt.Errorf("transaction id must be nil")
-					}
-
-					return nil
-				})),
 		),
 		validation.Field(&c.Locked,
 			validation.Required.Error("callback lock is required"),

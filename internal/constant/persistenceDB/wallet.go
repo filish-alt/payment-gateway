@@ -21,7 +21,7 @@ import (
 func (q *PersistenceDB) UpdateWallet(ctx context.Context,
 	param db.UpdateWalletParams,
 	PaymentChannels []uuid.UUID) (*db.Wallet, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
@@ -67,7 +67,7 @@ func (q *PersistenceDB) UpdateWallet(ctx context.Context,
 func (q *PersistenceDB) CreateWallet(ctx context.Context,
 	param db.CreateWalletParams,
 	PaymentChannels []uuid.UUID) (*db.Wallet, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
@@ -199,7 +199,7 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 		},
 	}, filter)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -243,7 +243,7 @@ func (q *PersistenceDB) InsertQRMetaData(
 	ctx context.Context,
 	param dto.CreateQrCode,
 	walletID uuid.UUID) (*db.QrCode, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
@@ -302,7 +302,7 @@ func (q *PersistenceDB) UpdateQRCode(
 	qrCodeID,
 	merchantID uuid.UUID,
 	param dto.UpdateQrCode) (*db.QrCode, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}

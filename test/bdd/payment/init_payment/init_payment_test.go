@@ -182,10 +182,6 @@ func (p *initPaymentTest) iFillOutTheFollowingPaymentAndCustomerDetails(priceDet
 			Kind:   src.Any,
 		},
 		{
-			Column: "split_bill",
-			Kind:   src.Any,
-		},
-		{
 			WithName: "customer",
 			Columns: []string{
 				"full_name",

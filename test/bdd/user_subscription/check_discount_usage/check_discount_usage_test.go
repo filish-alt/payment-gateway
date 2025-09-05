@@ -373,6 +373,7 @@ func (c *checkDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToTheSubscrip
 
 func (c *checkDiscountUsage) theCustomerSubscribesToUsingAutomaticDiscount(customer, plan string) error {
 	var customerID, priceID, discountID uuid.UUID
+
 	discountID = c.automaticDiscountCreated[0].ID
 
 	for i, v := range c.customers {
@@ -577,6 +578,7 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithAutom
 			ThirdPartyID: uuid.NewString(),
 			DiscountID:   c.discountID,
 		})
+
 		err := c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "user_subscriptions",
 			PrimaryKeyName: "id",
@@ -591,7 +593,6 @@ func (c *checkDiscountUsage) subscribersSubscribeFromTheAboveGivenPlansWithAutom
 				"discount_id":    c.userSubscription[i].DiscountID,
 			},
 		})
-
 		if err != nil {
 			er := errors.ErrUnableToCreate.Wrap(err, "unable to create user subscription")
 			c.Instance.Logger.Named("Create User Subscription Test").Error(context.Background(),

@@ -116,13 +116,12 @@ FROM aggregates a;
 with payment_data AS (
   SELECT
     pi.payment_type,
-    t.payment_method AS method_id,
-    t.amount as amount,
+    pi.payment_method_id AS method_id,
+    pi.amount as amount,
     pm.name AS method_name
   FROM payment_intents pi
-  JOIN transactions t ON pi.id = t.payment_id AND t.status = 'SUCCEEDED' AND t.deleted_at IS NULL
   Join currencies c on pi.currency_id = c.id and c.code='ETB' and c.status='ACTIVE'
-  JOIN payment_methods pm ON t.payment_method = pm.id
+  JOIN payment_methods pm ON pi.payment_method_id = pm.id
   WHERE pi.merchant_id = $1
     AND pi.status = 'SUCCEEDED'
     AND pi.deleted_at IS NULL

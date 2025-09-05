@@ -18,7 +18,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
-	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -371,49 +370,37 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		return err
 	}
 
-	if _, err := b.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     checkPayment.ID,
-		Status: constant.StatusAccountingTransactionPending,
-	}); err != nil {
-		return err
-	}
-
 	pm, err := b.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
 	if err != nil {
 		return err
 	}
 
-	trX, err := b.paymentPersistence.GetTransactionByProviderTransID(ctx,
-		sc.UniqueRefNo)
+	//check if transaction already exist
+	exist, err := b.paymentPersistence.CheckTransactionExists(ctx, sc.UniqueRefNo, pm.ID)
 	if err != nil {
-		if !errorx.IsOfType(err, errors.ErrNoRecordFound) {
-			return err
-		}
-
-		trX, err = b.paymentPersistence.CreateTransaction(ctx, dto.CreateTransaction{
-			ProviderTransID: sc.UniqueRefNo,
-			Amount:          checkPayment.Amount,
-			CustomerID:      checkPayment.Customer.ID,
-			PaymentID:       checkPayment.ID,
-			PaymentMethodID: pm.ID,
-			TransTime:       sc.TransTime,
-			Status:          constant.StatusAccountingTransactionPending,
-		})
-		if err != nil {
-			return err
-		}
+		return err
 	}
 
-	if trX.Status == constant.StatusSucceeded {
+	if exist {
 		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
-		b.logger.Error(ctx,
-			"transaction already exist",
+		b.logger.Error(ctx, "transaction already exist",
 			zap.Error(err),
 			zap.String("payment_intents_id", sc.PaymentID.String()),
 			zap.String("payment_method_id", pm.ID.String()),
 			zap.String("bill_ref_no", sc.UniqueRefNo),
 		)
 
+		return err
+	}
+
+	checkPayment, err = b.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:              checkPayment.ID,
+		Status:          constant.StatusAccountingTransactionPending,
+		PaymentMethodID: pm.ID,
+		TransTime:       sc.TransTime,
+		ProviderTransID: sc.UniqueRefNo,
+	})
+	if err != nil {
 		return err
 	}
 
@@ -515,11 +502,11 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 	}...)
 
 	accTransaction := &accounting_client.MakeTransactionResponse{}
-	if trX.Status == constant.StatusAccountingTransactionPending {
+	if checkPayment.Status == constant.StatusAccountingTransactionPending {
 		accTransaction, err = b.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 			Transaction: accounting_client.Transaction{
 				Type:                   accounting_client.TransactionTypeTransfer,
-				ProductPaymentID:       trX.ID.String(),
+				ProductPaymentID:       checkPayment.ID.String(),
 				Note:                   checkPayment.Description,
 				PaymentReferenceNumber: sc.UniqueRefNo,
 				Detail: map[string]interface{}{
@@ -547,17 +534,10 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		}
 	}
 
-	if _, err = b.paymentPersistence.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:               trX.ID,
+	payment, err := b.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:               checkPayment.ID,
 		Status:           constant.StatusSucceeded,
 		AccTransactionID: accTransaction.Data.Transaction.ID,
-	}); err != nil {
-		return err
-	}
-
-	payment, err := b.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     checkPayment.ID,
-		Status: constant.StatusSucceeded,
 	})
 	if err != nil {
 		return err
@@ -574,7 +554,6 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 		MerchantID:      payment.MerchantID,
 		PaymentIntentID: payment.ID,
 		PaymentProvider: sc.PaymentMethodName,
-		TransactionID:   trX.ID,
 		Locked:          constant.StatusBoolNO,
 	}, payment); err != nil {
 		return err

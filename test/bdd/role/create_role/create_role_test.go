@@ -243,7 +243,7 @@ func (c *createRole) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I want to create a role with the following permissions$`, c.iWantToCreateARoleWithTheFollowingPermissions)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
-			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
+			[]string{"user_mandate", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
 				"customers", "merchant_keys", "merchants"})

@@ -36,22 +36,22 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 }
 
 func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid.UUID,
-	param dto.CreatePaymentLinkInput) (*dto.PaymentLink, error) {
+	param dto.CreatePaymentLink) (*dto.PaymentLink, error) {
 	link, err := s.persistenceQueries.CreatePaymentLink(ctx, db.CreatePaymentLinkParams{
 		MerchantID:     mID,
 		Code:           param.Code,
 		Title:          param.Title,
 		Description:    sqlcustom.StringOrNull(param.Description),
 		CurrencyID:     param.CurrencyID,
-		CustomerPhone:  sqlcustom.StringOrNull(param.Phone),
+		CustomerPhone:  sqlcustom.StringOrNull(param.CustomerPhone),
 		CustomerName:   sqlcustom.StringOrNull(param.CustomerName),
 		CustomerEmail:  sqlcustom.StringOrNull(param.CustomerEmail),
 		LinkUrl:        param.LinkURL,
-		ExpiresAt:      sqlcustom.TimeOrNull(*param.ExpiresAt),
-		Status:         db.Status(param.Status),
+		ExpiresAt:      sqlcustom.TimeOrNullpntr(param.ExpiresAt),
 		MaxUsage:       sqlcustom.Int64OrNull(param.MaxUsage),
 		IsProductBased: db.StatusBool(param.IsProductBased),
 		TotalAmount:    sqlcustom.DecimalOrNull(param.TotalAmount),
+		WalletID:       sqlcustom.UUIDOrNull(param.WalletID),
 	})
 	if err != nil {
 		err := errors.ErrUnableToCreate.Wrap(err, "error creating the payment link")
@@ -213,6 +213,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		Wallet:            wallet,
 		Items:             items,
 		MaxUsage:          row.MaxUsage.Int64,
+		IsProductBased:    constant.StatusBool(row.IsProductBased),
 	}
 
 	return paymentLink, nil
@@ -316,6 +317,7 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 		CreatedAt:         row.CreatedAt.Time,
 		UpdatedAt:         row.UpdatedAt,
 		MaxUsage:          row.MaxUsage.Int64,
+		IsProductBased:    constant.StatusBool(row.IsProductBased),
 	}
 
 	return paymentLink, nil
@@ -411,6 +413,8 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 			Wallet:            wallet,
 			Merchant:          merchant,
 			Items:             items,
+			MaxUsage:          row.MaxUsage.Int64,
+			IsProductBased:    row.IsProductBased,
 		}
 	}
 
@@ -426,24 +430,21 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 		ID:          id,
 		Title:       sqlcustom.StringOrNull(params.Title),
 		Description: sqlcustom.StringOrNull(params.Description),
-		Status:      db.NullStatus{Status: db.Status(params.Status), Valid: params.Status != ""},
+		Status:      db.NullStatus{Status: db.Status(params.Status), Valid: params.Status != constant.Status("")},
 		ExpiresAt:   sqlcustom.TimeOrNull(params.ExpiresAt),
 		MerchantID:  merchanID,
 		MaxUsage:    sqlcustom.Int64OrNull(params.MaxUsage),
 	}
 
-	row, err := p.persistenceQueries.UpdatePaymentLink(ctx, updateParams)
-	if err != nil {
+	if _, err := p.persistenceQueries.UpdatePaymentLink(ctx, updateParams); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment link")
 		p.logger.Error(ctx, "unable to update payment link", zap.Error(err))
 
 		return nil, err
 	}
 
-	updatedProducts := make([]dto.PaymentLinkItemInput, 0, len(params.Items))
-
 	for _, product := range params.Items {
-		productRow, err := p.persistenceQueries.UpdatePaymentLinkProducts(ctx, db.UpdatePaymentLinkProductsParams{
+		_, err := p.persistenceQueries.UpdatePaymentLinkProducts(ctx, db.UpdatePaymentLinkProductsParams{
 			ID:                    product.ID,
 			MerchantQuantity:      sqlcustom.Int32OrNull(product.Quantity),
 			AllowCustomerQuantity: sqlcustom.BoolOrNull(product.CustomerCanAdjust),
@@ -459,36 +460,9 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 
 			return nil, err
 		}
-
-		updatedProducts = append(updatedProducts, dto.PaymentLinkItemInput{
-			ID:                productRow.ID,
-			ProductID:         productRow.ProductID,
-			Quantity:          productRow.MerchantQuantity,
-			CustomerCanAdjust: productRow.AllowCustomerQuantity,
-			MinQuantity:       productRow.MinQuantity.Int64,
-			MaxQuantity:       productRow.MaxQuantity.Int64,
-		})
 	}
 
-	return &dto.PaymentLink{
-		ID:                row.ID,
-		MerchantID:        row.MerchantID,
-		Title:             row.Title,
-		Description:       row.Description.String,
-		TotalAmount:       row.TotalAmount.Decimal,
-		CurrencyID:        row.CurrencyID,
-		CustomerPhone:     row.CustomerPhone.String,
-		CustomerName:      row.CustomerName.String,
-		CustomerEmail:     row.CustomerEmail.String,
-		LinkURL:           row.LinkUrl,
-		Code:              row.Code,
-		ExpiresAt:         &row.ExpiresAt.Time,
-		Status:            constant.Status(row.Status),
-		PaymentMethodList: row.PaymentMethodList,
-		Items:             updatedProducts,
-		CreatedAt:         row.CreatedAt.Time,
-		UpdatedAt:         row.UpdatedAt,
-	}, nil
+	return p.GetPaymentLinkByID(ctx, id, merchanID)
 }
 
 func (p *paymentLinkPersistence) CheckShortCodeExists(ctx context.Context, code string) (bool, error) {

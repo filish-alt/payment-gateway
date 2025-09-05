@@ -477,7 +477,7 @@ func (s *enatbankCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the error message should be "([^"]*)"$`, s.theErrorMessageShouldBe)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
-			[]string{"call_backs", "transactions", "payment_intents",
+			[]string{"call_backs", "payment_intents",
 				"user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies",
 				"products", "branches", "customers", "merchant_keys", "merchants", "wallets"})

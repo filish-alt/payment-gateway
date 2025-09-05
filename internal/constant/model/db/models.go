@@ -57,6 +57,135 @@ func (ns NullAmountType) Value() (driver.Value, error) {
 	return string(ns.AmountType), nil
 }
 
+type BillShareParticipantStatus string
+
+const (
+	BillShareParticipantStatusPENDING    BillShareParticipantStatus = "PENDING"
+	BillShareParticipantStatusPAID       BillShareParticipantStatus = "PAID"
+	BillShareParticipantStatusDECLINED   BillShareParticipantStatus = "DECLINED"
+	BillShareParticipantStatusPROCESSING BillShareParticipantStatus = "PROCESSING"
+)
+
+func (e *BillShareParticipantStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = BillShareParticipantStatus(s)
+	case string:
+		*e = BillShareParticipantStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for BillShareParticipantStatus: %T", src)
+	}
+	return nil
+}
+
+type NullBillShareParticipantStatus struct {
+	BillShareParticipantStatus BillShareParticipantStatus
+	Valid                      bool // Valid is true if BillShareParticipantStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullBillShareParticipantStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.BillShareParticipantStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.BillShareParticipantStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullBillShareParticipantStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.BillShareParticipantStatus), nil
+}
+
+type BillShareStatus string
+
+const (
+	BillShareStatusACTIVE    BillShareStatus = "ACTIVE"
+	BillShareStatusCOMPLETED BillShareStatus = "COMPLETED"
+	BillShareStatusCANCELED  BillShareStatus = "CANCELED"
+)
+
+func (e *BillShareStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = BillShareStatus(s)
+	case string:
+		*e = BillShareStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for BillShareStatus: %T", src)
+	}
+	return nil
+}
+
+type NullBillShareStatus struct {
+	BillShareStatus BillShareStatus
+	Valid           bool // Valid is true if BillShareStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullBillShareStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.BillShareStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.BillShareStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullBillShareStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.BillShareStatus), nil
+}
+
+type BillShareType string
+
+const (
+	BillShareTypeEQUAL  BillShareType = "EQUAL"
+	BillShareTypeCUSTOM BillShareType = "CUSTOM"
+)
+
+func (e *BillShareType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = BillShareType(s)
+	case string:
+		*e = BillShareType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for BillShareType: %T", src)
+	}
+	return nil
+}
+
+type NullBillShareType struct {
+	BillShareType BillShareType
+	Valid         bool // Valid is true if BillShareType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullBillShareType) Scan(value interface{}) error {
+	if value == nil {
+		ns.BillShareType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.BillShareType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullBillShareType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.BillShareType), nil
+}
+
 type CallBackStatuses string
 
 const (
@@ -275,49 +404,6 @@ func (ns NullPaymentChannel) Value() (driver.Value, error) {
 	return string(ns.PaymentChannel), nil
 }
 
-type PaymentReason string
-
-const (
-	PaymentReasonWALLETTOPUP PaymentReason = "WALLET_TOPUP"
-	PaymentReasonBONUS       PaymentReason = "BONUS"
-	PaymentReasonADMINCREDIT PaymentReason = "ADMIN_CREDIT"
-)
-
-func (e *PaymentReason) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = PaymentReason(s)
-	case string:
-		*e = PaymentReason(s)
-	default:
-		return fmt.Errorf("unsupported scan type for PaymentReason: %T", src)
-	}
-	return nil
-}
-
-type NullPaymentReason struct {
-	PaymentReason PaymentReason
-	Valid         bool // Valid is true if PaymentReason is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullPaymentReason) Scan(value interface{}) error {
-	if value == nil {
-		ns.PaymentReason, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.PaymentReason.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullPaymentReason) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.PaymentReason), nil
-}
-
 type PaymentStatus string
 
 const (
@@ -328,6 +414,8 @@ const (
 	PaymentStatusEXPIRED        PaymentStatus = "EXPIRED"
 	PaymentStatusACCTXPENDING   PaymentStatus = "ACC_TX_PENDING"
 	PaymentStatusWEBHOOKPENDING PaymentStatus = "WEBHOOK_PENDING"
+	PaymentStatusCANCELED       PaymentStatus = "CANCELED"
+	PaymentStatusDECLINED       PaymentStatus = "DECLINED"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {
@@ -372,6 +460,8 @@ const (
 	PaymentTypeRECURRING PaymentType = "RECURRING"
 	PaymentTypeBILLER    PaymentType = "BILLER"
 	PaymentTypeCANCEL    PaymentType = "CANCEL"
+	PaymentTypeP2P       PaymentType = "P2P"
+	PaymentTypeTOPUP     PaymentType = "TOPUP"
 )
 
 func (e *PaymentType) Scan(src interface{}) error {
@@ -813,6 +903,31 @@ type ActivityLog struct {
 	UpdatedAt      time.Time
 }
 
+type BillShare struct {
+	ID              uuid.UUID
+	PayerID         string
+	Note            sql.NullString
+	PaymentIntentID uuid.NullUUID
+	ShareType       BillShareType
+	Status          BillShareStatus
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	DeletedAt       sql.NullTime
+}
+
+type BillShareParticipant struct {
+	ID        uuid.UUID
+	ShareID   uuid.UUID
+	UserID    string
+	Amount    decimal.Decimal
+	Reason    sql.NullString
+	Status    BillShareParticipantStatus
+	PaidAt    sql.NullTime
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt sql.NullTime
+}
+
 type Branch struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID
@@ -844,7 +959,6 @@ type CallBack struct {
 	ReasonFailed       sql.NullString
 	Locked             StatusBool
 	MerchantID         uuid.UUID
-	TransactionID      uuid.NullUUID
 	PaymentType        PaymentType
 	PaymentProvider    sql.NullString
 	Method             Methods
@@ -1017,13 +1131,13 @@ type PartnerMerchant struct {
 
 type PaymentIntent struct {
 	ID                       uuid.UUID
-	ThirdPartyPaymentID      string
+	ThirdPartyPaymentID      sql.NullString
 	PaymentType              string
 	Amount                   decimal.Decimal
 	ReasonFailed             sql.NullString
 	CurrencyID               uuid.UUID
-	CallbackUrl              string
-	ReturnUrl                string
+	CallbackUrl              sql.NullString
+	ReturnUrl                sql.NullString
 	BranchID                 uuid.NullUUID
 	Description              sql.NullString
 	Extra                    pgtype.JSON
@@ -1035,8 +1149,8 @@ type PaymentIntent struct {
 	DeletedAt                sql.NullTime
 	ExpireAt                 sql.NullTime
 	UserSubscriptionMethodID uuid.NullUUID
-	CustomerID               uuid.UUID
-	MerchantID               uuid.UUID
+	CustomerID               uuid.NullUUID
+	MerchantID               uuid.NullUUID
 	DiscountID               uuid.NullUUID
 	ConfigVersion            sql.NullInt32
 	ProviderCut              decimal.NullDecimal
@@ -1044,6 +1158,14 @@ type PaymentIntent struct {
 	WalletID                 uuid.NullUUID
 	Channel                  NullPaymentChannel
 	PaymentLinkID            uuid.NullUUID
+	PayerUserID              sql.NullString
+	ParticipantUserID        sql.NullString
+	BillShareID              uuid.NullUUID
+	ParticipantID            uuid.NullUUID
+	ProviderTransID          sql.NullString
+	PaymentMethodID          uuid.NullUUID
+	TransTime                sql.NullString
+	AccTransactionID         uuid.NullUUID
 }
 
 type PaymentLink struct {
@@ -1234,38 +1356,6 @@ type SplitPaymentRule struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
-}
-
-type TopupPaymentIntent struct {
-	ID              uuid.UUID
-	ProviderID      sql.NullString
-	UserID          string
-	Amount          decimal.Decimal
-	CurrencyID      uuid.UUID
-	Status          PaymentStatus
-	PaymentReason   PaymentReason
-	ReasonFailed    sql.NullString
-	PaymentMethodID uuid.UUID
-	Extra           pgtype.JSON
-	ReturnUrl       string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       sql.NullTime
-}
-
-type Transaction struct {
-	ID               uuid.UUID
-	ProviderTransID  sql.NullString
-	PaymentID        uuid.UUID
-	CustomerID       uuid.UUID
-	PaymentMethod    uuid.UUID
-	TransTime        string
-	Status           PaymentStatus
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
-	DeletedAt        sql.NullTime
-	Amount           decimal.Decimal
-	AccTransactionID uuid.NullUUID
 }
 
 type Transfer struct {

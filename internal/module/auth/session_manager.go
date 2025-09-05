@@ -436,8 +436,8 @@ func (a *auth) GetUserSecurityStatus(ctx context.Context,
 
 	// Get login attempts
 	loginAttemptKey := fmt.Sprintf(constant.UserAttemptsKeyPattern, ssoID, constant.LockTypeLogin)
-	loginAttempts, err := a.attemptsCache.Get(ctx, loginAttemptKey)
 
+	loginAttempts, err := a.attemptsCache.Get(ctx, loginAttemptKey)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to retrieve login attempts")
 		a.logger.Error(ctx, "failed to retrieve login attempts", zap.String("sso_id", ssoID), zap.Error(err))
@@ -542,7 +542,6 @@ func (a *auth) validateClientConsistency(
 	clientInfo dto.ClientInfo) error {
 	if sessionData.ClientInfo.DeviceFingerprint != clientInfo.DeviceFingerprint {
 		a.logger.Warn(ctx, "Client UserAgent mismatch",
-			zap.String("sso_id", sessionData.SessionToken),
 			zap.String("expected_finger_print", sessionData.ClientInfo.DeviceFingerprint),
 			zap.String("actual_finger_print", clientInfo.DeviceFingerprint))
 
