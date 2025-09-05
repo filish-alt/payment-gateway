@@ -80,6 +80,7 @@ func (p *createPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -108,15 +109,16 @@ func (p *createPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           p.currency,
 	})
-
 	if err != nil {
 		p.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -139,15 +141,16 @@ func (p *createPaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = p.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           p.branch,
 	})
-
 	if err != nil {
 		p.Instance.Logger.Named("Create payment link Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -216,16 +219,6 @@ func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLi
 			}
 
 			p.paymentLink.TotalAmount = dec
-		}
-
-		statusStr := fmt.Sprintf("%v", row["status"])
-		if statusStr != "" && statusStr != "<nil>" {
-			p.paymentLink.Status = constant.Status(statusStr)
-		}
-
-		isProductBasedStr := fmt.Sprintf("%v", row["is_product_based"])
-		if isProductBasedStr != "" && isProductBasedStr != "<nil>" {
-			p.paymentLink.IsProductBased = constant.StatusBool(isProductBasedStr)
 		}
 
 		productName := fmt.Sprintf("%v", row["product_name"])
@@ -370,6 +363,7 @@ func (s *createPaymentLinkTest) thereAreAListOfRegisteredProducts(products *godo
 			if err != nil {
 				s.Logger.Error(context.Background(),
 					"error unable to seed test prices", zap.Error(err))
+
 				return err
 			}
 		}

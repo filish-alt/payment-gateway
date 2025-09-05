@@ -70,6 +70,7 @@ func (g *getSplitBillSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *go
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -98,15 +99,16 @@ func (g *getSplitBillSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *go
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           g.currency,
 	})
-
 	if err != nil {
 		g.Logger.Error(context.Background(),
 			"error unable to seed test merchant", zap.Error(err))
+
 		return err
 	}
 
@@ -129,15 +131,16 @@ func (g *getSplitBillSummary) aMerchantHasBeenRegisteredInTheSystem(merchant *go
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = g.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           g.branch,
 	})
-
 	if err != nil {
 		g.Instance.Logger.Named("Get Transaction Test").Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -225,7 +228,6 @@ func (g *getSplitBillSummary) theMerchantHasPaymentWithTheFollowingDetails(payme
 				"secret":        "merchantsecret2",
 			},
 		})
-
 		if err != nil {
 			return err
 		}
@@ -319,7 +321,6 @@ func (g *getSplitBillSummary) iAmLoggedInAsAMerchantUser() error {
 	}
 
 	token, err := sso.GetAccessTokenFor(user, &g.Platform.SSO)
-
 	if err != nil {
 		return err
 	}

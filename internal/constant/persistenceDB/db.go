@@ -10,7 +10,7 @@ import (
 
 type PersistenceDB struct {
 	*db.Queries
-	pool    *pgxpool.Pool
+	Pool    *pgxpool.Pool
 	log     logit.Logger
 	options Options
 }
@@ -42,7 +42,7 @@ type Sibling string
 func New(pool *pgxpool.Pool, log logit.Logger, options Options) PersistenceDB {
 	return PersistenceDB{
 		Queries: db.New(pool),
-		pool:    pool,
+		Pool:    pool,
 		log:     log,
 		options: setOptions(options),
 	}

@@ -16,7 +16,6 @@ import (
 const createCallback = `-- name: CreateCallback :one
 INSERT INTO call_backs (
         merchant_id,
-        transaction_id,
         payment_type,
         payment_provider,
         trials,
@@ -30,10 +29,9 @@ INSERT INTO call_backs (
         created_at,
         locked
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING "id",
     "merchant_id",
-    "transaction_id",
     "payment_type",
     "payment_provider",
     "trials",
@@ -50,7 +48,6 @@ RETURNING "id",
 
 type CreateCallbackParams struct {
 	MerchantID         uuid.UUID
-	TransactionID      uuid.NullUUID
 	PaymentType        PaymentType
 	PaymentProvider    sql.NullString
 	Trials             int64
@@ -68,7 +65,6 @@ type CreateCallbackParams struct {
 type CreateCallbackRow struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID
-	TransactionID      uuid.NullUUID
 	PaymentType        PaymentType
 	PaymentProvider    sql.NullString
 	Trials             int64
@@ -86,7 +82,6 @@ type CreateCallbackRow struct {
 func (q *Queries) CreateCallback(ctx context.Context, arg CreateCallbackParams) (CreateCallbackRow, error) {
 	row := q.db.QueryRow(ctx, createCallback,
 		arg.MerchantID,
-		arg.TransactionID,
 		arg.PaymentType,
 		arg.PaymentProvider,
 		arg.Trials,
@@ -104,7 +99,6 @@ func (q *Queries) CreateCallback(ctx context.Context, arg CreateCallbackParams) 
 	err := row.Scan(
 		&i.ID,
 		&i.MerchantID,
-		&i.TransactionID,
 		&i.PaymentType,
 		&i.PaymentProvider,
 		&i.Trials,
@@ -190,7 +184,6 @@ func (q *Queries) CreateCallbackHistory(ctx context.Context, arg CreateCallbackH
 const getCallBackByID = `-- name: GetCallBackByID :one
 select id,
     merchant_id,
-    transaction_id,
     payment_type,
     payment_provider,
     trials,
@@ -223,7 +216,6 @@ type GetCallBackByIDParams struct {
 type GetCallBackByIDRow struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID
-	TransactionID      uuid.NullUUID
 	PaymentType        PaymentType
 	PaymentProvider    sql.NullString
 	Trials             int64
@@ -249,7 +241,6 @@ func (q *Queries) GetCallBackByID(ctx context.Context, arg GetCallBackByIDParams
 	err := row.Scan(
 		&i.ID,
 		&i.MerchantID,
-		&i.TransactionID,
 		&i.PaymentType,
 		&i.PaymentProvider,
 		&i.Trials,
@@ -275,7 +266,6 @@ const getFailedCallBacks = `-- name: GetFailedCallBacks :many
 SELECT
     id,
     merchant_id,
-    transaction_id,
     payment_type,
     payment_provider,
     trials,
@@ -302,7 +292,6 @@ WHERE
 type GetFailedCallBacksRow struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID
-	TransactionID      uuid.NullUUID
 	PaymentType        PaymentType
 	PaymentProvider    sql.NullString
 	Trials             int64
@@ -334,7 +323,6 @@ func (q *Queries) GetFailedCallBacks(ctx context.Context) ([]GetFailedCallBacksR
 		if err := rows.Scan(
 			&i.ID,
 			&i.MerchantID,
-			&i.TransactionID,
 			&i.PaymentType,
 			&i.PaymentProvider,
 			&i.Trials,
@@ -406,7 +394,6 @@ set status = COALESCE($2, status),
 where id = $1
 RETURNING "id",
     "merchant_id",
-    "transaction_id",
     "payment_type",
     "payment_provider",
     "trials",
@@ -440,7 +427,6 @@ type UpdateCallBackParams struct {
 type UpdateCallBackRow struct {
 	ID                 uuid.UUID
 	MerchantID         uuid.UUID
-	TransactionID      uuid.NullUUID
 	PaymentType        PaymentType
 	PaymentProvider    sql.NullString
 	Trials             int64
@@ -475,7 +461,6 @@ func (q *Queries) UpdateCallBack(ctx context.Context, arg UpdateCallBackParams) 
 	err := row.Scan(
 		&i.ID,
 		&i.MerchantID,
-		&i.TransactionID,
 		&i.PaymentType,
 		&i.PaymentProvider,
 		&i.Trials,

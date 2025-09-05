@@ -30,7 +30,6 @@ type PaymentIntent struct {
 	CurrencyID               uuid.UUID              `json:"currency_id,omitempty"`
 	CallBackURL              string                 `json:"call_back_url,omitempty"`
 	ReturnURL                string                 `json:"return_url,omitempty"`
-	RecurringCycle           int                    `json:"recurring_cycle,omitempty"`
 	BranchID                 uuid.UUID              `json:"branch_id,omitempty"`
 	MerchantID               uuid.UUID              `json:"merchant_id,omitempty"`
 	Description              string                 `json:"description,omitempty"`
@@ -53,6 +52,16 @@ type PaymentIntent struct {
 	Wallet            Wallet             `json:"wallet,omitempty"`
 	PaymentLinkID     uuid.UUID          `json:"payment_link_id,omitempty"`
 	Channel           constant.Channel   `json:"channel,omitempty"`
+	// P2P specific fields
+	PayerUserID       string    `json:"payer_user_id,omitempty"`       // SSO ID of person receiving money (for P2P)
+	ParticipantUserID string    `json:"participant_user_id,omitempty"` // SSO ID of person paying (for P2P)
+	BillShareID       uuid.UUID `json:"bill_share_id,omitempty"`       // Reference to bill share if applicable
+	ParticipantID     uuid.UUID `json:"participant_id,omitempty"`      // Reference to participant record if applicable
+	// Transaction fields (consolidated from transactions table)
+	ProviderTransID  string    `json:"provider_trans_id,omitempty"`  // Provider's transaction identifier
+	PaymentMethodID  uuid.UUID `json:"payment_method_id,omitempty"`  // Actual payment method used (vs. allowed methods)
+	TransTime        string    `json:"trans_time,omitempty"`         // Transaction timestamp
+	AccTransactionID uuid.UUID `json:"acc_transaction_id,omitempty"` // Accounting transaction reference
 }
 
 type CreateSplitPaymentRule struct {
@@ -112,9 +121,19 @@ type CreatePaymentIntent struct {
 	ProviderCut              decimal.Decimal          `json:"provider_cut,omitempty"`
 	PaymentMethodList        []uuid.UUID              `json:"payment_method_list,omitempty"`
 	SplitPaymentRules        []CreateSplitPaymentRule `json:"split_payment_rules,omitempty"`
-	WalletID                 uuid.UUID                `json:"wallet_id"`
+	WalletID                 uuid.UUID                `json:"wallet_id,omitempty"`
 	Channel                  constant.Channel         `json:"channel,omitempty"`
 	PaymentLinkID            uuid.UUID                `json:"payment_link_id,omitempty"`
+	// P2P specific fields
+	PayerUserID       string    `json:"payer_user_id,omitempty"`       // SSO ID of person receiving money (for P2P)
+	ParticipantUserID string    `json:"participant_user_id,omitempty"` // SSO ID of person paying (for P2P)
+	BillShareID       uuid.UUID `json:"bill_share_id,omitempty"`       // Reference to bill share if applicable
+	ParticipantID     uuid.UUID `json:"participant_id,omitempty"`      // Reference to participant record if applicable
+	// Transaction fields (consolidated from transactions table)
+	ProviderTransID  string    `json:"provider_trans_id,omitempty"`  // Provider's transaction identifier
+	PaymentMethodID  uuid.UUID `json:"payment_method_id,omitempty"`  // Actual payment method used
+	TransTime        string    `json:"trans_time,omitempty"`         // Transaction timestamp
+	AccTransactionID uuid.UUID `json:"acc_transaction_id,omitempty"` // Accounting transaction reference
 }
 
 type InitPaymentIntent struct {
@@ -141,11 +160,6 @@ type InitPaymentIntent struct {
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// BillRefNO is a reference number for billing purposes
 	BillRefNO string `json:"bill_ref_no,omitempty"`
-	// SplitBill indicates whether the payment should be split among multiple parties
-	// Possible values:
-	// * YES
-	// * NO
-	SplitBill constant.StatusBool `json:"split_bill,omitempty"`
 	// Customer contains payer information
 	Customer Customer `json:"customer,omitempty"`
 	// PaymentMethodList specifies allowed payment methods for this intent
@@ -181,11 +195,6 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 			},
 			),
 		),
-		validation.Field(&c.SplitBill,
-			validation.Required.Error("split bill is required"),
-			validation.In(constant.StatusBoolYes, constant.StatusBoolNO).Error("split bill must be YES or NO"),
-		),
-
 		validation.Field(&c.Customer, validation.By(func(value interface{}) error {
 			customer, ok := value.(Customer)
 			if !ok {
@@ -419,6 +428,32 @@ type PaymentTypeSummaryByMerchantParams struct {
 	EndDate    time.Time `json:"end_date,omitempty"`
 }
 
+// CreateP2PPaymentIntent represents a peer-to-peer payment intent for bill sharing
+
+type CreateP2PPaymentIntent struct {
+	ID                  uuid.UUID              `json:"id,omitempty"`
+	ThirdPartyPaymentID string                 `json:"third_party_payment_id,omitempty"`
+	PaymentType         constant.PaymentType   `json:"payment_type,omitempty"`
+	Amount              decimal.Decimal        `json:"amount,omitempty"`
+	Status              constant.Status        `json:"status,omitempty"`
+	ReasonFailed        string                 `json:"reason_failed,omitempty"`
+	CurrencyID          uuid.UUID              `json:"currency_id,omitempty"`
+	CallBackURL         string                 `json:"call_back_url,omitempty"`
+	ReturnURL           string                 `json:"return_url,omitempty"`
+	Description         string                 `json:"description,omitempty"`
+	Extra               map[string]interface{} `json:"extra,omitempty"`
+	BillRefNO           string                 `json:"bill_ref_no,omitempty"`
+	ConfigVersion       int32                  `json:"config_version,omitempty"`
+	ProviderCut         decimal.Decimal        `json:"provider_cut,omitempty"`
+	PaymentMethodList   []uuid.UUID            `json:"payment_method_list,omitempty"`
+	// P2P specific fields
+	PayerUserID       string    `json:"payer_user_id"`            // SSO ID of the person receiving the money
+	ParticipantUserID string    `json:"participant_user_id"`      // SSO ID of the person paying
+	ParticipantPhone  string    `json:"participant_phone"`        // Phone number of the participant
+	BillShareID       uuid.UUID `json:"bill_share_id,omitempty"`  // Reference to the bill share
+	ParticipantID     uuid.UUID `json:"participant_id,omitempty"` // Reference to the participant record
+}
+
 // Validate ensures the payment summary request has valid time windows
 func (r PaymentTypeSummaryByMerchantQuery) Validate() error {
 	return validation.ValidateStruct(&r,
@@ -514,10 +549,10 @@ func (s *SplitDashboardQuery) Validate() error {
 			validation.Required.Error("previous start date is required"),
 		),
 		validation.Field(&s.PreviousEndDate,
-			validation.Required.Error("previous end ate is required"),
+			validation.Required.Error("previous end date is required"),
 			validation.By(func(_ any) error {
 				if s.PreviousStartDate.After(s.PreviousEndDate) {
-					return fmt.Errorf("previous startdate cannot be previous end_date")
+					return fmt.Errorf("previous start date cannot be after previous end date")
 				}
 
 				return nil

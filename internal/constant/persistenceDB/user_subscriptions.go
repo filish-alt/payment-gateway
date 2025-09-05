@@ -213,7 +213,7 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 		},
 	}, filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -275,6 +275,6 @@ WHERE status IN ('PROCESSING', 'PENDING')
 `
 
 func (q *PersistenceDB) CleanUpExpireSubscriptions(ctx context.Context, upperLimit, lowerLimit time.Duration) error {
-	_, err := q.pool.Exec(ctx, expireSubscriptions, upperLimit, lowerLimit)
+	_, err := q.Pool.Exec(ctx, expireSubscriptions, upperLimit, lowerLimit)
 	return err
 }

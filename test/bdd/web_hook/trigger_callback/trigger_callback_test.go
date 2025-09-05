@@ -49,7 +49,6 @@ type triggerCallbackTest struct {
 	method             *dto.PaymentMethod
 	sleep              time.Duration
 	userSubscriptionID uuid.UUID
-	transactionID      uuid.UUID
 	paymentIntent      *dto.PaymentIntent
 	user               map[string]any
 	acc                string
@@ -533,11 +532,13 @@ func (s *triggerCallbackTest) thereIsAFailedCallbackEvent() error {
 		Description:         "",
 		Extra:               nil,
 		Customer:            s.customer,
-		SplitBill:           constant.StatusBoolNO,
 		BillRefNO:           uuid.NewString(),
 		ConfigVersion:       config.Version,
 		ProviderCut:         decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut),
 		WalletID:            wallet.ID,
+		TransTime:           time.Now().String(),
+		ProviderTransID:     uuid.NewString(),
+		PaymentMethodID:     s.method.ID,
 	}
 
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
@@ -555,25 +556,14 @@ func (s *triggerCallbackTest) thereIsAFailedCallbackEvent() error {
 			"callback_url":                s.paymentIntent.CallBackURL,
 			"return_url":                  s.paymentIntent.ReturnURL,
 			"customer_id":                 s.customer.ID,
-			"split_bill":                  s.paymentIntent.SplitBill,
 			"bill_ref_no":                 s.paymentIntent.BillRefNO,
 			"config_version":              s.paymentIntent.ConfigVersion,
 			"provider_cut":                s.paymentIntent.ProviderCut,
 			"wallet_id":                   s.paymentIntent.WalletID,
+			"provider_trans_id":           s.paymentIntent.ProviderTransID,
+			"payment_method_id":           s.paymentIntent.PaymentMethodID,
+			"trans_time":                  s.paymentIntent.TransTime,
 		},
-	})
-	if err != nil {
-		return err
-	}
-
-	trx, err := s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
-		ProviderTransID: sql.StringOrNull(uuid.NewString()),
-		Amount:          s.paymentIntent.Amount,
-		PaymentID:       s.paymentIntent.ID,
-		CustomerID:      s.customer.ID,
-		PaymentMethod:   s.method.ID,
-		TransTime:       time.Now().String(),
-		Status:          db.PaymentStatus(constant.StatusSucceeded),
 	})
 	if err != nil {
 		return err
@@ -582,7 +572,6 @@ func (s *triggerCallbackTest) thereIsAFailedCallbackEvent() error {
 	s.callback = &dto.CallBack{
 		ID:                 uuid.New(),
 		MerchantID:         s.merchant.ID,
-		TransactionID:      trx.ID,
 		PaymentType:        constant.PaymentTypeRecurring,
 		PaymentProvider:    s.method.Name,
 		Trials:             10,
@@ -601,7 +590,6 @@ func (s *triggerCallbackTest) thereIsAFailedCallbackEvent() error {
 		Data: map[string]any{
 			"id":                   s.callback.ID,
 			"merchant_id":          s.callback.MerchantID,
-			"transaction_id":       s.callback.TransactionID,
 			"payment_type":         s.callback.PaymentType,
 			"payment_provider":     s.callback.PaymentProvider,
 			"trials":               s.callback.Trials,
@@ -618,7 +606,6 @@ func (s *triggerCallbackTest) thereIsAFailedCallbackEvent() error {
 		return err
 	}
 
-	s.transactionID = trx.ID
 	s.paymentID = s.paymentIntent.ID
 
 	return nil
@@ -740,11 +727,13 @@ func (s *triggerCallbackTest) aCallbackEventExistsWithAManualTriggerCountOf(coun
 		Description:         "",
 		Extra:               nil,
 		Customer:            s.customer,
-		SplitBill:           constant.StatusBoolNO,
 		BillRefNO:           uuid.NewString(),
 		ConfigVersion:       config.Version,
 		ProviderCut:         decimal.NewFromInt(s.instance.State.TelebirrConfig.RecurringCut),
 		WalletID:            wallet.ID,
+		TransTime:           time.Now().String(),
+		ProviderTransID:     uuid.NewString(),
+		PaymentMethodID:     s.method.ID,
 	}
 
 	err = s.pgxSeeder.Feed(test.PgxSeederTable{
@@ -762,25 +751,14 @@ func (s *triggerCallbackTest) aCallbackEventExistsWithAManualTriggerCountOf(coun
 			"callback_url":                s.paymentIntent.CallBackURL,
 			"return_url":                  s.paymentIntent.ReturnURL,
 			"customer_id":                 s.customer.ID,
-			"split_bill":                  s.paymentIntent.SplitBill,
 			"bill_ref_no":                 s.paymentIntent.BillRefNO,
 			"config_version":              s.paymentIntent.ConfigVersion,
 			"provider_cut":                s.paymentIntent.ProviderCut,
 			"wallet_id":                   s.paymentIntent.WalletID,
+			"provider_trans_id":           s.paymentIntent.ProviderTransID,
+			"payment_method_id":           s.paymentIntent.PaymentMethodID,
+			"trans_time":                  s.paymentIntent.TransTime,
 		},
-	})
-	if err != nil {
-		return err
-	}
-
-	trx, err := s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
-		ProviderTransID: sql.StringOrNull(uuid.NewString()),
-		Amount:          s.paymentIntent.Amount,
-		PaymentID:       s.paymentIntent.ID,
-		CustomerID:      s.customer.ID,
-		PaymentMethod:   s.method.ID,
-		TransTime:       time.Now().String(),
-		Status:          db.PaymentStatus(constant.StatusSucceeded),
 	})
 	if err != nil {
 		return err
@@ -789,7 +767,6 @@ func (s *triggerCallbackTest) aCallbackEventExistsWithAManualTriggerCountOf(coun
 	s.callback = &dto.CallBack{
 		ID:                 uuid.New(),
 		MerchantID:         s.merchant.ID,
-		TransactionID:      trx.ID,
 		PaymentType:        constant.PaymentTypeRecurring,
 		PaymentProvider:    s.method.Name,
 		Trials:             10,
@@ -809,7 +786,6 @@ func (s *triggerCallbackTest) aCallbackEventExistsWithAManualTriggerCountOf(coun
 		Data: map[string]any{
 			"id":                   s.callback.ID,
 			"merchant_id":          s.callback.MerchantID,
-			"transaction_id":       s.callback.TransactionID,
 			"payment_type":         s.callback.PaymentType,
 			"payment_provider":     s.callback.PaymentProvider,
 			"trials":               s.callback.Trials,
@@ -827,7 +803,6 @@ func (s *triggerCallbackTest) aCallbackEventExistsWithAManualTriggerCountOf(coun
 		return err
 	}
 
-	s.transactionID = trx.ID
 	s.paymentID = s.paymentIntent.ID
 
 	return nil
@@ -869,7 +844,7 @@ func (s *triggerCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		s.iShouldReceiveAnErrorMessageIndicatingThatTheManualRetryLimitHasBeenExceeded)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
-			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
+			[]string{"user_mandate", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
 				"customers", "merchant_keys", "merchants", "users"})
@@ -879,7 +854,6 @@ func (s *triggerCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 
 		s.paymentID = uuid.Nil
-		s.transactionID = uuid.Nil
 		s.paymentIntent = nil
 		s.userSubscriptionID = uuid.Nil
 		s.customer = nil

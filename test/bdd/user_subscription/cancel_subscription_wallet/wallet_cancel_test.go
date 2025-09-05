@@ -322,6 +322,7 @@ func (w *WalletCancelTest) iAmLoggedInAsACustomer() error {
 	}
 
 	var err error
+
 	w.accessToken, err = sso.GetAccessTokenFor(ssoID, &w.Platform.SSO)
 
 	return err
@@ -366,9 +367,9 @@ func (w *WalletCancelTest) theWalletSubscriptionShouldBeCancelledImmediatelyForI
 		return fmt.Errorf("cancellation details should not be empty")
 	}
 
-	if userSub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
+	if userSub.Status != db.SubscriptionStatus(constant.StatusCanceled) {
 		return fmt.Errorf("subscription status mismatch: got %v, want %v",
-			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
+			userSub.Status, db.SubscriptionStatus(constant.StatusCanceled))
 	}
 
 	userSubMethod, err := w.PersistDB.GetusersubscriptionMethods(context.Background(),

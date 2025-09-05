@@ -241,6 +241,17 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.Provider,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.Deposit,
+			Path:    "/deposit",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)

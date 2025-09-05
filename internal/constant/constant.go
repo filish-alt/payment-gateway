@@ -55,12 +55,13 @@ const (
 	StatusSucceeded                    Status = "SUCCEEDED"
 	StatusProcessing                   Status = "PROCESSING"
 	StatusExpired                      Status = "EXPIRED"
-	StatusCancelled                    Status = "CANCELED"
+	StatusCanceled                     Status = "CANCELED"
 	StatusCancelling                   Status = "CANCELLING"
 	StatusPassDue                      Status = "PASSDUE"
 	StatusAccountingTransactionPending Status = "ACC_TX_PENDING"
 	StatusWebHookPending               Status = "WEBHOOK_PENDING"
 	StatusArchieved                    Status = "ARCHIVED"
+	StatusDeclined                     Status = "DECLINED"
 	StatusCompleted                    Status = "COMPLETED"
 )
 
@@ -141,6 +142,7 @@ const (
 	PaymentTypeBiller    PaymentType = "BILLER"
 	PaymentTypeCancel    PaymentType = "CANCEL"
 	PaymentTypeTopUp     PaymentType = "TOPUP"
+	PaymentTypeP2P       PaymentType = "P2P"
 )
 
 type ProductType string
@@ -149,7 +151,6 @@ const (
 	ProductTypeRecurring ProductType = "RECURRING"
 	ProductTypeOneTime   ProductType = "ONETIME"
 )
-
 
 type Channel string
 

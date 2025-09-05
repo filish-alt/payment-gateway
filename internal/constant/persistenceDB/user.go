@@ -75,7 +75,7 @@ func (q *PersistenceDB) GetUsers(
          us.created_at,
          us.id, total_count`
 
-	rows, err := q.pool.Query(ctx, pagewave.GetSelectColumnsQueryWithJoins([]string{
+	rows, err := q.Pool.Query(ctx, pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"us.id",
 		"us.sso_id",
 		"ssou.first_name as first_name",
@@ -202,7 +202,7 @@ func (q *PersistenceDB) GetUserByID(ctx context.Context, id string) (UserWithInf
 	WHERE u.sso_id = $1 and u.deleted_at is null
 	`
 
-	row := q.pool.QueryRow(ctx, getUserByID, id)
+	row := q.Pool.QueryRow(ctx, getUserByID, id)
 
 	var i UserWithInfo
 
@@ -227,7 +227,7 @@ func (q *PersistenceDB) GetUserByID(ctx context.Context, id string) (UserWithInf
 }
 
 func (q *PersistenceDB) AddPinToHistory(ctx context.Context, ssoID string, pinHash string, limit int32) error {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
@@ -267,7 +267,7 @@ func (q *PersistenceDB) AddPinToHistory(ctx context.Context, ssoID string, pinHa
 
 func (q *PersistenceDB) UpsertBiometricDevice(ctx context.Context,
 	ssoID, deviceID string, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
@@ -298,7 +298,6 @@ func (q *PersistenceDB) UpsertBiometricDevice(ctx context.Context,
 		DeviceName: param.DeviceName,
 		PublicKey:  param.PublicKey,
 	})
-
 	if err != nil {
 		return nil, err
 	}

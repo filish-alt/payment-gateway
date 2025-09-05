@@ -46,6 +46,12 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 	p.config_version,
 	p.payment_method_list,
 	p.wallet_id,
+	p.channel,
+	p.payment_link_id,
+	p.payer_user_id,
+	p.participant_user_id,
+	p.bill_share_id,
+	p.participant_id,
     jsonb_build_object(
         'id', cu.id, 
         'full_name', cu.full_name,
@@ -122,7 +128,7 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			On:       "p.merchant_id=m.id",
 		}}, filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -159,6 +165,12 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.ConfigVersion,
 			&i.PaymentMethodList,
 			&i.WalletID,
+			&i.Channel,
+			&i.PaymentLinkID,
+			&i.PayerUserID,
+			&i.ParticipantUserID,
+			&i.BillShareID,
+			&i.ParticipantID,
 			&i.Customer,
 			&i.Currency,
 			&i.Merchant,
@@ -195,7 +207,7 @@ type GetPaymentListRow struct {
 	Extra                    pgtype.JSON
 	SplitBill                constant.Status
 	BillRefNo                sql.NullString
-	MerchantID               uuid.UUID
+	MerchantID               uuid.NullUUID
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
 	Customer                 pgtype.JSONB
@@ -205,13 +217,19 @@ type GetPaymentListRow struct {
 	ConfigVersion            sql.NullInt32
 	ProviderCut              decimal.NullDecimal
 	PaymentMethodList        []uuid.UUID
-	WalletID                 uuid.UUID
+	WalletID                 uuid.NullUUID
+	PayerUserID              sql.NullString
+	ParticipantUserID        sql.NullString
+	BillShareID              uuid.NullUUID
+	ParticipantID            uuid.NullUUID
+	Channel                  db.NullPaymentChannel
+	PaymentLinkID            uuid.NullUUID
 }
 
 func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,
 	param db.CreatePaymentIntentParams,
 	splitRule []dto.CreateSplitPaymentRule) (db.PaymentIntent, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return db.PaymentIntent{}, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}

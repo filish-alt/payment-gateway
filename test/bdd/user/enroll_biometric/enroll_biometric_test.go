@@ -150,6 +150,7 @@ func (e *enrollBiometricTest) iTryToEnrollABiometricDeviceWithTheFollowingDetail
 	if err := json.Unmarshal([]byte(body), &e.requestData); err != nil {
 		e.Logger.Error(context.Background(),
 			"unable to unmarshal enroll request fields", zap.Error(err))
+
 		return err
 	}
 

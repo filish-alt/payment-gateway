@@ -82,7 +82,7 @@ func (q *PersistenceDB) GetAllCustomers(ctx context.Context,
 		},
 	}, filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -199,7 +199,7 @@ OFFSET $%d
 
 	finalSQL := fmt.Sprintf(sql, paymentWhere, len(args)-1, len(args))
 
-	rows, err := q.pool.Query(ctx, finalSQL, args...)
+	rows, err := q.Pool.Query(ctx, finalSQL, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -269,7 +269,7 @@ func (q *PersistenceDB) GetCustomerTransactions(
 		},
 	}, filterParam)
 
-	rows, err := q.pool.Query(ctx, sql, phone)
+	rows, err := q.Pool.Query(ctx, sql, phone)
 	if err != nil {
 		return nil, nil, err
 	}

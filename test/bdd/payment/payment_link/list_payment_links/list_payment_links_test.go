@@ -78,6 +78,7 @@ func (l *listPaymentLinksTest) aMerchantHasBeenRegisteredInTheSystem(merchant *g
 	if err != nil {
 		l.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -107,15 +108,16 @@ func (l *listPaymentLinksTest) aMerchantHasBeenRegisteredInTheSystem(merchant *g
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = l.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           l.currency,
 	})
-
 	if err != nil {
 		l.Logger.Error(context.Background(),
 			"error unable to seed test currency", zap.Error(err))
+
 		return err
 	}
 
@@ -139,15 +141,16 @@ func (l *listPaymentLinksTest) aMerchantHasBeenRegisteredInTheSystem(merchant *g
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = l.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           l.branch,
 	})
-
 	if err != nil {
 		l.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -207,6 +210,7 @@ func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinks
 		paymentLink.MerchantID = l.merchant.ID
 		paymentLink.CurrencyID = l.currency.ID
 		paymentLink.Wallet.ID = l.wallet.ID
+
 		err = l.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_links",
 			PrimaryKeyName: "id",
@@ -224,10 +228,10 @@ func (l *listPaymentLinksTest) multiplePaymentLinksExistInTheSystem(paymentLinks
 				"updated_at":   paymentLink.UpdatedAt,
 			},
 		})
-
 		if err != nil {
 			l.Logger.Error(context.Background(),
 				"error unable to seed test payment link", zap.Error(err))
+
 			return err
 		}
 	}

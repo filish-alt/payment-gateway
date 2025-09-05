@@ -22,7 +22,15 @@ INSERT INTO
     "channel",
     "payment_link_id",
     "provider_cut",
-    "wallet_id"
+    "wallet_id",
+    "payer_user_id",
+    "participant_user_id",
+    "bill_share_id",
+    "participant_id",
+    "provider_trans_id",
+    "payment_method_id",
+    "trans_time",
+    "acc_transaction_id"
   )
 VALUES (
     $1,
@@ -46,7 +54,15 @@ VALUES (
     $19,
     $20,
     $21,
-    $22
+    $22,
+    $23,
+    $24,
+    $25,
+    $26,
+    $27,
+    $28,
+    $29,
+    $30
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one
@@ -61,6 +77,10 @@ SET
   "discount_id" = COALESCE(sqlc.narg('discount_id'), discount_id),
   "config_version" = COALESCE(sqlc.narg('config_version'), config_version),
   "provider_cut" = COALESCE(sqlc.narg('provider_cut'), provider_cut),
+  "provider_trans_id" = COALESCE(sqlc.narg('provider_trans_id'), provider_trans_id),
+  "payment_method_id" = COALESCE(sqlc.narg('payment_method_id'), payment_method_id),
+  "trans_time" = COALESCE(sqlc.narg('trans_time'), trans_time),
+  "acc_transaction_id" = COALESCE(sqlc.narg('acc_transaction_id'), acc_transaction_id),
   "updated_at" = now()
 WHERE
   id = $1
@@ -142,12 +162,12 @@ SELECT
    
 ) AS split_payment_rules
 FROM payment_intents p
-JOIN customers cu ON p.customer_id = cu.id
-JOIN currencies c ON p.currency_id = c.id
-JOIN merchants m ON p.merchant_id = m.id
-JOIN wallets w ON p.wallet_id = w.id
+LEFT JOIN customers cu ON p.customer_id = cu.id
+LEFT JOIN currencies c ON p.currency_id = c.id
+LEFT JOIN merchants m ON p.merchant_id = m.id
+LEFT JOIN wallets w ON p.wallet_id = w.id
 WHERE p.id = $1
-  AND p.merchant_id = COALESCE(sqlc.narg('merchant_id'), p.merchant_id);
+  AND (p.merchant_id = COALESCE(sqlc.narg('merchant_id'), p.merchant_id) OR (p.payment_type = 'P2P' OR p.payment_type = 'TOPUP'));
 
 
 -- name: CheckWebDiscountUsage :one
@@ -256,3 +276,30 @@ SELECT
 FROM time_periods
 GROUP BY period
 ORDER BY period desc;
+
+-- name: ListUserMoneyRequests :many
+SELECT 
+  p.*
+FROM payment_intents p
+WHERE p.payment_type = 'P2P' 
+  AND p.deleted_at IS NULL
+  AND (
+    (sqlc.narg('user_type')::text = 'FromUser' AND p.payer_user_id = sqlc.arg('user_id'))
+    OR (sqlc.narg('user_type')::text = 'Requester' AND p.participant_user_id = sqlc.arg('user_id'))
+    OR (sqlc.narg('user_type')::text IS NULL AND (p.payer_user_id = sqlc.arg('user_id') OR p.participant_user_id = sqlc.arg('user_id')))
+  )
+  AND (sqlc.narg('status')::payment_status IS NULL OR p.status = sqlc.narg('status')::payment_status)
+  AND (sqlc.narg('start_date')::timestamptz IS NULL OR p.created_at >= sqlc.narg('start_date')::timestamptz)
+  AND (sqlc.narg('end_date')::timestamptz IS NULL OR p.created_at <= sqlc.narg('end_date')::timestamptz)
+ORDER BY p.created_at DESC
+LIMIT COALESCE(sqlc.narg('limit'), 50)
+OFFSET COALESCE(sqlc.narg('offset'), 0);
+
+-- name: CheckTransactionExists :one
+SELECT EXISTS (
+  SELECT 1
+  FROM payment_intents
+  WHERE provider_trans_id = $1 
+    AND payment_method_id = $2 
+    AND deleted_at IS NULL
+) AS transaction_exists;

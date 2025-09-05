@@ -54,18 +54,40 @@ type PaymentLink struct {
 	CreatedAt      time.Time              `json:"created_at,omitempty" example:"2023-09-11T14:30:00Z" format:"date-time"`
 	UpdatedAt      time.Time              `json:"updated_at,omitempty" example:"2023-09-12T10:15:00Z" format:"date-time"`
 }
-type CreatePaymentLinkInput struct {
-	ID             uuid.UUID           `json:"id"`
+
+type CreatePaymentLink struct {
 	MerchantID     uuid.UUID           `json:"merchant_id"`
 	LinkURL        string              `json:"link_url"`
 	Code           string              `json:"code"`
 	Title          string              `json:"title"`
 	IsProductBased constant.StatusBool `json:"is_product_based"`
 	Description    string              `json:"description,omitempty"`
-
-	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	CurrencyID     uuid.UUID           `json:"currency_id,omitempty"`
 	// Pre-bind customer phone number (optional)
-	Phone string `json:"phone,omitempty"`
+	CustomerPhone string `json:"customer_phone,omitempty"`
+	// Pre-bound customer name (optional)
+	CustomerName string `json:"customer_name,omitempty"`
+	// Pre-bound customer email (optional)
+	CustomerEmail     string      `json:"customer_email,omitempty"`
+	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty"`
+	// CallBackURL URL for payment notifications
+	CallBackURL string `json:"call_back_url,omitempty"`
+	// Return URL after payment completion
+	ReturnURL string `json:"return_url,omitempty"`
+	// Wallet ID for the payment
+	WalletID    uuid.UUID              `json:"wallet_id,omitempty"`
+	ExpiresAt   *time.Time             `json:"expires_at"`
+	Items       []PaymentLinkItemInput `json:"items,omitempty"`
+	MaxUsage    int64                  `json:"max_usage"`
+	TotalAmount decimal.Decimal        `json:"total_amount"`
+}
+
+type CreatePaymentLinkInput struct {
+	Title       string    `json:"title"`
+	Description string    `json:"description,omitempty"`
+	CurrencyID  uuid.UUID `json:"currency_id,omitempty"`
+	// Pre-bind customer phone number (optional)
+	CustomerPhone string `json:"customer_phone,omitempty"`
 	// Pre-bound customer name (optional)
 	CustomerName string `json:"customer_name,omitempty"`
 	// Pre-bound customer email (optional)
@@ -81,7 +103,6 @@ type CreatePaymentLinkInput struct {
 	Items       []PaymentLinkItemInput `json:"items"`
 	MaxUsage    int64                  `json:"max_usage"`
 	TotalAmount decimal.Decimal        `json:"total_amount"`
-	Status      constant.Status        `json:"status,omitempty"`
 }
 type PaymentLinkItemInput struct {
 	ID                uuid.UUID `json:"id"`
@@ -210,8 +231,8 @@ func (c CreatePaymentLinkInput) Validate(pm []PaymentMethod) error {
 				return nil
 			}),
 		),
-		validation.Field(&c.Phone,
-			validation.When(c.Phone != "",
+		validation.Field(&c.CustomerPhone,
+			validation.When(c.CustomerPhone != "",
 				validation.By(ValidatePhone),
 			),
 		),

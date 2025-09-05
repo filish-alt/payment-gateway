@@ -44,7 +44,7 @@ Feature: Wallet Top-Up
            | amount | currency | return_url                 | third_party_payment_id | payment_method |
            | 100    | ETB      | https://example.com/return | TP123456782            | STRIPE         |
         When I send request to deposit to my wallet
-        Then The system should return an error: "unsupported payment method provided"
+        Then The system should return an error: "unsupported payment method for topup"
 
     @Failed
     Scenario: User should not deposit with missing required fields

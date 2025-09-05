@@ -37,7 +37,7 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 		"payment_method_list",
 	}, "merchants", filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -86,7 +86,7 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 }
 func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 	req dto.CreateMerchantKeyParams) (err error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
@@ -147,7 +147,7 @@ func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
 		"updated_at",
 	}, "merchant_keys", filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -197,7 +197,7 @@ func (q *PersistenceDB) GetListOfMerchantPaymentKeys(ctx context.Context,
 		"updated_at",
 	}, "merchant_payment_keys", filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -235,7 +235,7 @@ func (q *PersistenceDB) GetListOfMerchantPaymentKeys(ctx context.Context,
 }
 func (q *PersistenceDB) GenerateMerchantPaymentKey(ctx context.Context,
 	req dto.CreateMerchantPaymentKeyParams) (*dto.MerchantPaymentKey, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}

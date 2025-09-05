@@ -461,6 +461,7 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 		s.theUserSendGetListOfCustomerSubscriptionsRequest)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		s.userSubscriptionPaymentMethod = nil
+
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{
 				"user_subscription_payment_methods",
@@ -474,7 +475,6 @@ func (s *listUserSubscriptionsTest) InitializeScenario(ctx *godog.ScenarioContex
 				"merchants",
 				"users",
 			})
-
 		if err != nil {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err

@@ -406,7 +406,7 @@ func (s *userSubscription) walletCheckout(
 		CurrencyID:               subscription.Price.CurrencyID,
 		CallBackURL:              subscription.CallBackURL,
 		ReturnURL:                subscription.ReturnURL,
-		BranchID:                 product.BranchID, // Use the product variable instead of subscription.Price.Product.BranchID
+		BranchID:                 product.BranchID,
 		Extra:                    subscription.Extra,
 		CustomerID:               subscription.Customer.ID,
 		SplitBill:                constant.StatusBoolNO,
@@ -421,55 +421,14 @@ func (s *userSubscription) walletCheckout(
 
 	// Generate unique provider transaction ID for wallet payments
 	providerTransID := uuid.NewString()
-	// Create transaction record
-	trX, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
-		ProviderTransID: providerTransID,
-		Amount:          totalAmount,
-		CustomerID:      subscription.Customer.ID,
-		PaymentID:       paymentIntent.ID,
-		PaymentMethodID: paymentMethod.ID,
-		TransTime:       time.Now().Format(time.RFC3339),
-		Status:          constant.StatusAccountingTransactionPending,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	// Build comprehensive accounting ledgers
-	ledgers := []accounting_client.Ledgers{}
-
-	// For wallet payments, we use simplified accounting (wallet-to-wallet)
-	// but include service fee handling
-	ledgers = append(ledgers, []accounting_client.Ledgers{
-		{
-			AccountID:            userWalletID,                       // Customer wallet (source)
-			CreditDebitIndicator: accounting_client.BalanceTypeDebit, // DEBIT (money leaves)
-			Amount:               totalAmount,
-		},
-		{
-			AccountID:            merchantWallet.WalletID,             // Merchant wallet (destination)
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (money arrives)
-			Amount:               merchantRevenue,
-		},
-		{
-			AccountID:            s.accountingParams.ServiceCharge,    // Service charge account
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (service fee)
-			Amount:               serviceFeeNet,
-		},
-		{
-			AccountID:            s.accountingParams.VatAccount,       // VAT account
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (VAT)
-			Amount:               vatAmount,
-		},
-	}...)
 
 	// Make the accounting transaction
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
-			ProductPaymentID:       trX.ID.String(),
+			ProductPaymentID:       paymentIntent.ID.String(),
 			Note:                   subscription.Price.Description,
-			PaymentReferenceNumber: uuid.NewString(),
+			PaymentReferenceNumber: providerTransID,
 			Detail: map[string]interface{}{
 				"customer_id":                 subscription.Customer.ID,
 				"customer_phone":              subscription.Customer.PhoneNumber,
@@ -483,8 +442,30 @@ func (s *userSubscription) walletCheckout(
 				"type":                        constant.PaymentTypeRecurring,
 			},
 		},
-		Ledgers: ledgers,
-	})
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            userWalletID,                       // Customer wallet (source)
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit, // DEBIT (money leaves)
+				Amount:               totalAmount,
+			},
+			{
+				AccountID:            merchantWallet.WalletID,             // Merchant wallet (destination)
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (money arrives)
+				Amount:               merchantRevenue,
+			},
+			{
+				AccountID:            s.accountingParams.ServiceCharge,    // Service charge account
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (service fee)
+				Amount:               serviceFeeNet,
+			},
+			{
+				AccountID:            s.accountingParams.VatAccount,       // VAT account
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (VAT)
+				Amount:               vatAmount,
+			},
+		},
+	},
+	)
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err,
 			"unable to make transaction on accounting system")
@@ -494,20 +475,15 @@ func (s *userSubscription) walletCheckout(
 		return nil, err
 	}
 
-	// Update transaction status
-	if _, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:               trX.ID,
-		Status:           constant.StatusSucceeded,
-		AccTransactionID: accTransaction.Data.Transaction.ID,
-	}); err != nil {
-		return nil, err
-	}
-
 	// Update payment intent status
 	updatedPaymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx,
 		dto.CreatePaymentIntent{
-			ID:     paymentIntent.ID,
-			Status: constant.StatusSucceeded,
+			ID:               paymentIntent.ID,
+			Status:           constant.StatusSucceeded,
+			AccTransactionID: accTransaction.Data.Transaction.ID,
+			PaymentMethodID:  paymentMethod.ID,
+			TransTime:        time.Now().Format(time.RFC3339),
+			ProviderTransID:  providerTransID,
 		})
 	if err != nil {
 		return nil, err
@@ -556,23 +532,16 @@ func (s *userSubscription) walletCheckout(
 			Source:             cbs.Source,
 			MerchantID:         subscription.Customer.MerchantID,
 			UserSubscriptionID: subscription.ID,
-			PaymentIntentID:    paymentIntent.ID,
+			PaymentIntentID:    updatedPaymentIntent.ID,
 			PaymentProvider:    paymentMethod.Name,
 			Locked:             constant.StatusBoolNO,
-			TransactionID:      trX.ID,
 		}, updatedPaymentIntent); err != nil {
 		s.logger.Error(ctx, "Failed to handle subscription callback", zap.Error(err))
 	}
 
-	s.logger.Info(ctx, "Wallet subscription checkout completed successfully",
-		zap.String("subscription_id", subscription.ID.String()),
-		zap.String("payment_intent_id", paymentIntent.ID.String()),
-		zap.String("user_id", user.SsoID),
-		zap.Int64("total_cycles_paid", subscriptionMethod.TotalCyclesPaid+1))
-
 	return &WalletCheckoutResponse{
 		PaymentIntentID:    paymentIntent.ID,
-		TransactionID:      trX.ID,
+		TransactionID:      paymentIntent.ID,
 		Status:             constant.StatusSucceeded,
 		Amount:             totalAmount,
 		TotalCyclesPaid:    subscriptionMethod.TotalCyclesPaid + 1,
@@ -756,23 +725,6 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 	// Generate unique provider transaction ID for wallet recurring payments
 	providerTransID := uuid.NewString()
 
-	// Create transaction record
-	trX, err := s.paymentIntent.CreateTransaction(ctx, dto.CreateTransaction{
-		ProviderTransID: providerTransID,
-		Amount:          totalAmount,
-		CustomerID:      subscription.Customer.ID,
-		PaymentID:       paymentIntent.ID,
-		PaymentMethodID: paymentMethod.ID,
-		TransTime:       time.Now().Format(time.RFC3339),
-		Status:          constant.StatusAccountingTransactionPending,
-	})
-	if err != nil {
-		return err
-	}
-
-	// Build comprehensive accounting ledgers
-	ledgers := []accounting_client.Ledgers{}
-
 	// Calculate fees and VAT
 	cash := totalAmount
 	vatAmount := totalAmount.
@@ -786,34 +738,11 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 	// Merchant revenue after fees
 	merchantRevenue := cash.Sub(serviceFeeNet).Sub(vatAmount)
 
-	ledgers = append(ledgers, []accounting_client.Ledgers{
-		{
-			AccountID:            customerWallet.WalletID,            // Customer wallet (source)
-			CreditDebitIndicator: accounting_client.BalanceTypeDebit, // DEBIT (money leaves)
-			Amount:               cash,
-		},
-		{
-			AccountID:            wallet.WalletID,                     // Merchant wallet (destination)
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (money arrives)
-			Amount:               merchantRevenue,
-		},
-		{
-			AccountID:            s.accountingParams.ServiceCharge,    // Service charge account
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (service fee)
-			Amount:               serviceFeeNet,
-		},
-		{
-			AccountID:            s.accountingParams.VatAccount,       // VAT account
-			CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (VAT)
-			Amount:               vatAmount,
-		},
-	}...)
-
 	// Make the accounting transaction
 	accTransaction, err := s.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeTransfer,
-			ProductPaymentID:       trX.ID.String(),
+			ProductPaymentID:       paymentIntent.ID.String(),
 			Note:                   subscription.Price.Description + " (Recurring)",
 			PaymentReferenceNumber: providerTransID,
 			Detail: map[string]interface{}{
@@ -830,7 +759,28 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 				"cycle_number":                userSubscriptionPaymentMethod.TotalCyclesPaid + 1,
 			},
 		},
-		Ledgers: ledgers,
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            customerWallet.WalletID,            // Customer wallet (source)
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit, // DEBIT (money leaves)
+				Amount:               cash,
+			},
+			{
+				AccountID:            wallet.WalletID,                     // Merchant wallet (destination)
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (money arrives)
+				Amount:               merchantRevenue,
+			},
+			{
+				AccountID:            s.accountingParams.ServiceCharge,    // Service charge account
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (service fee)
+				Amount:               serviceFeeNet,
+			},
+			{
+				AccountID:            s.accountingParams.VatAccount,       // VAT account
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit, // CREDIT (VAT)
+				Amount:               vatAmount,
+			},
+		},
 	})
 	if err != nil {
 		err = errors.ErrAccountingClientError.Wrap(err,
@@ -841,20 +791,15 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 		return err
 	}
 
-	// Update transaction status
-	if _, err = s.paymentIntent.UpdateTransaction(ctx, dto.CreateTransaction{
-		ID:               trX.ID,
-		Status:           constant.StatusSucceeded,
-		AccTransactionID: accTransaction.Data.Transaction.ID,
-	}); err != nil {
-		return err
-	}
-
 	// Update payment intent status
 	updatedPaymentIntent, err := s.paymentIntent.UpdatePaymentIntent(ctx,
 		dto.CreatePaymentIntent{
-			ID:     paymentIntent.ID,
-			Status: constant.StatusSucceeded,
+			ID:               paymentIntent.ID,
+			Status:           constant.StatusSucceeded,
+			AccTransactionID: accTransaction.Data.Transaction.ID,
+			PaymentMethodID:  paymentMethod.ID,
+			TransTime:        time.Now().Format(time.RFC3339),
+			ProviderTransID:  providerTransID,
 		})
 	if err != nil {
 		return err
@@ -902,7 +847,6 @@ func (s *userSubscription) InitiateRecurringPaymentsWithWallet(ctx context.Conte
 			PaymentIntentID:    paymentIntent.ID,
 			PaymentProvider:    paymentMethod.Name,
 			Locked:             constant.StatusBoolNO,
-			TransactionID:      trX.ID,
 		}, updatedPaymentIntent); err != nil {
 		s.logger.Error(ctx, "Failed to handle recurring subscription callback", zap.Error(err))
 		// Don't return error as the payment was successful

@@ -46,7 +46,6 @@ type sendWebHookTest struct {
 	method             *dto.PaymentMethod
 	sleep              time.Duration
 	userSubscriptionID uuid.UUID
-	transactionID      uuid.UUID
 	paymentIntent      *dto.PaymentIntent
 }
 
@@ -526,20 +525,16 @@ func (s *sendWebHookTest) thereIsASuccessfulOneTimeEvent() error {
 		return err
 	}
 
-	trx, err := s.instance.PersistDB.CreateTransaction(context.Background(), db.CreateTransactionParams{
+	if _, err := s.instance.PersistDB.UpdatePaymentIntent(context.Background(), db.UpdatePaymentIntentParams{
+		ID:              p.ID,
+		PaymentMethodID: sql.UUIDOrNull(s.method.ID),
 		ProviderTransID: sql.StringOrNull(uuid.NewString()),
-		Amount:          p.Amount,
-		PaymentID:       p.ID,
-		CustomerID:      p.Customer.ID,
-		PaymentMethod:   s.method.ID,
-		TransTime:       time.Now().String(),
-		Status:          db.PaymentStatus(constant.StatusSucceeded),
-	})
-	if err != nil {
+		TransTime:       sql.StringOrNull(time.Now().String()),
+		Extra:           sql.MapJSONOrNull(nil),
+	}); err != nil {
 		return err
 	}
 
-	s.transactionID = trx.ID
 	s.paymentID = p.ID
 	s.paymentIntent = p
 
@@ -557,7 +552,6 @@ func (s *sendWebHookTest) theWebHookEventProcessingStarts() error {
 		MerchantID:      s.merchant.ID,
 		PaymentIntentID: s.paymentID,
 		PaymentProvider: s.method.Name,
-		TransactionID:   s.transactionID,
 		Locked:          constant.StatusBoolNO,
 	}
 	if err := callback.Validate(s.paymentIntent); err != nil {
@@ -899,7 +893,7 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^the web hook event processing starts$`, s.theWebHookEventProcessingStarts)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.instance.PersistDB.TruncateTable(context.Background(), s.instance.Logger,
-			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
+			[]string{"user_mandate", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions",
 				"prices", "currencies", "products", "branches",
 				"customers", "merchant_keys", "merchants"})
@@ -909,7 +903,6 @@ func (s *sendWebHookTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 
 		s.paymentID = uuid.Nil
-		s.transactionID = uuid.Nil
 		s.paymentIntent = nil
 		s.userSubscriptionID = uuid.Nil
 		s.customer = nil

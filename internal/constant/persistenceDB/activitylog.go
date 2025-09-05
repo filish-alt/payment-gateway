@@ -42,7 +42,7 @@ func (q *PersistenceDB) GetActivityLogs(
 		filterParam = pagewave.GetFilterSQLWithCustomWhere(whereClause, param)
 	}
 
-	rows, err := q.pool.Query(ctx, pagewave.GetSelectColumnsQueryWithJoins([]string{
+	rows, err := q.Pool.Query(ctx, pagewave.GetSelectColumnsQueryWithJoins([]string{
 		"act.id",
 		"act.user_id",
 		"act.merchant_id",

@@ -85,15 +85,6 @@ func (p *paymentIntent) MpesaCallback(ctx context.Context,
 		return err
 	}
 
-	exists, err := p.userWalletPersistence.CheckTopupPaymentIntentExists(ctx, pID)
-	if err != nil {
-		return err
-	}
-
-	if exists {
-		return p.MpesaWalletCallback(ctx, param, pID)
-	}
-
 	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return err
@@ -135,31 +126,7 @@ func (p *paymentIntent) MpesaCallback(ctx context.Context,
 		sc.MerchantProviderAccount = account.MpesaAccountIn
 	}
 
-	_, err = p.webPaymentConfirmation(ctx, sc)
-
-	return err
-}
-func (p *paymentIntent) MpesaWalletCallback(ctx context.Context,
-	param dto.Envelope, pID uuid.UUID) error {
-	pi, err := p.userWalletPersistence.GetTopupPaymentIntentByID(ctx, pID)
-	if err != nil {
-		return err
-	}
-
-	sc := dto.WebPaymentConfirmation{
-		PaymentID:              pi.ID,
-		PaymentMethodName:      constant.MPesa,
-		UniqueRefNo:            param.Envelope.Body.StkCallback.CheckoutRequestID,
-		PaymentProviderAccount: p.accountingParams.MpesaCashInAccount,
-		PaymentSucceeded:       constant.StatusBoolYes,
-		TransTime:              time.Now().Format(time.RFC3339),
-	}
-	if param.Envelope.Body.StkCallback.ResultCode != 0 {
-		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.ReasonFailed = param.Envelope.Body.StkCallback.ResultDesc
-	}
-
-	_, err = p.webPaymentConfirmation(ctx, sc)
+	_, err = p.ProcessProviderCallback(ctx, sc)
 
 	return err
 }

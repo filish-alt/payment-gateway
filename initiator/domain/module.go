@@ -16,6 +16,7 @@ import (
 	"paymentgateway/internal/module/customer"
 	"paymentgateway/internal/module/discount"
 	"paymentgateway/internal/module/merchant"
+	"paymentgateway/internal/module/p2p"
 	paymentprovider "paymentgateway/internal/module/paymentProvider"
 	paymentintent "paymentgateway/internal/module/payment_intent"
 	"paymentgateway/internal/module/paymentlink"
@@ -66,6 +67,7 @@ type Module struct {
 	Wallet           module.Wallet
 	ActivityLog      module.ActivityLog
 	PaymentLink      module.PaymentLink
+	p2p              module.P2P
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
@@ -210,6 +212,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.config,
 			persistence.accounts,
 			persistence.wallet,
+			persistence.p2p,
 			viper.GetString("ride_plus.pg_call_back_url"),
 			viper.GetString("ride_plus.portal_checkout_url"),
 		),
@@ -272,5 +275,15 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.config,
 			persistence.PaymentIntent,
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page")),
+		p2p: p2p.Init(
+			log.Named("bill-sharing-module"),
+			platform.SSO,
+			persistence.PaymentIntent,
+			persistence.wallet,
+			persistence.p2p,
+			persistence.config,
+			persistence.Users,
+			persistence.currency,
+		),
 	}
 }

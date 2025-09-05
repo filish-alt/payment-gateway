@@ -303,7 +303,7 @@ func (c *CancelSubscription) subscriptonsUnderTheFirstPlanCouldBeCancelledSucces
 
 	if userSub.Status != db.SubscriptionStatusCANCELED {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
-			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
+			userSub.Status, db.SubscriptionStatus(constant.StatusCanceled))
 	}
 
 	_, err = c.PersistDB.GetusersubscriptionMethods(context.Background(),
@@ -409,7 +409,7 @@ func (c *CancelSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		c.whileCustomersSubscribeForTheFirstplanTheMerchantNeedsToDeleteTheFirstPlan)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := c.PersistDB.TruncateTable(context.Background(), c.Logger,
-			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
+			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
 			c.Logger.Error(ctx, "error while truncating tables")

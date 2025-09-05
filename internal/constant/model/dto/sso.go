@@ -48,9 +48,9 @@ type SSOTokenResponse struct {
 // UserInfo is the user data that is returned from the sso server on the `userinfo` endpoint
 type UserInfo struct {
 	// Sub is unique and never reassigned identifier within for the End-User
-	Sub string `json:"sub"`
+	Sub string `json:"sub,omitempty"`
 	// ID is the same as Sub
-	ID string `json:"id"`
+	ID string `json:"id,omitempty"`
 	// FirstName is the first name of the user.
 	FirstName string `json:"first_name,omitempty"`
 	// MiddleName is the middle name of the user.
