@@ -506,6 +506,7 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 		constant.MPesa:      p.confirmPaymentWithMpesa,
 		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
+		constant.Awash:      p.confirmPaymentWithAwashBank,
 	}
 
 	providerFn, ok := providerRegistry[paymentMethod.Name]

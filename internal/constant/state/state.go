@@ -146,6 +146,7 @@ func (a AccountingParams) Validate() error {
 		a.AmharaBankCashInAccount,
 		a.ZemenBankCashInAccount,
 		a.EtSwitchCashInAccount,
+		a.AwashCashInAccount,
 		a.VatAccount,
 		a.ReceivableAccount,
 		a.ServiceChargeCustom,
