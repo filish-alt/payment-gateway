@@ -66,7 +66,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	if userSubscription.Status == constant.StatusFailed ||
 		userSubscription.Status == constant.StatusExpired ||
-		userSubscription.Status == constant.StatusCancelled {
+		userSubscription.Status == constant.StatusCanceled {
 		err := errors.ErrBadRequest.New("the request has already been processed, cancelled, or has expired")
 		s.logger.Error(ctx, "the request has already been processed, cancelled, or has expired",
 			zap.Any("subscription-id", userSubscription.ID), zap.Error(err))

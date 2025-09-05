@@ -11,6 +11,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/constant/state"
 	"paymentgateway/internal/module"
+	paymentcore "paymentgateway/internal/module/payment_core"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
@@ -54,15 +55,16 @@ type paymentIntent struct {
 		DriverPhone string
 		Amount      float64
 	}
-	discount        storage.Discount
-	topayURL        string
-	etSwitch        platform.EtSwitch
-	manager         nexus.NexusManager
-	pubsub          platform.PubSub
-	paymentProvider storage.PaymentProvider
-	account         storage.Accounts
-	config          storage.Config
-	wallet          storage.Wallet
+	discount               storage.Discount
+	topayURL               string
+	etSwitch               platform.EtSwitch
+	manager                nexus.NexusManager
+	pubsub                 platform.PubSub
+	paymentProvider        storage.PaymentProvider
+	account                storage.Accounts
+	config                 storage.Config
+	wallet                 storage.Wallet
+	billSharingPersistence storage.P2P
 
 	// ride food
 	pgCallBackURL     string
@@ -98,6 +100,7 @@ func Init(logger logit.Logger,
 	config storage.Config,
 	account storage.Accounts,
 	wallet storage.Wallet,
+	billSharingPersistence storage.P2P,
 	pgCallBackURL string,
 	portalCheckoutURL string,
 	awashPlatform platform.Awash,
@@ -114,27 +117,28 @@ func Init(logger logit.Logger,
 		sso:                      sso,
 		userPersistence:          userPersistence,
 
-		acc:                 acc,
-		telebirrPlatform:    telebirrPlatform,
-		accountingParams:    accountingParams,
-		ahmaraBankPlatform:  ahmaraBankPlatform,
-		zemenBankPlatform:   zemenBankPlatform,
-		merchantPersistence: merchantPersistence,
-		callBack:            callBack,
-		httpClient:          httpClient,
-		mpesaParams:         mpesaParams,
-		topayURL:            topayURL,
-		discount:            discount,
-		etSwitch:            etSwitch,
-		manager:             manager,
-		pubsub:              pubsub,
-		paymentProvider:     paymenProvider,
-		config:              config,
-		account:             account,
-		wallet:              wallet,
-		pgCallBackURL:       pgCallBackURL,
-		portalCheckoutURL:   portalCheckoutURL,
-		awashPlatform:       awashPlatform,
+		acc:                    acc,
+		telebirrPlatform:       telebirrPlatform,
+		accountingParams:       accountingParams,
+		ahmaraBankPlatform:     ahmaraBankPlatform,
+		zemenBankPlatform:      zemenBankPlatform,
+		merchantPersistence:    merchantPersistence,
+		callBack:               callBack,
+		httpClient:             httpClient,
+		mpesaParams:            mpesaParams,
+		topayURL:               topayURL,
+		discount:               discount,
+		etSwitch:               etSwitch,
+		manager:                manager,
+		pubsub:                 pubsub,
+		paymentProvider:        paymenProvider,
+		config:                 config,
+		account:                account,
+		wallet:                 wallet,
+		pgCallBackURL:          pgCallBackURL,
+		portalCheckoutURL:      portalCheckoutURL,
+		billSharingPersistence: billSharingPersistence,
+		awashPlatform:          awashPlatform,
 	}
 }
 
@@ -233,14 +237,19 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 		Description:         param.Description,
 		Extra:               param.Extra,
 		BillRefNO:           hash,
-		SplitBill:           param.SplitBill,
-		CurrencyID:          param.CurrencyID,
-		CustomerID:          customer.ID,
-		ConfigVersion:       config.Version,
-		PaymentMethodList:   param.PaymentMethodList,
-		SplitPaymentRules:   param.SplitPaymentRules,
-		WalletID:            wallet.ID,
-		Channel:             param.Channel,
+		SplitBill: func() constant.StatusBool {
+			if len(param.SplitPaymentRules) > 0 {
+				return constant.StatusBoolYes
+			}
+			return constant.StatusBoolNO
+		}(),
+		CurrencyID:        param.CurrencyID,
+		CustomerID:        customer.ID,
+		ConfigVersion:     config.Version,
+		PaymentMethodList: param.PaymentMethodList,
+		SplitPaymentRules: param.SplitPaymentRules,
+		WalletID:          wallet.ID,
+		Channel:           param.Channel,
 	})
 	if err != nil {
 		return nil, err
@@ -287,32 +296,26 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 	return pay, nil
 }
 
-func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
-	paymentID string, param dto.ConfirmPaymentIntent) (interface{}, error) {
-	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
+func (p *paymentIntent) ConfirmPaymentIntent(
+	ctx context.Context,
+	paymentID string,
+	param dto.ConfirmPaymentIntent,
+) (interface{}, error) {
+	method, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
 	if err != nil {
 		return nil, err
 	}
 
-	if paymentMethod.WebSupport != constant.StatusBoolYes {
-		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+	if method.Status != constant.StatusActive || method.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("unsupported or inactive payment method")
 		p.logger.Error(ctx,
-			"the payment method does not support web payment",
-			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+			"unsupported or inactive payment method",
+			zap.Any("Payment Method:", method), zap.Error(err))
 
 		return nil, err
 	}
 
-	if paymentMethod.Status != constant.StatusActive {
-		err := errors.ErrBadRequest.New("the payment method is not active")
-		p.logger.Error(ctx,
-			"the payment method is not active", zap.String("method status",
-				string(paymentMethod.Status)), zap.Error(err))
-
-		return nil, err
-	}
-
-	if err := param.Validate(*paymentMethod); err != nil {
+	if err := param.Validate(*method); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx,
 			"Invalid Input", zap.Error(err))
@@ -329,33 +332,33 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		return nil, err
 	}
 
-	payment, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
+	intent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
 	if err != nil {
 		return nil, err
 	}
 
-	if payment.Status == constant.StatusProcessing {
+	if intent.Status == constant.StatusProcessing {
 		err := errors.ErrBadRequest.New("your request is being processed")
 		p.logger.Error(ctx, "payment is on process",
-			zap.Any("payment-id", payment.ID), zap.Error(err))
+			zap.Any("intent-id", intent.ID), zap.Error(err))
 
 		return nil, err
 	}
 
-	if payment.Status != constant.StatusPending {
+	if intent.Status != constant.StatusPending {
 		err := errors.ErrBadRequest.New("the request has already been completed,cancelled, or has expired")
 		p.logger.Error(ctx, "the request has already been completed,cancelled, or has expired",
-			zap.Any("payment-id", payment.ID), zap.Error(err))
+			zap.Any("intent-id", intent.ID), zap.Error(err))
 
 		return nil, err
 	}
 
-	method := map[constant.PaymentProvider]func(
+	confirmRegistry := map[constant.PaymentProvider]func(
 		ctx context.Context,
-		paymentIntent dto.PaymentIntent,
-		param dto.ConfirmPaymentIntent,
+		intent dto.PaymentIntent,
+		arg dto.ConfirmPaymentIntent,
 		discountValue decimal.Decimal,
-		paymentMethod dto.PaymentMethod,
+		method dto.PaymentMethod,
 	) (interface{}, error){
 		constant.EnatBank:   p.confirmPaymentWithEnatBank,
 		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
@@ -366,35 +369,40 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 		constant.Awash:      p.confirmPaymentWithAwashBank,
 	}
 
-	py, ok := method[paymentMethod.Name]
-	if !ok {
-		err := errors.ErrBadRequest.New("unsupported payment method provided")
-		p.logger.Error(ctx,
-			"unsupported payment method provided", zap.Error(err))
+	discSvc := paymentcore.NewDiscountService(p.logger, p.discount, p.paymentPersistence)
 
+	// Discount via centralized service
+	dv, err := discSvc.Calculate(ctx, param.DiscountCode, method.ID, *intent)
+	if err != nil {
 		return nil, err
 	}
 
+	fn, ok := confirmRegistry[method.Name]
+	if !ok {
+		p.logger.Error(ctx, "unsupported payment method provided",
+			zap.Any("Payment Method:", method))
+
+		return nil, errors.ErrBadRequest.New("unsupported payment method provided")
+	}
+
 	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     payment.ID,
+		ID:     intent.ID,
 		Status: constant.StatusProcessing,
 	}); err != nil {
 		return nil, err
 	}
 
-	discountValue, err := p.calculateDiscountWeb(ctx, param.DiscountCode,
-		paymentMethod.ID, *payment)
+	res, err := fn(ctx, *intent, param, dv, *method)
 	if err != nil {
-		return nil, err
-	}
-
-	res, err := py(ctx, *payment, param, discountValue, *paymentMethod)
-	if err != nil {
-		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:           payment.ID,
-			Status:       constant.StatusFailed,
-			ReasonFailed: err.Error(),
-		}); err != nil {
+		_, err = p.paymentPersistence.UpdatePaymentIntent(
+			ctx,
+			dto.CreatePaymentIntent{
+				ID:           intent.ID,
+				Status:       constant.StatusFailed,
+				ReasonFailed: err.Error(),
+			},
+		)
+		if err != nil {
 			return nil, err
 		}
 
@@ -403,6 +411,143 @@ func (p *paymentIntent) ConfirmPaymentIntent(ctx context.Context,
 
 	return res, nil
 }
+
+func (p *paymentIntent) InitWalletTopUpIntent(
+	ctx context.Context,
+	param dto.InitDeposit,
+) (*dto.InitDepositResponse, error) {
+	if err := param.Validate(); err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
+		p.logger.Error(ctx, "invalid Input", zap.Error(err))
+
+		return nil, err
+	}
+
+	paymentMethod, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
+	if err != nil {
+		return nil, err
+	}
+
+	if paymentMethod.WebSupport != constant.StatusBoolYes {
+		err := errors.ErrBadRequest.New("the payment method does not support web payment")
+		p.logger.Error(ctx, "the payment method does not support web payment",
+			zap.Any("Payment Method:", paymentMethod), zap.Error(err))
+
+		return nil, err
+	}
+
+	if paymentMethod.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("the payment method is not active")
+		p.logger.Error(ctx, "the payment method is not active",
+			zap.String("method status", string(paymentMethod.Status)), zap.Error(err))
+
+		return nil, err
+	}
+
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		p.logger.Error(ctx, "user not authorized", zap.Error(err))
+
+		return nil, err
+	}
+
+	// Get currency details
+	currency, err := p.currencyPersistence.GetCurrenciesByID(ctx, param.CurrencyID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get system config
+	config, err := p.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Generate unique bill reference
+	hash, err := utils.GenerateHash(uuid.NewString()+user.SsoID, 8)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create the payment intent with TOPUP type
+	pay, err := p.paymentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		PaymentType:   constant.PaymentTypeTopUp,
+		Status:        constant.StatusProcessing,
+		Amount:        param.Amount,
+		Description:   string(constant.PaymentReasonWALLETTOPUP),
+		CurrencyID:    param.CurrencyID,
+		ConfigVersion: config.Version,
+		BillRefNO:     hash,
+		ReturnURL:     param.ReturnURL,
+		Extra:         param.Extra,
+		SplitBill:     constant.StatusBoolNO,
+
+		PayerUserID: user.SsoID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Set related entities
+	pay.Currency = *currency
+
+	// Immediately call payment provider to get payment URL
+	providerRegistry := map[constant.PaymentProvider]func(
+		ctx context.Context,
+		intent dto.PaymentIntent,
+		arg dto.ConfirmPaymentIntent,
+		discountValue decimal.Decimal,
+		method dto.PaymentMethod,
+	) (interface{}, error){
+		constant.EnatBank:   p.confirmPaymentWithEnatBank,
+		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
+		constant.Zemen:      p.confirmPaymentWithZemenBank,
+		constant.MPesa:      p.confirmPaymentWithMpesa,
+		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
+		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
+	}
+
+	providerFn, ok := providerRegistry[paymentMethod.Name]
+	if !ok {
+		// Update payment intent status to failed
+		if _, updateErr := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:           pay.ID,
+			Status:       constant.StatusFailed,
+			ReasonFailed: "unsupported payment method for topup",
+		}); updateErr != nil {
+			p.logger.Error(ctx, "failed to update payment intent status", zap.Error(updateErr))
+		}
+
+		p.logger.Error(ctx, "unsupported payment method for topup",
+			zap.String("payment_method", string(paymentMethod.Name)))
+
+		return nil, errors.ErrBadRequest.New("unsupported payment method for topup")
+	}
+
+	// Call payment provider with empty confirmation params (for topup initiation)
+	emptyConfirm := dto.ConfirmPaymentIntent{}
+
+	providerResp, err := providerFn(ctx, *pay, emptyConfirm, decimal.Zero, *paymentMethod)
+	if err != nil {
+		// Update payment intent status to failed
+		if _, updateErr := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+			ID:           pay.ID,
+			Status:       constant.StatusFailed,
+			ReasonFailed: err.Error(),
+		}); updateErr != nil {
+			return nil, updateErr
+		}
+
+		return nil, err
+	}
+
+	return &dto.InitDepositResponse{
+		ID:  pay.ID,
+		URL: providerResp,
+	}, nil
+}
+
 func (p *paymentIntent) userHavesufficientBalance(ctx context.Context,
 	walletID string,
 	amount decimal.Decimal) (bool, error) {
@@ -417,6 +562,7 @@ func (p *paymentIntent) userHavesufficientBalance(ctx context.Context,
 
 	return true, nil
 }
+
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,
 	paymentID string, param dto.ValidateCustomerConsent) error {
 	if err := param.Validate(); err != nil {
@@ -658,7 +804,10 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		return nil, err
 	}
 
-	automaticDiscount, err := p.ValidateAutomaticWebDiscount(ctx, *pi)
+	// Use centralized DiscountService for automatic discount preview
+	discSvc := paymentcore.NewDiscountService(p.logger, p.discount, p.paymentPersistence)
+
+	automaticDiscount, err := discSvc.AutoValidate(ctx, *pi)
 	if err != nil {
 		return nil, err
 	}
@@ -902,6 +1051,7 @@ func (p *paymentIntent) GetPaymentTypeSummaryByMerchant(
 		p.logger.Error(ctx, "invalid payment summary request",
 			zap.Time("curr_window_start", req.StartDate),
 			zap.Time("curr_window_end", req.EndDate),
+			zap.Error(err),
 		)
 
 		return nil, err
@@ -975,4 +1125,198 @@ func (p *paymentIntent) GetSplitDashboard(
 	}
 
 	return res, nil
+}
+
+func (p *paymentIntent) ProcessProviderCallback(
+	ctx context.Context,
+	sc dto.WebPaymentConfirmation,
+) (*dto.PaymentIntent, error) {
+	if sc.PaymentSucceeded != constant.StatusBoolYes {
+		return p.handleFailedPayment(ctx, sc)
+	}
+
+	intent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if intent.Status == constant.StatusSucceeded {
+		return intent, nil
+	}
+
+	if intent.Status != constant.StatusProcessing {
+		err := errors.ErrBadRequest.New("invalid payment status")
+		p.logger.Error(ctx, "invalid payment status",
+			zap.Error(err),
+			zap.String("payment-status", string(intent.Status)),
+		)
+
+		return nil, err
+	}
+
+	pm, err := p.paymentMethodPersistence.GetPaymentMethodByDetail(ctx, sc.PaymentMethodName)
+	if err != nil {
+		return nil, err
+	}
+
+	//check if transaction already exist
+	exist, err := p.paymentPersistence.CheckTransactionExists(ctx, sc.UniqueRefNo, pm.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if exist {
+		err := errors.ErrBadRequest.New("transaction already exist by the given bill reference number")
+		p.logger.Error(ctx, "transaction already exist",
+			zap.Error(err),
+			zap.String("payment_intents_id", sc.PaymentID.String()),
+			zap.String("payment_method_id", pm.ID.String()),
+			zap.String("bill_ref_no", sc.UniqueRefNo),
+		)
+
+		return nil, err
+	}
+
+	intent, err = p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:              intent.ID,
+		PaymentMethodID: pm.ID,
+		ProviderTransID: sc.UniqueRefNo,
+		TransTime:       sc.TransTime,
+		Status:          constant.StatusAccountingTransactionPending,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Route to appropriate callback handler based on payment type
+	var accResp *accounting_client.MakeTransactionResponse
+
+	switch intent.PaymentType {
+	case constant.PaymentTypeOneTime:
+		accResp, err = p.webPaymentConfirmation(ctx, sc, *intent, *pm)
+	case constant.PaymentTypeTopUp:
+		accResp, err = p.processTopUpCallback(ctx, sc, *intent, *pm)
+	case constant.PaymentTypeP2P:
+		accResp, err = p.processP2PCallback(ctx, sc, *intent, *pm)
+	default:
+		// Unknown payment type - log and ignore
+		p.logger.Warn(ctx, "unsupported payment type for callback",
+			zap.String("payment_type", string(intent.PaymentType)),
+			zap.String("payment_id", sc.PaymentID.String()))
+
+		return nil, errors.ErrBadRequest.New("unsupported payment type for callback")
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	payment, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:               intent.ID,
+		AccTransactionID: accResp.Data.Transaction.ID,
+		Status:           constant.StatusSucceeded,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Send websocket notification
+	p.sendWebsocketMessage(ctx, payment.ID, constant.StatusSucceeded)
+
+	// Handle payment-type-specific post-processing
+	if err := p.handlePostProcessing(ctx, payment, sc.PaymentMethodName); err != nil {
+		p.logger.Error(ctx, "post-processing failed", zap.Error(err))
+	}
+
+	return payment, nil
+}
+
+func (p *paymentIntent) processTopUpCallback(
+	ctx context.Context,
+	sc dto.WebPaymentConfirmation,
+	intent dto.PaymentIntent,
+	method dto.PaymentMethod,
+) (*accounting_client.MakeTransactionResponse, error) {
+	// Type guard: only handle Topup payments
+	if intent.PaymentType != constant.PaymentTypeTopUp {
+		p.logger.Error(ctx, "Topup callback processor invoked for non-Topup payment type",
+			zap.String("payment_type", string(intent.PaymentType)))
+
+		return nil, errors.ErrBadRequest.New("Topup callback processor invoked for non-Topup payment type")
+	}
+
+	if intent.Status != constant.StatusAccountingTransactionPending {
+		return &accounting_client.MakeTransactionResponse{}, nil
+	}
+
+	user, err := p.userPersistence.GetUserByID(ctx, intent.PayerUserID)
+	if err != nil {
+		return nil, err
+	}
+
+	accResp, err := p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
+		Transaction: accounting_client.Transaction{
+			Type:                   accounting_client.TransactionTypeDeposit,
+			ProductPaymentID:       intent.ID.String(),
+			Note:                   string(intent.Description),
+			PaymentReferenceNumber: sc.UniqueRefNo,
+			Detail: map[string]interface{}{
+				"user_id":                  user.ID,
+				"user_sso_id":              user.SsoID,
+				"customer_phone":           user.Phone,
+				"customer_profile_picture": user.ProfilePicture,
+				"customer_first_name":      user.FirstName,
+				"customer_last_name":       user.LastName,
+				"customer_middle_name":     user.MiddleName,
+				"payment_intent_id":        intent.ID,
+				"amount":                   intent.Amount,
+				"payment_method_id":        method.ID,
+				"payment_method_type":      method.Name,
+				"payment_method_logo":      method.Logo,
+				"id":                       intent.ID,
+				"type":                     constant.PaymentTypeTopUp,
+			},
+		},
+		Ledgers: []accounting_client.Ledgers{
+			{
+				AccountID:            sc.PaymentProviderAccount,
+				CreditDebitIndicator: accounting_client.BalanceTypeDebit,
+				Amount:               intent.Amount,
+			},
+			{
+				AccountID:            user.WalletID,
+				CreditDebitIndicator: accounting_client.BalanceTypeCredit,
+				Amount:               intent.Amount,
+			},
+		},
+	})
+	if err != nil {
+		p.logger.Error(ctx, "failed to create accounting transaction for wallet top-up",
+			zap.String("payment_id", intent.ID.String()), zap.Error(err))
+
+		return nil, errors.ErrAccountingClientError.Wrap(err, "unable to make transaction on accounting system")
+	}
+
+	return accResp, nil
+}
+
+// handlePostProcessing handles payment-type-specific post-processing after successful payment
+func (p *paymentIntent) handlePostProcessing(
+	ctx context.Context,
+	intent *dto.PaymentIntent,
+	paymentProvider constant.PaymentProvider,
+) error {
+	switch intent.PaymentType {
+	case constant.PaymentTypeOneTime:
+		return p.handleOneTimePostProcessing(ctx, *intent, paymentProvider)
+	case constant.PaymentTypeP2P:
+		return p.handleP2PPostProcessing(ctx, *intent)
+	case constant.PaymentTypeTopUp:
+		return nil
+	default:
+		p.logger.Warn(ctx, "unknown payment type for post-processing",
+			zap.String("payment_type", string(intent.PaymentType)))
+
+		return nil
+	}
 }

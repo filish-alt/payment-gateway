@@ -30,7 +30,8 @@ type initiatePaymentFromLinkTest struct {
 	currency        dto.Currency
 	branch          dto.Branch
 	user            map[string]any
-	paymentLink     dto.CreatePaymentLinkInput
+	paymentLink     dto.CreatePaymentLink
+	paymentLinkID   uuid.UUID
 	customerDetails dto.PaymentLinkCheckout
 }
 
@@ -72,6 +73,7 @@ func (i *initiatePaymentFromLinkTest) aMerchantHasBeenRegisteredInTheSystem(merc
 	if err != nil {
 		i.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -101,15 +103,16 @@ func (i *initiatePaymentFromLinkTest) aMerchantHasBeenRegisteredInTheSystem(merc
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           i.currency,
 	})
-
 	if err != nil {
 		i.Logger.Error(context.Background(),
 			"error unable to seed test currency", zap.Error(err))
+
 		return err
 	}
 
@@ -133,15 +136,16 @@ func (i *initiatePaymentFromLinkTest) aMerchantHasBeenRegisteredInTheSystem(merc
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           i.branch,
 	})
-
 	if err != nil {
 		i.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -159,43 +163,52 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 		return err
 	}
 
-	pl := dto.CreatePaymentLinkInput{}
+	pl := dto.CreatePaymentLink{}
 
 	err = json.Unmarshal([]byte(body), &pl)
 	if err != nil {
 		return err
 	}
 
-	pl.ID = uuid.New()
+	plID := uuid.New()
 
 	wallet, err := i.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), i.merchant.ID)
 	if err != nil {
 		return err
 	}
 
-	i.paymentLink.WalletID = wallet.ID
-	i.paymentLink.MerchantID = i.merchant.ID
-	pl.MerchantID = i.merchant.ID
-	pl.WalletID = wallet.ID
-	pl.CurrencyID = i.currency.ID
+	status, err := i.apiTest.ReadCellString(paymentLinkTable, "status")
+	if err != nil {
+		return err
+	}
+
+	details := map[string]interface{}{
+		"id":               plID,
+		"merchant_id":      i.merchant.ID,
+		"title":            pl.Title,
+		"description":      pl.Description,
+		"total_amount":     pl.TotalAmount,
+		"currency_id":      i.currency.ID,
+		"is_product_based": constant.StatusBoolNO,
+		"link_url":         pl.LinkURL,
+		"code":             pl.Code,
+		"wallet_id":        wallet.ID,
+		"status":           status,
+		"max_usage":        pl.MaxUsage,
+	}
+
+	if _, err := i.apiTest.ReadCellString(paymentLinkTable, "expires_at"); err == nil {
+		details["expires_at"] = pl.ExpiresAt
+	}
+
+	if len(pl.Items) > 0 {
+		details["is_product_based"] = constant.StatusBoolYes
+	}
 
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
-		Data: map[string]interface{}{
-			"id":               pl.ID,
-			"merchant_id":      pl.MerchantID,
-			"title":            pl.Title,
-			"description":      pl.Description,
-			"total_amount":     pl.TotalAmount,
-			"currency_id":      pl.CurrencyID,
-			"expires_at":       pl.ExpiresAt,
-			"is_product_based": pl.IsProductBased,
-			"link_url":         pl.LinkURL,
-			"code":             pl.Code,
-			"wallet_id":        pl.WalletID,
-			"status":           pl.Status,
-		},
+		Data:           details,
 	})
 	if err != nil {
 		return err
@@ -225,7 +238,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 			TableName:      "payment_link_products",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"payment_link_id":         pl.ID,
+				"payment_link_id":         plID,
 				"product_id":              item.ProductID,
 				"merchant_quantity":       item.Quantity,
 				"allow_customer_quantity": item.CustomerCanAdjust,
@@ -240,7 +253,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithoutPreBoundCustomer(
 
 	i.paymentLink = pl
 
-	fmt.Println("payment link", i.paymentLink)
+	i.paymentLinkID = plID
 
 	return err
 }
@@ -256,46 +269,52 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 		return err
 	}
 
-	pl := dto.CreatePaymentLinkInput{}
+	pl := dto.CreatePaymentLink{}
 
 	err = json.Unmarshal([]byte(body), &pl)
 	if err != nil {
 		return err
 	}
 
-	pl.ID = uuid.New()
+	plID := uuid.New()
 
 	wallet, err := i.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), i.merchant.ID)
 	if err != nil {
 		return err
 	}
 
-	i.paymentLink.WalletID = wallet.ID
-	i.paymentLink.MerchantID = i.merchant.ID
-	pl.MerchantID = i.merchant.ID
-	pl.WalletID = wallet.ID
-	pl.CurrencyID = i.currency.ID
+	status, err := i.apiTest.ReadCellString(paymentLinkTable, "status")
+	if err != nil {
+		return err
+	}
+
+	details := map[string]interface{}{
+		"id":               plID,
+		"merchant_id":      i.merchant.ID,
+		"title":            pl.Title,
+		"description":      pl.Description,
+		"total_amount":     pl.TotalAmount,
+		"currency_id":      i.currency.ID,
+		"is_product_based": constant.StatusBoolNO,
+		"link_url":         pl.LinkURL,
+		"code":             pl.Code,
+		"wallet_id":        wallet.ID,
+		"status":           status,
+		"max_usage":        pl.MaxUsage,
+	}
+
+	if _, err := i.apiTest.ReadCellString(paymentLinkTable, "expires_at"); err == nil {
+		details["expires_at"] = pl.ExpiresAt
+	}
+
+	if len(pl.Items) > 0 {
+		details["is_product_based"] = constant.StatusBoolYes
+	}
 
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
-		Data: map[string]interface{}{
-			"id":               pl.ID,
-			"merchant_id":      pl.MerchantID,
-			"title":            pl.Title,
-			"description":      pl.Description,
-			"total_amount":     pl.TotalAmount,
-			"currency_id":      pl.CurrencyID,
-			"expires_at":       pl.ExpiresAt,
-			"is_product_based": pl.IsProductBased,
-			"link_url":         pl.LinkURL,
-			"code":             pl.Code,
-			"wallet_id":        pl.WalletID,
-			"status":           pl.Status,
-			"customer_phone":   pl.Phone,
-			"customer_name":    pl.CustomerName,
-			"customer_email":   pl.CustomerEmail,
-		},
+		Data:           details,
 	})
 	if err != nil {
 		return err
@@ -325,7 +344,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 			TableName:      "payment_link_products",
 			PrimaryKeyName: "id",
 			Data: map[string]interface{}{
-				"payment_link_id":         pl.ID,
+				"payment_link_id":         plID,
 				"product_id":              item.ProductID,
 				"merchant_quantity":       item.Quantity,
 				"allow_customer_quantity": item.CustomerCanAdjust,
@@ -339,8 +358,7 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 	}
 
 	i.paymentLink = pl
-
-	fmt.Println("payment link", i.paymentLink)
+	i.paymentLinkID = plID
 
 	return err
 }
@@ -436,50 +454,63 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithMaxUsageLimit(paymen
 		return err
 	}
 
-	pl := dto.CreatePaymentLinkInput{}
+	pl := dto.CreatePaymentLink{}
 
 	err = json.Unmarshal([]byte(body), &pl)
 	if err != nil {
 		return err
 	}
 
-	pl.ID = uuid.New()
+	plID := uuid.New()
 
 	wallet, err := i.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), i.merchant.ID)
 	if err != nil {
 		return err
 	}
 
-	i.paymentLink.WalletID = wallet.ID
-	i.paymentLink.MerchantID = i.merchant.ID
 	pl.MerchantID = i.merchant.ID
 	pl.WalletID = wallet.ID
 	pl.CurrencyID = i.currency.ID
 
+	status, err := i.apiTest.ReadCellString(paymentLinkTable, "status")
+	if err != nil {
+		return err
+	}
+
+	details := map[string]interface{}{
+		"id":               plID,
+		"merchant_id":      pl.MerchantID,
+		"title":            pl.Title,
+		"description":      pl.Description,
+		"total_amount":     pl.TotalAmount,
+		"currency_id":      pl.CurrencyID,
+		"is_product_based": constant.StatusBoolNO,
+		"link_url":         pl.LinkURL,
+		"code":             pl.Code,
+		"wallet_id":        pl.WalletID,
+		"status":           status,
+		"max_usage":        pl.MaxUsage,
+	}
+
+	if _, err := i.apiTest.ReadCellString(paymentLinkTable, "expires_at"); err == nil {
+		details["expires_at"] = pl.ExpiresAt
+	}
+
+	if len(pl.Items) > 0 {
+		details["is_product_based"] = constant.StatusBoolYes
+	}
+
 	err = i.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_links",
 		PrimaryKeyName: "id",
-		Data: map[string]interface{}{
-			"id":               pl.ID,
-			"merchant_id":      pl.MerchantID,
-			"title":            pl.Title,
-			"description":      pl.Description,
-			"total_amount":     pl.TotalAmount,
-			"currency_id":      pl.CurrencyID,
-			"expires_at":       pl.ExpiresAt,
-			"is_product_based": pl.IsProductBased,
-			"link_url":         pl.LinkURL,
-			"code":             pl.Code,
-			"wallet_id":        pl.WalletID,
-			"status":           pl.Status,
-			"max_usage":        pl.MaxUsage,
-		},
+		Data:           details,
 	})
 	if err != nil {
 		return err
 	}
 
 	i.paymentLink = pl
+	i.paymentLinkID = plID
 
 	return nil
 }
@@ -526,7 +557,7 @@ func (i *initiatePaymentFromLinkTest) thePaymentLinkHasAlreadyReachedItsMaximumU
 				"bill_ref_no":            fmt.Sprintf("BILL_%d", j+1),
 				"split_bill":             "NO",
 				"customer_id":            customerID,
-				"payment_link_id":        i.paymentLink.ID,
+				"payment_link_id":        i.paymentLinkID,
 				"channel":                "LINK",
 			},
 		})

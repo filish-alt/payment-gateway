@@ -143,6 +143,7 @@ type PaymentIntent interface {
 	ConfirmPaymentIntentForWallet(c *gin.Context)
 	GetSplitDashboard(c *gin.Context)
 	CallBack(c *gin.Context)
+	Deposit(c *gin.Context)
 	AwashbankCallBackNotification(c *gin.Context)
 }
 
@@ -187,7 +188,6 @@ type Wallet interface {
 	ValidateDiscountRedemption(c *gin.Context)
 	TransferBalance(c *gin.Context)
 	UpdateQRCode(c *gin.Context)
-	Deposit(c *gin.Context)
 }
 type ActivityLog interface {
 	GetActivityLogList(c *gin.Context)
@@ -197,4 +197,23 @@ type Callback interface {
 	TriggerCallback(c *gin.Context)
 	GetCallbackList(c *gin.Context)
 	GetCallbackHistoryList(c *gin.Context)
+}
+
+type P2P interface {
+	// Bill sharing functionality
+	CreateBillShare(c *gin.Context)
+	GetBillShare(c *gin.Context)
+	UpdateBillShare(c *gin.Context)
+	DeleteBillShare(c *gin.Context)
+	PayBillShare(c *gin.Context)
+	GetUserBillShareRequests(c *gin.Context)
+	CancelBillShare(c *gin.Context)
+	DeclineBillShareRequest(c *gin.Context)
+
+	// Money request (P2P) functionality
+	CreateMoneyRequest(c *gin.Context)
+	GetMoneyRequest(c *gin.Context)
+	ListUserMoneyRequests(c *gin.Context)
+	DeclineMoneyRequest(c *gin.Context)
+	CancelMoneyRequest(c *gin.Context)
 }

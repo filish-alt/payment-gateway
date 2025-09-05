@@ -11,14 +11,13 @@ INSERT INTO payment_links (
     customer_phone,
     customer_name,
     customer_email,
-    status,
     max_usage, 
     total_amount,
     payment_method_list,
     is_product_based,
     wallet_id
     )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 RETURNING *;
 
 -- name: GetPaymentLinkByID :one
@@ -41,6 +40,7 @@ SELECT
     pl.updated_at, 
     pl.deleted_at,
     pl.max_usage,
+    pl.is_product_based,
     pl.total_amount,
     json_build_object(
         'id', m.id, 
@@ -94,6 +94,7 @@ SELECT
     pl.created_at, 
     pl.updated_at, 
     pl.deleted_at,
+    pl.is_product_based,
     pl.max_usage,
     pl.total_amount,
     json_build_object(

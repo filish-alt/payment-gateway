@@ -107,7 +107,7 @@ func (q *PersistenceDB) GetAllDiscounts(
 		},
 	}, filter)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -168,7 +168,7 @@ func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
 		Alias: "md",
 	}, nil, filter)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -204,7 +204,7 @@ func (q *PersistenceDB) GetAllDiscountCodes(ctx context.Context,
 }
 func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
 	id uuid.UUID) (*dto.Discount, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
 	}
@@ -273,7 +273,7 @@ func (q *PersistenceDB) UpdateDiscountStatus(ctx context.Context,
 
 func (q *PersistenceDB) CreateAutomaticDiscount(ctx context.Context,
 	merchantID uuid.UUID, param dto.CreateDiscountParams) (*dto.Discount, error) {
-	tx, err := q.pool.Begin(ctx)
+	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}

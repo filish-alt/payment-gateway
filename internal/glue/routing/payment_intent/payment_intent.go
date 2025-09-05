@@ -243,6 +243,17 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
+			Handler: handler.Deposit,
+			Path:    "/deposit",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+			},
+		},
+		{
+			Method:  http.MethodPost,
 			Path:    "/payment-intents/awashbank/confirm",
 			Handler: handler.AwashbankCallBackNotification,
 			Domain: []state.Domain{

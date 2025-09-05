@@ -33,7 +33,7 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 		OrderNumber: hash,
 		Amount:      paymentIntent.Amount.Sub(discount),
 		Currency:    "230",
-		Description: paymentIntent.Description,
+		Description: utils.SanitizePaymentDescription(paymentIntent.Description),
 		PaymentType: constant.PaymentTypeOneTime,
 	})
 	if err != nil {
@@ -103,13 +103,13 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 				return res, nil
 			},
 			OnSuccess: func(ctx context.Context, _ *etswitch.GetStatusResponse) error {
-				_, err := p.webPaymentConfirmation(ctx, sc)
+				_, err := p.ProcessProviderCallback(ctx, sc)
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
-				_, err = p.webPaymentConfirmation(ctx, sc)
+				_, err = p.ProcessProviderCallback(ctx, sc)
 				return err
 			},
 		})

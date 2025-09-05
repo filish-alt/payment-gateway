@@ -19,7 +19,6 @@ func (q *PersistenceDB) GetCallbackList(ctx context.Context,
 	sql := pagewave.GetSelectColumnsQuery([]string{`
     id,
 	merchant_id,
-    transaction_id,
     payment_type,
     payment_provider,
     trials,
@@ -40,7 +39,7 @@ func (q *PersistenceDB) GetCallbackList(ctx context.Context,
 `,
 	}, "call_backs", filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -56,7 +55,6 @@ func (q *PersistenceDB) GetCallbackList(ctx context.Context,
 		if err := rows.Scan(
 			&i.ID,
 			&i.MerchantID,
-			&i.TransactionID,
 			&i.PaymentType,
 			&i.PaymentProvider,
 			&i.Trials,
@@ -106,7 +104,6 @@ func (q *PersistenceDB) GetCallbackHistoryList(ctx context.Context,
 	json_build_object(
 	   'id',cb.id,
 	   'merchant_id',cb.merchant_id,
-	   'transaction_id',cb.transaction_id,
 	   'payment_type',cb.payment_type,
 	   'payment_provider',cb.payment_provider,
 	   'trials',cb.trials,
@@ -140,7 +137,7 @@ func (q *PersistenceDB) GetCallbackHistoryList(ctx context.Context,
 		},
 	}, filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}

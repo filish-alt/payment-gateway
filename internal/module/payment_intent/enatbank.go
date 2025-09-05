@@ -7,6 +7,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"github.com/google/uuid"
@@ -63,7 +64,7 @@ func (p *paymentIntent) confirmPaymentWithEnatBank(
 		TransDateTime:   time.Now().String(),
 		TransactionType: string(paymentIntent.PaymentType),
 		ReturnURL:       paymentIntent.ReturnURL,
-		Remark:          paymentIntent.Description,
+		Remark:          utils.SanitizePaymentDescription(paymentIntent.Description),
 		Status:          string(paymentIntent.Status),
 	}
 
@@ -75,15 +76,6 @@ func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,
 	pID, err := uuid.Parse(param.OrderID)
 	if err != nil {
 		return nil, err
-	}
-
-	exists, err := p.userWalletPersistence.CheckTopupPaymentIntentExists(ctx, pID)
-	if err != nil {
-		return nil, err
-	}
-
-	if exists {
-		return p.EnatbankWalletCallBackNotification(ctx, param, pID)
 	}
 
 	pi, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, pID, uuid.Nil)
@@ -127,43 +119,7 @@ func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,
 		sc.MerchantProviderAccount = account.EnatBankAccountIn
 	}
 
-	confirmation, err := p.webPaymentConfirmation(ctx, sc)
-	if err != nil {
-		return nil, err
-	}
-
-	return &enatbank.WebPayConfirmationResponse{
-		AcknowledgementID: confirmation.ID,
-	}, nil
-}
-func (p *paymentIntent) EnatbankWalletCallBackNotification(ctx context.Context,
-	param enatbank.WebPayConfirmation,
-	pID uuid.UUID) (*enatbank.WebPayConfirmationResponse, error) {
-	paymentIntent, err := p.userWalletPersistence.GetTopupPaymentIntentByID(ctx, pID)
-	if err != nil {
-		return nil, err
-	}
-
-	if paymentIntent.Status == constant.StatusSucceeded {
-		return &enatbank.WebPayConfirmationResponse{
-			AcknowledgementID: paymentIntent.ID,
-		}, nil
-	}
-
-	sc := dto.WebPaymentConfirmation{
-		PaymentID:              pID,
-		PaymentMethodName:      constant.EnatBank,
-		UniqueRefNo:            param.ConversationID,
-		PaymentProviderAccount: p.accountingParams.EnatBankCashInAccount,
-		PaymentSucceeded:       constant.StatusBoolYes,
-		TransTime:              time.Now().Format(time.RFC3339),
-	}
-	if param.ErrorCode != "0" {
-		sc.PaymentSucceeded = constant.StatusBoolNO
-		sc.ReasonFailed = param.ErrorDescription
-	}
-
-	confirmation, err := p.webPaymentConfirmation(ctx, sc)
+	confirmation, err := p.ProcessProviderCallback(ctx, sc)
 	if err != nil {
 		return nil, err
 	}

@@ -38,7 +38,6 @@ func (c *callbacks) AddCallBack(ctx context.Context,
 	param dto.CreateCallbackParams) (*dto.CallBack, error) {
 	cb, err := c.persistenceQueries.CreateCallback(ctx, db.CreateCallbackParams{
 		MerchantID:         param.MerchantID,
-		TransactionID:      sql.UUIDOrNull(param.TransactionID),
 		PaymentType:        db.PaymentType(param.PaymentType),
 		PaymentProvider:    sql.StringOrNull(string(param.PaymentProvider)),
 		Trials:             0,
@@ -63,7 +62,6 @@ func (c *callbacks) AddCallBack(ctx context.Context,
 	return &dto.CallBack{
 		ID:                 cb.ID,
 		MerchantID:         cb.MerchantID,
-		TransactionID:      cb.TransactionID.UUID,
 		PaymentType:        constant.PaymentType(cb.PaymentType),
 		PaymentProvider:    constant.PaymentProvider(cb.PaymentProvider.String),
 		Trials:             cb.Trials,
@@ -118,7 +116,6 @@ func (c *callbacks) UpdateCallBack(ctx context.Context, param dto.CallBack) (dto
 	return dto.CallBack{
 		ID:                 cbdb.ID,
 		MerchantID:         cbdb.MerchantID,
-		TransactionID:      cbdb.TransactionID.UUID,
 		PaymentType:        constant.PaymentType(cbdb.PaymentType),
 		PaymentProvider:    constant.PaymentProvider(cbdb.PaymentProvider.String),
 		Trials:             cbdb.Trials,
@@ -170,7 +167,6 @@ func (c *callbacks) GetCallBack(ctx context.Context, cb dto.CallBack) (dto.CallB
 	return dto.CallBack{
 		ID:                 cbdb.ID,
 		MerchantID:         cbdb.MerchantID,
-		TransactionID:      cbdb.TransactionID.UUID,
 		PaymentType:        constant.PaymentType(cbdb.PaymentType),
 		PaymentProvider:    constant.PaymentProvider(cbdb.PaymentProvider.String),
 		Trials:             cbdb.Trials,
@@ -209,7 +205,6 @@ func (c *callbacks) GetFailedCallbacks(
 		result = append(result, dto.CallBack{
 			ID:                 v.ID,
 			MerchantID:         v.MerchantID,
-			TransactionID:      v.TransactionID.UUID,
 			PaymentType:        constant.PaymentType(v.PaymentType),
 			PaymentProvider:    constant.PaymentProvider(v.PaymentProvider.String),
 			Trials:             v.Trials,
@@ -304,7 +299,6 @@ func (c *callbacks) GetCallbackList(ctx context.Context,
 		res = append(res, dto.CallBack{
 			ID:                 callback.ID,
 			MerchantID:         callback.MerchantID,
-			TransactionID:      callback.TransactionID.UUID,
 			PaymentType:        constant.PaymentType(callback.PaymentType),
 			PaymentProvider:    constant.PaymentProvider(callback.PaymentProvider.String),
 			Trials:             callback.Trials,

@@ -71,6 +71,16 @@ func InitRoute(
 			Domain:     []state.Domain{authDomains.System, authDomains.Merchant},
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "users/phone/:phone",
+			Handler: user.GetUserByPhone,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+			Domain: []state.Domain{authDomains.User},
+		},
+		{
 			Method:  http.MethodPost,
 			Path:    "users/invite-users",
 			Handler: user.InviteUser,

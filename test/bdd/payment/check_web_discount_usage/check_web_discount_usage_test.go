@@ -350,6 +350,7 @@ func (c *checkWebDiscountUsage) theDiscountShouldBeSuccessfullyAppliedToThePayme
 
 func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDiscount(customer string) error {
 	var customerID, discountID uuid.UUID
+
 	discountID = c.automaticDiscountCreated[0].ID
 
 	for i, v := range c.customers {
@@ -371,6 +372,7 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDi
 		ThirdPartyPaymentID: uuid.NewString(),
 	}
 	c.paymentIntent = append(c.paymentIntent, paymentIntent)
+
 	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
@@ -389,7 +391,6 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDi
 			"third_party_payment_id": paymentIntent.ThirdPartyPaymentID,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -401,7 +402,6 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDi
 			Valid:  true,
 		},
 	})
-
 	if err != nil {
 		return err
 	}
@@ -411,7 +411,6 @@ func (c *checkWebDiscountUsage) theCustomerCreatesAPaymentIntentUsingAutomaticDi
 		DiscountID: discountID,
 		CustomerID: customerID,
 	})
-
 	if err != nil {
 		return err
 	}
@@ -632,6 +631,7 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingAutomatic
 			DiscountID:          c.discountID,
 		}
 		c.paymentIntent = append(c.paymentIntent, paymentIntent)
+
 		err = c.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "payment_intents",
 			PrimaryKeyName: "id",
@@ -651,7 +651,6 @@ func (c *checkWebDiscountUsage) customersHaveCreatedPaymentIntentsUsingAutomatic
 				"discount_id":            paymentIntent.DiscountID,
 			},
 		})
-
 		if err != nil {
 			return err
 		}

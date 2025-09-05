@@ -1140,7 +1140,7 @@ func (w *wallet) TransferBalance(ctx context.Context,
 	if actualTransferAmount.LessThan(decimal.NewFromFloat(0.01)) {
 		err := errors.ErrBadRequest.New("transfer amount too small")
 
-		w.logger.Error(ctx, "transfer amount too small",
+		w.logger.Warn(ctx, "transfer amount too small",
 			zap.String("transfer_amount", actualTransferAmount.String()))
 
 		return nil, err
@@ -1150,7 +1150,7 @@ func (w *wallet) TransferBalance(ctx context.Context,
 	if fromAccount.Data.Balance.LessThan(actualTransferAmount) {
 		err := errors.ErrBadRequest.New("insufficient balance")
 
-		w.logger.Error(ctx, "insufficient balance",
+		w.logger.Warn(ctx, "insufficient balance",
 			zap.String("current_balance", fromAccount.Data.Balance.String()),
 			zap.String("transfer_amount", actualTransferAmount.String()))
 
@@ -1172,7 +1172,7 @@ func (w *wallet) TransferBalance(ctx context.Context,
 	if payment.Amount.LessThan(actualTransferAmount) {
 		err := errors.ErrBadRequest.New("insufficient balance")
 
-		w.logger.Error(ctx, "insufficient balance",
+		w.logger.Warn(ctx, "insufficient balance",
 			zap.String("current_balance", fromAccount.Data.Balance.String()),
 			zap.String("transfer_amount", actualTransferAmount.String()))
 
@@ -1193,9 +1193,10 @@ func (w *wallet) TransferBalance(ctx context.Context,
 			},
 		},
 		Transaction: accounting_client.Transaction{
-			ProductPaymentID: transfer.ID.String(),
-			Note:             param.Description,
-			Type:             accounting_client.TransactionTypeTransfer,
+			ProductPaymentID:       transfer.ID.String(),
+			Note:                   param.Description,
+			Type:                   accounting_client.TransactionTypeTransfer,
+			PaymentReferenceNumber: param.ReferenceKey,
 			Detail: map[string]interface{}{
 				"beneficiary_merchant_id":    destinationMerchant.ID,
 				"beneficiary_merchant_name":  destinationMerchant.Name,

@@ -464,10 +464,10 @@ func (t *UpgradeSubscription) theUsersubscriptionForThirdPlanShouldBeACTIVE() er
 		return err
 	}
 
-	if usersubold.Status != db.SubscriptionStatus(constant.StatusCancelled) &&
+	if usersubold.Status != db.SubscriptionStatus(constant.StatusCanceled) &&
 		db.SubscriptionStatus(usersubold.CancelAtPeriodEnd.StatusBool) !=
 			db.SubscriptionStatus(constant.StatusBoolYes) {
-		return fmt.Errorf("the first subscription should be cancelled")
+		return fmt.Errorf("the first subscription should be canceled")
 	}
 
 	userSubNEw, err := t.PersistDB.GetUserSubscriptionByID(context.Background(),
@@ -654,7 +654,7 @@ func (t *UpgradeSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^user needs to upgrade to third plan$`, t.userNeedsToUpgradeToThirdPlan)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
-			[]string{"user_mandate", "transactions", "call_backs", "payment_intents",
+			[]string{"user_mandate", "call_backs", "payment_intents",
 				"user_subscription_payment_methods", "user_subscriptions", "prices",
 				"currencies",
 				"products",

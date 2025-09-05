@@ -77,6 +77,7 @@ func (u *updatePaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"unable to unmarshal feature file data to merchant model", zap.Error(err))
+
 		return err
 	}
 
@@ -113,15 +114,16 @@ func (u *updatePaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 		Code:   "ETB",
 		Status: constant.StatusActive,
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "currencies",
 		PrimaryKeyName: "id",
 		Data:           u.currency,
 	})
-
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test currency", zap.Error(err))
+
 		return err
 	}
 
@@ -138,15 +140,16 @@ func (u *updatePaymentLinkTest) aMerchantHasBeenRegisteredInTheSystem(merchant *
 		IsDefault:          constant.StatusBoolYes,
 		Status:             constant.StatusActive,
 	}
+
 	err = u.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "branches",
 		PrimaryKeyName: "id",
 		Data:           u.branch,
 	})
-
 	if err != nil {
 		u.Logger.Error(context.Background(),
 			"error unable to seed test branch", zap.Error(err))
+
 		return err
 	}
 
@@ -169,29 +172,22 @@ func (u *updatePaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLinkTable *
 		return err
 	}
 
-	err = u.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "payment_links",
-		PrimaryKeyName: "id",
-		Data: map[string]any{
-			"id":           u.paymentLink.ID,
-			"merchant_id":  u.merchant.ID,
-			"title":        u.paymentLink.Title,
-			"description":  u.paymentLink.Description,
-			"total_amount": u.paymentLink.TotalAmount,
-			"code":         u.paymentLink.Code,
-			"status":       u.paymentLink.Status,
-			"currency_id":  u.currency.ID,
-			"link_url":     u.paymentLink.LinkURL,
-			"created_at":   u.paymentLink.CreatedAt,
-			"updated_at":   u.paymentLink.UpdatedAt,
-		},
+	p, err := u.PersistDB.CreatePaymentLink(context.Background(), db.CreatePaymentLinkParams{
+		MerchantID:     u.merchant.ID,
+		Title:          u.paymentLink.Title,
+		Description:    sql.StringOrNull(u.paymentLink.Description),
+		TotalAmount:    sql.DecimalOrNull(u.paymentLink.TotalAmount),
+		Code:           u.paymentLink.Code,
+		CurrencyID:     u.currency.ID,
+		ExpiresAt:      sql.TimeOrNullpntr(u.paymentLink.ExpiresAt),
+		LinkUrl:        u.paymentLink.LinkURL,
+		IsProductBased: db.StatusBool(u.paymentLink.IsProductBased),
 	})
-
 	if err != nil {
-		u.Logger.Error(context.Background(),
-			"error unable to seed test payment link", zap.Error(err))
 		return err
 	}
+
+	u.paymentLink.ID = p.ID
 
 	return nil
 }
@@ -223,8 +219,8 @@ func (u *updatePaymentLinkTest) iHaveThePermission(perm string) error {
 	}
 
 	tenant := u.merchant.ID.String()
-	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 
+	_, err := u.AssignRole(user, tenant, "mod", []permission.Permissions{permission.Permissions(perm)})
 	if err == nil {
 		u.hasPermission = true
 	}

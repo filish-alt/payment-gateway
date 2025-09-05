@@ -327,8 +327,8 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 	}
 	// TODO: What We should do if cancel request is failed
 	if req.Body.ResultCode != "0" {
-		err := errors.ErrTelebirrError.New("canceled subscription request failed")
-		s.logger.Error(ctx, "canceled subscription request failed", zap.Error(err))
+		err := errors.ErrTelebirrError.New("cancelled subscription request failed")
+		s.logger.Error(ctx, "cancelled subscription request failed", zap.Error(err))
 
 		return err
 	}
@@ -342,14 +342,14 @@ func (s *userSubscription) ConfirmCancelDDMCallback(ctx context.Context, req tel
 	if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:     subscriptionPaymentMethodID,
-			Status: constant.StatusCancelled,
+			Status: constant.StatusCanceled,
 		}); err != nil {
 		return err
 	}
 
 	_, err = s.userSubscriptionPersistence.UpdateUserMandate(ctx, dto.UpdateUserMandateParams{
 		ID:     mandate.ID,
-		Status: constant.StatusCancelled,
+		Status: constant.StatusCanceled,
 	})
 
 	return err

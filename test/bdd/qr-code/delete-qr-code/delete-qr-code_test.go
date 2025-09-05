@@ -304,7 +304,6 @@ func (d *deleteQrCodeTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 		if err := d.PersistDB.TruncateTable(ctx, d.Logger, []string{
 			"users",
-			"transactions",
 			"qr_codes",
 			"wallets",
 			"merchants",

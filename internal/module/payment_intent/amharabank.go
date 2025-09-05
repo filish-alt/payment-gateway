@@ -59,7 +59,7 @@ func (p *paymentIntent) confirmPaymentWithAmharaBank(
 		sc.MerchantProviderAccount = account.AmharaBankAccountIn
 	}
 
-	return p.webPaymentConfirmation(ctx, sc)
+	return p.ProcessProviderCallback(ctx, sc)
 }
 
 func (p *paymentIntent) validateAmharaBankCustomer(ctx context.Context,

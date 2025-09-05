@@ -13,6 +13,7 @@ import (
 	"paymentgateway/internal/handler/rest/customer"
 	"paymentgateway/internal/handler/rest/discount"
 	"paymentgateway/internal/handler/rest/merchant"
+	"paymentgateway/internal/handler/rest/p2p"
 	paymentprovider "paymentgateway/internal/handler/rest/paymentProvider"
 	paymentintent "paymentgateway/internal/handler/rest/payment_intent"
 	paymentmethod "paymentgateway/internal/handler/rest/payment_method"
@@ -59,6 +60,7 @@ type Handler struct {
 	callback         rest.Callback
 	activityLog      rest.ActivityLog
 	paymentLink      rest.PaymentLink
+	p2p              rest.P2P
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -93,5 +95,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		activityLog: activitylog.NewActivityLog(log.Named("activity-log-handler"),
 			module.ActivityLog, timeout),
 		paymentLink: paymentlink.Init(module.PaymentLink, log.Named("payment-link-handler"), timeout),
+		p2p:         p2p.Init(log.Named("bill-sharing-handler"), module.p2p, timeout),
 	}
 }

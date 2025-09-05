@@ -36,7 +36,6 @@ type callbackListTest struct {
 	userSubscription dto.UserSubscription
 	uspm             dto.UserSubscriptionPaymentMethod
 	paymentIntent    dto.PaymentIntent
-	transaction      dto.Transaction
 	paymentMethod    dto.PaymentMethod
 	price            dto.Price
 	customer         dto.Customer
@@ -396,7 +395,6 @@ func (s *callbackListTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		BranchID:            branch.ID,
 		Customer:            &dto.Customer{ID: customer.ID},
 		MerchantID:          s.merchant.ID,
-		SplitBill:           constant.StatusBoolNO,
 		Status:              constant.StatusSucceeded,
 		BillRefNO:           uuid.NewString(),
 		Description:         price.Description,
@@ -404,6 +402,9 @@ func (s *callbackListTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 		CallBackURL:         s.merchant.CallbackURL,
 		PaymentType:         constant.PaymentTypeOneTime,
 		ThirdPartyPaymentID: uuid.NewString(),
+		TransTime:           time.Now().String(),
+		ProviderTransID:     uuid.NewString(),
+		PaymentMethodID:     method.ID,
 	}
 
 	wallet, err := s.PersistDB.GetPrimaryWalletByMerchantID(context.Background(), s.merchant.ID)
@@ -421,7 +422,6 @@ func (s *callbackListTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 			"branch_id":              paymentIntent.BranchID,
 			"customer_id":            paymentIntent.Customer.ID,
 			"merchant_id":            paymentIntent.MerchantID,
-			"split_bill":             paymentIntent.SplitBill,
 			"status":                 paymentIntent.Status,
 			"bill_ref_no":            paymentIntent.BillRefNO,
 			"description":            paymentIntent.Description,
@@ -430,37 +430,12 @@ func (s *callbackListTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 			"payment_type":           paymentIntent.PaymentType,
 			"third_party_payment_id": paymentIntent.ThirdPartyPaymentID,
 			"wallet_id":              wallet.ID,
+			"provider_trans_id":      paymentIntent.ProviderTransID,
+			"payment_method_id":      paymentIntent.PaymentMethodID,
+			"trans_time":             paymentIntent.TransTime,
 		},
 	})
 	if err != nil {
-		return err
-	}
-
-	transaction := dto.Transaction{
-		ID:              uuid.New(),
-		Amount:          paymentIntent.Amount,
-		ProviderTransID: uuid.NewString(),
-		Payment:         paymentIntent,
-		Customer:        *paymentIntent.Customer,
-		PaymentMethod:   method,
-		TransTime:       time.Now().String(),
-		Status:          constant.StatusSucceeded,
-	}
-
-	if err := s.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "transactions",
-		PrimaryKeyName: "id",
-		Data: map[string]any{
-			"id":                transaction.ID,
-			"amount":            transaction.Amount,
-			"provider_trans_id": transaction.ProviderTransID,
-			"payment_id":        transaction.Payment.ID,
-			"customer_id":       transaction.Customer.ID,
-			"payment_method":    transaction.PaymentMethod.ID,
-			"trans_time":        transaction.TransTime,
-			"status":            transaction.Status,
-		},
-	}); err != nil {
 		return err
 	}
 
@@ -470,7 +445,6 @@ func (s *callbackListTest) aMerchantHasBeenRegisteredInTheSystem(merchant *godog
 	s.userSubscription = userSubscription
 	s.uspm = userSubscriptionPaymentMethod
 	s.paymentIntent = paymentIntent
-	s.transaction = transaction
 
 	return nil
 }
@@ -533,8 +507,6 @@ func (s *callbackListTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.T
 		s.callbacks[i].ID = v.ID
 		v.MerchantID = s.merchant.ID
 		s.callbacks[i].MerchantID = v.MerchantID
-		v.TransactionID = s.transaction.ID
-		s.callbacks[i].TransactionID = v.TransactionID
 		v.PaymentIntentID = s.paymentIntent.ID
 		s.callbacks[i].PaymentIntentID = v.PaymentIntentID
 
@@ -544,7 +516,6 @@ func (s *callbackListTest) thereAreAListOfRegisteredCallbacks(callbacks *godog.T
 			Data: map[string]any{
 				"id":                 v.ID,
 				"merchant_id":        v.MerchantID,
-				"transaction_id":     v.TransactionID,
 				"payment_type":       v.PaymentType,
 				"payment_provider":   v.PaymentProvider,
 				"trials":             v.Trials,
@@ -637,7 +608,7 @@ func (s *callbackListTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
 			[]string{"prices", "currencies", "products", "merchants", "users", "branches", "accounts", "user_subscriptions",
-				"user_subscription_payment_methods", "payment_intents", "transactions", "payment_methods", "call_backs",
+				"user_subscription_payment_methods", "payment_intents", "payment_methods", "call_backs",
 				"merchant_keys", "wallets"})
 		if err != nil {
 			s.Logger.Error(ctx, "error while truncating tables")

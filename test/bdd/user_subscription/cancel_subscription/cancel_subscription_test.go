@@ -387,7 +387,7 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionMethodStatusSho
 
 	if userSub.CancelAtPeriodEnd.StatusBool != db.StatusBool(constant.StatusBoolYes) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
-			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
+			userSub.Status, db.SubscriptionStatus(constant.StatusCanceled))
 	}
 
 	userSubMethod, err := t.PersistDB.GetusersubscriptionMethods(context.Background(),
@@ -497,7 +497,7 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 		ID:           uuid.New(),
 		Price:        dto.Price{ID: t.price[0].ID},
 		Customer:     dto.Customer{ID: t.customer.ID},
-		Status:       constant.StatusCancelled,
+		Status:       constant.StatusCanceled,
 		ThirdPartyID: uuid.NewString(),
 	}
 
@@ -526,7 +526,7 @@ func (t *TelebirrSubscription) aUserSendsCancelRequestToHisSubscriptionSuccessfu
 		ID:                 uuid.New(),
 		UserSubscriptionID: t.userSubscription.ID,
 		PaymentMethodID:    t.paymentMethod.ID,
-		Status:             constant.StatusCancelled,
+		Status:             constant.StatusCanceled,
 	}
 
 	err = t.pgxSeeder.Feed(test.PgxSeederTable{
@@ -599,9 +599,9 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionPaymentMethodSt
 	if err != nil {
 		return err
 	}
-	if userSub.Status != db.SubscriptionStatus(constant.StatusCancelled) {
+	if userSub.Status != db.SubscriptionStatus(constant.StatusCanceled) {
 		return fmt.Errorf("user Subscription status mismatch: got %v, want %v",
-			userSub.Status, db.SubscriptionStatus(constant.StatusCancelled))
+			userSub.Status, db.SubscriptionStatus(constant.StatusCanceled))
 	}
 	userSubMethod, err := t.Instance.PersistDB.GetusersubscriptionMethods(context.Background(),
 		db.GetusersubscriptionMethodsParams{
@@ -620,7 +620,7 @@ func (t *TelebirrSubscription) theUserSubscriptionAndSubscriptionPaymentMethodSt
 	if err != nil {
 		return err
 	}
-	if mandateStatus == "CANCELED" {
+	if mandateStatus == string(constant.StatusCanceled) {
 		if usermandate.Status != db.SubscriptionStatusCANCELED {
 			return fmt.Errorf("user Mandate status mismatch: got %v want:%v", usermandate.Status, db.SubscriptionStatusCANCELED)
 		}
@@ -652,7 +652,7 @@ func (t *TelebirrSubscription) InitializeScenario(ctx *godog.ScenarioContext) {
 		t.theUserSubscriptionAndSubscriptionPaymentMethodStatusShouldBeCanceledAndMandateStatusWouldBe)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := t.PersistDB.TruncateTable(context.Background(), t.Logger,
-			[]string{"user_mandate", "transactions", "payment_intents", "user_subscription_payment_methods",
+			[]string{"user_mandate", "payment_intents", "user_subscription_payment_methods",
 				"user_subscriptions", "prices", "currencies", "products", "branches", "customers", "merchants", "wallets"})
 		if err != nil {
 			t.Logger.Error(ctx, "error while truncating tables")

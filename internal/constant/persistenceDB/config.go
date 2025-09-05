@@ -26,7 +26,7 @@ func (q *PersistenceDB) GetConfigs(ctx context.Context,
 		"created_at",
 	}, "configs", filterParam)
 
-	rows, err := q.pool.Query(ctx, sql)
+	rows, err := q.Pool.Query(ctx, sql)
 	if err != nil {
 		return nil, nil, err
 	}

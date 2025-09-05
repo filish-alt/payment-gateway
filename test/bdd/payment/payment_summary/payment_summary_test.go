@@ -182,7 +182,7 @@ func (c *paymentSummaryTest) iHaveThePermission(perm string) error {
 }
 
 func (c *paymentSummaryTest) iHaveTheFollowingSuccessfulPaymentsInTheCurrentWindow(tbl *godog.Table) error {
-	now := time.Now().UTC()
+	now := time.Now().Add(time.Hour)
 	c.currentWindow = timeWindow{now.AddDate(0, -1, 0), now}
 
 	for i := 1; i < len(tbl.Rows); i++ {
@@ -226,6 +226,13 @@ func (c *paymentSummaryTest) createSuccessfulPayment(
 	piID := uuid.New()
 	created := randomTimeBetween(c.currentWindow.start, c.currentWindow.end)
 
+	var pmID uuid.UUID
+	if err := c.Conn.QueryRow(context.Background(),
+		"SELECT id FROM payment_methods WHERE name = $1", methodName,
+	).Scan(&pmID); err != nil {
+		return err
+	}
+
 	pi := map[string]any{
 		"id":                     piID,
 		"third_party_payment_id": uuid.NewString(),
@@ -239,40 +246,17 @@ func (c *paymentSummaryTest) createSuccessfulPayment(
 		"customer_id":            custID,
 		"merchant_id":            c.merchant.ID,
 		"created_at":             created,
+		"provider_trans_id":      uuid.NewString(),
+		"payment_method_id":      pmID,
+		"trans_time":             time.Now().Format(time.RFC3339),
 	}
-	if err := c.pgxSeeder.Feed(test.PgxSeederTable{
+	err := c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "payment_intents",
 		PrimaryKeyName: "id",
 		Data:           pi,
-	}); err != nil {
-		return err
-	}
-
-	// Transaction
-	var pmID uuid.UUID
-	if err := c.Conn.QueryRow(context.Background(),
-		"SELECT id FROM payment_methods WHERE name = $1", methodName,
-	).Scan(&pmID); err != nil {
-		return err
-	}
-
-	txn := map[string]any{
-		"id":                uuid.New(),
-		"provider_trans_id": uuid.NewString(),
-		"payment_id":        piID,
-		"customer_id":       custID,
-		"payment_method":    pmID,
-		"trans_time":        time.Now().Format(time.RFC3339),
-		"status":            "SUCCEEDED",
-		"amount":            amount,
-		"created_at":        created,
-	}
-
-	return c.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "transactions",
-		PrimaryKeyName: "id",
-		Data:           txn,
 	})
+
+	return err
 }
 
 func randomTimeBetween(start, end time.Time) time.Time {
@@ -506,7 +490,7 @@ func (c *paymentSummaryTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 
 		tables := []string{
-			"transactions", "payment_intents", "customers", "payment_methods", "currencies", "merchants",
+			"payment_intents", "customers", "payment_methods", "currencies", "merchants",
 		}
 		if cleanErr := c.PersistDB.TruncateTable(ctx, c.Logger, tables); cleanErr != nil {
 			c.Logger.Error(ctx, "failed to clean tables", zap.Error(cleanErr))
