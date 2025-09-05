@@ -2,7 +2,6 @@ package awash
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -133,7 +132,7 @@ func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 	resp, err := a.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		a.config.PaymentInitiateURL,
+		a.config.PaymentStatusURL,
 		"application/json",
 		func(r *http.Request) {
 			r.Header.Set("Content-Type", "application/json")
@@ -250,24 +249,4 @@ func (a *AwashClient) CreateDebitStatusRequest(ctx context.Context,
 	}
 
 	return request, nil
-}
-
-// ParseDebitCallback parses and validates an incoming callback request from Awash
-func (a *AwashClient) ParseDebitCallback(r *http.Request) (*awash.CallbackPayload, error) {
-	var callback awash.CallbackPayload
-
-	if err := json.NewDecoder(r.Body).Decode(&callback); err != nil {
-		return nil, fmt.Errorf("failed to decode callback payload: %w", err)
-	}
-
-	// Log the callback for debugging
-	a.log.Info(context.Background(), "received debit callback",
-		zap.String("transaction_id", callback.TransactionID),
-		zap.String("external_reference", callback.ExternalReference),
-		zap.String("status", callback.Status),
-		zap.Float64("amount", callback.Amount),
-		zap.Int("return_code", callback.ReturnCode),
-	)
-
-	return &callback, nil
 }

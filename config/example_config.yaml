@@ -248,6 +248,7 @@ platforms:
       recurrence_type: MANUAL
     awash:
       payment_initiate_url: https://awashbank.com
+      payment_status_url: https://awashbank.com/debit/status
       merchant_code: 0455
       merchant_till: TILL001122
       password: ridepass

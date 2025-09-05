@@ -470,6 +470,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 
 	awashConfig := state.AwashConfig{
 		PaymentInitiateURL: viper.GetString("platforms.banks.awash.payment_initiate_url"),
+		PaymentStatusURL:   viper.GetString("platforms.banks.awash.payment_status_url"),
 		MerchantCode:       viper.GetString("platforms.banks.awash.merchant_code"),
 		MerchantTill:       viper.GetString("platforms.banks.awash.merchant_till"),
 		Password:           viper.GetString("platforms.banks.awash.password"),

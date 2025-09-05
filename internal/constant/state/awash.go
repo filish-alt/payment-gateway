@@ -14,6 +14,7 @@ config models for Awash Bank Integration
 // AwashConfig represents the configuration for Awash bank integration
 type AwashConfig struct {
 	PaymentInitiateURL string `json:"payment_initiate_url"`
+	PaymentStatusURL   string `json:"payment_status_url"`
 	MerchantCode       string `json:"merchant_code"`
 	MerchantTill       string `json:"merchant_till"`
 	Password           string `json:"password"`
@@ -27,6 +28,9 @@ func (config AwashConfig) Validate() error {
 		validation.Field(&config.PaymentInitiateURL,
 			validation.Required.Error("payment initiate URL is required"),
 			is.URL.Error("payment initiate URL must be a valid URL")),
+		validation.Field(&config.PaymentStatusURL,
+			validation.Required.Error("payment status URL is required"),
+			is.URL.Error("payment status URL must be a valid URL")),
 		validation.Field(&config.MerchantCode,
 			validation.Required.Error("merchant code is required")),
 		validation.Field(&config.MerchantTill,
