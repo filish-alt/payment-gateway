@@ -144,6 +144,7 @@ type PaymentIntent interface {
 	GetSplitDashboard(c *gin.Context)
 	CallBack(c *gin.Context)
 	Deposit(c *gin.Context)
+	AwashbankCallBackNotification(c *gin.Context)
 }
 
 type Asset interface {

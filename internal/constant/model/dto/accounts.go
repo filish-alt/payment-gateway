@@ -48,6 +48,8 @@ type Account struct {
 	CbeAccountCbeBirrCashIn string `json:"cbe_account_cbe_birr_cash_in"`
 	// Identifier for the CBE account CBE mobile cash in.
 	CbeAccountCbeMobileCashIn string `json:"cbe_account_cbe_mobile_cash_in"`
+	// awash bank account in
+	AwashAccountIn string `json:"awash_account_in"`
 	// Identifier for the Mpesa account in.
 	MpesaAccountIn string `json:"mpesa_account_in"`
 	// Identifier for the Amhara Bank account in.
@@ -153,6 +155,7 @@ type UpdateAccountsParams struct {
 	AmharaBankAccountIn       string    `json:"amhara_bank_account_in"`
 	ZemenBankAccountIn        string    `json:"zemen_bank_account_in"`
 	EtswitchAccountIn         string    `json:"etswitch_account_in"`
+	AwashAccountIn            string    `json:"awash_account_in"`
 }
 
 // AccountDetail represents the details of an account.

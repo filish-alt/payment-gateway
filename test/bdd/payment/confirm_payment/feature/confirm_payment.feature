@@ -27,6 +27,8 @@ Feature: Confirm Payment
             | MPESA          | SDK              | BANK        |                |        | PROCESSING |
             | ZEMEN          | SDK              | BANK        | 10002929292977 | 123456 | PROCESSING |
             | TELEBIRR       | WEB              | BANK        |                |        | PROCESSING |
+            | AWASH          | WEB              | BANK        |                |        | PROCESSING |
+
 
     # @Failed
     # Scenario: User should not confirm payment with invalid payment request

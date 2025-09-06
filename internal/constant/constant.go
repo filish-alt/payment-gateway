@@ -125,6 +125,7 @@ const (
 	Airtime    PaymentProvider = "AIRTIME"
 	CBEMobile  PaymentProvider = "CBE_MOBILE"
 	Wallet     PaymentProvider = "WALLET"
+	Awash      PaymentProvider = "AWASH"
 )
 
 type IDType string
