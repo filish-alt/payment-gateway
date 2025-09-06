@@ -252,6 +252,14 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.Authenticate(),
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/payment-intents/awashbank/confirm",
+			Handler: handler.AwashbankCallBackNotification,
+			Domain: []state.Domain{
+				authDomains.Provider,
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)

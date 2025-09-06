@@ -11,8 +11,8 @@ import (
 	"paymentgateway/platform/asset"
 	"time"
 
+	"dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"github.com/spf13/viper"
-	 "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -43,6 +43,7 @@ type State struct {
 	ActivityLog            state.ActivityLogConfig
 	PartnerMerchantConfigs state.PartnerMerchantConfigs
 	AuthConfig             state.AuthConfig
+	AwashConfig            state.AwashConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -249,6 +250,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		CBEBirrCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in"),
 		CBEMobileCashInAccount: viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in"),
 		MpesaCashInAccount:     viper.GetString("service.accounting.chart_of_account.bank.mpesa_account.in"),
+		AwashCashInAccount:     viper.GetString("service.accounting.chart_of_account.bank.awash_account.in"),
 		MerchantsAccountParentID: viper.GetString(
 			"service.accounting.chart_of_account.merchant_account",
 		),
@@ -466,6 +468,21 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	merchantportalclient.BranchID = viper.GetString("merchant_portal.branch_id")
 	merchantportalclient.ProductID = viper.GetString("merchant_portal.product_id")
 
+	awashConfig := state.AwashConfig{
+		PaymentInitiateURL: viper.GetString("platforms.banks.awash.payment_initiate_url"),
+		PaymentStatusURL:   viper.GetString("platforms.banks.awash.payment_status_url"),
+		MerchantCode:       viper.GetString("platforms.banks.awash.merchant_code"),
+		MerchantTill:       viper.GetString("platforms.banks.awash.merchant_till"),
+		Password:           viper.GetString("platforms.banks.awash.password"),
+		TimeoutSeconds:     viper.GetInt("platforms.banks.awash.timeout_seconds"),
+		CallbackURL:        viper.GetString("platforms.banks.awash.callback_url"),
+	}
+	if err := awashConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some awash configs",
+			zap.Error(err),
+		)
+	}
+
 	return State{
 		AuthDomains:      authDomains,
 		Mpesa:            MPesaConfig,
@@ -501,6 +518,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		},
 		PartnerMerchantConfigs: partnerMerchantConfigs,
 		AuthConfig:             authConfig,
+		AwashConfig:            awashConfig,
 	}
 }
 
