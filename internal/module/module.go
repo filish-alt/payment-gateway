@@ -74,12 +74,20 @@ type Auth interface {
 	ValidatePIN(ctx context.Context, ssoID string, pin string) error
 	ValidateSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
 	HandleSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
+	// Legacy biometric methods (deprecated)
+	GenerateEnrollChallenge(ctx context.Context, ssoID string) (*dto.EnrollBiometricChallenge, error)
 	EnrollBiometricDevice(ctx context.Context, ssoID string,
 		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
 	GenerateLoginChallenge(ctx context.Context,
-		ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error)
+		ssoID string, clientInfo dto.ClientInfo) (*dto.LoginBiometricChallenge, error)
 	VerifyBiometricLogin(ctx context.Context,
 		ssoID string, clientInfo dto.ClientInfo, param dto.VerifyBiometricRequest) error
+
+	// WebAuthn biometric methods
+	BeginWebAuthnRegistration(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (interface{}, error)
+	FinishWebAuthnRegistration(ctx context.Context, ssoID string, clientInfo dto.ClientInfo, deviceName string, response interface{}) (*dto.BiometricDevice, error)
+	BeginWebAuthnAuthentication(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (interface{}, error)
+	FinishWebAuthnAuthentication(ctx context.Context, ssoID string, clientInfo dto.ClientInfo, response interface{}) error
 }
 
 type Product interface {

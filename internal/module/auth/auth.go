@@ -15,30 +15,35 @@ import (
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/redis/go-redis/v9"
 	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
 )
 
 type auth struct {
-	logger             logit.Logger
-	authConfig         state.AuthConfig
-	redisClient        *redis.Client
-	sessionCache       *cache.CacheService[dto.SessionData]
-	attemptsCache      *cache.CacheService[dto.AttemptData]
-	lockCache          *cache.CacheService[dto.LockData]
-	pinCache           *cache.CacheService[dto.UpdatePinRequest]
-	biometricChallenge *cache.CacheService[dto.BiometricChallenge]
-	cleanupTicker      *time.Ticker
-	cleanupDone        chan struct{}
-	done               chan struct{}
-	userPersistence    storage.Users
-	wg                 *sync.WaitGroup
-	acc                accounting_client.AccountingClient
-	account            storage.Accounts
-	accConfig          state.AccountingParams
-	sso                platform.SSO
-	sms                platform.SMS
-	mu                 sync.RWMutex
+	logger                   logit.Logger
+	authConfig               state.AuthConfig
+	redisClient              *redis.Client
+	sessionCache             *cache.CacheService[dto.SessionData]
+	attemptsCache            *cache.CacheService[dto.AttemptData]
+	lockCache                *cache.CacheService[dto.LockData]
+	pinCache                 *cache.CacheService[dto.UpdatePinRequest]
+	enrollBiometricChallenge *cache.CacheService[dto.EnrollBiometricChallenge]
+	loginBiometricChallenge  *cache.CacheService[dto.LoginBiometricChallenge]
+	webAuthn                 *webauthn.WebAuthn
+	sessionStore             *cache.CacheService[webauthn.SessionData]
+	cleanupTicker            *time.Ticker
+	cleanupDone              chan struct{}
+	done                     chan struct{}
+	userPersistence          storage.Users
+	wg                       *sync.WaitGroup
+	acc                      accounting_client.AccountingClient
+	account                  storage.Accounts
+	accConfig                state.AccountingParams
+	sso                      platform.SSO
+	sms                      platform.SMS
+	mu                       sync.RWMutex
 }
 type AccountRequest struct {
 	ParentID      string
@@ -78,7 +83,15 @@ func Init(
 			redisClient,
 			authConfig.PinOtpDuration,
 		),
-		biometricChallenge: cache.NewCacheService[dto.BiometricChallenge](
+		enrollBiometricChallenge: cache.NewCacheService[dto.EnrollBiometricChallenge](
+			redisClient,
+			authConfig.ChallengeTimeout,
+		),
+		loginBiometricChallenge: cache.NewCacheService[dto.LoginBiometricChallenge](
+			redisClient,
+			authConfig.ChallengeTimeout,
+		),
+		sessionStore: cache.NewCacheService[webauthn.SessionData](
 			redisClient,
 			authConfig.ChallengeTimeout,
 		),
@@ -92,6 +105,12 @@ func Init(
 		sso:             sso,
 		sms:             sms,
 		mu:              sync.RWMutex{},
+	}
+
+	// Initialize WebAuthn
+	if err := manager.InitializeWebAuthn(); err != nil {
+		logger.Error(context.Background(), "Failed to initialize WebAuthn", zap.Error(err))
+		// Don't fail initialization, just log the error
 	}
 
 	// Start cleanup routine

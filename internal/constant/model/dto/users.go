@@ -9,6 +9,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/dlclark/regexp2"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/google/uuid"
 )
 
@@ -271,8 +272,15 @@ func (e EnrollBiometricRequest) Validate() error {
 	)
 }
 
-// BiometricChallenge represents user biometric challenge information
-type BiometricChallenge struct {
+// BiometricEnrollChallenge represents user biometric enroll challenge information
+type EnrollBiometricChallenge struct {
+	Challenge          string    `json:"challenge"`
+	ChallengeExpiresAt time.Time `json:"challenge_expires_at"`
+	CreatedAt          time.Time `json:"created_at"`
+}
+
+// BiometricLoginChallenge represents user biometric login challenge information
+type LoginBiometricChallenge struct {
 	Challenge          string     `json:"challenge"`
 	ChallengeExpiresAt time.Time  `json:"challenge_expires_at"`
 	ClientInfo         ClientInfo `json:"client_info,omitempty"`
@@ -293,4 +301,15 @@ func (v VerifyBiometricRequest) Validate() error {
 		validation.Field(&v.Signature, validation.Required.Error("signature is required")),
 		validation.Field(&v.DeviceID, validation.Required.Error("device id is required")),
 	)
+}
+
+// FinishBiometricRegistrationRequest represents the request to complete WebAuthn registration
+type FinishBiometricRegistrationRequest struct {
+	DeviceName                 string                                `json:"device_name" binding:"required"`
+	CredentialCreationResponse protocol.ParsedCredentialCreationData `json:"credential_creation_response" binding:"required"`
+}
+
+// FinishBiometricAuthenticationRequest represents the request to complete WebAuthn authentication
+type FinishBiometricAuthenticationRequest struct {
+	CredentialAssertionResponse protocol.ParsedCredentialAssertionData `json:"credential_assertion_response" binding:"required"`
 }

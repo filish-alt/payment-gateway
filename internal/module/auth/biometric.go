@@ -8,6 +8,17 @@ import (
 	"go.uber.org/zap"
 )
 
+func (a *auth) GenerateEnrollChallenge(ctx context.Context,
+	ssoID string) (*dto.EnrollBiometricChallenge, error) {
+	// Generate secure random challenge
+	challenge, err := a.GenerateEnrollBiometricChallenge(ctx, ssoID)
+	if err != nil {
+		return nil, err
+	}
+
+	return challenge, nil
+}
+
 func (a *auth) EnrollBiometricDevice(ctx context.Context, ssoID string,
 	clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
 	param.DeviceID = clientInfo.DeviceFingerprint
@@ -22,7 +33,7 @@ func (a *auth) EnrollBiometricDevice(ctx context.Context, ssoID string,
 }
 
 func (a *auth) GenerateLoginChallenge(ctx context.Context,
-	ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error) {
+	ssoID string, clientInfo dto.ClientInfo) (*dto.LoginBiometricChallenge, error) {
 	if clientInfo.DeviceFingerprint == "" {
 		err := errors.ErrInvalidUserInput.New("device id is required")
 		a.logger.Error(ctx, "invalid input", zap.Error(err))
@@ -30,7 +41,7 @@ func (a *auth) GenerateLoginChallenge(ctx context.Context,
 		return nil, err
 	}
 	// Generate secure random challenge
-	challenge, err := a.GenerateBiometricChallenge(ctx, ssoID, clientInfo)
+	challenge, err := a.GenerateLoginBiometricChallenge(ctx, ssoID, clientInfo)
 	if err != nil {
 		return nil, err
 	}

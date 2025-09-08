@@ -16,6 +16,7 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
@@ -198,6 +199,28 @@ func (a *auth) HandleSession(ctx context.Context, ssoID string, clientInfo dto.C
 	}
 
 	return a.CreateSession(ctx, ssoID, clientInfo)
+}
+
+// SessionStore interface methods for WebAuthn session management
+func (a *auth) Set(ctx context.Context, key string, value interface{}) error {
+	// Type assert to webauthn.SessionData
+	if sessionData, ok := value.(*webauthn.SessionData); ok {
+		return a.sessionStore.Set(ctx, key, sessionData)
+	}
+	return fmt.Errorf("invalid session data type")
+}
+
+func (a *auth) Get(ctx context.Context, key string) (*webauthn.SessionData, error) {
+	value, err := a.sessionStore.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+
+	return value, nil
+}
+
+func (a *auth) Delete(ctx context.Context, key string) error {
+	return a.sessionStore.Delete(ctx, key)
 }
 
 // ValidatePIN validates a PIN with enhanced security and tracking
@@ -662,8 +685,35 @@ func (a *auth) Close() {
 	}
 }
 
-func (a *auth) GenerateBiometricChallenge(ctx context.Context,
-	ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error) {
+func (a *auth) GenerateEnrollBiometricChallenge(ctx context.Context,
+	ssoID string) (*dto.EnrollBiometricChallenge, error) {
+	// Generate secure random enroll challenge
+	challenge := utils.GenerateChallenge(32)
+
+	// Create enroll challenge data
+	now := time.Now()
+	challengeData := &dto.EnrollBiometricChallenge{
+		Challenge:          challenge,
+		ChallengeExpiresAt: now.Add(a.authConfig.ChallengeTimeout),
+		CreatedAt:          now,
+	}
+
+	// Store biometric enroll challenge for user
+	userChallengeKey := fmt.Sprintf(constant.UserEnrollBiometricChallenge, ssoID, constant.ChallengeTypeEnroll)
+	if err := a.enrollBiometricChallenge.Set(ctx, userChallengeKey, challengeData); err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "failed to store enroll biometric challenge reference")
+		a.logger.Error(ctx, "Failed to store enroll biometric challenge reference",
+			zap.String("sso_id", ssoID),
+			zap.Error(err))
+
+		return nil, err
+	}
+
+	return challengeData, nil
+}
+
+func (a *auth) GenerateLoginBiometricChallenge(ctx context.Context,
+	ssoID string, clientInfo dto.ClientInfo) (*dto.LoginBiometricChallenge, error) {
 	// Check if user is locked
 	if locked, lockData, err := a.IsUserLocked(ctx, ssoID, constant.LockTypeLogin); err != nil {
 		return nil, err
@@ -679,7 +729,7 @@ func (a *auth) GenerateBiometricChallenge(ctx context.Context,
 
 	// Create challenge data
 	now := time.Now()
-	challengeData := &dto.BiometricChallenge{
+	challengeData := &dto.LoginBiometricChallenge{
 		Challenge:          challenge,
 		ChallengeExpiresAt: now.Add(a.authConfig.ChallengeTimeout),
 		ClientInfo:         clientInfo,
@@ -687,10 +737,10 @@ func (a *auth) GenerateBiometricChallenge(ctx context.Context,
 	}
 
 	// Store biometric challenge for user
-	userChallengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
-	if err := a.biometricChallenge.Set(ctx, userChallengeKey, challengeData); err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "failed to store biometric challenge reference")
-		a.logger.Error(ctx, "Failed to store biometric challenge reference",
+	userChallengeKey := fmt.Sprintf(constant.UserLoginBiometricChallenge, ssoID, constant.ChallengeTypeLogin)
+	if err := a.loginBiometricChallenge.Set(ctx, userChallengeKey, challengeData); err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "failed to store login biometric challenge reference")
+		a.logger.Error(ctx, "Failed to store login biometric challenge reference",
 			zap.String("sso_id", ssoID),
 			zap.String("device-id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
@@ -701,13 +751,13 @@ func (a *auth) GenerateBiometricChallenge(ctx context.Context,
 	return challengeData, nil
 }
 
-func (a *auth) GetBiometricChallenge(ctx context.Context, ssoID string) (*dto.BiometricChallenge, error) {
-	userChallengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
+func (a *auth) GetLoginBiometricChallenge(ctx context.Context, ssoID string) (*dto.LoginBiometricChallenge, error) {
+	userChallengeKey := fmt.Sprintf(constant.UserLoginBiometricChallenge, ssoID, constant.ChallengeTypeLogin)
 
-	biometricChallenge, err := a.biometricChallenge.Get(ctx, userChallengeKey)
+	biometricChallenge, err := a.loginBiometricChallenge.Get(ctx, userChallengeKey)
 	if err != nil {
 		err = errors.ErrAuthError.Wrap(err, "Authorization error")
-		a.logger.Error(ctx, "Failed to get stored biometric challenge",
+		a.logger.Error(ctx, "Failed to get stored login biometric challenge",
 			zap.String("sso_id", ssoID),
 			zap.String("challenge_key", userChallengeKey),
 			zap.Error(err))
@@ -754,7 +804,7 @@ func (a *auth) VerifyBiometricLogin(
 	}
 
 	// Retrieve issued challenge
-	challenge, err := a.GetBiometricChallenge(ctx, ssoID)
+	challenge, err := a.GetLoginBiometricChallenge(ctx, ssoID)
 	if err != nil {
 		return err
 	}
