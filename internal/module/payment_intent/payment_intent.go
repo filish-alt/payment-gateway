@@ -392,21 +392,21 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 		return nil, err
 	}
 
-	res, err := fn(ctx, *intent, param, dv, *method)
-	if err != nil {
+	res, errFn := fn(ctx, *intent, param, dv, *method)
+	if errFn != nil {
 		_, err = p.paymentPersistence.UpdatePaymentIntent(
 			ctx,
 			dto.CreatePaymentIntent{
 				ID:           intent.ID,
 				Status:       constant.StatusFailed,
-				ReasonFailed: err.Error(),
+				ReasonFailed: errFn.Error(),
 			},
 		)
 		if err != nil {
 			return nil, err
 		}
 
-		return nil, err
+		return nil, errFn
 	}
 
 	return res, nil
