@@ -1,11 +1,13 @@
 package auth
 
 import (
-	"paymentgateway/internal/constant/model/dto"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
-	"github.com/go-webauthn/webauthn/webauthn"
+	"paymentgateway/internal/constant/model/dto"
+
 	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/webauthn"
 )
 
 // WebAuthnUser wraps the existing user model to implement webauthn.User interface
@@ -27,27 +29,34 @@ func (u *WebAuthnUser) AddCredentialFromBiometricDevice(device *dto.BiometricDev
 	// Decode the base64 public key
 	publicKeyBytes, err := base64.StdEncoding.DecodeString(device.PublicKey)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to decode public key: %w", err)
 	}
 
-	// Create credential ID from device ID
-	credentialID := []byte(device.DeviceID)
+	credIDBytes, err := base64.StdEncoding.DecodeString(device.CredentialID)
+	if err != nil {
+		return fmt.Errorf("failed to decode credential id: %w", err)
+	}
 
-	// Create WebAuthn credential
+	aaguidBytes, err := hex.DecodeString(device.AAGUID)
+	if err != nil {
+		return fmt.Errorf("failed to decode aaguid: %w", err)
+	}
+
+	// Create WebAuthn credential with proper data from registration
 	credential := webauthn.Credential{
-		ID:              credentialID,
+		ID:              credIDBytes,
 		PublicKey:       publicKeyBytes,
-		AttestationType: "none",
+		AttestationType: device.AttestationType,
 		Transport:       []protocol.AuthenticatorTransport{protocol.Internal},
 		Flags: webauthn.CredentialFlags{
-			UserPresent:    true,
-			UserVerified:   true,
-			BackupEligible: false,
-			BackupState:    false,
+			UserPresent:    device.UserPresent,
+			UserVerified:   device.UserVerified,
+			BackupEligible: device.BackupEligible,
+			BackupState:    device.BackupState,
 		},
 		Authenticator: webauthn.Authenticator{
-			AAGUID:       []byte{},
-			SignCount:    0,
+			AAGUID:       aaguidBytes,
+			SignCount:    uint32(device.SignCount),
 			CloneWarning: false,
 		},
 	}

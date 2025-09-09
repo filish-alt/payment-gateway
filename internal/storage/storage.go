@@ -257,6 +257,7 @@ type Users interface {
 	UpsertBiometricDevice(ctx context.Context, ssoID string,
 		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
 	GetUserBiometricData(ctx context.Context, ssoID string) (*dto.BiometricDevice, error)
+	UpdateBiometricDeviceSignCount(ctx context.Context, ssoID, deviceID string, signCount int32) error
 }
 type Discount interface {
 	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,

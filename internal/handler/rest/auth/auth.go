@@ -373,7 +373,7 @@ func (a *auth) BeginBiometricRegistration(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			X-Device-Fingerprint	header		string																true	"Unique identifier for the client device"
-//	@Param			request					body		dto.FinishBiometricRegistrationRequest							true	"Registration completion request"
+//	@Param			request					body		dto.FinishBiometricRegistration							true	"Registration completion request"
 //	@Success		201						{object}	doc.SuccessResponse{data=dto.BiometricDevice,meta_data=interface{}}	"Registration completed"
 //	@Failure		400						{object}	response.ErrorResponse												"Invalid request"
 //	@Failure		401						{object}	response.ErrorResponse												"Unauthorized"
@@ -384,7 +384,7 @@ func (a *auth) FinishBiometricRegistration(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()
 
-	var req dto.FinishBiometricRegistrationRequest
+	var req dto.FinishBiometricRegistration
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
 		a.logger.Error(ctx, "unable to bind finish registration request", zap.Error(err))
@@ -400,7 +400,7 @@ func (a *auth) FinishBiometricRegistration(c *gin.Context) {
 		return
 	}
 
-	data, err := a.authModule.FinishWebAuthnRegistration(ctx, ssoID, utils.GetClientInfo(c), req.DeviceName, &req.CredentialCreationResponse)
+	data, err := a.authModule.FinishWebAuthnRegistration(ctx, ssoID, utils.GetClientInfo(c), req)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -452,7 +452,7 @@ func (a *auth) BeginBiometricAuthentication(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@Param			X-Device-Fingerprint	header		string															true	"Unique identifier for the client device"
-//	@Param			request					body		dto.FinishBiometricAuthenticationRequest						true	"Authentication completion request"
+//	@Param			request					body		dto.FinishBiometricAuthentication						true	"Authentication completion request"
 //	@Success		200						{object}	doc.SuccessResponse{data=dto.SessionData,meta_data=interface{}}	"Authentication successful"
 //	@Failure		400						{object}	response.ErrorResponse											"Invalid request"
 //	@Failure		401						{object}	response.ErrorResponse											"Unauthorized"
@@ -464,7 +464,7 @@ func (a *auth) FinishBiometricAuthentication(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()
 
-	var req dto.FinishBiometricAuthenticationRequest
+	var req dto.FinishBiometricAuthentication
 	if err := c.ShouldBindJSON(&req); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "Invalid request")
 		a.logger.Error(ctx, "unable to bind finish authentication request", zap.Error(err))
@@ -480,7 +480,7 @@ func (a *auth) FinishBiometricAuthentication(c *gin.Context) {
 		return
 	}
 
-	err := a.authModule.FinishWebAuthnAuthentication(ctx, ssoID, utils.GetClientInfo(c), &req.CredentialAssertionResponse)
+	err := a.authModule.FinishWebAuthnAuthentication(ctx, ssoID, utils.GetClientInfo(c), req)
 	if err != nil {
 		_ = c.Error(err)
 		return

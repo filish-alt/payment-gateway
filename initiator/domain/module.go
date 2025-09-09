@@ -163,6 +163,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 		Auth: auth.Init(
 			log.Named("auth-module"),
 			state.AuthConfig,
+			state.BiometricConfig,
 			redisClient,
 			persistence.Users,
 			platform.SSO,

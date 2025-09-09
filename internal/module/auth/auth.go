@@ -24,15 +24,16 @@ import (
 type auth struct {
 	logger                   logit.Logger
 	authConfig               state.AuthConfig
+	biometricConfig          state.BiometricConfig
 	redisClient              *redis.Client
 	sessionCache             *cache.CacheService[dto.SessionData]
 	attemptsCache            *cache.CacheService[dto.AttemptData]
 	lockCache                *cache.CacheService[dto.LockData]
 	pinCache                 *cache.CacheService[dto.UpdatePinRequest]
-	enrollBiometricChallenge *cache.CacheService[dto.EnrollBiometricChallenge]
-	loginBiometricChallenge  *cache.CacheService[dto.LoginBiometricChallenge]
-	webAuthn                 *webauthn.WebAuthn
+	// enrollBiometricChallenge *cache.CacheService[dto.EnrollBiometricChallenge]
+	// loginBiometricChallenge  *cache.CacheService[dto.LoginBiometricChallenge]
 	sessionStore             *cache.CacheService[webauthn.SessionData]
+	webAuthn                 *webauthn.WebAuthn
 	cleanupTicker            *time.Ticker
 	cleanupDone              chan struct{}
 	done                     chan struct{}
@@ -55,6 +56,7 @@ type AccountRequest struct {
 func Init(
 	logger logit.Logger,
 	authConfig state.AuthConfig,
+	biometricConfig state.BiometricConfig,
 	redisClient *redis.Client,
 	userPersistence storage.Users,
 	sso platform.SSO,
@@ -64,9 +66,10 @@ func Init(
 	sms platform.SMS,
 ) module.Auth {
 	manager := &auth{
-		logger:      logger,
-		authConfig:  authConfig,
-		redisClient: redisClient,
+		logger:          logger,
+		authConfig:      authConfig,
+		biometricConfig: biometricConfig,
+		redisClient:     redisClient,
 		sessionCache: cache.NewCacheService[dto.SessionData](
 			redisClient,
 			authConfig.SessionTimeout,
@@ -83,17 +86,17 @@ func Init(
 			redisClient,
 			authConfig.PinOtpDuration,
 		),
-		enrollBiometricChallenge: cache.NewCacheService[dto.EnrollBiometricChallenge](
-			redisClient,
-			authConfig.ChallengeTimeout,
-		),
-		loginBiometricChallenge: cache.NewCacheService[dto.LoginBiometricChallenge](
-			redisClient,
-			authConfig.ChallengeTimeout,
-		),
+		// enrollBiometricChallenge: cache.NewCacheService[dto.EnrollBiometricChallenge](
+		// 	redisClient,
+		// 	biometricConfig.ChallengeTimeout,
+		// ),
+		// loginBiometricChallenge: cache.NewCacheService[dto.LoginBiometricChallenge](
+		// 	redisClient,
+		// 	biometricConfig.ChallengeTimeout,
+		// ),
 		sessionStore: cache.NewCacheService[webauthn.SessionData](
 			redisClient,
-			authConfig.ChallengeTimeout,
+			biometricConfig.ChallengeTimeout,
 		),
 		cleanupDone:     make(chan struct{}),
 		done:            make(chan struct{}),
@@ -109,8 +112,8 @@ func Init(
 
 	// Initialize WebAuthn
 	if err := manager.InitializeWebAuthn(); err != nil {
-		logger.Error(context.Background(), "Failed to initialize WebAuthn", zap.Error(err))
-		// Don't fail initialization, just log the error
+		logger.Error(context.Background(),
+			"Failed to initialize WebAuthn", zap.Error(err))
 	}
 
 	// Start cleanup routine
