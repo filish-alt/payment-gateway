@@ -16,6 +16,8 @@ import (
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	zemenbank "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
+	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 )
 
@@ -130,6 +132,36 @@ type Awash interface {
 	MerchantCustomerDebitStatus(ctx context.Context,
 		req awash.DebitStatusRequest) (*awash.DebitStatusResponse, error)
 }
+
+type WebAuthn interface {
+	// BeginRegistration starts the WebAuthn registration process
+	BeginRegistration(user WebAuthnUser, opts ...WebAuthnRegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error)
+
+	// CreateCredential completes the WebAuthn registration process
+	CreateCredential(user WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error)
+
+	// BeginLogin starts the WebAuthn authentication process
+	BeginLogin(user WebAuthnUser, opts ...WebAuthnLoginOption) (*protocol.CredentialAssertion, *webauthn.SessionData, error)
+
+	// ValidateLogin completes the WebAuthn authentication process
+	ValidateLogin(user WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error)
+}
+
+// WebAuthnUser represents a user for WebAuthn operations
+type WebAuthnUser interface {
+	WebAuthnID() []byte
+	WebAuthnName() string
+	WebAuthnDisplayName() string
+	WebAuthnIcon() string
+	WebAuthnCredentials() []webauthn.Credential
+	CredentialExcludeList() []protocol.CredentialDescriptor
+}
+
+// WebAuthnRegistrationOption represents options for WebAuthn registration
+type WebAuthnRegistrationOption interface{}
+
+// WebAuthnLoginOption represents options for WebAuthn login
+type WebAuthnLoginOption interface{}
 
 type PubSub interface {
 	SendMessage(ctx context.Context, eventMessage dto.PubSubEvent) (int64, error)
