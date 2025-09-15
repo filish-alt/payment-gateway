@@ -171,6 +171,7 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.accounts,
 			state.AccountingParams,
 			platform.SMS,
+			platform.WebAuthn,
 		),
 
 		Discount: discount.INIT(persistence.Discount, persistence.price,

@@ -4,47 +4,21 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/platform"
 	"time"
 
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"go.uber.org/zap"
 )
 
-// InitializeWebAuthn initializes the WebAuthn instance
-func (a *auth) InitializeWebAuthn() error {
-	config := &webauthn.Config{
-		RPDisplayName: a.biometricConfig.RPDisplayName,
-		RPID:          a.biometricConfig.RPID,
-		RPOrigins:     a.biometricConfig.RPOrigins,
-		Timeouts: webauthn.TimeoutsConfig{
-			Login: webauthn.TimeoutConfig{
-				Enforce: true,
-				Timeout: a.biometricConfig.ChallengeTimeout,
-			},
-			Registration: webauthn.TimeoutConfig{
-				Enforce: true,
-				Timeout: a.biometricConfig.ChallengeTimeout,
-			},
-		},
-	}
-
-	var err error
-	a.webAuthn, err = webauthn.New(config)
-	if err != nil {
-		return errors.ErrInternalServerError.Wrap(err, "failed to initialize WebAuthn")
-	}
-
-	return nil
-}
-
 // BeginRegistration starts the WebAuthn registration process
 func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
-	ssoID string, clientInfo dto.ClientInfo) (interface{}, error) {
+	ssoID string, clientInfo dto.ClientInfo) (*protocol.CredentialCreation, error) {
 	if err := clientInfo.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		a.logger.Error(ctx, "invalid input", zap.Error(err))
@@ -74,7 +48,7 @@ func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
 	}
 
 	// Generate registration options with exclude list
-	var registrationOpts []webauthn.RegistrationOption
+	var registrationOpts []platform.WebAuthnRegistrationOption
 	if len(webauthnUser.Credentials) > 0 {
 		// Use the CredentialExcludeList method to get properly formatted exclusions
 		excludeList := webauthnUser.CredentialExcludeList()
@@ -85,7 +59,7 @@ func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
 			zap.Int("excluded_count", len(excludeList)))
 	}
 
-	options, sessionData, err := a.webAuthn.BeginRegistration(webauthnUser, registrationOpts...)
+	credentialCreation, sessionData, err := a.webAuthn.BeginRegistration(webauthnUser, registrationOpts...)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to begin WebAuthn registration")
 		a.logger.Error(ctx, "Failed to begin WebAuthn registration",
@@ -106,29 +80,7 @@ func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
 		return nil, err
 	}
 
-	// Convert options to map[string]interface{} for consistent API response format
-	// This ensures compatibility with tests and HTTP responses
-	optionsBytes, err := json.Marshal(options)
-	if err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "failed to marshal WebAuthn options")
-		a.logger.Error(ctx, "Failed to marshal WebAuthn options",
-			zap.String("sso_id", ssoID),
-			zap.String("device_id", clientInfo.DeviceFingerprint),
-			zap.Error(err))
-		return nil, err
-	}
-
-	var optionsMap map[string]interface{}
-	if err := json.Unmarshal(optionsBytes, &optionsMap); err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "failed to unmarshal WebAuthn options")
-		a.logger.Error(ctx, "Failed to unmarshal WebAuthn options",
-			zap.String("sso_id", ssoID),
-			zap.String("device_id", clientInfo.DeviceFingerprint),
-			zap.Error(err))
-		return nil, err
-	}
-
-	return optionsMap, nil
+	return credentialCreation, nil
 }
 
 // FinishRegistration completes the WebAuthn registration process
@@ -138,6 +90,10 @@ func (a *auth) FinishWebAuthnRegistration(
 	clientInfo dto.ClientInfo,
 	param dto.FinishBiometricRegistration,
 ) (*dto.BiometricDevice, error) {
+	if err := param.Validate(); err != nil {
+		a.logger.Error(ctx, "invalid input", zap.Error(err))
+		return nil, errors.ErrBadRequest.Wrap(err, "invalid input")
+	}
 	// Retrieve session data
 	sessionKey := fmt.Sprintf(constant.UserWebAuthnRegistrationSession, ssoID, clientInfo.DeviceFingerprint)
 	sessionData, err := a.sessionStore.Get(ctx, sessionKey)
@@ -170,7 +126,7 @@ func (a *auth) FinishWebAuthnRegistration(
 	webauthnUser := NewWebAuthnUser(user)
 
 	// Verify the registration
-	credential, err := a.webAuthn.CreateCredential(webauthnUser, *sessionData, &param.CredentialCreationResponse)
+	credential, err := a.webAuthn.CreateCredential(webauthnUser, sessionData, &param.CredentialCreationResponse)
 	if err != nil {
 		err := errors.ErrAuthError.Wrap(err, "WebAuthn registration verification failed")
 		a.logger.Error(ctx, "WebAuthn registration verification failed",
@@ -187,6 +143,7 @@ func (a *auth) FinishWebAuthnRegistration(
 	enrollRequest := dto.EnrollBiometricRequest{
 		DeviceName:          param.DeviceName,
 		PublicKey:           publicKeyBase64,
+		DeviceID:            clientInfo.DeviceFingerprint,
 		CredentialID:        base64.StdEncoding.EncodeToString(credential.ID),
 		SignCount:           credential.Authenticator.SignCount,
 		AAGUID:              hex.EncodeToString(credential.Authenticator.AAGUID),
@@ -202,7 +159,7 @@ func (a *auth) FinishWebAuthnRegistration(
 		return nil, errors.ErrBadRequest.Wrap(err, "invalid input")
 	}
 
-	device, err := a.userPersistence.UpsertBiometricDevice(ctx, ssoID, clientInfo, enrollRequest)
+	device, err := a.userPersistence.UpsertBiometricDevice(ctx, ssoID, enrollRequest)
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +179,11 @@ func (a *auth) FinishWebAuthnRegistration(
 
 // BeginAuthentication starts the WebAuthn authentication process
 func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
-	ssoID string, clientInfo dto.ClientInfo) (interface{}, error) {
+	ssoID string, clientInfo dto.ClientInfo) (*protocol.CredentialAssertion, error) {
+	if err := clientInfo.Validate(); err != nil {
+		a.logger.Error(ctx, "invalid input", zap.Error(err))
+		return nil, errors.ErrBadRequest.Wrap(err, "invalid input")
+	}
 	// Check if user account is locked
 	if locked, lockData, err := a.IsUserLocked(ctx, ssoID, constant.LockTypeLogin); err != nil {
 		return nil, err
@@ -257,7 +218,7 @@ func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
 
 	// Ensure we have a valid credential ID for WebAuthn validation
 	if biometricDevice.CredentialID == "" {
-		a.logger.Error(ctx, "Legacy biometric device without credential ID detected",
+		a.logger.Warn(ctx, "Legacy biometric device without credential ID detected",
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint))
 		return nil, errors.ErrBadRequest.New("biometric device without credential ID detected")
@@ -270,7 +231,7 @@ func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
 	}
 
 	// Generate authentication options
-	options, sessionData, err := a.webAuthn.BeginLogin(webauthnUser)
+	credentialAssertion, sessionData, err := a.webAuthn.BeginLogin(webauthnUser)
 	if err != nil {
 		err := errors.ErrInternalServerError.Wrap(err, "failed to begin WebAuthn authentication")
 		a.logger.Error(ctx, "Failed to begin WebAuthn authentication",
@@ -291,7 +252,7 @@ func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
 		return nil, err
 	}
 
-	return options, nil
+	return credentialAssertion, nil
 }
 
 // FinishAuthentication completes the WebAuthn authentication process
@@ -301,6 +262,10 @@ func (a *auth) FinishWebAuthnAuthentication(
 	clientInfo dto.ClientInfo,
 	param dto.FinishBiometricAuthentication,
 ) error {
+	if err := param.Validate(); err != nil {
+		a.logger.Error(ctx, "invalid input", zap.Error(err))
+		return errors.ErrBadRequest.Wrap(err, "invalid input")
+	}
 	// Retrieve session data
 	sessionKey := fmt.Sprintf(constant.UserWebAuthnAuthenticationSession, ssoID, clientInfo.DeviceFingerprint)
 	sessionData, err := a.sessionStore.Get(ctx, sessionKey)
@@ -353,7 +318,7 @@ func (a *auth) FinishWebAuthnAuthentication(
 	}
 
 	// Verify the authentication
-	credential, err := a.webAuthn.ValidateLogin(webauthnUser, *sessionData, &param.CredentialAssertionResponse)
+	credential, err := a.webAuthn.ValidateLogin(webauthnUser, sessionData, &param.CredentialAssertionResponse)
 	if err != nil {
 		err := errors.ErrAuthError.Wrap(err, "WebAuthn authentication verification failed")
 		a.logger.Warn(ctx, "WebAuthn authentication verification failed",

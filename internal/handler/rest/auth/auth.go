@@ -422,7 +422,7 @@ func (a *auth) FinishBiometricRegistration(c *gin.Context) {
 //	@Failure		401						{object}	response.ErrorResponse													"Unauthorized"
 //	@Failure		500						{object}	response.ErrorResponse													"Internal server error"
 //	@Security		BearerAuth
-//	@Router			/auth/biometric/authenticate/begin [post]
+//	@Router			/auth/biometric/login/begin [post]
 func (a *auth) BeginBiometricAuthentication(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), a.contextTimeout)
 	defer cancel()

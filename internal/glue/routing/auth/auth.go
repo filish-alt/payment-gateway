@@ -123,7 +123,7 @@ func InitRoute(
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/biometric/authenticate/begin",
+			Path:    "/biometric/login/begin",
 			Handler: auth.BeginBiometricAuthentication,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
@@ -135,7 +135,7 @@ func InitRoute(
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/biometric/authenticate/finish",
+			Path:    "/biometric/login/finish",
 			Handler: auth.FinishBiometricAuthentication,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),

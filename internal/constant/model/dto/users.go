@@ -293,7 +293,7 @@ func (e EnrollBiometricRequest) Validate() error {
 		validation.Field(&e.DeviceName, validation.Required.Error("device name is required")),
 		validation.Field(&e.PublicKey, validation.Required.Error("public key is required")),
 		validation.Field(&e.DeviceID, validation.Required.Error("device id is required")),
-		validation.Field(e.CredentialID, validation.Required.Error("credential id is required")),
+		validation.Field(&e.CredentialID, validation.Required.Error("credential id is required")),
 	)
 }
 
@@ -330,11 +330,24 @@ func (v VerifyBiometricRequest) Validate() error {
 
 // FinishBiometricRegistration represents the request to complete WebAuthn registration
 type FinishBiometricRegistration struct {
-	DeviceName                 string                                `json:"device_name" binding:"required"`
-	CredentialCreationResponse protocol.ParsedCredentialCreationData `json:"credential_creation_response" binding:"required"`
+	DeviceName                 string                                `json:"device_name"`
+	CredentialCreationResponse protocol.ParsedCredentialCreationData `json:"credential_creation_response"`
+}
+
+func (f FinishBiometricRegistration) Validate() error {
+	return validation.ValidateStruct(&f,
+		validation.Field(&f.DeviceName, validation.Required.Error("device name is required")),
+		validation.Field(&f.CredentialCreationResponse, validation.Required.Error("credential creation response is required")),
+	)
 }
 
 // FinishBiometricAuthentication represents the request to complete WebAuthn authentication
 type FinishBiometricAuthentication struct {
-	CredentialAssertionResponse protocol.ParsedCredentialAssertionData `json:"credential_assertion_response" binding:"required"`
+	CredentialAssertionResponse protocol.ParsedCredentialAssertionData `json:"credential_assertion_response"`
+}
+
+func (f FinishBiometricAuthentication) Validate() error {
+	return validation.ValidateStruct(&f,
+		validation.Field(&f.CredentialAssertionResponse, validation.Required.Error("credential assertion response is required")),
+	)
 }

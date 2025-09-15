@@ -18,33 +18,31 @@ import (
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/redis/go-redis/v9"
 	"github.com/shopspring/decimal"
-	"go.uber.org/zap"
 )
-
 type auth struct {
-	logger                   logit.Logger
-	authConfig               state.AuthConfig
-	biometricConfig          state.BiometricConfig
-	redisClient              *redis.Client
-	sessionCache             *cache.CacheService[dto.SessionData]
-	attemptsCache            *cache.CacheService[dto.AttemptData]
-	lockCache                *cache.CacheService[dto.LockData]
-	pinCache                 *cache.CacheService[dto.UpdatePinRequest]
+	logger          logit.Logger
+	authConfig      state.AuthConfig
+	biometricConfig state.BiometricConfig
+	redisClient     *redis.Client
+	sessionCache    *cache.CacheService[dto.SessionData]
+	attemptsCache   *cache.CacheService[dto.AttemptData]
+	lockCache       *cache.CacheService[dto.LockData]
+	pinCache        *cache.CacheService[dto.UpdatePinRequest]
 	// enrollBiometricChallenge *cache.CacheService[dto.EnrollBiometricChallenge]
 	// loginBiometricChallenge  *cache.CacheService[dto.LoginBiometricChallenge]
-	sessionStore             *cache.CacheService[webauthn.SessionData]
-	webAuthn                 *webauthn.WebAuthn
-	cleanupTicker            *time.Ticker
-	cleanupDone              chan struct{}
-	done                     chan struct{}
-	userPersistence          storage.Users
-	wg                       *sync.WaitGroup
-	acc                      accounting_client.AccountingClient
-	account                  storage.Accounts
-	accConfig                state.AccountingParams
-	sso                      platform.SSO
-	sms                      platform.SMS
-	mu                       sync.RWMutex
+	sessionStore    *cache.CacheService[webauthn.SessionData]
+	webAuthn        platform.WebAuthn
+	cleanupTicker   *time.Ticker
+	cleanupDone     chan struct{}
+	done            chan struct{}
+	userPersistence storage.Users
+	wg              *sync.WaitGroup
+	acc             accounting_client.AccountingClient
+	account         storage.Accounts
+	accConfig       state.AccountingParams
+	sso             platform.SSO
+	sms             platform.SMS
+	mu              sync.RWMutex
 }
 type AccountRequest struct {
 	ParentID      string
@@ -64,6 +62,7 @@ func Init(
 	account storage.Accounts,
 	accConfig state.AccountingParams,
 	sms platform.SMS,
+	webAuthn platform.WebAuthn,
 ) module.Auth {
 	manager := &auth{
 		logger:          logger,
@@ -107,13 +106,8 @@ func Init(
 		accConfig:       accConfig,
 		sso:             sso,
 		sms:             sms,
+		webAuthn:        webAuthn,
 		mu:              sync.RWMutex{},
-	}
-
-	// Initialize WebAuthn
-	if err := manager.InitializeWebAuthn(); err != nil {
-		logger.Error(context.Background(),
-			"Failed to initialize WebAuthn", zap.Error(err))
 	}
 
 	// Start cleanup routine
