@@ -22,6 +22,7 @@ func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
 	if err := clientInfo.Validate(); err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		a.logger.Error(ctx, "invalid input", zap.Error(err))
+
 		return nil, err
 	}
 	// Get user details
@@ -49,6 +50,7 @@ func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
 
 	// Generate registration options with exclude list
 	var registrationOpts []platform.WebAuthnRegistrationOption
+
 	if len(webauthnUser.Credentials) > 0 {
 		// Use the CredentialExcludeList method to get properly formatted exclusions
 		excludeList := webauthnUser.CredentialExcludeList()
@@ -66,6 +68,7 @@ func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -77,6 +80,7 @@ func (a *auth) BeginWebAuthnRegistration(ctx context.Context,
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -96,6 +100,7 @@ func (a *auth) FinishWebAuthnRegistration(
 	}
 	// Retrieve session data
 	sessionKey := fmt.Sprintf(constant.UserWebAuthnRegistrationSession, ssoID, clientInfo.DeviceFingerprint)
+
 	sessionData, err := a.sessionStore.Get(ctx, sessionKey)
 	if err != nil {
 		err := errors.ErrAuthError.Wrap(err, "WebAuthn registration session not found or expired")
@@ -103,6 +108,7 @@ func (a *auth) FinishWebAuthnRegistration(
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -133,6 +139,7 @@ func (a *auth) FinishWebAuthnRegistration(
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -213,6 +220,7 @@ func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
 			zap.String("expected_device", biometricDevice.DeviceID),
 			zap.String("actual_device", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -221,6 +229,7 @@ func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
 		a.logger.Warn(ctx, "Legacy biometric device without credential ID detected",
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint))
+
 		return nil, errors.ErrBadRequest.New("biometric device without credential ID detected")
 	}
 
@@ -238,6 +247,7 @@ func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -249,6 +259,7 @@ func (a *auth) BeginWebAuthnAuthentication(ctx context.Context,
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return nil, err
 	}
 
@@ -268,6 +279,7 @@ func (a *auth) FinishWebAuthnAuthentication(
 	}
 	// Retrieve session data
 	sessionKey := fmt.Sprintf(constant.UserWebAuthnAuthenticationSession, ssoID, clientInfo.DeviceFingerprint)
+
 	sessionData, err := a.sessionStore.Get(ctx, sessionKey)
 	if err != nil {
 		err := errors.ErrAuthError.Wrap(err, "WebAuthn authentication session not found or expired")
@@ -275,6 +287,7 @@ func (a *auth) FinishWebAuthnAuthentication(
 			zap.String("sso_id", ssoID),
 			zap.String("device_id", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return err
 	}
 
@@ -308,6 +321,7 @@ func (a *auth) FinishWebAuthnAuthentication(
 			zap.String("expected_device", biometricDevice.DeviceID),
 			zap.String("actual_device", clientInfo.DeviceFingerprint),
 			zap.Error(err))
+
 		return err
 	}
 
@@ -341,7 +355,7 @@ func (a *auth) FinishWebAuthnAuthentication(
 
 		// For authenticators with signature counters (> 0), validate against replay attacks
 		if currentSignCount > 0 || newSignCount > 0 {
-			if int32(newSignCount) <= currentSignCount {
+			if int32(newSignCount) <= currentSignCount { //nolint: gosec
 				err := errors.ErrAuthError.New("signature counter validation failed - possible replay attack")
 				a.logger.Error(ctx, "Signature counter validation failed - replay attack detected",
 					zap.String("sso_id", ssoID),
@@ -349,6 +363,7 @@ func (a *auth) FinishWebAuthnAuthentication(
 					zap.Int32("current_count", currentSignCount),
 					zap.Int32("received_count", int32(newSignCount)),
 					zap.Error(err))
+
 				return err
 			}
 		}

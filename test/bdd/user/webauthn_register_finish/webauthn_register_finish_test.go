@@ -53,6 +53,7 @@ func TestWebAuthnRegisterFinish(t *testing.T) {
 	}
 
 	var ok bool
+
 	w.ssoID, ok = w.user["sso_id"].(string)
 	if !ok {
 		t.Fatalf("sso_id is not a string")
@@ -91,8 +92,10 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 	// Registration finish steps
 	ctx.Step(`^I have started a WebAuthn registration session$`, w.iHaveStartedAWebAuthnRegistrationSession)
 	ctx.Step(`^I have a valid credential creation response$`, w.iHaveAValidCredentialCreationResponse)
-	ctx.Step(`^I submit the credential creation response with device name "([^"]*)"$`, w.iSubmitTheCredentialCreationResponseWithDeviceName)
-	ctx.Step(`^the WebAuthn registration should complete successfully$`, w.theWebAuthnRegistrationShouldCompleteSuccessfully)
+	ctx.Step(`^I submit the credential creation response with device name "([^"]*)"$`,
+		w.iSubmitTheCredentialCreationResponseWithDeviceName)
+	ctx.Step(`^the WebAuthn registration should complete successfully$`,
+		w.theWebAuthnRegistrationShouldCompleteSuccessfully)
 	ctx.Step(`^I should receive biometric device data$`, w.iShouldReceiveBiometricDeviceData)
 	ctx.Step(`^the device status should be "([^"]*)"$`, w.theDeviceStatusShouldBe)
 	ctx.Step(`^the device should have a valid credential ID$`, w.theDeviceShouldHaveAValidCredentialID)
@@ -100,7 +103,8 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 
 	// Multiple device scenarios
 	ctx.Step(`^I have an existing active biometric device$`, w.iHaveAnExistingActiveBiometricDevice)
-	ctx.Step(`^I have started a WebAuthn registration session on a different device$`, w.iHaveStartedAWebAuthnRegistrationSessionOnADifferentDevice)
+	ctx.Step(`^I have started a WebAuthn registration session on a different device$`,
+		w.iHaveStartedAWebAuthnRegistrationSessionOnADifferentDevice)
 	ctx.Step(`^the new device status should be "([^"]*)"$`, w.theNewDeviceStatusShouldBe)
 	ctx.Step(`^the previous device status should be "([^"]*)"$`, w.thePreviousDeviceStatusShouldBe)
 
@@ -109,7 +113,8 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^I have a credential creation response$`, w.iHaveACredentialCreationResponse)
 	ctx.Step(`^I should receive a session expired error$`, w.iShouldReceiveASessionExpiredError)
 	ctx.Step(`^I should receive a credential verification error$`, w.iShouldReceiveACredentialVerificationError)
-	ctx.Step(`^I submit the credential creation response without device name$`, w.iSubmitTheCredentialCreationResponseWithoutDeviceName)
+	ctx.Step(`^I submit the credential creation response without device name$`,
+		w.iSubmitTheCredentialCreationResponseWithoutDeviceName)
 	ctx.Step(`^I should receive a validation error "([^"]*)"$`, w.iShouldReceiveAValidationError)
 	ctx.Step(`^I do not have a valid JWT token$`, w.iDoNotHaveAValidJWTToken)
 	ctx.Step(`^I should receive an unauthorized error$`, w.iShouldReceiveAnUnauthorizedError)
@@ -216,30 +221,36 @@ func (w *webauthnRegisterFinishTest) iHaveStartedAWebAuthnRegistrationSession() 
 	// Store the registration options so we can extract the challenge for our mock response
 	w.registrationOptions = optionsMap
 	w.hasValidSession = true
+
 	return nil
 }
 
 func (w *webauthnRegisterFinishTest) iHaveAValidCredentialCreationResponse() error {
 	// Extract the actual challenge from the registration options using the correct structure
 	var challengeStr string
+
 	if w.registrationOptions == nil {
 		return fmt.Errorf("registration options not available")
 	}
 
-	if publicKey, exists := w.registrationOptions["publicKey"]; exists {
-		if publicKeyMap, ok := publicKey.(map[string]interface{}); ok {
-			if challenge, exists := publicKeyMap["challenge"]; exists {
-				if challengeStr, ok = challenge.(string); !ok {
-					return fmt.Errorf("challenge is not a string")
-				}
-			} else {
-				return fmt.Errorf("challenge not found in publicKey")
-			}
-		} else {
-			return fmt.Errorf("publicKey is not a map")
-		}
-	} else {
+	publicKey, exists := w.registrationOptions["publicKey"]
+	if !exists {
 		return fmt.Errorf("publicKey not found in registration options")
+	}
+
+	publicKeyMap, ok := publicKey.(map[string]interface{})
+	if !ok {
+		return fmt.Errorf("publicKey is not a map")
+	}
+
+	challenge, exists := publicKeyMap["challenge"]
+	if !exists {
+		return fmt.Errorf("challenge not found in publicKey")
+	}
+
+	challengeStr, ok = challenge.(string)
+	if !ok {
+		return fmt.Errorf("challenge is not a string")
 	}
 
 	// Create valid authenticator data with proper structure
@@ -258,7 +269,7 @@ func (w *webauthnRegisterFinishTest) iHaveAValidCredentialCreationResponse() err
 			CollectedClientData: protocol.CollectedClientData{
 				Type:      protocol.CreateCeremony,
 				Challenge: challengeStr, // Use the actual challenge
-				Origin:    w.Instance.State.BiometricConfig.RPOrigins[0],
+				Origin:    w.State.BiometricConfig.RPOrigins[0],
 			},
 			AttestationObject: protocol.AttestationObject{
 				Format:       "none",
@@ -268,6 +279,7 @@ func (w *webauthnRegisterFinishTest) iHaveAValidCredentialCreationResponse() err
 			Transports: []protocol.AuthenticatorTransport{protocol.Internal},
 		},
 	}
+
 	return nil
 }
 
@@ -275,7 +287,7 @@ func (w *webauthnRegisterFinishTest) iHaveAValidCredentialCreationResponse() err
 // with the UserPresent flag set for testing purposes
 func (w *webauthnRegisterFinishTest) createValidAuthenticatorData() []byte {
 	// Create RPID hash (32 bytes) - hash of "localhost"
-	rpID := w.Instance.State.BiometricConfig.RPID
+	rpID := w.State.BiometricConfig.RPID
 	rpIDHash := sha256.Sum256([]byte(rpID))
 
 	// Create flags byte with UserPresent (bit 0) and AttestedCredentialData (bit 6) set
@@ -293,7 +305,7 @@ func (w *webauthnRegisterFinishTest) createValidAuthenticatorData() []byte {
 	// Credential ID length (2 bytes, big-endian)
 	credentialID := []byte("test-credential-id")
 	credentialIDLen := make([]byte, 2)
-	binary.BigEndian.PutUint16(credentialIDLen, uint16(len(credentialID)))
+	binary.BigEndian.PutUint16(credentialIDLen, uint16(len(credentialID))) //nolint: gosec
 
 	// Simple public key data for ES256 (COSE algorithm -7)
 	// This is a minimal COSE key structure for testing
@@ -364,6 +376,7 @@ func (w *webauthnRegisterFinishTest) theDeviceStatusShouldBe(status string) erro
 	if w.biometricDevice.Status != constant.Status(status) {
 		return fmt.Errorf("expected device status %s, got %s", status, w.biometricDevice.Status)
 	}
+
 	return nil
 }
 
@@ -453,6 +466,7 @@ func (w *webauthnRegisterFinishTest) iHaveStartedAWebAuthnRegistrationSessionOnA
 	// Store the registration options for the new device
 	w.registrationOptions = optionsMap
 	w.hasValidSession = true
+
 	return nil
 }
 
@@ -462,13 +476,16 @@ func (w *webauthnRegisterFinishTest) theNewDeviceStatusShouldBe(status string) e
 
 func (w *webauthnRegisterFinishTest) thePreviousDeviceStatusShouldBe(status string) error {
 	var previousStatus string
-	if err := w.Instance.Conn.QueryRow(context.Background(), "SELECT status FROM user_biometric_devices where id = $1",
+	if err := w.Instance.Conn.QueryRow(context.Background(),
+		"SELECT status FROM user_biometric_devices where id = $1",
 		w.previousBiometricDeviceID).Scan(&previousStatus); err != nil {
 		return err
 	}
+
 	if constant.Status(previousStatus) != constant.Status(status) {
 		return fmt.Errorf("expected device status %s, got %s", status, previousStatus)
 	}
+
 	return nil
 }
 
@@ -495,7 +512,7 @@ func (w *webauthnRegisterFinishTest) iHaveACredentialCreationResponse() error {
 			CollectedClientData: protocol.CollectedClientData{
 				Type:      protocol.CreateCeremony,
 				Challenge: "test biometric challenge",
-				Origin:    w.Instance.State.BiometricConfig.RPOrigins[0],
+				Origin:    w.State.BiometricConfig.RPOrigins[0],
 			},
 			AttestationObject: protocol.AttestationObject{
 				Format:       "none",
@@ -505,38 +522,12 @@ func (w *webauthnRegisterFinishTest) iHaveACredentialCreationResponse() error {
 			Transports: []protocol.AuthenticatorTransport{protocol.Internal},
 		},
 	}
+
 	return nil
 }
 
 func (w *webauthnRegisterFinishTest) iShouldReceiveASessionExpiredError() error {
 	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
-}
-
-func (w *webauthnRegisterFinishTest) iHaveAnInvalidCredentialCreationResponse() error {
-	// Create an invalid credential creation response
-	w.credentialCreationResponse = protocol.ParsedCredentialCreationData{
-		ParsedPublicKeyCredential: protocol.ParsedPublicKeyCredential{
-			ParsedCredential: protocol.ParsedCredential{
-				ID:   "", // Invalid: empty ID
-				Type: "invalid-type",
-			},
-			RawID: []byte{},
-		},
-		Response: protocol.ParsedAttestationResponse{
-			CollectedClientData: protocol.CollectedClientData{
-				Type:      protocol.CreateCeremony,
-				Challenge: "invalid-challenge",
-				Origin:    "https://invalid",
-			},
-			AttestationObject: protocol.AttestationObject{
-				Format:       "none",
-				RawAuthData:  []byte{}, // Invalid: empty
-				AttStatement: make(map[string]any),
-			},
-			Transports: []protocol.AuthenticatorTransport{},
-		},
-	}
-	return nil
 }
 
 func (w *webauthnRegisterFinishTest) iShouldReceiveACredentialVerificationError() error {
@@ -545,6 +536,7 @@ func (w *webauthnRegisterFinishTest) iShouldReceiveACredentialVerificationError(
 	if statusCode != http.StatusBadRequest && statusCode != http.StatusUnprocessableEntity {
 		return fmt.Errorf("expected 400 or 422, got %d", statusCode)
 	}
+
 	return nil
 }
 
@@ -605,6 +597,7 @@ func (w *webauthnRegisterFinishTest) iDoNotHaveAValidJWTToken() error {
 		w.Logger.Warn(ctx, "Failed to clear user sessions during unauthenticated test setup", zap.Error(err))
 		// Don't fail the test if clearing sessions fails, as the session might not exist
 	}
+
 	return nil
 }
 
@@ -621,6 +614,7 @@ func (w *webauthnRegisterFinishTest) theDeviceShouldHaveProperSignatureCounter()
 	if w.biometricDevice.SignCount < 0 {
 		return fmt.Errorf("signature counter should be non-negative, got %d", w.biometricDevice.SignCount)
 	}
+
 	return nil
 }
 
@@ -628,6 +622,7 @@ func (w *webauthnRegisterFinishTest) theDeviceShouldHaveAAGUIDInformation() erro
 	if w.biometricDevice.AAGUID == "" {
 		return fmt.Errorf("device AAGUID is empty")
 	}
+
 	return nil
 }
 
@@ -635,5 +630,6 @@ func (w *webauthnRegisterFinishTest) theDeviceShouldHaveAttestationTypeInformati
 	if w.biometricDevice.AttestationType == "" {
 		return fmt.Errorf("device attestation type is empty")
 	}
+
 	return nil
 }

@@ -56,12 +56,13 @@ func (u *WebAuthnUser) AddCredentialFromBiometricDevice(device *dto.BiometricDev
 		},
 		Authenticator: webauthn.Authenticator{
 			AAGUID:       aaguidBytes,
-			SignCount:    uint32(device.SignCount),
+			SignCount:    uint32(device.SignCount), //nolint: gosec
 			CloneWarning: false,
 		},
 	}
 
 	u.Credentials = append(u.Credentials, credential)
+
 	return nil
 }
 
@@ -74,26 +75,29 @@ func (u *WebAuthnUser) WebAuthnID() []byte {
 
 // WebAuthnName returns the user's username/email
 func (u *WebAuthnUser) WebAuthnName() string {
-	if u.User.UserInfo.Email != "" {
-		return u.User.UserInfo.Email
+	if u.User.Email != "" {
+		return u.User.Email
 	}
+
 	return u.User.SsoID
 }
 
 // WebAuthnDisplayName returns the user's display name
 func (u *WebAuthnUser) WebAuthnDisplayName() string {
-	if u.User.UserInfo.FirstName != "" || u.User.UserInfo.LastName != "" {
-		return u.User.UserInfo.FirstName + " " + u.User.UserInfo.LastName
+	if u.User.FirstName != "" || u.User.LastName != "" {
+		return u.User.FirstName + " " + u.User.LastName
 	}
-	if u.User.UserInfo.Email != "" {
-		return u.User.UserInfo.Email
+
+	if u.User.Email != "" {
+		return u.User.Email
 	}
+
 	return u.User.SsoID
 }
 
 // WebAuthnIcon returns the user's icon URL (optional)
 func (u *WebAuthnUser) WebAuthnIcon() string {
-	return u.User.UserInfo.ProfilePicture
+	return u.User.ProfilePicture
 }
 
 // WebAuthnCredentials returns the user's WebAuthn credentials
@@ -111,6 +115,7 @@ func (u *WebAuthnUser) CredentialExcludeList() []protocol.CredentialDescriptor {
 		}
 		credentialExcludeList = append(credentialExcludeList, descriptor)
 	}
+
 	return credentialExcludeList
 }
 
@@ -122,5 +127,6 @@ func (u *WebAuthnUser) UpdateCredential(credentialID []byte, counter uint32) err
 			return nil
 		}
 	}
+
 	return fmt.Errorf("credential not found")
 }

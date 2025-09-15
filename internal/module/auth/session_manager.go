@@ -202,6 +202,7 @@ func (a *auth) Set(ctx context.Context, key string, value interface{}) error {
 	if sessionData, ok := value.(*webauthn.SessionData); ok {
 		return a.sessionStore.Set(ctx, key, sessionData)
 	}
+
 	return fmt.Errorf("invalid session data type")
 }
 

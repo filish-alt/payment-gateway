@@ -39,7 +39,8 @@ func InitWebAuthn(config state.BiometricConfig) (platform.WebAuthn, error) {
 }
 
 // BeginRegistration starts the WebAuthn registration process
-func (w *realWebAuthn) BeginRegistration(user platform.WebAuthnUser, opts ...platform.WebAuthnRegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error) {
+func (w *realWebAuthn) BeginRegistration(user platform.WebAuthnUser,
+	opts ...platform.WebAuthnRegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error) {
 	// Convert platform user to go-webauthn user
 	webauthnUser := &webAuthnUserWrapper{user: user}
 
@@ -55,7 +56,8 @@ func (w *realWebAuthn) BeginRegistration(user platform.WebAuthnUser, opts ...pla
 }
 
 // CreateCredential completes the WebAuthn registration process
-func (w *realWebAuthn) CreateCredential(user platform.WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error) {
+func (w *realWebAuthn) CreateCredential(user platform.WebAuthnUser,
+	sessionData *webauthn.SessionData, response *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error) {
 	// Convert platform user to go-webauthn user
 	webauthnUser := &webAuthnUserWrapper{user: user}
 
@@ -63,7 +65,8 @@ func (w *realWebAuthn) CreateCredential(user platform.WebAuthnUser, sessionData 
 }
 
 // BeginLogin starts the WebAuthn authentication process
-func (w *realWebAuthn) BeginLogin(user platform.WebAuthnUser, opts ...platform.WebAuthnLoginOption) (*protocol.CredentialAssertion, *webauthn.SessionData, error) {
+func (w *realWebAuthn) BeginLogin(user platform.WebAuthnUser,
+	opts ...platform.WebAuthnLoginOption) (*protocol.CredentialAssertion, *webauthn.SessionData, error) {
 	// Convert platform user to go-webauthn user
 	webauthnUser := &webAuthnUserWrapper{user: user}
 
@@ -79,7 +82,8 @@ func (w *realWebAuthn) BeginLogin(user platform.WebAuthnUser, opts ...platform.W
 }
 
 // ValidateLogin completes the WebAuthn authentication process
-func (w *realWebAuthn) ValidateLogin(user platform.WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error) {
+func (w *realWebAuthn) ValidateLogin(user platform.WebAuthnUser,
+	sessionData *webauthn.SessionData, response *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error) {
 	// Convert platform user to go-webauthn user
 	webauthnUser := &webAuthnUserWrapper{user: user}
 

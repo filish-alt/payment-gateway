@@ -241,7 +241,7 @@ func (u *Users) UpsertBiometricDevice(ctx context.Context, ssoID string,
 			DeviceName:          param.DeviceName,
 			PublicKey:           param.PublicKey,
 			CredentialID:        param.CredentialID,
-			SignCount:           int32(param.SignCount),
+			SignCount:           int32(param.SignCount), //nolint: gosec
 			Aaguid:              sql.StringOrNull(param.AAGUID),
 			AttestationType:     param.AttestationType,
 			UserPresent:         param.UserPresent,

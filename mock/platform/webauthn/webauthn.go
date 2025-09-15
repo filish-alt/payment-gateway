@@ -20,7 +20,8 @@ func InitMockWebAuthn(config state.BiometricConfig) platform.WebAuthn {
 }
 
 // BeginRegistration starts the mock WebAuthn registration process
-func (m *mockWebAuthn) BeginRegistration(user platform.WebAuthnUser, opts ...platform.WebAuthnRegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error) {
+func (m *mockWebAuthn) BeginRegistration(user platform.WebAuthnUser,
+	opts ...platform.WebAuthnRegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error) {
 	// Generate a random challenge
 	challenge := make([]byte, 32)
 	if _, err := rand.Read(challenge); err != nil {
@@ -30,9 +31,11 @@ func (m *mockWebAuthn) BeginRegistration(user platform.WebAuthnUser, opts ...pla
 	// Create mock credential creation options
 	options := &protocol.CredentialCreation{
 		Response: protocol.PublicKeyCredentialCreationOptions{
-			Challenge:              challenge,
-			RelyingParty:           protocol.RelyingPartyEntity{CredentialEntity: protocol.CredentialEntity{Name: m.config.RPDisplayName}, ID: m.config.RPID},
-			User:                   protocol.UserEntity{CredentialEntity: protocol.CredentialEntity{Name: user.WebAuthnName()}, ID: user.WebAuthnID(), DisplayName: user.WebAuthnDisplayName()},
+			Challenge: challenge,
+			RelyingParty: protocol.RelyingPartyEntity{CredentialEntity: protocol.CredentialEntity{Name: m.config.RPDisplayName},
+				ID: m.config.RPID},
+			User: protocol.UserEntity{CredentialEntity: protocol.CredentialEntity{Name: user.WebAuthnName()},
+				ID: user.WebAuthnID(), DisplayName: user.WebAuthnDisplayName()},
 			Parameters:             []protocol.CredentialParameter{{Type: "public-key", Algorithm: -7}}, // ES256
 			AuthenticatorSelection: protocol.AuthenticatorSelection{UserVerification: "preferred"},
 			Timeout:                int(m.config.ChallengeTimeout.Milliseconds()),
@@ -59,7 +62,8 @@ func (m *mockWebAuthn) BeginRegistration(user platform.WebAuthnUser, opts ...pla
 }
 
 // CreateCredential completes the mock WebAuthn registration process
-func (m *mockWebAuthn) CreateCredential(user platform.WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error) {
+func (m *mockWebAuthn) CreateCredential(user platform.WebAuthnUser,
+	sessionData *webauthn.SessionData, response *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error) {
 	// In a real implementation, this would verify the attestation response
 	// For mock purposes, we just create a fake credential
 
@@ -95,7 +99,8 @@ func (m *mockWebAuthn) CreateCredential(user platform.WebAuthnUser, sessionData 
 }
 
 // BeginLogin starts the mock WebAuthn authentication process
-func (m *mockWebAuthn) BeginLogin(user platform.WebAuthnUser, opts ...platform.WebAuthnLoginOption) (*protocol.CredentialAssertion, *webauthn.SessionData, error) {
+func (m *mockWebAuthn) BeginLogin(user platform.WebAuthnUser,
+	opts ...platform.WebAuthnLoginOption) (*protocol.CredentialAssertion, *webauthn.SessionData, error) {
 	// Generate a random challenge
 	challenge := make([]byte, 32)
 	if _, err := rand.Read(challenge); err != nil {
@@ -141,7 +146,8 @@ func (m *mockWebAuthn) BeginLogin(user platform.WebAuthnUser, opts ...platform.W
 }
 
 // ValidateLogin completes the mock WebAuthn authentication process
-func (m *mockWebAuthn) ValidateLogin(user platform.WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error) {
+func (m *mockWebAuthn) ValidateLogin(user platform.WebAuthnUser,
+	sessionData *webauthn.SessionData, response *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error) {
 	// In a real implementation, this would verify the assertion response signature
 	// For mock purposes, we just return a fake credential with updated sign count
 

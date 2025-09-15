@@ -1,4 +1,25 @@
 definitions:
+  awash.CallbackPayload:
+    properties:
+      amount:
+        type: number
+      dateApproved:
+        type: string
+      dateRequested:
+        type: string
+      externalReference:
+        type: string
+      payerPhone:
+        type: string
+      returnCode:
+        type: integer
+      returnMessage:
+        type: string
+      status:
+        type: string
+      transactionId:
+        type: string
+    type: object
   cbemobile.CBEMobilePaymentRequest:
     properties:
       Additional_Fields:
@@ -265,6 +286,7 @@ definitions:
     - AIRTIME
     - CBE_MOBILE
     - WALLET
+    - AWASH
     type: string
     x-enum-varnames:
     - Telebirr
@@ -276,6 +298,7 @@ definitions:
     - Airtime
     - CBEMobile
     - Wallet
+    - Awash
   constant.PaymentType:
     enum:
     - RECURRING
@@ -786,22 +809,23 @@ definitions:
     x-enum-varnames:
     - BillShareTypeEqual
     - BillShareTypeCustom
-  dto.BiometricChallenge:
-    properties:
-      challenge:
-        type: string
-      challenge_expires_at:
-        type: string
-      client_info:
-        $ref: '#/definitions/dto.ClientInfo'
-      created_at:
-        type: string
-    type: object
   dto.BiometricDevice:
     properties:
+      aaguid:
+        type: string
+      attestation_type:
+        type: string
+      backup_eligible:
+        type: boolean
+      backup_state:
+        type: boolean
       biometric_set_at:
         type: string
       created_at:
+        type: string
+      credential_created_at:
+        type: string
+      credential_id:
         type: string
       device_id:
         type: string
@@ -811,12 +835,18 @@ definitions:
         type: string
       public_key:
         type: string
+      sign_count:
+        type: integer
       status:
         $ref: '#/definitions/constant.Status'
       updated_at:
         type: string
+      user_present:
+        type: boolean
       user_sso_id:
         type: string
+      user_verified:
+        type: boolean
     type: object
   dto.CallBack:
     properties:
@@ -1883,13 +1913,6 @@ definitions:
         format: date-time
         type: string
     type: object
-  dto.EnrollBiometricRequest:
-    properties:
-      device_name:
-        type: string
-      public_key:
-        type: string
-    type: object
   dto.FeedBack:
     properties:
       feedback:
@@ -1900,6 +1923,10 @@ definitions:
         description: Reason for the cancellation.
         example: Product no longer needed
         type: string
+    type: object
+  dto.FinishBiometricAuthentication:
+    type: object
+  dto.FinishBiometricRegistration:
     type: object
   dto.GetActiveSubscribersMetricsResponse:
     properties:
@@ -4021,13 +4048,6 @@ definitions:
       phone_number:
         type: string
     type: object
-  dto.VerifyBiometricRequest:
-    properties:
-      challenge:
-        type: string
-      signature:
-        type: string
-    type: object
   dto.VerifyPinRequest:
     properties:
       pin:
@@ -4247,114 +4267,24 @@ paths:
       summary: Uploads an asset file to the server storage
       tags:
       - asset
-  /auth/biometric/challenge:
+  /auth/biometric/authenticate/finish:
     post:
       consumes:
       - application/json
-      description: This endpoint generates a biometric challenge for login, based
-        on the user's device and identity.
+      description: This endpoint completes WebAuthn assertion verification for biometric
+        authentication
       parameters:
-      - description: Unique identifier for the client device
+      - description: Unique identifier
         in: header
         name: X-Device-Fingerprint
         required: true
         type: string
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.BiometricChallenge'
-                meta_data: {}
-              type: object
-        "400":
-          description: Invalid request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Generate Biometric Login Challenge
-      tags:
-      - auth
-  /auth/biometric/enroll:
-    post:
-      consumes:
-      - application/json
-      description: This endpoint registers a new biometric device by storing its public
-        key and name
-      parameters:
-      - description: Unique identifier for the client device
-        in: header
-        name: X-Device-Fingerprint
-        required: true
-        type: string
-      - description: Enroll Biometric Request
+      - description: login completion request
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.EnrollBiometricRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: enrolled
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.BiometricDevice'
-                meta_data: {}
-              type: object
-        "400":
-          description: Invalid request
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/response.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Enroll Biometric Device
-      tags:
-      - auth
-  /auth/biometric/verify:
-    post:
-      consumes:
-      - application/json
-      description: This endpoint verifies a biometric login request using a signed
-        challenge and enrolled device
-      parameters:
-      - description: Unique identifier for the client device
-        in: header
-        name: X-Device-Fingerprint
-        required: true
-        type: string
-      - description: Verify Biometric Request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.VerifyBiometricRequest'
+          $ref: '#/definitions/dto.FinishBiometricAuthentication'
       produces:
       - application/json
       responses:
@@ -4377,7 +4307,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorResponse'
         "403":
-          description: Forbidden or biometric verification failed
+          description: Forbidden or login failed
           schema:
             $ref: '#/definitions/response.ErrorResponse'
         "500":
@@ -4386,7 +4316,138 @@ paths:
             $ref: '#/definitions/response.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Verify Biometric Login
+      summary: Finish Biometric Authentication
+      tags:
+      - auth
+  /auth/biometric/login/begin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint initiates WebAuthn assertion for biometric authentication
+      parameters:
+      - description: Unique identifier
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Authentication options created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: object
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Begin Biometric Authentication
+      tags:
+      - auth
+  /auth/biometric/register/begin:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint initiates WebAuthn credential registration for biometric
+        authentication
+      parameters:
+      - description: Unique identifier
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Registration options created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  type: object
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Begin Biometric Registration
+      tags:
+      - auth
+  /auth/biometric/register/finish:
+    post:
+      consumes:
+      - application/json
+      description: This endpoint completes WebAuthn credential registration using
+        the credential creation response
+      parameters:
+      - description: Unique identifier
+        in: header
+        name: X-Device-Fingerprint
+        required: true
+        type: string
+      - description: Registration completion request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FinishBiometricRegistration'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: enroll completed
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BiometricDevice'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Finish Biometric Registration
       tags:
       - auth
   /auth/forget-pin:
@@ -11934,6 +11995,44 @@ paths:
       summary: Decline Money Request
       tags:
       - money-request
+  /payment-intents/awashbank/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Awash bank callback notification
+      parameters:
+      - description: web confirmation details
+        in: body
+        name: awashbank_web_confirmation
+        required: true
+        schema:
+          $ref: '#/definitions/awash.CallbackPayload'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/doc.SuccessResponse'
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Awash bank callback notification
+      tags:
+      - payments
   /payment-intents/enatbank/confirm:
     post:
       consumes:

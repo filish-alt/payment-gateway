@@ -16,6 +16,7 @@ func InitWebAuthn(log logit.Logger, config state.BiometricConfig) platform.WebAu
 	if err != nil {
 		log.Fatal(nil, "Failed to initialize WebAuthn", zap.Error(err))
 	}
+
 	return webAuthn
 }
 

@@ -50,6 +50,7 @@ func TestWebAuthnRegisterBegin(t *testing.T) {
 	}
 
 	var ok bool
+
 	w.ssoID, ok = w.user["sso_id"].(string)
 	if !ok {
 		t.Fatalf("sso_id is not a string")
@@ -97,11 +98,14 @@ func (w *webauthnRegisterBeginTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^I should receive registration options$`, w.iShouldReceiveRegistrationOptions)
 	ctx.Step(`^the response should contain a challenge$`, w.theResponseShouldContainAChallenge)
 	ctx.Step(`^the response should contain user information$`, w.theResponseShouldContainUserInformation)
-	ctx.Step(`^the response should contain allowed credentials parameters$`, w.theResponseShouldContainAllowedCredentialsParameters)
+	ctx.Step(`^the response should contain allowed credentials parameters$`,
+		w.theResponseShouldContainAllowedCredentialsParameters)
 
 	// Existing device scenario
-	ctx.Step(`^I have already registered a biometric device on this device$`, w.iHaveAlreadyRegisteredABiometricDeviceOnThisDevice)
-	ctx.Step(`^the response should contain an excludeCredentials list with my current credential$`, w.theResponseShouldContainAnExcludeCredentialsListWithMyCurrentCredential)
+	ctx.Step(`^I have already registered a biometric device on this device$`,
+		w.iHaveAlreadyRegisteredABiometricDeviceOnThisDevice)
+	ctx.Step(`^the response should contain an excludeCredentials list with my current credential$`,
+		w.theResponseShouldContainAnExcludeCredentialsListWithMyCurrentCredential)
 
 	// Error scenarios
 	ctx.Step(`^I do not have a valid JWT token$`, w.iDoNotHaveAValidJWTToken)
@@ -109,8 +113,10 @@ func (w *webauthnRegisterBeginTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^I should receive a bad request error$`, w.iShouldReceiveABadRequestError)
 
 	// Configuration validation
-	ctx.Step(`^the registration options should have proper timeout configuration$`, w.theRegistrationOptionsShouldHaveProperTimeoutConfiguration)
-	ctx.Step(`^the registration options should include relying party information$`, w.theRegistrationOptionsShouldIncludeRelyingPartyInformation)
+	ctx.Step(`^the registration options should have proper timeout configuration$`,
+		w.theRegistrationOptionsShouldHaveProperTimeoutConfiguration)
+	ctx.Step(`^the registration options should include relying party information$`,
+		w.theRegistrationOptionsShouldIncludeRelyingPartyInformation)
 
 	// Cleanup
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -197,6 +203,7 @@ func (w *webauthnRegisterBeginTest) iRequestToBeginWebAuthnRegistration() error 
 	}
 
 	w.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -213,7 +220,12 @@ func (w *webauthnRegisterBeginTest) theResponseShouldContainAChallenge() error {
 		return fmt.Errorf("registration options are nil")
 	}
 
-	challenge, exists := w.registrationOptions["publicKey"].(map[string]interface{})["challenge"]
+	options, ok := w.registrationOptions["publicKey"].(map[string]interface{})
+	if !ok {
+		return fmt.Errorf("publicKey options are not properly formatted")
+	}
+
+	challenge, exists := options["challenge"]
 	if !exists {
 		return fmt.Errorf("challenge not found in registration options")
 	}
@@ -236,7 +248,12 @@ func (w *webauthnRegisterBeginTest) theResponseShouldContainUserInformation() er
 		return fmt.Errorf("registration options are nil")
 	}
 
-	user, exists := w.registrationOptions["publicKey"].(map[string]interface{})["user"]
+	options, ok := w.registrationOptions["publicKey"].(map[string]interface{})
+	if !ok {
+		return fmt.Errorf("user information not found in registration options")
+	}
+
+	user, exists := options["user"]
 	if !exists {
 		return fmt.Errorf("user information not found in registration options")
 	}
@@ -262,7 +279,12 @@ func (w *webauthnRegisterBeginTest) theResponseShouldContainAllowedCredentialsPa
 		return fmt.Errorf("registration options are nil")
 	}
 
-	pubKeyCredParams, exists := w.registrationOptions["publicKey"].(map[string]interface{})["pubKeyCredParams"]
+	options, ok := w.registrationOptions["publicKey"].(map[string]interface{})
+	if !ok {
+		return fmt.Errorf("pubKeyCredParams not found in registration options")
+	}
+
+	pubKeyCredParams, exists := options["pubKeyCredParams"]
 	if !exists {
 		return fmt.Errorf("pubKeyCredParams not found in registration options")
 	}
@@ -310,7 +332,12 @@ func (w *webauthnRegisterBeginTest) theResponseShouldContainAnExcludeCredentials
 		return fmt.Errorf("registration options are nil")
 	}
 
-	excludeCredentials, exists := w.registrationOptions["publicKey"].(map[string]interface{})["excludeCredentials"]
+	options, ok := w.registrationOptions["publicKey"].(map[string]interface{})
+	if !ok {
+		return fmt.Errorf("publicKey options are not properly formatted")
+	}
+
+	excludeCredentials, exists := options["excludeCredentials"]
 	if !exists {
 		return fmt.Errorf("excludeCredentials not found in registration options")
 	}
@@ -326,6 +353,7 @@ func (w *webauthnRegisterBeginTest) theResponseShouldContainAnExcludeCredentials
 		if !ok {
 			continue
 		}
+
 		if _, exists := credMap["id"]; exists {
 			return nil // Found at least one credential to exclude
 		}
@@ -363,7 +391,12 @@ func (w *webauthnRegisterBeginTest) theRegistrationOptionsShouldHaveProperTimeou
 		return fmt.Errorf("registration options are nil")
 	}
 
-	timeout, exists := w.registrationOptions["publicKey"].(map[string]interface{})["timeout"]
+	options, ok := w.registrationOptions["publicKey"].(map[string]interface{})
+	if !ok {
+		return fmt.Errorf("publicKey options are not properly formatted")
+	}
+
+	timeout, exists := options["timeout"]
 	if !exists {
 		return fmt.Errorf("timeout not found in registration options")
 	}
@@ -386,7 +419,12 @@ func (w *webauthnRegisterBeginTest) theRegistrationOptionsShouldIncludeRelyingPa
 		return fmt.Errorf("registration options are nil")
 	}
 
-	rp, exists := w.registrationOptions["publicKey"].(map[string]interface{})["rp"]
+	options, ok := w.registrationOptions["publicKey"].(map[string]interface{})
+	if !ok {
+		return fmt.Errorf("publicKey options are not properly formatted")
+	}
+
+	rp, exists := options["rp"]
 	if !exists {
 		return fmt.Errorf("relying party information not found in registration options")
 	}
@@ -408,7 +446,8 @@ func (w *webauthnRegisterBeginTest) theRegistrationOptionsShouldIncludeRelyingPa
 }
 
 func (w *webauthnRegisterBeginTest) resetTestState(ctx context.Context) error {
-	if err := w.cacheService.InvalidateByPattern(ctx, fmt.Sprintf(constant.ResetPinOtpCacheKey, w.ssoID)); err != nil {
+	if err := w.cacheService.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.ResetPinOtpCacheKey, w.ssoID)); err != nil {
 		return err
 	}
 
@@ -428,7 +467,8 @@ func (w *webauthnRegisterBeginTest) resetTestState(ctx context.Context) error {
 		return err
 	}
 
-	if err := w.currentSession.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+	if err := w.currentSession.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
 		return err
 	}
 

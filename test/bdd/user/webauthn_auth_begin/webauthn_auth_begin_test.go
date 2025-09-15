@@ -46,6 +46,7 @@ func TestWebAuthnAuthBegin(t *testing.T) {
 	}
 
 	var ok bool
+
 	w.ssoID, ok = w.user["sso_id"].(string)
 	if !ok {
 		t.Fatalf("sso_id is not a string")
@@ -155,6 +156,7 @@ func (w *webauthnAuthBeginTest) iHaveAValidUserAccount() error {
 func (w *webauthnAuthBeginTest) iHaveAValidDeviceFingerprint(fingerprint string) error {
 	w.shouldHaveDeviceFingerprint = true
 	w.deviceFingerprint = fingerprint
+
 	return nil
 }
 
@@ -210,12 +212,16 @@ func (w *webauthnAuthBeginTest) iRequestToBeginWebAuthnAuthentication() error {
 
 	if w.shouldHaveDeviceFingerprint {
 		w.apiTest.SetHeader("X-Device-Fingerprint", w.deviceFingerprint)
+	} else {
+		w.apiTest.SetHeader("X-Device-Fingerprint", "")
 	}
+
 	if w.hasValidToken {
 		w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
 	}
 
 	w.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -251,6 +257,7 @@ func (w *webauthnAuthBeginTest) theChallengeShouldContainAllowedCredentials() er
 	if len(w.authenticationChallenge.Response.AllowedCredentials) == 0 {
 		return fmt.Errorf("no allowed credentials found in challenge")
 	}
+
 	return nil
 }
 
@@ -333,7 +340,7 @@ func (w *webauthnAuthBeginTest) iRequestToBeginWebAuthnAuthenticationWithoutDevi
 }
 
 func (w *webauthnAuthBeginTest) iShouldReceiveAMissingHeaderError() error {
-	return w.apiTest.AssertStatusCode(http.StatusBadRequest)
+	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
 }
 
 // Multiple devices scenarios
@@ -366,6 +373,7 @@ func (w *webauthnAuthBeginTest) iHaveMultipleActiveBiometricDevices() error {
 	}
 
 	w.hasMultipleActiveDevices = true
+
 	return w.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "user_biometric_devices",
 		PrimaryKeyName: "id",
@@ -389,10 +397,12 @@ func (w *webauthnAuthBeginTest) theAllowedCredentialsShouldContainAllActiveDevic
 	expectedCred2 := base64.StdEncoding.EncodeToString([]byte("test-credential-id-2"))
 
 	found1, found2 := false, false
+
 	for _, credID := range credentialIDs {
 		if credID == expectedCred1 {
 			found1 = true
 		}
+
 		if credID == expectedCred2 {
 			found2 = true
 		}
@@ -431,6 +441,7 @@ func (w *webauthnAuthBeginTest) theChallengeShouldHaveProperUserVerificationRequ
 	// Should be one of: "required", "preferred", "discouraged"
 	validValues := []string{"required", "preferred", "discouraged"}
 	isValid := false
+
 	for _, valid := range validValues {
 		if string(w.authenticationChallenge.Response.UserVerification) == valid {
 			isValid = true
@@ -450,6 +461,7 @@ func (w *webauthnAuthBeginTest) theChallengeShouldHaveProperRelyingPartyInformat
 	if w.authenticationChallenge.Response.RelyingPartyID == "" {
 		return fmt.Errorf("relying party ID is missing")
 	}
+
 	return nil
 }
 

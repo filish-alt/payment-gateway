@@ -59,6 +59,7 @@ func TestWebAuthnAuthFinish(t *testing.T) {
 	}
 
 	var ok bool
+
 	w.ssoID, ok = w.user["sso_id"].(string)
 	if !ok {
 		t.Fatalf("sso_id is not a string")
@@ -99,7 +100,8 @@ func (w *webauthnAuthFinishTest) InitializeScenario(ctx *godog.ScenarioContext) 
 	// Success scenarios
 	ctx.Step(`^I have a valid authentication response$`, w.iHaveAValidAuthenticationResponse)
 	ctx.Step(`^I submit the authentication response$`, w.iSubmitTheAuthenticationResponse)
-	ctx.Step(`^the WebAuthn authentication should complete successfully$`, w.theWebAuthnAuthenticationShouldCompleteSuccessfully)
+	ctx.Step(`^the WebAuthn authentication should complete successfully$`,
+		w.theWebAuthnAuthenticationShouldCompleteSuccessfully)
 	ctx.Step(`^I should receive authentication tokens$`, w.iShouldReceiveAuthenticationTokens)
 	ctx.Step(`^the device signature counter should be updated$`, w.theDeviceSignatureCounterShouldBeUpdated)
 
@@ -109,9 +111,11 @@ func (w *webauthnAuthFinishTest) InitializeScenario(ctx *godog.ScenarioContext) 
 
 	// Error scenarios
 	ctx.Step(`^I have an authentication response$`, w.iHaveAnAuthenticationResponse)
-	ctx.Step(`^I submit the authentication response without device fingerprint$`, w.iSubmitTheAuthenticationResponseWithoutDeviceFingerprint)
+	ctx.Step(`^I submit the authentication response without device fingerprint$`,
+		w.iSubmitTheAuthenticationResponseWithoutDeviceFingerprint)
 	ctx.Step(`^I should receive a missing header error$`, w.iShouldReceiveAMissingHeaderError)
-	ctx.Step(`^I have an authentication response from a different device$`, w.iHaveAnAuthenticationResponseFromADifferentDevice)
+	ctx.Step(`^I have an authentication response from a different device$`,
+		w.iHaveAnAuthenticationResponseFromADifferentDevice)
 	ctx.Step(`^I should receive a device mismatch error$`, w.iShouldReceiveADeviceMismatchError)
 
 	// Metadata update scenarios
@@ -125,7 +129,8 @@ func (w *webauthnAuthFinishTest) InitializeScenario(ctx *godog.ScenarioContext) 
 	// Session creation scenarios
 	ctx.Step(`^a new user session should be created$`, w.aNewUserSessionShouldBeCreated)
 	ctx.Step(`^the session should have proper security attributes$`, w.theSessionShouldHaveProperSecurityAttributes)
-	ctx.Step(`^the session should be associated with the correct user and device$`, w.theSessionShouldBeAssociatedWithTheCorrectUserAndDevice)
+	ctx.Step(`^the session should be associated with the correct user and device$`,
+		w.theSessionShouldBeAssociatedWithTheCorrectUserAndDevice)
 
 	// Cleanup
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -236,6 +241,7 @@ func (w *webauthnAuthFinishTest) iHaveStartedAWebAuthnAuthenticationSession() er
 	}
 
 	w.sessionKey = fmt.Sprintf(constant.UserWebAuthnAuthenticationSession, w.ssoID, w.deviceFingerprint)
+
 	return w.webauthnSessionCache.Set(context.Background(), w.sessionKey, &sessionData)
 }
 
@@ -271,6 +277,8 @@ func (w *webauthnAuthFinishTest) iSubmitTheAuthenticationResponse() error {
 
 	if w.shouldHaveDeviceFingerprint {
 		w.apiTest.SetHeader("X-Device-Fingerprint", w.deviceFingerprint)
+	} else {
+		w.apiTest.SetHeader("X-Device-Fingerprint", "")
 	}
 
 	if w.hasValidToken {
@@ -296,6 +304,7 @@ func (w *webauthnAuthFinishTest) iSubmitTheAuthenticationResponse() error {
 
 	w.apiTest.Body = string(body)
 	w.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -307,15 +316,18 @@ func (w *webauthnAuthFinishTest) iShouldReceiveAuthenticationTokens() error {
 	if err := w.apiTest.UnmarshalResponseBodyPath("data", &w.sessionData); err != nil {
 		return err
 	}
+
 	if w.sessionData.SessionToken == "" {
 		return fmt.Errorf("session token is empty")
 	}
+
 	return nil
 }
 
 func (w *webauthnAuthFinishTest) theDeviceSignatureCounterShouldBeUpdated() error {
 	// Query the database to check if signature count was updated
 	var signCount int32
+
 	err := w.Conn.QueryRow(context.Background(),
 		"SELECT sign_count FROM user_biometric_devices WHERE id = $1",
 		w.biometricDevice.ID).Scan(&signCount)
@@ -351,7 +363,7 @@ func (w *webauthnAuthFinishTest) iSubmitTheAuthenticationResponseWithoutDeviceFi
 }
 
 func (w *webauthnAuthFinishTest) iShouldReceiveAMissingHeaderError() error {
-	return w.apiTest.AssertStatusCode(http.StatusBadRequest)
+	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
 }
 
 func (w *webauthnAuthFinishTest) iHaveAnAuthenticationResponseFromADifferentDevice() error {
@@ -367,6 +379,7 @@ func (w *webauthnAuthFinishTest) iShouldReceiveADeviceMismatchError() error {
 // Metadata update scenarios
 func (w *webauthnAuthFinishTest) theDeviceLastUsedTimestampShouldBeUpdated() error {
 	var updatedAt time.Time
+
 	err := w.Conn.QueryRow(context.Background(),
 		"SELECT updated_at FROM user_biometric_devices WHERE id = $1",
 		w.biometricDevice.ID).Scan(&updatedAt)
@@ -391,6 +404,7 @@ func (w *webauthnAuthFinishTest) myBiometricDeviceHasBeenDeactivated() error {
 	_, err := w.Conn.Exec(context.Background(),
 		"UPDATE user_biometric_devices SET status = $1 WHERE id = $2",
 		constant.StatusInactive, w.biometricDevice.ID)
+
 	return err
 }
 
@@ -402,15 +416,18 @@ func (w *webauthnAuthFinishTest) iShouldReceiveADeviceNotActiveError() error {
 func (w *webauthnAuthFinishTest) aNewUserSessionShouldBeCreated() error {
 	// Check if a session was created in the session cache or database
 	userSessionKey := fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)
+
 	sessionToken, err := w.Instance.RedisClient.Get(context.Background(), userSessionKey).Result()
 	if err != nil {
 		return fmt.Errorf("failed to check user session: %v", err)
 	}
+
 	if sessionToken == "" {
 		return fmt.Errorf("user session was not created")
 	}
 
 	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, w.ssoID, sessionToken)
+
 	sessionData, err := w.sessionCache.Get(context.Background(), sessionKey)
 	if err != nil {
 		return fmt.Errorf("failed to get session data: %v", err)
@@ -426,11 +443,14 @@ func (w *webauthnAuthFinishTest) aNewUserSessionShouldBeCreated() error {
 
 func (w *webauthnAuthFinishTest) theSessionShouldHaveProperSecurityAttributes() error {
 	userSessionKey := fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)
+
 	sessionToken, err := w.Instance.RedisClient.Get(context.Background(), userSessionKey).Result()
 	if err != nil {
 		return fmt.Errorf("failed to check user session: %v", err)
 	}
+
 	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, w.ssoID, sessionToken)
+
 	sessionData, err := w.sessionCache.Get(context.Background(), sessionKey)
 	if err != nil {
 		return fmt.Errorf("failed to get session data: %v", err)

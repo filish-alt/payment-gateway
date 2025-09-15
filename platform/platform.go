@@ -135,16 +135,20 @@ type Awash interface {
 
 type WebAuthn interface {
 	// BeginRegistration starts the WebAuthn registration process
-	BeginRegistration(user WebAuthnUser, opts ...WebAuthnRegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error)
+	BeginRegistration(user WebAuthnUser,
+		opts ...WebAuthnRegistrationOption) (*protocol.CredentialCreation, *webauthn.SessionData, error)
 
 	// CreateCredential completes the WebAuthn registration process
-	CreateCredential(user WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error)
+	CreateCredential(user WebAuthnUser, sessionData *webauthn.SessionData,
+		response *protocol.ParsedCredentialCreationData) (*webauthn.Credential, error)
 
 	// BeginLogin starts the WebAuthn authentication process
-	BeginLogin(user WebAuthnUser, opts ...WebAuthnLoginOption) (*protocol.CredentialAssertion, *webauthn.SessionData, error)
+	BeginLogin(user WebAuthnUser,
+		opts ...WebAuthnLoginOption) (*protocol.CredentialAssertion, *webauthn.SessionData, error)
 
 	// ValidateLogin completes the WebAuthn authentication process
-	ValidateLogin(user WebAuthnUser, sessionData *webauthn.SessionData, response *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error)
+	ValidateLogin(user WebAuthnUser, sessionData *webauthn.SessionData,
+		response *protocol.ParsedCredentialAssertionData) (*webauthn.Credential, error)
 }
 
 // WebAuthnUser represents a user for WebAuthn operations

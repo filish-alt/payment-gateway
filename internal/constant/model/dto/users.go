@@ -337,7 +337,8 @@ type FinishBiometricRegistration struct {
 func (f FinishBiometricRegistration) Validate() error {
 	return validation.ValidateStruct(&f,
 		validation.Field(&f.DeviceName, validation.Required.Error("device name is required")),
-		validation.Field(&f.CredentialCreationResponse, validation.Required.Error("credential creation response is required")),
+		validation.Field(&f.CredentialCreationResponse,
+			validation.Required.Error("credential creation response is required")),
 	)
 }
 
@@ -348,6 +349,7 @@ type FinishBiometricAuthentication struct {
 
 func (f FinishBiometricAuthentication) Validate() error {
 	return validation.ValidateStruct(&f,
-		validation.Field(&f.CredentialAssertionResponse, validation.Required.Error("credential assertion response is required")),
+		validation.Field(&f.CredentialAssertionResponse,
+			validation.Required.Error("credential assertion response is required")),
 	)
 }
