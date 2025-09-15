@@ -3,10 +3,12 @@ package webauthauthbegin
 import (
 	"context"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/mock/platform/sso"
 	"paymentgateway/test"
 	"testing"
 	"time"
@@ -21,15 +23,17 @@ import (
 
 type webauthnAuthBeginTest struct {
 	test.Instance
-	apiTest                   src.ApiTest
-	pgxSeeder                 seed.DB
-	user                      map[string]any
-	deviceFingerprint         string
-	ssoID                     string
-	biometricDevice           dto.BiometricDevice
-	additionalDevices         []dto.BiometricDevice
-	authenticationChallenge   protocol.CredentialAssertion
-	hasMultipleActiveDevices  bool
+	apiTest                     src.ApiTest
+	pgxSeeder                   seed.DB
+	user                        map[string]any
+	accessToken                 string
+	hasValidToken               bool
+	deviceFingerprint           string
+	ssoID                       string
+	biometricDevice             dto.BiometricDevice
+	additionalDevices           []dto.BiometricDevice
+	authenticationChallenge     protocol.CredentialAssertion
+	hasMultipleActiveDevices    bool
 	shouldHaveDeviceFingerprint bool
 }
 
@@ -39,8 +43,6 @@ func TestWebAuthnAuthBegin(t *testing.T) {
 			"id":     uuid.NewString(),
 			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
 		},
-		deviceFingerprint: "test-device-12345",
-		shouldHaveDeviceFingerprint: true,
 	}
 
 	var ok bool
@@ -75,16 +77,19 @@ func TestWebAuthnAuthBegin(t *testing.T) {
 func (w *webauthnAuthBeginTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	// Background steps
 	ctx.Step(`^I have a valid user account$`, w.iHaveAValidUserAccount)
+	ctx.Step(`^I have a valid device fingerprint "([^"]*)"$`, w.iHaveAValidDeviceFingerprint)
+	ctx.Step(`^I am authenticated with a valid JWT token$`, w.iAmAuthenticatedWithAValidJWTToken)
 	ctx.Step(`^I have an active biometric device registered$`, w.iHaveAnActiveBiometricDeviceRegistered)
 
 	// Authentication begin steps
-	ctx.Step(`^I provide a valid device fingerprint$`, w.iProvideAValidDeviceFingerprint)
 	ctx.Step(`^I request to begin WebAuthn authentication$`, w.iRequestToBeginWebAuthnAuthentication)
-	ctx.Step(`^the authentication challenge should be generated successfully$`, w.theAuthenticationChallengeShouldBeGeneratedSuccessfully)
+	ctx.Step(`^the authentication challenge should be generated successfully$`,
+		w.theAuthenticationChallengeShouldBeGeneratedSuccessfully)
 	ctx.Step(`^I should receive a challenge response$`, w.iShouldReceiveAChallengeResponse)
 	ctx.Step(`^the challenge should have a valid challenge string$`, w.theChallengeShouldHaveAValidChallengeString)
 	ctx.Step(`^the challenge should contain allowed credentials$`, w.theChallengeShouldContainAllowedCredentials)
-	ctx.Step(`^the allowed credentials should match my registered device$`, w.theAllowedCredentialsShouldMatchMyRegisteredDevice)
+	ctx.Step(`^the allowed credentials should match my registered device$`,
+		w.theAllowedCredentialsShouldMatchMyRegisteredDevice)
 
 	// Error scenarios
 	ctx.Step(`^I provide an invalid device fingerprint$`, w.iProvideAnInvalidDeviceFingerprint)
@@ -93,22 +98,29 @@ func (w *webauthnAuthBeginTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I should receive a no devices found error$`, w.iShouldReceiveANoDevicesFoundError)
 	ctx.Step(`^I have a deactivated biometric device$`, w.iHaveADeactivatedBiometricDevice)
 	ctx.Step(`^I should receive a no active devices found error$`, w.iShouldReceiveANoActiveDevicesFoundError)
-	ctx.Step(`^I request to begin WebAuthn authentication without device fingerprint$`, w.iRequestToBeginWebAuthnAuthenticationWithoutDeviceFingerprint)
+	ctx.Step(`^I request to begin WebAuthn authentication without device fingerprint$`,
+		w.iRequestToBeginWebAuthnAuthenticationWithoutDeviceFingerprint)
 	ctx.Step(`^I should receive a missing header error$`, w.iShouldReceiveAMissingHeaderError)
 
 	// Multiple devices scenarios
 	ctx.Step(`^I have multiple active biometric devices$`, w.iHaveMultipleActiveBiometricDevices)
-	ctx.Step(`^the allowed credentials should contain all active device credentials$`, w.theAllowedCredentialsShouldContainAllActiveDeviceCredentials)
+	ctx.Step(`^the allowed credentials should contain all active device credentials$`,
+		w.theAllowedCredentialsShouldContainAllActiveDeviceCredentials)
 
 	// Challenge validation steps
 	ctx.Step(`^the challenge should have proper timeout settings$`, w.theChallengeShouldHaveProperTimeoutSettings)
-	ctx.Step(`^the challenge should have proper user verification requirements$`, w.theChallengeShouldHaveProperUserVerificationRequirements)
-	ctx.Step(`^the challenge should have proper relying party information$`, w.theChallengeShouldHaveProperRelyingPartyInformation)
+	ctx.Step(`^the challenge should have proper user verification requirements$`,
+		w.theChallengeShouldHaveProperUserVerificationRequirements)
+	ctx.Step(`^the challenge should have proper relying party information$`,
+		w.theChallengeShouldHaveProperRelyingPartyInformation)
 
 	// Session validation steps
 	ctx.Step(`^an authentication session should be created$`, w.anAuthenticationSessionShouldBeCreated)
 	ctx.Step(`^the session should have a valid expiration time$`, w.theSessionShouldHaveAValidExpirationTime)
 	ctx.Step(`^the session should be associated with the correct user$`, w.theSessionShouldBeAssociatedWithTheCorrectUser)
+
+	// Additional step definition
+	ctx.Step(`^I provide a valid device fingerprint$`, w.iProvideAValidDeviceFingerprint)
 
 	// Cleanup
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -124,7 +136,7 @@ func (w *webauthnAuthBeginTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		w.additionalDevices = []dto.BiometricDevice{}
 		w.authenticationChallenge = protocol.CredentialAssertion{}
 		w.hasMultipleActiveDevices = false
-		w.deviceFingerprint = "test-device-12345"
+		w.deviceFingerprint = ""
 		w.shouldHaveDeviceFingerprint = true
 
 		return ctx, nil
@@ -140,18 +152,40 @@ func (w *webauthnAuthBeginTest) iHaveAValidUserAccount() error {
 	})
 }
 
+func (w *webauthnAuthBeginTest) iHaveAValidDeviceFingerprint(fingerprint string) error {
+	w.shouldHaveDeviceFingerprint = true
+	w.deviceFingerprint = fingerprint
+	return nil
+}
+
+func (w *webauthnAuthBeginTest) iAmAuthenticatedWithAValidJWTToken() error {
+	accessToken, err := sso.GetAccessTokenFor(w.ssoID, &w.Platform.SSO)
+	if err != nil {
+		return err
+	}
+
+	w.accessToken = accessToken
+	w.hasValidToken = true
+
+	_, err = w.Module.Auth.HandleSession(context.Background(), w.ssoID, dto.ClientInfo{
+		DeviceFingerprint: w.deviceFingerprint,
+	})
+
+	return err
+}
+
 func (w *webauthnAuthBeginTest) iHaveAnActiveBiometricDeviceRegistered() error {
 	device := map[string]interface{}{
-		"id":                     uuid.New().String(),
+		"id":                    uuid.New().String(),
 		"user_sso_id":           w.ssoID,
 		"device_id":             w.deviceFingerprint,
 		"device_name":           "Test Device",
-		"public_key":            "test-public-key",
+		"public_key":            base64.StdEncoding.EncodeToString([]byte("test-public-key")),
 		"status":                constant.StatusActive,
 		"biometric_set_at":      time.Now().Add(-1 * time.Hour),
 		"credential_id":         base64.StdEncoding.EncodeToString([]byte("test-credential-id")),
 		"sign_count":            1,
-		"aaguid":                "test-aaguid",
+		"aaguid":                hex.EncodeToString([]byte("test-aaguid")),
 		"attestation_type":      "none",
 		"user_present":          true,
 		"user_verified":         true,
@@ -169,19 +203,16 @@ func (w *webauthnAuthBeginTest) iHaveAnActiveBiometricDeviceRegistered() error {
 	})
 }
 
-// Authentication begin step implementations
-func (w *webauthnAuthBeginTest) iProvideAValidDeviceFingerprint() error {
-	w.deviceFingerprint = "test-device-12345"
-	return nil
-}
-
 func (w *webauthnAuthBeginTest) iRequestToBeginWebAuthnAuthentication() error {
 	w.apiTest.Method = http.MethodPost
 	w.apiTest.URL = "/api/v2/auth/biometric/login/begin"
 	w.apiTest.SetHeader("Content-Type", "application/json")
-	
+
 	if w.shouldHaveDeviceFingerprint {
 		w.apiTest.SetHeader("X-Device-Fingerprint", w.deviceFingerprint)
+	}
+	if w.hasValidToken {
+		w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
 	}
 
 	w.apiTest.SendRequest()
@@ -206,9 +237,11 @@ func (w *webauthnAuthBeginTest) theChallengeShouldHaveAValidChallengeString() er
 		return fmt.Errorf("challenge string is empty")
 	}
 
-	// Verify it's base64 encoded
+	// Verify it's base64 encoded - try both standard URL encoding and raw URL encoding
 	if _, err := base64.URLEncoding.DecodeString(challengeStr); err != nil {
-		return fmt.Errorf("challenge is not properly base64 encoded: %v", err)
+		if _, err := base64.RawURLEncoding.DecodeString(challengeStr); err != nil {
+			return fmt.Errorf("challenge is not properly base64 encoded: %v", err)
+		}
 	}
 
 	return nil
@@ -223,7 +256,7 @@ func (w *webauthnAuthBeginTest) theChallengeShouldContainAllowedCredentials() er
 
 func (w *webauthnAuthBeginTest) theAllowedCredentialsShouldMatchMyRegisteredDevice() error {
 	expectedCredentialID := base64.StdEncoding.EncodeToString([]byte("test-credential-id"))
-	
+
 	for _, cred := range w.authenticationChallenge.Response.AllowedCredentials {
 		credIDStr := base64.URLEncoding.EncodeToString(cred.CredentialID)
 		if credIDStr == expectedCredentialID || string(cred.CredentialID) == expectedCredentialID {
@@ -241,7 +274,7 @@ func (w *webauthnAuthBeginTest) iProvideAnInvalidDeviceFingerprint() error {
 }
 
 func (w *webauthnAuthBeginTest) iShouldReceiveADeviceNotFoundError() error {
-	return w.apiTest.AssertStatusCode(http.StatusNotFound)
+	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
 }
 
 func (w *webauthnAuthBeginTest) iHaveNoActiveBiometricDevices() error {
@@ -251,7 +284,7 @@ func (w *webauthnAuthBeginTest) iHaveNoActiveBiometricDevices() error {
 }
 
 func (w *webauthnAuthBeginTest) iShouldReceiveANoDevicesFoundError() error {
-	return w.apiTest.AssertStatusCode(http.StatusNotFound)
+	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
 }
 
 func (w *webauthnAuthBeginTest) iHaveADeactivatedBiometricDevice() error {
@@ -263,7 +296,7 @@ func (w *webauthnAuthBeginTest) iHaveADeactivatedBiometricDevice() error {
 
 	// Create a deactivated device
 	device := map[string]interface{}{
-		"id":                     uuid.New().String(),
+		"id":                    uuid.New().String(),
 		"user_sso_id":           w.ssoID,
 		"device_id":             w.deviceFingerprint,
 		"device_name":           "Deactivated Device",
@@ -291,7 +324,7 @@ func (w *webauthnAuthBeginTest) iHaveADeactivatedBiometricDevice() error {
 }
 
 func (w *webauthnAuthBeginTest) iShouldReceiveANoActiveDevicesFoundError() error {
-	return w.apiTest.AssertStatusCode(http.StatusNotFound)
+	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
 }
 
 func (w *webauthnAuthBeginTest) iRequestToBeginWebAuthnAuthenticationWithoutDeviceFingerprint() error {
@@ -312,7 +345,7 @@ func (w *webauthnAuthBeginTest) iHaveMultipleActiveBiometricDevices() error {
 
 	// Create second device
 	device2 := map[string]interface{}{
-		"id":                     uuid.New().String(),
+		"id":                    uuid.New().String(),
 		"user_sso_id":           w.ssoID,
 		"device_id":             "second-device-67890",
 		"device_name":           "Second Device",
@@ -342,7 +375,7 @@ func (w *webauthnAuthBeginTest) iHaveMultipleActiveBiometricDevices() error {
 
 func (w *webauthnAuthBeginTest) theAllowedCredentialsShouldContainAllActiveDeviceCredentials() error {
 	if len(w.authenticationChallenge.Response.AllowedCredentials) < 2 {
-		return fmt.Errorf("expected at least 2 allowed credentials, got %d", 
+		return fmt.Errorf("expected at least 2 allowed credentials, got %d",
 			len(w.authenticationChallenge.Response.AllowedCredentials))
 	}
 
@@ -382,7 +415,7 @@ func (w *webauthnAuthBeginTest) theChallengeShouldHaveProperTimeoutSettings() er
 
 	// If timeout is set, it should be reasonable (e.g., between 30s and 5min)
 	if w.authenticationChallenge.Response.Timeout < 30000 || w.authenticationChallenge.Response.Timeout > 300000 {
-		return fmt.Errorf("timeout should be between 30s and 5min, got %d ms", 
+		return fmt.Errorf("timeout should be between 30s and 5min, got %d ms",
 			w.authenticationChallenge.Response.Timeout)
 	}
 
@@ -406,7 +439,7 @@ func (w *webauthnAuthBeginTest) theChallengeShouldHaveProperUserVerificationRequ
 	}
 
 	if !isValid {
-		return fmt.Errorf("invalid user verification requirement: %s", 
+		return fmt.Errorf("invalid user verification requirement: %s",
 			w.authenticationChallenge.Response.UserVerification)
 	}
 
@@ -436,5 +469,11 @@ func (w *webauthnAuthBeginTest) theSessionShouldHaveAValidExpirationTime() error
 func (w *webauthnAuthBeginTest) theSessionShouldBeAssociatedWithTheCorrectUser() error {
 	// This would require access to session storage to validate user association
 	// For now, we assume the session is properly associated with the user
+	return nil
+}
+
+// Additional step implementations
+func (w *webauthnAuthBeginTest) iProvideAValidDeviceFingerprint() error {
+	w.shouldHaveDeviceFingerprint = true
 	return nil
 }

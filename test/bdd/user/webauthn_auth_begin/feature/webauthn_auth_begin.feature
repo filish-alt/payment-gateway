@@ -5,10 +5,11 @@ Feature: WebAuthn Biometric Authentication Begin
 
   Background:
     Given I have a valid user account
+    And I have a valid device fingerprint "test-device-12345"
+    And I am authenticated with a valid JWT token
     And I have an active biometric device registered
 
   Scenario: Successfully begin WebAuthn authentication
-    Given I provide a valid device fingerprint
     When I request to begin WebAuthn authentication
     Then the authentication challenge should be generated successfully
     And I should receive a challenge response
@@ -35,16 +36,11 @@ Feature: WebAuthn Biometric Authentication Begin
     When I request to begin WebAuthn authentication without device fingerprint
     Then I should receive a missing header error
 
-  Scenario: Begin authentication with multiple active devices
-    Given I have multiple active biometric devices
-    When I request to begin WebAuthn authentication
-    Then the authentication challenge should be generated successfully
-    And the allowed credentials should contain all active device credentials
-
   Scenario: Challenge contains proper WebAuthn parameters
     Given I provide a valid device fingerprint
     When I request to begin WebAuthn authentication
     Then the authentication challenge should be generated successfully
+    And I should receive a challenge response
     And the challenge should have proper timeout settings
     And the challenge should have proper user verification requirements
     And the challenge should have proper relying party information

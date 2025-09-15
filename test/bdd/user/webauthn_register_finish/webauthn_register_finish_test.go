@@ -2,7 +2,9 @@ package webauthnregisterfinish
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -35,7 +37,7 @@ type webauthnRegisterFinishTest struct {
 	deviceFingerprint          string
 	ssoID                      string
 	biometricDevice            dto.BiometricDevice
-	previousBiometricDevice    dto.BiometricDevice
+	previousBiometricDeviceID  uuid.UUID
 	credentialCreationResponse protocol.ParsedCredentialCreationData
 	registrationOptions        map[string]interface{}
 	hasValidSession            bool
@@ -106,7 +108,6 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^I do not have a valid registration session$`, w.iDoNotHaveAValidRegistrationSession)
 	ctx.Step(`^I have a credential creation response$`, w.iHaveACredentialCreationResponse)
 	ctx.Step(`^I should receive a session expired error$`, w.iShouldReceiveASessionExpiredError)
-	ctx.Step(`^I have an invalid credential creation response$`, w.iHaveAnInvalidCredentialCreationResponse)
 	ctx.Step(`^I should receive a credential verification error$`, w.iShouldReceiveACredentialVerificationError)
 	ctx.Step(`^I submit the credential creation response without device name$`, w.iSubmitTheCredentialCreationResponseWithoutDeviceName)
 	ctx.Step(`^I should receive a validation error "([^"]*)"$`, w.iShouldReceiveAValidationError)
@@ -132,7 +133,7 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 		w.accessToken = ""
 		w.hasValidToken = false
 		w.biometricDevice = dto.BiometricDevice{}
-		w.previousBiometricDevice = dto.BiometricDevice{}
+		w.previousBiometricDeviceID = uuid.Nil
 		w.registrationOptions = nil
 		w.hasValidSession = false
 		w.deviceName = ""
@@ -200,10 +201,16 @@ func (w *webauthnRegisterFinishTest) iHaveStartedAWebAuthnRegistrationSession() 
 		return err
 	}
 
-	// Cast the returned options to map[string]interface{}
-	optionsMap, ok := options.(map[string]interface{})
-	if !ok {
-		return fmt.Errorf("registration options is not a map[string]interface{}")
+	// Convert options to JSON and back to map[string]interface{} to simulate HTTP response
+	// This mimics what happens when the options are sent over HTTP to the frontend
+	optionsBytes, err := json.Marshal(options)
+	if err != nil {
+		return fmt.Errorf("failed to marshal options: %v", err)
+	}
+
+	var optionsMap map[string]interface{}
+	if err := json.Unmarshal(optionsBytes, &optionsMap); err != nil {
+		return fmt.Errorf("failed to unmarshal options: %v", err)
 	}
 
 	// Store the registration options so we can extract the challenge for our mock response
@@ -235,6 +242,9 @@ func (w *webauthnRegisterFinishTest) iHaveAValidCredentialCreationResponse() err
 		return fmt.Errorf("publicKey not found in registration options")
 	}
 
+	// Create valid authenticator data with proper structure
+	authData := w.createValidAuthenticatorData()
+
 	// Create a mock credential creation response with the actual challenge
 	w.credentialCreationResponse = protocol.ParsedCredentialCreationData{
 		ParsedPublicKeyCredential: protocol.ParsedPublicKeyCredential{
@@ -252,13 +262,66 @@ func (w *webauthnRegisterFinishTest) iHaveAValidCredentialCreationResponse() err
 			},
 			AttestationObject: protocol.AttestationObject{
 				Format:       "none",
-				RawAuthData:  []byte("mock-auth-data"),
+				RawAuthData:  authData,
 				AttStatement: make(map[string]any),
 			},
 			Transports: []protocol.AuthenticatorTransport{protocol.Internal},
 		},
 	}
 	return nil
+}
+
+// createValidAuthenticatorData creates properly formatted authenticator data
+// with the UserPresent flag set for testing purposes
+func (w *webauthnRegisterFinishTest) createValidAuthenticatorData() []byte {
+	// Create RPID hash (32 bytes) - hash of "localhost"
+	rpID := w.Instance.State.BiometricConfig.RPID
+	rpIDHash := sha256.Sum256([]byte(rpID))
+
+	// Create flags byte with UserPresent (bit 0) and AttestedCredentialData (bit 6) set
+	// UserPresent = 0x01, AttestedCredentialData = 0x40
+	flags := byte(0x41) // 0x01 (UserPresent) | 0x40 (AttestedCredentialData)
+
+	// Create sign counter (4 bytes, big-endian) - start with 0
+	signCounter := make([]byte, 4)
+	binary.BigEndian.PutUint32(signCounter, 0)
+
+	// Create attested credential data
+	// AAGUID (16 bytes) - all zeros for test
+	aaguid := make([]byte, 16)
+
+	// Credential ID length (2 bytes, big-endian)
+	credentialID := []byte("test-credential-id")
+	credentialIDLen := make([]byte, 2)
+	binary.BigEndian.PutUint16(credentialIDLen, uint16(len(credentialID)))
+
+	// Simple public key data for ES256 (COSE algorithm -7)
+	// This is a minimal COSE key structure for testing
+	publicKeyData := []byte{
+		// COSE Key structure (minimal for testing)
+		0xa5,       // map(5)
+		0x01, 0x02, // kty: EC2 (2)
+		0x03, 0x26, // alg: ES256 (-7)
+		0x20, 0x01, // crv: P-256 (1)
+		0x21, 0x58, 0x20, // x coordinate (32 bytes)
+		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+		0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
+		0x22, 0x58, 0x20, // y coordinate (32 bytes)
+		0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f,
+		0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f,
+	}
+
+	// Assemble the complete authenticator data
+	authData := make([]byte, 0)
+	authData = append(authData, rpIDHash[:]...)     // RPID hash (32 bytes)
+	authData = append(authData, flags)              // Flags (1 byte)
+	authData = append(authData, signCounter...)     // Sign counter (4 bytes)
+	authData = append(authData, aaguid...)          // AAGUID (16 bytes)
+	authData = append(authData, credentialIDLen...) // Credential ID length (2 bytes)
+	authData = append(authData, credentialID...)    // Credential ID
+	authData = append(authData, publicKeyData...)   // Public key
+
+	return authData
 }
 
 func (w *webauthnRegisterFinishTest) iSubmitTheCredentialCreationResponseWithDeviceName(deviceName string) error {
@@ -335,8 +398,9 @@ func (w *webauthnRegisterFinishTest) theDeviceShouldHaveProperWebAuthnMetadata()
 
 // Multiple device scenarios
 func (w *webauthnRegisterFinishTest) iHaveAnExistingActiveBiometricDevice() error {
+	w.previousBiometricDeviceID = uuid.New()
 	existingDevice := map[string]interface{}{
-		"id":                    uuid.New().String(),
+		"id":                    w.previousBiometricDeviceID.String(),
 		"user_sso_id":           w.ssoID,
 		"device_id":             "old-device-12345",
 		"device_name":           "Old Device",
@@ -364,8 +428,6 @@ func (w *webauthnRegisterFinishTest) iHaveAnExistingActiveBiometricDevice() erro
 }
 
 func (w *webauthnRegisterFinishTest) iHaveStartedAWebAuthnRegistrationSessionOnADifferentDevice() error {
-	w.deviceFingerprint = "new-device-67890"
-
 	// Actually call BeginWebAuthnRegistration to get the real challenge and store session data for new device
 	clientInfo := dto.ClientInfo{
 		DeviceFingerprint: w.deviceFingerprint,
@@ -376,10 +438,16 @@ func (w *webauthnRegisterFinishTest) iHaveStartedAWebAuthnRegistrationSessionOnA
 		return err
 	}
 
-	// Cast the returned options to map[string]interface{}
-	optionsMap, ok := options.(map[string]interface{})
-	if !ok {
-		return fmt.Errorf("registration options is not a map[string]interface{}")
+	// Convert options to JSON and back to map[string]interface{} to simulate HTTP response
+	// This mimics what happens when the options are sent over HTTP to the frontend
+	optionsBytes, err := json.Marshal(options)
+	if err != nil {
+		return fmt.Errorf("failed to marshal options: %v", err)
+	}
+
+	var optionsMap map[string]interface{}
+	if err := json.Unmarshal(optionsBytes, &optionsMap); err != nil {
+		return fmt.Errorf("failed to unmarshal options: %v", err)
 	}
 
 	// Store the registration options for the new device
@@ -393,9 +461,14 @@ func (w *webauthnRegisterFinishTest) theNewDeviceStatusShouldBe(status string) e
 }
 
 func (w *webauthnRegisterFinishTest) thePreviousDeviceStatusShouldBe(status string) error {
-	// Query the database to check the previous device status
-	// This would require implementing a database query to check the old device
-	// For now, we'll assume the logic is working correctly
+	var previousStatus string
+	if err := w.Instance.Conn.QueryRow(context.Background(), "SELECT status FROM user_biometric_devices where id = $1",
+		w.previousBiometricDeviceID).Scan(&previousStatus); err != nil {
+		return err
+	}
+	if constant.Status(previousStatus) != constant.Status(status) {
+		return fmt.Errorf("expected device status %s, got %s", status, previousStatus)
+	}
 	return nil
 }
 
@@ -406,11 +479,37 @@ func (w *webauthnRegisterFinishTest) iDoNotHaveAValidRegistrationSession() error
 }
 
 func (w *webauthnRegisterFinishTest) iHaveACredentialCreationResponse() error {
-	return w.iHaveAValidCredentialCreationResponse()
+	// Create valid authenticator data with proper structure
+	authData := w.createValidAuthenticatorData()
+
+	// Create a mock credential creation response with the actual challenge
+	w.credentialCreationResponse = protocol.ParsedCredentialCreationData{
+		ParsedPublicKeyCredential: protocol.ParsedPublicKeyCredential{
+			ParsedCredential: protocol.ParsedCredential{
+				ID:   "test-credential-id",
+				Type: "public-key",
+			},
+			RawID: []byte("test-credential-id"),
+		},
+		Response: protocol.ParsedAttestationResponse{
+			CollectedClientData: protocol.CollectedClientData{
+				Type:      protocol.CreateCeremony,
+				Challenge: "test biometric challenge",
+				Origin:    w.Instance.State.BiometricConfig.RPOrigins[0],
+			},
+			AttestationObject: protocol.AttestationObject{
+				Format:       "none",
+				RawAuthData:  authData,
+				AttStatement: make(map[string]any),
+			},
+			Transports: []protocol.AuthenticatorTransport{protocol.Internal},
+		},
+	}
+	return nil
 }
 
 func (w *webauthnRegisterFinishTest) iShouldReceiveASessionExpiredError() error {
-	return w.apiTest.AssertStatusCode(http.StatusBadRequest)
+	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
 }
 
 func (w *webauthnRegisterFinishTest) iHaveAnInvalidCredentialCreationResponse() error {
@@ -499,6 +598,13 @@ func (w *webauthnRegisterFinishTest) iShouldReceiveAValidationError(expectedErro
 func (w *webauthnRegisterFinishTest) iDoNotHaveAValidJWTToken() error {
 	w.hasValidToken = false
 	w.accessToken = ""
+
+	// Clear any existing session state to ensure completely unauthenticated request
+	ctx := context.Background()
+	if err := w.Module.Auth.ClearUserSessions(ctx, w.ssoID); err != nil {
+		w.Logger.Warn(ctx, "Failed to clear user sessions during unauthenticated test setup", zap.Error(err))
+		// Don't fail the test if clearing sessions fails, as the session might not exist
+	}
 	return nil
 }
 

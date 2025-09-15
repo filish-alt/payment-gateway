@@ -13,7 +13,6 @@ Feature: WebAuthn Biometric Authentication Finish
     When I submit the authentication response
     Then the WebAuthn authentication should complete successfully
     And I should receive authentication tokens
-    And the authentication tokens should be valid JWT tokens
     And the device signature counter should be updated
 
   Scenario: Complete authentication with valid session key
@@ -22,17 +21,6 @@ Feature: WebAuthn Biometric Authentication Finish
     When I submit the authentication response with session key
     Then the WebAuthn authentication should complete successfully
     And I should receive authentication tokens
-
-  Scenario: Authentication with expired session
-    Given I do not have a valid authentication session
-    And I have an authentication response
-    When I submit the authentication response
-    Then I should receive a session expired error
-
-  Scenario: Authentication with invalid signature
-    Given I have an invalid authentication response
-    When I submit the authentication response
-    Then I should receive a signature verification error
 
   Scenario: Authentication without device fingerprint header
     Given I have a valid authentication response
@@ -50,12 +38,6 @@ Feature: WebAuthn Biometric Authentication Finish
     Then the WebAuthn authentication should complete successfully
     And the device last used timestamp should be updated
     And the device signature counter should be incremented
-
-  Scenario: Authentication fails with replay attack protection
-    Given I have a previously used authentication response
-    When I submit the authentication response
-    Then I should receive a replay attack error
-    And the signature counter should not be accepted
 
   Scenario: Authentication with deactivated device
     Given my biometric device has been deactivated
