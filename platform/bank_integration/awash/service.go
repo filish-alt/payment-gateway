@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"time"
 
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/awash"
 	"paymentgateway/internal/constant/state"
 
+	"github.com/dongri/phonenumber"
 	"go.uber.org/zap"
 )
 
@@ -19,7 +21,14 @@ func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 	if providerConfig == nil {
 		providerConfig = &a.config
 	}
-
+	// Create the payment request
+	phone := phonenumber.Parse(req.PaymentRequest.PayerPhone, "ET")
+	if phone == "" {
+		err := errors.ErrInvalidUserInput.New("invalid phone number")
+		a.log.Error(ctx, "invalid phone number")
+		return nil, err
+	}
+	req.PaymentRequest.PayerPhone = phone
 	// Build request
 	body := a.createDebitRequest(ctx, req, providerConfig)
 
@@ -37,7 +46,7 @@ func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 
 	a.log.Info(ctx, "initiating merchant customer debit request",
 		zap.String("request_id", req.Authorization.RequestID),
-		zap.String("payer_phone", req.PaymentRequest.PayerPhone),
+		zap.String("payer_phone", phone),
 		zap.String("amount", req.PaymentRequest.Amount),
 		zap.String("external_reference", req.PaymentRequest.ExternalReference),
 	)
@@ -117,9 +126,16 @@ func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 
 	a.log.Info(ctx, "checking debit status",
 		zap.String("request_id", req.Authorization.RequestID),
+		zap.String("payer_phone", req.PaymentRequest.PayerPhone),
 		zap.String("external_reference", req.PaymentRequest.ExternalReference),
 	)
-
+	phone := phonenumber.Parse(req.PaymentRequest.PayerPhone, "ET")
+	if phone == "" {
+		err := errors.ErrInvalidUserInput.New("invalid phone number")
+		a.log.Error(ctx, "invalid phone number")
+		return nil, err
+	}
+	req.PaymentRequest.PayerPhone = phone
 	body, err := a.CreateDebitStatusRequest(ctx, req.PaymentRequest.ExternalReference)
 	if err != nil {
 		a.log.Error(ctx, "failed to create debit status request", zap.Error(err))
