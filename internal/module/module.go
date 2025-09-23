@@ -18,6 +18,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/google/uuid"
 )
 
@@ -74,12 +75,14 @@ type Auth interface {
 	ValidatePIN(ctx context.Context, ssoID string, pin string) error
 	ValidateSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
 	HandleSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
-	EnrollBiometricDevice(ctx context.Context, ssoID string,
-		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
-	GenerateLoginChallenge(ctx context.Context,
-		ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error)
-	VerifyBiometricLogin(ctx context.Context,
-		ssoID string, clientInfo dto.ClientInfo, param dto.VerifyBiometricRequest) error
+	BeginWebAuthnRegistration(ctx context.Context,
+		ssoID string, clientInfo dto.ClientInfo) (*protocol.CredentialCreation, error)
+	FinishWebAuthnRegistration(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo, param dto.FinishBiometricRegistration) (*dto.BiometricDevice, error)
+	BeginWebAuthnAuthentication(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo) (*protocol.CredentialAssertion, error)
+	FinishWebAuthnAuthentication(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo, param dto.FinishBiometricAuthentication) error
 }
 
 type Product interface {

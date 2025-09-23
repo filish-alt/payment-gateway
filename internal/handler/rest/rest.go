@@ -27,9 +27,10 @@ type Auth interface {
 	ResetPin(c *gin.Context)
 	ConfirmResetPin(c *gin.Context)
 	GetUserSecurityStatus(c *gin.Context)
-	EnrollBiometricDevice(c *gin.Context)
-	GenerateLoginChallenge(c *gin.Context)
-	VerifyBiometricLogin(c *gin.Context)
+	BeginBiometricRegistration(c *gin.Context)
+	FinishBiometricRegistration(c *gin.Context)
+	BeginBiometricAuthentication(c *gin.Context)
+	FinishBiometricAuthentication(c *gin.Context)
 }
 type MPesa interface {
 }

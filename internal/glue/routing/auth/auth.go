@@ -99,10 +99,11 @@ func InitRoute(
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/biometric/enroll",
-			Handler: auth.EnrollBiometricDevice,
+			Path:    "/biometric/register/begin",
+			Handler: auth.BeginBiometricRegistration,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 			Domain: []state.Domain{
 				authDomains.User,
@@ -110,10 +111,11 @@ func InitRoute(
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/biometric/challenge",
-			Handler: auth.GenerateLoginChallenge,
+			Path:    "/biometric/register/finish",
+			Handler: auth.FinishBiometricRegistration,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 			Domain: []state.Domain{
 				authDomains.User,
@@ -121,10 +123,23 @@ func InitRoute(
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/biometric/verify",
-			Handler: auth.VerifyBiometricLogin,
+			Path:    "/biometric/login/begin",
+			Handler: auth.BeginBiometricAuthentication,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/biometric/login/finish",
+			Handler: auth.FinishBiometricAuthentication,
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 			Domain: []state.Domain{
 				authDomains.User,

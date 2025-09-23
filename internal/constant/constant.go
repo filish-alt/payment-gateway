@@ -313,7 +313,11 @@ const (
 	SessionCleanupBatch = 100
 
 	// Biometric constants
-	UserBiometricChallenge = "user:%s:challenge" // user:ssoID:challenge
+	UserBiometricChallenge            = "user:%s:challenge"                // user:ssoID:challenge
+	UserEnrollBiometricChallenge      = "user:%s:challenge:%s"             // user:ssoID:challenge:enroll
+	UserLoginBiometricChallenge       = "user:%s:challenge:%s"             // user:ssoID:challenge:login
+	UserWebAuthnRegistrationSession   = "user:%s:webauthn:register:%s"     // user:ssoID:webauthn:register:deviceID
+	UserWebAuthnAuthenticationSession = "user:%s:webauthn:authenticate:%s" // user:ssoID:webauthn:authenticate:deviceID
 )
 
 type LockType string
@@ -321,4 +325,11 @@ type LockType string
 const (
 	LockTypeLogin LockType = "login"
 	LockTypePin   LockType = "pin"
+)
+
+type ChallengeType string
+
+const (
+	ChallengeTypeEnroll ChallengeType = "enroll"
+	ChallengeTypeLogin  ChallengeType = "login"
 )

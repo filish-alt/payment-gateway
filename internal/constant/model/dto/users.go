@@ -9,6 +9,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"github.com/dlclark/regexp2"
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/google/uuid"
 )
 
@@ -179,6 +180,12 @@ type ClientInfo struct {
 	DeviceFingerprint string `json:"device_fingerprint,omitempty"`
 }
 
+func (c ClientInfo) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.DeviceFingerprint, validation.Required.Error("device id is required")),
+	)
+}
+
 // LoginSecurity represents login security status
 type LoginSecurity struct {
 	FailedAttempts int32      `json:"failed_attempts"`
@@ -244,23 +251,41 @@ var ErrWeakPin = fmt.Errorf("PIN is too weak. Avoid sequential numbers, repeated
 
 // BiometricDevice represents a registered biometric device associated with a user.
 type BiometricDevice struct {
-	ID             uuid.UUID       `json:"id"`
-	UserSSOID      string          `json:"user_sso_id"` //nolint:tagliatelle
-	DeviceID       string          `json:"device_id"`
-	DeviceName     string          `json:"device_name"`
-	PublicKey      string          `json:"public_key"`
-	Status         constant.Status `json:"status"`
-	BiometricSetAt time.Time       `json:"biometric_set_at"`
-	CreatedAt      time.Time       `json:"created_at"`
-	UpdatedAt      time.Time       `json:"updated_at"`
+	ID                  uuid.UUID       `json:"id"`
+	UserSSOID           string          `json:"user_sso_id"` //nolint:tagliatelle
+	DeviceID            string          `json:"device_id"`
+	DeviceName          string          `json:"device_name"`
+	PublicKey           string          `json:"public_key"`
+	Status              constant.Status `json:"status"`
+	BiometricSetAt      time.Time       `json:"biometric_set_at"`
+	CredentialID        string          `json:"credential_id,omitempty"`
+	SignCount           int32           `json:"sign_count"`
+	AAGUID              string          `json:"aaguid,omitempty"`
+	AttestationType     string          `json:"attestation_type"`
+	UserPresent         bool            `json:"user_present"`
+	UserVerified        bool            `json:"user_verified"`
+	BackupEligible      bool            `json:"backup_eligible"`
+	BackupState         bool            `json:"backup_state"`
+	CredentialCreatedAt time.Time       `json:"credential_created_at,omitempty"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
 }
 
 // EnrollBiometricRequest represents the request payload from the client
 // when registering a new biometric device.
 type EnrollBiometricRequest struct {
-	DeviceName string `json:"device_name"`
-	PublicKey  string `json:"public_key"`
-	DeviceID   string `json:"-"`
+	DeviceName          string
+	PublicKey           string
+	DeviceID            string
+	CredentialID        string
+	SignCount           uint32
+	AAGUID              string
+	AttestationType     string
+	UserPresent         bool
+	UserVerified        bool
+	BackupEligible      bool
+	BackupState         bool
+	CredentialCreatedAt time.Time
 }
 
 func (e EnrollBiometricRequest) Validate() error {
@@ -268,11 +293,19 @@ func (e EnrollBiometricRequest) Validate() error {
 		validation.Field(&e.DeviceName, validation.Required.Error("device name is required")),
 		validation.Field(&e.PublicKey, validation.Required.Error("public key is required")),
 		validation.Field(&e.DeviceID, validation.Required.Error("device id is required")),
+		validation.Field(&e.CredentialID, validation.Required.Error("credential id is required")),
 	)
 }
 
-// BiometricChallenge represents user biometric challenge information
-type BiometricChallenge struct {
+// BiometricEnrollChallenge represents user biometric enroll challenge information
+type EnrollBiometricChallenge struct {
+	Challenge          string    `json:"challenge"`
+	ChallengeExpiresAt time.Time `json:"challenge_expires_at"`
+	CreatedAt          time.Time `json:"created_at"`
+}
+
+// BiometricLoginChallenge represents user biometric login challenge information
+type LoginBiometricChallenge struct {
 	Challenge          string     `json:"challenge"`
 	ChallengeExpiresAt time.Time  `json:"challenge_expires_at"`
 	ClientInfo         ClientInfo `json:"client_info,omitempty"`
@@ -292,5 +325,31 @@ func (v VerifyBiometricRequest) Validate() error {
 		validation.Field(&v.Challenge, validation.Required.Error("challenge is required")),
 		validation.Field(&v.Signature, validation.Required.Error("signature is required")),
 		validation.Field(&v.DeviceID, validation.Required.Error("device id is required")),
+	)
+}
+
+// FinishBiometricRegistration represents the request to complete WebAuthn registration
+type FinishBiometricRegistration struct {
+	DeviceName                 string                                `json:"device_name"`
+	CredentialCreationResponse protocol.ParsedCredentialCreationData `json:"credential_creation_response"`
+}
+
+func (f FinishBiometricRegistration) Validate() error {
+	return validation.ValidateStruct(&f,
+		validation.Field(&f.DeviceName, validation.Required.Error("device name is required")),
+		validation.Field(&f.CredentialCreationResponse,
+			validation.Required.Error("credential creation response is required")),
+	)
+}
+
+// FinishBiometricAuthentication represents the request to complete WebAuthn authentication
+type FinishBiometricAuthentication struct {
+	CredentialAssertionResponse protocol.ParsedCredentialAssertionData `json:"credential_assertion_response"`
+}
+
+func (f FinishBiometricAuthentication) Validate() error {
+	return validation.ValidateStruct(&f,
+		validation.Field(&f.CredentialAssertionResponse,
+			validation.Required.Error("credential assertion response is required")),
 	)
 }

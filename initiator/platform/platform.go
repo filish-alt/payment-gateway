@@ -37,6 +37,7 @@ type Layer struct {
 	Airtime    platform.Airtime
 	SMS        platform.SMS
 	Awash      platform.Awash
+	WebAuthn   platform.WebAuthn
 }
 
 func InitPlatform(log logit.Logger, state foundation.State,
@@ -70,6 +71,7 @@ func InitPlatform(log logit.Logger, state foundation.State,
 		Airtime:  InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 		Awash:    InitAwash(httpClient, log.Named("awash"), state.AwashConfig),
+		WebAuthn: InitWebAuthn(log.Named("webauthn"), state.BiometricConfig),
 	}
 }
 
@@ -104,5 +106,7 @@ func InitPlatformMock(
 		Pubsub:  InitPubSubMock(redisClient, log.Named("pubsub-client")),
 		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
-		Awash:   InitAwashMock(httpClient, log.Named("awash"), state.AwashConfig)}
+		Awash:   InitAwashMock(httpClient, log.Named("awash"), state.AwashConfig),
+		WebAuthn: InitWebAuthnMock(log.Named("webauthn"), state.BiometricConfig),
+	}
 }
