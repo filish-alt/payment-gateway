@@ -2,6 +2,7 @@ package persistencedb
 
 import (
 	"context"
+	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
@@ -9,6 +10,7 @@ import (
 	"paymentgateway/internal/constant/model/response"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -64,7 +66,7 @@ func (q *PersistenceDB) GetListOfMerchants(ctx context.Context,
 			&i.Logo,
 			&i.Recurring,
 			&i.Detail,
-			&i.Recurring,
+			&i.ReturnUrl,
 			&i.CallbackUrl,
 			&i.Status,
 			&i.CreatedAt,
@@ -135,8 +137,9 @@ func (q *PersistenceDB) GenerateMerchantKey(ctx context.Context,
 }
 
 func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
-	param pagewave.FilterParams) ([]db.MerchantKey, *response.MetaData, error) {
-	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
+	merchantID uuid.UUID, param pagewave.FilterParams) ([]db.MerchantKey, *response.MetaData, error) {
+	filterParam := pagewave.GetFilterSQLWithCustomWhere(
+		fmt.Sprintf("deleted_at IS NULL AND merchant_id = '%v'", merchantID), param)
 	sql := pagewave.GetSelectColumnsQuery([]string{
 		"id",
 		"token_id",
@@ -148,7 +151,7 @@ func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
 	}, "merchant_keys", filterParam)
 
 	rows, err := q.Pool.Query(ctx, sql)
-	if err != nil {
+ 	if err != nil {
 		return nil, nil, err
 	}
 
@@ -184,8 +187,9 @@ func (q *PersistenceDB) GetListOfMerchantKeys(ctx context.Context,
 }
 
 func (q *PersistenceDB) GetListOfMerchantPaymentKeys(ctx context.Context,
-	param pagewave.FilterParams) ([]db.MerchantPaymentKey, *response.MetaData, error) {
-	filterParam := pagewave.GetFilterSQLWithCustomWhere("deleted_at IS NULL", param)
+	merchantID uuid.UUID, param pagewave.FilterParams) ([]db.MerchantPaymentKey, *response.MetaData, error) {
+	filterParam := pagewave.GetFilterSQLWithCustomWhere(
+		fmt.Sprintf("deleted_at IS NULL AND merchant_id = '%v'", merchantID), param)
 	sql := pagewave.GetSelectColumnsQuery([]string{
 		"id",
 		"token_id",

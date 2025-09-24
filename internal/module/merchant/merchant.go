@@ -367,6 +367,18 @@ func (m *merchant) GenerateMerchantKey(ctx context.Context, merchantID string) (
 	if err != nil {
 		return nil, err
 	}
+
+	// Security validation: ensure merchant is active before generating keys
+	if merchant.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("cannot generate keys for inactive merchant")
+
+		m.logger.Error(ctx, "attempted to generate key for inactive merchant",
+			zap.String("merchant-id", merchantID),
+			zap.String("status", string(merchant.Status)))
+
+		return nil, err
+	}
+
 	// generate secret key
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID,
 		uuid.New(), time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
@@ -720,7 +732,17 @@ func (m *merchant) AssignAdminRole(ctx context.Context, tenantUserRole opa.Tenan
 }
 
 func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
-	param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error) {
+	merchantID string, param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error) {
+	// Parse and validate merchant ID
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
+		return nil, nil, err
+	}
+
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
 		{
 			Name: "status",
@@ -731,11 +753,6 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 				string(constant.StatusPending),
 			},
 			DBName: "status",
-		},
-		{
-			Name:   "webhook_secret",
-			Type:   pagewave.String,
-			DBName: "webhook_secret",
 		},
 		{
 			Name:   "created_at",
@@ -769,18 +786,22 @@ func (m *merchant) GetListOfMerchantKeys(ctx context.Context,
 		return nil, nil, err
 	}
 
-	return m.merchantPersistence.GetListOfMerchantKeys(ctx, filter)
+	return m.merchantPersistence.GetListOfMerchantKeys(ctx, mID, filter)
 }
 
 func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
-	param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+	merchantID string, param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+	// Parse and validate merchant ID
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrBadRequest.Wrap(err, "invalid merchant id")
+
+		m.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
+		return nil, nil, err
+	}
+
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
-		{
-			Name:          "client_id",
-			Type:          pagewave.String,
-			DBName:        "client_id",
-			DisableSearch: true,
-		},
 		{
 			Name:          "payment_method_id",
 			Type:          pagewave.String,
@@ -829,7 +850,7 @@ func (m *merchant) GetListOfMerchantPaymentKeys(ctx context.Context,
 		return nil, nil, err
 	}
 
-	return m.merchantPersistence.GetListOfMerchantPaymentKeys(ctx, filter)
+	return m.merchantPersistence.GetListOfMerchantPaymentKeys(ctx, mID, filter)
 }
 
 func (m *merchant) DeleteMerchantKey(ctx context.Context,

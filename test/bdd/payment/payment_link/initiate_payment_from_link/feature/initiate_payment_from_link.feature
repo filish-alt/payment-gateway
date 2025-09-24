@@ -14,8 +14,8 @@ Feature: Initiate Payment From Link
             | title   | description          | total_amount | code   | status | link_url                 | is_product_based |
             | Invoice | Payment for services | 100.50       | PAY123 | ACTIVE | https://example.com/link | YES              |
         When I provide customer details and initiate payment
-            | customer_phone | customer_name | customer_email   |
-            | +251912345678  | John Doe      | john@example.com |
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 0      |
         Then the payment should be initiated successfully
         And a payment intent should be created
 
@@ -34,10 +34,64 @@ Feature: Initiate Payment From Link
             | title   | description          | total_amount | code   | status | expires_at           | link_url                 |
             | Invoice | Payment for services | 150.00       | PAY125 | ACTIVE | 2020-01-01T00:00:00Z | https://example.com/link |
         When I provide customer details and initiate payment
-            | customer_phone | customer_name | customer_email   |
-            | +251912345678  | John Doe      | john@example.com |
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 0      |
         Then the payment initiation should fail
 
+    @custom-amount @success
+    Scenario: Successfully initiate payment from dynamic amount link with custom amount
+        Given a payment link exists without pre-bound customer
+            | title   | description          | total_amount | code   | status | link_url                 |
+            | Invoice | Payment for services | 0            | PAY125 | ACTIVE | https://example.com/link |
+        When I provide customer details and initiate payment
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 150.75 |
+        Then the request should succeed with status code 200
+        And the payment intent should have amount "150.75"
+
+    @custom-amount @success
+    Scenario: Successfully initiate payment from fixed amount link
+        Given a payment link exists without pre-bound customer
+            | title   | description          | total_amount | code   | status | link_url                 |
+            | Invoice | Payment for services | 100          | PAY125 | ACTIVE | https://example.com/link |
+        When I provide customer details and initiate payment
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 100    |
+        Then the request should succeed with status code 200
+        And the payment intent should have amount "100.00"
+
+    @custom-amount @failure
+    Scenario: Fail to initiate payment from fixed amount link with different amount
+        Given a payment link exists without pre-bound customer
+            | title   | description          | total_amount | code   | status | link_url                 |
+            | Invoice | Payment for services | 100          | PAY125 | ACTIVE | https://example.com/link |
+        When I provide customer details and initiate payment
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 150    |
+        Then the request should fail with status code 400
+        And I should get error message "amount cannot be modified for fixed amount QR codes"
+
+    @custom-amount @failure
+    Scenario: Fail to initiate payment from dynamic amount link with zero amount
+        Given a payment link exists without pre-bound customer
+            | title   | description          | total_amount | code   | status | link_url                 |
+            | Invoice | Payment for services | 0            | PAY125 | ACTIVE | https://example.com/link |
+        When I provide customer details and initiate payment
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 0      |
+        Then the request should fail with status code 400
+        And I should get error message "amount is required and must be greater than zero for flexible amount payment links"
+
+    @custom-amount @failure
+    Scenario: Fail to initiate payment from dynamic amount link with negative amount
+        Given a payment link exists without pre-bound customer
+            | title   | description          | total_amount | code   | status | link_url                 |
+            | Invoice | Payment for services | 0            | PAY125 | ACTIVE | https://example.com/link |
+        When I provide customer details and initiate payment
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | -50    |
+        Then the request should fail with status code 400
+        And I should get error message "amount is required and must be greater than zero for flexible amount payment links"
 
     @failure
     Scenario: Initiate payment from inactive link should fail
@@ -45,8 +99,8 @@ Feature: Initiate Payment From Link
             | title   | description          | total_amount | code   | status   | link_url                 |
             | InvoicE | Payment for services | 75.00        | PAY126 | INACTIVE | https://example.com/link |
         When I provide customer details and initiate payment
-            | customer_phone | customer_name | customer_email   |
-            | +251912345678  | John Doe      | john@example.com |
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 0      |
         Then the payment initiation should fail
 
     @failure
@@ -55,8 +109,8 @@ Feature: Initiate Payment From Link
             | title   | description          | total_amount | code   | status | link_url                 |
             | Invoice | Payment for services | 100.00       | PAY128 | ACTIVE | https://example.com/link |
         When I initiate payment with incomplete customer details
-            | customer_name |
-            | John Doe      |
+            | customer_name | amount |
+            | John Doe      | 0      |
         Then the payment initiation should fail
 
     @failure
@@ -66,8 +120,8 @@ Feature: Initiate Payment From Link
             | Invoice | Payment for services | 50.00        | PAY129 | ACTIVE | https://example.com/link | 2         |
         And the payment link has already reached its maximum usage
         When I provide customer details and initiate payment
-            | customer_phone | customer_name | customer_email   |
-            | +251912345678  | John Doe      | john@example.com |
+            | customer_phone | customer_name | customer_email   | amount |
+            | +251912345678  | John Doe      | john@example.com | 0      |
         Then the payment initiation should fail
 
 

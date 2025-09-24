@@ -145,6 +145,27 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 		return err
 	}
 
+	// Validate that the merchant exists and is active before approving partnership
+	partnerMerchant, err := m.merchantPersistence.GetMerchantByID(ctx, partnerID)
+	if err != nil {
+		m.logger.Error(ctx, "partner merchant not found",
+			zap.String("partner-id", partnerID.String()),
+			zap.Error(err))
+
+		return err
+	}
+
+	// Additional compliance check: ensure partner merchant is active and compliant
+	if partnerMerchant.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("partner merchant is not active")
+
+		m.logger.Error(ctx, "attempted to approve partnership with inactive merchant",
+			zap.String("partner-id", partnerID.String()),
+			zap.String("status", string(partnerMerchant.Status)))
+
+		return err
+	}
+
 	partnership, err := m.merchantPersistence.GetPartnershipByIDAndPartnerID(ctx, id, partnerID)
 	if err != nil {
 		return err
@@ -156,6 +177,12 @@ func (m *merchant) ApprovePartnership(ctx context.Context, partnershipID, mercha
 
 		return err
 	}
+
+	// Enhanced logging for audit trail
+	m.logger.Info(ctx, "approving partnership",
+		zap.String("partnership-id", partnershipID),
+		zap.String("partner-id", partnerID.String()),
+		zap.String("parent-id", partnership.ParentID.String()))
 
 	err = m.merchantPersistence.UpdateIsApproved(ctx, constant.StatusBoolYes, id)
 	if err != nil {

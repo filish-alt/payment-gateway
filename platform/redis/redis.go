@@ -120,3 +120,13 @@ func (c *CacheService[T]) InvalidateByPattern(ctx context.Context, pattern strin
 func (c *CacheService[T]) InvalidateAll(ctx context.Context) error {
 	return c.InvalidateByPattern(ctx, "*")
 }
+
+// SetNX sets a key only if it doesn't exist (atomic operation)
+func (c *CacheService[T]) SetNX(ctx context.Context, key string, value interface{}, ttl time.Duration) (bool, error) {
+	result, err := c.client.SetNX(ctx, key, value, ttl).Result()
+	if err != nil {
+		return false, fmt.Errorf("failed to set key with SetNX: %w", err)
+	}
+
+	return result, nil
+}

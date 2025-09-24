@@ -599,8 +599,8 @@ func (m *merchantPersistence) GenerateMerchantKey(ctx context.Context,
 }
 
 func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
-	param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error) {
-	result, metadata, err := m.persistenceQueries.GetListOfMerchantKeys(ctx, param)
+	merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error) {
+	result, metadata, err := m.persistenceQueries.GetListOfMerchantKeys(ctx, merchantID, param)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant keys")
 		m.logger.Error(ctx,
@@ -612,12 +612,10 @@ func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
 	merchantKeys := []dto.MerchantKey{}
 	for _, v := range result {
 		merchantKeys = append(merchantKeys, dto.MerchantKey{
-			ID:            v.ID,
-			TokenID:       v.TokenID,
-			WebhookSecret: v.WebhookSecret,
-			Merchant:      dto.Merchant{ID: v.MerchantID},
-			Status:        constant.Status(v.Status),
-			CreatedAt:     v.CreatedAt,
+			ID:        v.ID,
+			Merchant:  dto.Merchant{ID: v.MerchantID},
+			Status:    constant.Status(v.Status),
+			CreatedAt: v.CreatedAt,
 		})
 	}
 
@@ -625,8 +623,8 @@ func (m *merchantPersistence) GetListOfMerchantKeys(ctx context.Context,
 }
 
 func (m *merchantPersistence) GetListOfMerchantPaymentKeys(ctx context.Context,
-	param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
-	result, metadata, err := m.persistenceQueries.GetListOfMerchantPaymentKeys(ctx, param)
+	merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error) {
+	result, metadata, err := m.persistenceQueries.GetListOfMerchantPaymentKeys(ctx, merchantID, param)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "error unable to get the list of merchant payment keys")
 		m.logger.Error(ctx,
@@ -639,8 +637,6 @@ func (m *merchantPersistence) GetListOfMerchantPaymentKeys(ctx context.Context,
 	for _, v := range result {
 		merchantPaymentKeys = append(merchantPaymentKeys, dto.MerchantPaymentKey{
 			ID:              v.ID,
-			TokenID:         v.TokenID,
-			ClientID:        v.ClientID,
 			Merchant:        dto.Merchant{ID: v.MerchantID},
 			Status:          constant.Status(v.Status),
 			PaymentMethodID: v.PaymentMethodID,

@@ -21,6 +21,42 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 RETURNING *;
 
 -- name: GetPaymentLinkByID :one
+WITH product_prices AS (
+    SELECT 
+        p.id as product_id,
+        json_agg(
+            json_build_object(
+                'id', pr.id,
+                'name', pr.name,
+                'description', pr.description,
+                'amount', pr.amount,
+                'expiration', pr.expiration,
+                'frequency', pr.frequency,
+                'frequency_interval', pr.frequency_interval,
+                'status', pr.status,
+                'recurring_cycle', pr.recurring_cycle,
+                'grace_period', pr.grace_period,
+                'immediate_cancel_require', pr.immediate_cancel_require,
+                'surcharge_merchant', pr.surcharge_merchant,
+                'service_id', pr.service_id,
+                'extra', pr.extra,
+                'created_at', pr.created_at,
+                'updated_at', pr.updated_at,
+                'currency', json_build_object(
+                    'id', prc.id,
+                    'name', prc.name,
+                    'code', prc.code,
+                    'status', prc.status,
+                    'created_at', prc.created_at,
+                    'updated_at', prc.updated_at
+                )
+            )
+        ) FILTER (WHERE pr.id IS NOT NULL) as prices
+    FROM products p
+    LEFT JOIN prices pr ON p.id = pr.product_id AND pr.deleted_at IS NULL
+    LEFT JOIN currencies prc ON pr.currency_id = prc.id
+    GROUP BY p.id
+)
 SELECT 
     pl.id, 
     pl.merchant_id, 
@@ -66,16 +102,79 @@ SELECT
         'name', w.name,
         'description', w.description,
         'created_at', w.created_at,
-        'updated_at', w.updated_at
-    ) AS wallet
+        'updated_at', w.updated_at,
+        'status', w.status
+    ) AS wallet,
+    COALESCE(
+        json_agg(
+            json_build_object(
+                'product_id', p.id,
+                'name', p.name,
+                'description', p.description,
+                'amount', p.amount,
+                'picture_url', p.picture_url,
+                'status', p.status,
+                'type', p.type,
+                'upgrade_policy', p.upgrade_policy,
+                'branch_id', p.branch_id,
+                'created_at', p.created_at,
+                'updated_at', p.updated_at,
+                'merchant_quantity', plp.merchant_quantity,
+                'allow_customer_qty', plp.allow_customer_quantity,
+                'min_quantity', plp.min_quantity,
+                'max_quantity', plp.max_quantity,
+                'prices', COALESCE(pp.prices, '[]')
+            )
+        ) FILTER (WHERE p.id IS NOT NULL), '[]'
+    )::json AS products
 FROM payment_links pl
 JOIN merchants m ON pl.merchant_id = m.id
 JOIN currencies c ON pl.currency_id = c.id
 LEFT JOIN wallets w ON pl.wallet_id = w.id
-WHERE pl.id = $1 AND pl.merchant_id = $2 AND pl.deleted_at IS NULL;
+LEFT JOIN payment_link_products plp ON pl.id = plp.payment_link_id AND plp.deleted_at IS NULL
+LEFT JOIN products p ON plp.product_id = p.id AND p.deleted_at IS NULL
+LEFT JOIN product_prices pp ON p.id = pp.product_id
+WHERE pl.id = $1 AND pl.merchant_id = $2 AND pl.deleted_at IS NULL
+GROUP BY pl.id, m.id, c.id, w.id;
 
 
 -- name: GetPaymentLinkByShortCode :one
+WITH product_prices AS (
+    SELECT 
+        p.id as product_id,
+        json_agg(
+            json_build_object(
+                'id', pr.id,
+                'name', pr.name,
+                'description', pr.description,
+                'amount', pr.amount,
+                'expiration', pr.expiration,
+                'frequency', pr.frequency,
+                'frequency_interval', pr.frequency_interval,
+                'status', pr.status,
+                'recurring_cycle', pr.recurring_cycle,
+                'grace_period', pr.grace_period,
+                'immediate_cancel_require', pr.immediate_cancel_require,
+                'surcharge_merchant', pr.surcharge_merchant,
+                'service_id', pr.service_id,
+                'extra', pr.extra,
+                'created_at', pr.created_at,
+                'updated_at', pr.updated_at,
+                'currency', json_build_object(
+                    'id', prc.id,
+                    'name', prc.name,
+                    'code', prc.code,
+                    'status', prc.status,
+                    'created_at', prc.created_at,
+                    'updated_at', prc.updated_at
+                )
+            )
+        ) FILTER (WHERE pr.id IS NOT NULL) as prices
+    FROM products p
+    LEFT JOIN prices pr ON p.id = pr.product_id AND pr.deleted_at IS NULL
+    LEFT JOIN currencies prc ON pr.currency_id = prc.id
+    GROUP BY p.id
+)
 SELECT 
     pl.id,  
     pl.merchant_id, 
@@ -121,13 +220,40 @@ SELECT
         'name', w.name,
         'description', w.description,
         'created_at', w.created_at,
-        'updated_at', w.updated_at
-    ) AS wallet
+        'updated_at', w.updated_at,
+        'status', w.status
+    ) AS wallet,
+    COALESCE(
+        json_agg(
+            json_build_object(
+                'product_id', p.id,
+                'name', p.name,
+                'description', p.description,
+                'amount', p.amount,
+                'picture_url', p.picture_url,
+                'status', p.status,
+                'type', p.type,
+                'upgrade_policy', p.upgrade_policy,
+                'branch_id', p.branch_id,
+                'created_at', p.created_at,
+                'updated_at', p.updated_at,
+                'merchant_quantity', plp.merchant_quantity,
+                'allow_customer_qty', plp.allow_customer_quantity,
+                'min_quantity', plp.min_quantity,
+                'max_quantity', plp.max_quantity,
+                'prices', COALESCE(pp.prices, '[]')
+            )
+        ) FILTER (WHERE p.id IS NOT NULL), '[]'
+    )::json AS products
 FROM payment_links pl
 JOIN merchants m ON pl.merchant_id = m.id
 JOIN currencies c ON pl.currency_id = c.id
 LEFT JOIN wallets w ON pl.wallet_id = w.id
-WHERE pl.code = $1 AND pl.deleted_at IS NULL;
+LEFT JOIN payment_link_products plp ON pl.id = plp.payment_link_id AND plp.deleted_at IS NULL
+LEFT JOIN products p ON plp.product_id = p.id AND p.deleted_at IS NULL
+LEFT JOIN product_prices pp ON p.id = pp.product_id
+WHERE pl.code = $1 AND pl.deleted_at IS NULL
+GROUP BY pl.id, m.id, c.id, w.id;
 
 
 -- name: UpdatePaymentLink :one

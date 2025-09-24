@@ -40,7 +40,7 @@ type Layer struct {
 	WebAuthn   platform.WebAuthn
 }
 
-func InitPlatform(log logit.Logger, state foundation.State,
+func InitPlatform(ctx context.Context, log logit.Logger, state foundation.State,
 	publicKeyPath string, redisClient *goredislib.Client, rs *redsync.Redsync) Layer {
 	httpClient := InitHTTPClient(state.HTTPConfig, log)
 
@@ -71,7 +71,7 @@ func InitPlatform(log logit.Logger, state foundation.State,
 		Airtime:  InitAirtime(httpClient, log.Named("airtime"), state.AirtimeConfig),
 		SMS:      InitSMS(httpClient, log.Named("sms"), state.SMSCred),
 		Awash:    InitAwash(httpClient, log.Named("awash"), state.AwashConfig),
-		WebAuthn: InitWebAuthn(log.Named("webauthn"), state.BiometricConfig),
+		WebAuthn: InitWebAuthn(ctx, log.Named("webauthn"), state.BiometricConfig),
 	}
 }
 
@@ -102,11 +102,11 @@ func InitPlatformMock(
 			state.AuthDomains.Merchant.ID,
 			state.AuthDomains.System.ID,
 		}, state.OpaConfig.Admin),
-		Asset:   asset.Init(log.Named("asset-platform"), "../../../../assets"),
-		Pubsub:  InitPubSubMock(redisClient, log.Named("pubsub-client")),
-		Airtime: InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
-		SMS:     InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
-		Awash:   InitAwashMock(httpClient, log.Named("awash"), state.AwashConfig),
+		Asset:    asset.Init(log.Named("asset-platform"), "../../../../assets"),
+		Pubsub:   InitPubSubMock(redisClient, log.Named("pubsub-client")),
+		Airtime:  InitAirtimeMock(httpClient, log.Named("airtime"), state.AirtimeConfig),
+		SMS:      InitSMSMock(httpClient, log.Named("sms"), state.SMSCred),
+		Awash:    InitAwashMock(httpClient, log.Named("awash"), state.AwashConfig),
 		WebAuthn: InitWebAuthnMock(log.Named("webauthn"), state.BiometricConfig),
 	}
 }

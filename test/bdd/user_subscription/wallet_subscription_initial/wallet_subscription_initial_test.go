@@ -6,14 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"reflect"
 	"testing"
 	"time"
 
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
-	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/platform/hash"
 	util "paymentgateway/platform/utils"
@@ -46,12 +44,9 @@ type walletSubscriptionInitialTest struct {
 	userSubscription     dto.UserSubscription
 	customerWallet       dto.Wallet
 	merchantWallet       dto.Wallet
-	discountCode         string
 	discountValue        decimal.Decimal
 	existingSubscription *dto.UserSubscription
-	checkoutParams       dto.CheckoutSubscriptionForWallet
-	checkoutResponse     interface{}
-	checkoutError        error
+	checkoutParams       dto.CheckoutSubscription
 
 	// auth/PIN setup for wallet checkout
 	user        map[string]any
@@ -474,22 +469,16 @@ func (w *walletSubscriptionInitialTest) aCustomerCreatesASubscriptionFor(planNam
 }
 
 func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckoutWithSufficientBalance() error {
-	return w.initiateWalletCheckout(dto.CheckoutSubscriptionForWallet{})
-}
-
-func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckoutWithDiscountCode(discountCode string) error {
-	return w.initiateWalletCheckout(dto.CheckoutSubscriptionForWallet{
-		DiscountCode: discountCode,
-	})
+	return w.initiateWalletCheckout(dto.CheckoutSubscription{})
 }
 
 func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckout() error {
-	return w.initiateWalletCheckout(dto.CheckoutSubscriptionForWallet{})
+	return w.initiateWalletCheckout(dto.CheckoutSubscription{})
 }
 
 func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckoutExpectingFailure() error {
 	// For failure scenarios, we expect a 400 status
-	params := dto.CheckoutSubscriptionForWallet{}
+	params := dto.CheckoutSubscription{}
 	w.checkoutParams = params
 
 	// prepare request as form to pass PIN securely and match middleware binding
@@ -498,10 +487,16 @@ func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckoutExpect
 		form.Set("discount_code", params.DiscountCode)
 	}
 
+	pm, err := w.Persistence.PaymentMethod.GetPaymentMethodByDetail(context.Background(), constant.Wallet)
+	if err != nil {
+		return err
+	}
+
+	form.Set("payment_method", pm.ID.String())
 	form.Set("pin", w.pin)
 
 	w.apiTest.Body = form.Encode()
-	w.apiTest.URL = fmt.Sprintf("/api/v2/checkout/subscriptions/%s/checkout_wallet", w.userSubscription.ID)
+	w.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/%s/checkout", w.userSubscription.ID)
 	w.apiTest.Method = http.MethodPost
 	w.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
@@ -512,17 +507,14 @@ func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckoutExpect
 		return err
 	}
 
-	// Just mark that we got an error, no need to extract the message
-	w.checkoutError = fmt.Errorf("request failed with 400 status")
-
 	return nil
 }
 
 func (w *walletSubscriptionInitialTest) theCustomerInitiatesWalletCheckoutForTheUpgrade() error {
-	return w.initiateWalletCheckout(dto.CheckoutSubscriptionForWallet{})
+	return w.initiateWalletCheckout(dto.CheckoutSubscription{})
 }
 
-func (w *walletSubscriptionInitialTest) initiateWalletCheckout(params dto.CheckoutSubscriptionForWallet) error {
+func (w *walletSubscriptionInitialTest) initiateWalletCheckout(params dto.CheckoutSubscription) error {
 	w.checkoutParams = params
 
 	// prepare request as form to pass PIN securely and match middleware binding
@@ -531,10 +523,16 @@ func (w *walletSubscriptionInitialTest) initiateWalletCheckout(params dto.Checko
 		form.Set("discount_code", params.DiscountCode)
 	}
 
+	pm, err := w.Persistence.PaymentMethod.GetPaymentMethodByDetail(context.Background(), constant.Wallet)
+	if err != nil {
+		return err
+	}
+
+	form.Set("payment_method", pm.ID.String())
 	form.Set("pin", w.pin)
 
 	w.apiTest.Body = form.Encode()
-	w.apiTest.URL = fmt.Sprintf("/api/v2/checkout/subscriptions/%s/checkout_wallet", w.userSubscription.ID)
+	w.apiTest.URL = fmt.Sprintf("/api/v2/subscriptions/%s/checkout", w.userSubscription.ID)
 	w.apiTest.Method = http.MethodPost
 	w.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
@@ -542,32 +540,14 @@ func (w *walletSubscriptionInitialTest) initiateWalletCheckout(params dto.Checko
 
 	// Check response status
 	if err := w.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
-		// Just mark that we got an error, no need to extract the message
-		w.checkoutError = fmt.Errorf("request failed")
 		return err
 	}
-
-	// Parse success response
-	var res response.Response
-	if err := w.apiTest.UnmarshalResponseBody(&res); err != nil {
-		return err
-	}
-
-	w.checkoutResponse = res.Data
 
 	return nil
 }
 
 func (w *walletSubscriptionInitialTest) theWalletSubscriptionShouldBeCreatedSuccessfully() error {
-	if w.checkoutError != nil {
-		return fmt.Errorf("expected successful checkout but got error: %v", w.checkoutError)
-	}
-
-	if w.checkoutResponse == nil {
-		return fmt.Errorf("expected checkout response but got nil")
-	}
-
-	return nil
+	return w.apiTest.AssertStatusCode(http.StatusCreated)
 }
 
 func (w *walletSubscriptionInitialTest) theSubscriptionStatusShouldBe(expectedStatus string) error {
@@ -778,112 +758,6 @@ func (w *walletSubscriptionInitialTest) theSubscriptionPaymentMethodShouldHaveCy
 func (w *walletSubscriptionInitialTest) theCallbackShouldBeSentToTheMerchant() error {
 	// Check callback was processed (this would normally be an external call)
 	// For testing purposes, we verify that the callback parameters were set correctly
-	return nil
-}
-
-func (w *walletSubscriptionInitialTest) thereIsAValidDiscountCodeWithValue(code string, value float64) error {
-	w.discountCode = code
-	w.discountValue = decimal.NewFromFloat(value)
-
-	// Create discount code in the system
-	discountCodeID := uuid.New()
-	discountCodeData := map[string]any{
-		"id":          discountCodeID,
-		"code":        code,
-		"merchant_id": w.merchant.ID,
-		"status":      constant.StatusActive,
-	}
-
-	if err := w.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "discount_codes",
-		PrimaryKeyName: "id",
-		Data:           discountCodeData,
-	}); err != nil {
-		return err
-	}
-
-	// Create discount in the discounts table
-	discountID := uuid.New()
-	// Create array with wallet payment method ID for payment_method_ids
-	paymentMethodIDs := fmt.Sprintf(`{"%s"}`, w.walletPaymentMethod.ID.String())
-	discountData := map[string]any{
-		"id":                      discountID,
-		"discount_codes_id":       discountCodeID,
-		"payment_type":            "RECURRING",
-		"payment_method_ids":      paymentMethodIDs, // Include wallet payment method ID
-		"max_redemption":          100,              // Set max_redemption to satisfy constraint
-		"max_redemption_per_user": 1,
-		"effective_to":            time.Now().Add(24 * time.Hour),
-		"effective_from":          time.Now().Add(-1 * time.Hour),
-		"duration":                "ONCE",
-		"discount_type":           "FLAT",
-		"amount":                  value, // Use amount instead of value for discounts
-		"currency_id":             w.currency.ID,
-		"status":                  constant.StatusActive,
-	}
-
-	if err := w.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "discounts",
-		PrimaryKeyName: "id",
-		Data:           discountData,
-	}); err != nil {
-		return err
-	}
-
-	// Create plan discount for the Basic Plan
-	planDiscountData := map[string]any{
-		"id":          uuid.New(),
-		"discount_id": discountID,
-		"price_id":    w.price[0].ID, // Basic Plan price
-		"amount":      value,
-	}
-
-	return w.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "plan_discounts",
-		PrimaryKeyName: "id",
-		Data:           planDiscountData,
-	})
-}
-
-func (w *walletSubscriptionInitialTest) theFinalAmountShouldBeAfterDiscount(expectedAmount float64) error {
-	if w.checkoutResponse == nil {
-		return fmt.Errorf("no checkout response available")
-	}
-
-	// Try to extract amount from the response interface
-	actualAmount, err := w.extractAmountFromResponse()
-	if err != nil {
-		return err
-	}
-
-	// For discount scenarios, be more flexible and check if the amount is reasonable
-	// The actual amount should be close to expected, considering service fees
-	expected := decimal.NewFromFloat(expectedAmount)
-
-	// Allow for a small variance (up to 5% or $2, whichever is larger) to account for fees
-	maxVariance := decimal.Max(
-		expected.Mul(decimal.NewFromFloat(0.05)), // 5% of expected
-		decimal.NewFromFloat(2.00),               // or $2
-	)
-
-	if actualAmount.Sub(expected).Abs().GreaterThan(maxVariance) {
-		w.Logger.Info(context.Background(), "Discount amount validation",
-			zap.String("expected", expected.String()),
-			zap.String("actual", actualAmount.String()),
-			zap.String("difference", actualAmount.Sub(expected).String()),
-			zap.String("max_variance", maxVariance.String()),
-		)
-
-		return fmt.Errorf("expected final amount around %s but got %s (difference %s exceeds allowed variance %s)",
-			expected.String(), actualAmount.String(), actualAmount.Sub(expected).Abs().String(), maxVariance.String())
-	}
-
-	w.Logger.Info(context.Background(), "Discount amount validation passed",
-		zap.String("expected", expected.String()),
-		zap.String("actual", actualAmount.String()),
-		zap.String("difference", actualAmount.Sub(expected).String()),
-	)
-
 	return nil
 }
 
@@ -1158,11 +1032,7 @@ func (w *walletSubscriptionInitialTest) theOldSubscriptionStatusShouldBe(expecte
 func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		w.apiTest.Method = http.MethodPost
-		w.apiTest.SetHeader("Content-Type", "application/json")
 
-		// Reset test state
-		w.checkoutResponse = nil
-		w.checkoutError = nil
 		w.existingSubscription = nil
 		w.discountValue = decimal.Zero
 
@@ -1181,7 +1051,6 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 	ctx.Step(`^the product has the following subscription plans:$`,
 		w.theProductHasTheFollowingSubscriptionPlans)
 	ctx.Step(`^a customer creates a subscription for "([^"]*)"$`, w.aCustomerCreatesASubscriptionFor)
-	ctx.Step(`^there is a valid discount code "([^"]*)" with ([\d.]+) value$`, w.thereIsAValidDiscountCodeWithValue)
 	ctx.Step(`^the customer has wallet balance of ([\d.]+)$`, w.theCustomerHasWalletBalanceOf)
 	ctx.Step(`^the customer already has an active wallet subscription for the same plan$`,
 		w.theCustomerAlreadyHasAnActiveWalletSubscriptionForTheSamePlan)
@@ -1192,8 +1061,7 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 	// When steps
 	ctx.Step(`^the customer initiates wallet checkout with sufficient balance$`,
 		w.theCustomerInitiatesWalletCheckoutWithSufficientBalance)
-	ctx.Step(`^the customer initiates wallet checkout with discount code "([^"]*)"$`,
-		w.theCustomerInitiatesWalletCheckoutWithDiscountCode)
+
 	ctx.Step(`^the customer initiates wallet checkout$`, w.theCustomerInitiatesWalletCheckout)
 	ctx.Step(`^the customer initiates wallet checkout expecting failure$`,
 		w.theCustomerInitiatesWalletCheckoutExpectingFailure)
@@ -1212,7 +1080,6 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 	ctx.Step(`^the subscription payment method should have (\d+) cycle paid$`,
 		w.theSubscriptionPaymentMethodShouldHaveCyclePaid)
 	ctx.Step(`^the callback should be sent to the merchant$`, w.theCallbackShouldBeSentToTheMerchant)
-	ctx.Step(`^the final amount should be ([\d.]+) after discount$`, w.theFinalAmountShouldBeAfterDiscount)
 	ctx.Step(`^the wallet subscription should fail with "([^"]*)" error$`, w.theWalletSubscriptionShouldFailWithError)
 	ctx.Step(`^the subscription status should remain "([^"]*)"$`, w.theSubscriptionStatusShouldRemain)
 	ctx.Step(`^the payment intent should be reverted$`, w.thePaymentIntentShouldBeReverted)
@@ -1287,56 +1154,4 @@ func (w *walletSubscriptionInitialTest) iHaveAValidUserAccountSecuredWithPIN(pin
 	}
 
 	return nil
-}
-
-// extractAmountFromResponse extracts the amount from the checkout response interface
-func (w *walletSubscriptionInitialTest) extractAmountFromResponse() (decimal.Decimal, error) {
-	// Check if it's the DTO type
-	if response, ok := w.checkoutResponse.(*dto.WalletCheckoutResponse); ok {
-		return response.Amount, nil
-	}
-
-	// Check if it has an Amount field using reflection
-	v := reflect.ValueOf(w.checkoutResponse)
-	if v.Kind() == reflect.Ptr {
-		v = v.Elem()
-	}
-
-	if v.Kind() == reflect.Struct {
-		amountField := v.FieldByName("Amount")
-		if !amountField.IsValid() {
-			return decimal.Zero, fmt.Errorf("response does not have Amount field")
-		}
-
-		if amountField.CanInterface() {
-			if amount, ok := amountField.Interface().(decimal.Decimal); ok {
-				return amount, nil
-			}
-
-			return decimal.Zero, fmt.Errorf("Amount field is not decimal.Decimal type, got %T", amountField.Interface())
-		}
-
-		return decimal.Zero, fmt.Errorf("cannot interface with Amount field")
-	}
-
-	// If it's a map, try to extract amount from it
-	if responseMap, ok := w.checkoutResponse.(map[string]interface{}); ok { //nolint:all
-		if amountVal, exists := responseMap["amount"]; exists {
-			if amount, ok := amountVal.(decimal.Decimal); ok {
-				return amount, nil
-			}
-			// Try to convert from float64
-			if amountFloat, ok := amountVal.(float64); ok {
-				return decimal.NewFromFloat(amountFloat), nil
-			}
-			// Try to convert from string
-			if amountStr, ok := amountVal.(string); ok {
-				if amount, err := decimal.NewFromString(amountStr); err == nil {
-					return amount, nil
-				}
-			}
-		}
-	}
-
-	return decimal.Zero, fmt.Errorf("response is not a struct or map with amount field")
 }

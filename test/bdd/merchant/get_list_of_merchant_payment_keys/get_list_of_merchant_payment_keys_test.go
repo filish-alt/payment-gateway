@@ -234,8 +234,6 @@ func (g *getListOfMerchantPaymentKeysTest) iShouldReceiveAListOfMerchantPaymentK
 		for _, k := range g.merchantPaymentKeys {
 			err = utils.StructEqual(v, k, []string{
 				"ID",
-				"TokenID",
-				"ClientID",
 				"Status",
 				"PaymentMethodID",
 			})

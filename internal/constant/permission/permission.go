@@ -86,6 +86,7 @@ const (
 	ListPaymentLinks             Permissions = "list-payment-links"
 	UpdatePaymentLink            Permissions = "update-payment-link"
 	GetPaymentLinkStats          Permissions = "get-payment-link-stats"
+	CreateEphemeralQR            Permissions = "create-ephemeral-qr"
 )
 
 func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.RegisterPermission {
@@ -1220,6 +1221,21 @@ func GetPermissions(authDomains state.AuthDomains) map[Permissions][]opa.Registe
 				Statement: opa.Statement{
 					Action:   http.MethodGet,
 					Resource: "payment-gateway:payment-links:stats",
+					Fields:   []string{"*"},
+					Effect:   opa.Allow,
+				},
+				Domains: []string{
+					authDomains.Merchant.ID,
+				},
+			},
+		},
+		CreateEphemeralQR: {
+			{
+				Name:        "Create Ephemeral QR Code",
+				Description: "Allows creating temporary QR codes for payments",
+				Statement: opa.Statement{
+					Action:   http.MethodPost,
+					Resource: "payment-gateway:ephemeral-qr:create",
 					Fields:   []string{"*"},
 					Effect:   opa.Allow,
 				},

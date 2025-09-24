@@ -11,6 +11,7 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
@@ -467,6 +468,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	paymentIntent dto.PaymentIntent,
 	config *state.AirtimeConfig,
 	custom bool,
+	logger logit.Logger,
 ) {
 	// initiate payment with airtime
 	sc := dto.SubscriptionPaymentConfirmation{
@@ -507,7 +509,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithAirtime(
 	if custom {
 		account, _, err := s.accounting.GetAccount(ctx, paymentIntent.MerchantID, "")
 		if err != nil {
-			s.logger.Error(ctx, "failed to get account", zap.Error(err))
+			logger.Error(ctx, "failed to get account", zap.Error(err))
 			return
 		}
 

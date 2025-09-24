@@ -164,7 +164,7 @@ const (
 type TransactionType string
 
 const (
-	Payout                  TransactionType = "PAYOUT"
+	TransactionTypeWithdraw TransactionType = "WITHDRAW"
 	TransactionTypeTransfer TransactionType = "TRANSFER"
 )
 
@@ -318,6 +318,8 @@ const (
 	UserLoginBiometricChallenge       = "user:%s:challenge:%s"             // user:ssoID:challenge:login
 	UserWebAuthnRegistrationSession   = "user:%s:webauthn:register:%s"     // user:ssoID:webauthn:register:deviceID
 	UserWebAuthnAuthenticationSession = "user:%s:webauthn:authenticate:%s" // user:ssoID:webauthn:authenticate:deviceID
+
+	EphemeralQRKeyPrefix = "ephemeral_qr:%v"
 )
 
 type LockType string

@@ -49,9 +49,11 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "/subscriptions/:id/checkout_wallet",
-			Handler: handler.CheckoutSubscriptionForWallet,
-			Domain:  []state.Domain{authDomains.CheckOut},
+			Path:    "/subscriptions/:id/checkout",
+			Handler: handler.CheckoutSubscription,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
 				authMiddleware.AuthenticatePIN(),

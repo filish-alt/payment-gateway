@@ -262,7 +262,7 @@ func (p *createPaymentLinkTest) iFillOutProductBasedPaymentLinkDetails(paymentLi
 		items = append(items, dto.PaymentLinkItemInput{
 			ID:                uuid.New(),
 			ProductID:         matchedProductID,
-			Quantity:          int32(quantity),
+			Quantity:          quantity,
 			CustomerCanAdjust: customerCanAdjust,
 			MinQuantity:       minQuantity,
 			MaxQuantity:       maxQuantity,
@@ -404,6 +404,32 @@ func (p *createPaymentLinkTest) iHaveThePermission(perm string) error {
 	return err
 }
 
+func (p *createPaymentLinkTest) thePaymentLinkCreationShouldFailWithError(expectedError string) error {
+	if err := p.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
+		return err
+	}
+
+	return p.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", expectedError)
+}
+
+func (p *createPaymentLinkTest) thePaymentLinkCreationShouldSucceedAndAllowCustomAmounts() error {
+	if err := p.apiTest.AssertStatusCode(http.StatusCreated); err != nil {
+		return err
+	}
+
+	var response dto.PaymentLink
+
+	if err := p.apiTest.UnmarshalResponseBodyPath("data", &response); err != nil {
+		return err
+	}
+
+	if !response.TotalAmount.Equal(decimal.Zero) {
+		return fmt.Errorf("amount is not zero")
+	}
+
+	return nil
+}
+
 func (p *createPaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := p.PersistDB.TruncateTable(ctx, p.Logger.Named("create payment link test"), []string{
@@ -432,4 +458,8 @@ func (p *createPaymentLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I send a request to create the payment link$`, p.iSendARequestToCreateThePaymentLink)
 	ctx.Step(`^the payment link should be created successfully$`, p.thePaymentLinkShouldBeCreatedSuccessfully)
 	ctx.Step(`^there are a list of registered products:$`, p.thereAreAListOfRegisteredProducts)
+
+	ctx.Step(`^the payment link creation should fail with error "([^"]*)"$`, p.thePaymentLinkCreationShouldFailWithError)
+	ctx.Step(`^the payment link creation should succeed and allow custom amounts$`,
+		p.thePaymentLinkCreationShouldSucceedAndAllowCustomAmounts)
 }
