@@ -95,7 +95,7 @@ func Initiate() {
 	wsManager := foundation.INITNexus(log)
 	//initiate Platform
 	log.Info(context.Background(), "initializing platform")
-	platform := platform.InitPlatform(log, state,
+	platform := platform.InitPlatform(context.Background(), log, state,
 		viper.GetString("public_key"), redisClient, redAsync)
 
 	log.Info(context.Background(), "initialized platform")

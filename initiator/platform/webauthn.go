@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"context"
 	"paymentgateway/internal/constant/state"
 	mockWebAuthn "paymentgateway/mock/platform/webauthn"
 	"paymentgateway/platform"
@@ -11,10 +12,10 @@ import (
 )
 
 // InitWebAuthn creates a real WebAuthn implementation using the go-webauthn library
-func InitWebAuthn(log logit.Logger, config state.BiometricConfig) platform.WebAuthn {
+func InitWebAuthn(ctx context.Context, log logit.Logger, config state.BiometricConfig) platform.WebAuthn {
 	webAuthn, err := realWebAuthn.InitWebAuthn(config)
 	if err != nil {
-		log.Fatal(nil, "Failed to initialize WebAuthn", zap.Error(err))
+		log.Fatal(ctx, "Failed to initialize WebAuthn", zap.Error(err))
 	}
 
 	return webAuthn
