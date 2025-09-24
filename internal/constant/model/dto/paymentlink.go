@@ -270,22 +270,6 @@ type UpdatePaymentLink struct {
 
 func (u UpdatePaymentLink) Validate() error {
 	return validation.ValidateStruct(&u,
-		validation.Field(&u.ExpiresAt,
-			validation.When(!u.ExpiresAt.IsZero(),
-				validation.By(func(value interface{}) error {
-					expiresAt, ok := value.(time.Time)
-					if !ok {
-						return fmt.Errorf("expires_at must be a valid date")
-					}
-
-					if expiresAt.Before(time.Now()) {
-						return fmt.Errorf("expires_at must be in the future")
-					}
-
-					return nil
-				}),
-			),
-		),
 		validation.Field(&u.MaxUsage,
 			validation.When(u.MaxUsage > 0,
 				validation.Min(int64(1)).Error("max_usage must be at least 1"),
