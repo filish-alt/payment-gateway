@@ -258,9 +258,10 @@ func (t *transfer) Confirm(ctx context.Context, param string, mID string) (*dto.
 				"bank_identifier":     request.BankIdentifier,
 
 				// Payment method details
-				"payment_method":      paymentMethod.Name,
-				"payment_method_id":   paymentMethod.ID,
-				"payment_method_logo": paymentMethod.Logo,
+				"payment_method":       paymentMethod.Name,
+				"payment_method_id":    paymentMethod.ID,
+				"payment_method_logo":  paymentMethod.Logo,
+				"payment_method_label": paymentMethod.Label,
 
 				// Financial details
 				"amount":       request.TransferAmount.String(),

@@ -411,6 +411,11 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 			continue
 		}
 
+		if merchantIDStr == "" || merchantIDStr == uuid.Nil.String() {
+			transactions = append(transactions, *v.Transaction)
+			continue
+		}
+
 		merchantID, err := uuid.Parse(merchantIDStr)
 		if err != nil {
 			continue

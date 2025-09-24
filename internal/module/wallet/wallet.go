@@ -53,6 +53,7 @@ type wallet struct {
 	enatBankPlatform         platform.EnatBank
 	telebirrPlatform         platform.Telebirr
 	mpesaPlatform            platform.MPesa
+	awashPlatform            platform.Awash
 }
 
 func Init(logger logit.Logger,
@@ -71,6 +72,7 @@ func Init(logger logit.Logger,
 	enatBankPlatform platform.EnatBank,
 	telebirrPlatform platform.Telebirr,
 	mpesaPlatform platform.MPesa,
+	awashPlatform platform.Awash,
 ) module.Wallet {
 	return &wallet{
 		logger:                   logger,
@@ -89,6 +91,7 @@ func Init(logger logit.Logger,
 		enatBankPlatform:         enatBankPlatform,
 		telebirrPlatform:         telebirrPlatform,
 		mpesaPlatform:            mpesaPlatform,
+		awashPlatform:            awashPlatform,
 	}
 }
 
@@ -1176,6 +1179,10 @@ func (w *wallet) TransferBalance(ctx context.Context,
 		return nil, err
 	}
 
+	if param.Description == "" {
+		param.Description = "Wallet transfer"
+	}
+
 	trn, err := w.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Ledgers: []accounting_client.Ledgers{
 			{
@@ -1236,8 +1243,6 @@ func (w *wallet) TransferBalance(ctx context.Context,
 				"from_wallet_name": fromWallet.Name,
 				"to_wallet_id":     toWallet.ID,
 				"to_wallet_name":   toWallet.Name,
-
-				"transfer_type": "MERCHANT_TO_MERCHANT",
 			},
 		},
 	})

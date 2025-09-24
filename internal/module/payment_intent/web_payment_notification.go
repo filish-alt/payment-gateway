@@ -415,9 +415,10 @@ func (p *paymentIntent) buildTransactionDetails(
 		"merchant_email":         merchant.Email,
 
 		// Payment method details
-		"payment_method_id":   pm.ID,
-		"payment_method_type": pm.Name,
-		"payment_method_logo": pm.Logo,
+		"payment_method_id":    pm.ID,
+		"payment_method_type":  pm.Name,
+		"payment_method_logo":  pm.Logo,
+		"payment_method_label": pm.Label,
 
 		// Financial details
 		"amount":         checkPayment.Amount,

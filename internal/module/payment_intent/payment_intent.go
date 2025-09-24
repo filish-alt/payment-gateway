@@ -49,6 +49,7 @@ type paymentIntent struct {
 	callBack           storage.CallBack
 	httpClient         platform.HTTPClient
 	mpesaParams        state.MPesaConfig
+	awashPlatform      platform.Awash
 	// Biller
 	driver struct {
 		ShortCode   string
@@ -103,6 +104,7 @@ func Init(logger logit.Logger,
 	billSharingPersistence storage.P2P,
 	pgCallBackURL string,
 	portalCheckoutURL string,
+	awashPlatform platform.Awash,
 ) module.PaymentIntent {
 	return &paymentIntent{
 		logger:                   logger,
@@ -137,6 +139,7 @@ func Init(logger logit.Logger,
 		pgCallBackURL:          pgCallBackURL,
 		portalCheckoutURL:      portalCheckoutURL,
 		billSharingPersistence: billSharingPersistence,
+		awashPlatform:          awashPlatform,
 	}
 }
 
@@ -385,6 +388,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 		constant.MPesa:      p.confirmPaymentWithMpesa,
 		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
+		constant.Awash:      p.confirmPaymentWithAwashBank,
 		constant.Wallet:     p.ConfirmPaymentWithWallet,
 	}
 
@@ -524,6 +528,7 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 		constant.MPesa:      p.confirmPaymentWithMpesa,
 		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
+		constant.Awash:      p.confirmPaymentWithAwashBank,
 	}
 
 	providerFn, ok := providerRegistry[paymentMethod.Name]
@@ -1225,9 +1230,10 @@ func (p *paymentIntent) processTopUpCallback(
 		"payer_profile_picture": user.ProfilePicture,
 
 		// Payment method details
-		"payment_method_id":   method.ID,
-		"payment_method_type": method.Name,
-		"payment_method_logo": method.Logo,
+		"payment_method_id":    method.ID,
+		"payment_method_type":  method.Name,
+		"payment_method_logo":  method.Logo,
+		"payment_method_label": method.Label,
 
 		// Financial details
 		"amount":       intent.Amount.String(),

@@ -11,8 +11,8 @@ import (
 	"paymentgateway/platform/asset"
 	"time"
 
+	"dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"github.com/spf13/viper"
-	 "dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	"go.uber.org/zap"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -43,6 +43,8 @@ type State struct {
 	ActivityLog            state.ActivityLogConfig
 	PartnerMerchantConfigs state.PartnerMerchantConfigs
 	AuthConfig             state.AuthConfig
+	AwashConfig            state.AwashConfig
+	BiometricConfig        state.BiometricConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -249,6 +251,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		CBEBirrCashInAccount:   viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_birr_cash_in"),
 		CBEMobileCashInAccount: viper.GetString("service.accounting.chart_of_account.bank.cbe_account.cbe_mobile_cash_in"),
 		MpesaCashInAccount:     viper.GetString("service.accounting.chart_of_account.bank.mpesa_account.in"),
+		AwashCashInAccount:     viper.GetString("service.accounting.chart_of_account.bank.awash_account.in"),
 		MerchantsAccountParentID: viper.GetString(
 			"service.accounting.chart_of_account.merchant_account",
 		),
@@ -453,7 +456,6 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		PinOtpDuration:           viper.GetDuration("auth_config.pin_otp_duration"),
 		IdleTimeout:              viper.GetDuration("auth_config.idle_timeout"),
 		RequirePinAfterIdle:      viper.GetBool("auth_config.require_pin_after_idle"),
-		ChallengeTimeout:         viper.GetDuration("auth_config.challenge_timeout"),
 	}
 	if err := authConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some auth configs",
@@ -465,6 +467,33 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	merchantportalclient.KEY = viper.GetString("merchant_portal.secret_key")
 	merchantportalclient.BranchID = viper.GetString("merchant_portal.branch_id")
 	merchantportalclient.ProductID = viper.GetString("merchant_portal.product_id")
+
+	awashConfig := state.AwashConfig{
+		PaymentInitiateURL: viper.GetString("platforms.banks.awash.payment_initiate_url"),
+		PaymentStatusURL:   viper.GetString("platforms.banks.awash.payment_status_url"),
+		MerchantCode:       viper.GetString("platforms.banks.awash.merchant_code"),
+		MerchantTill:       viper.GetString("platforms.banks.awash.merchant_till"),
+		Password:           viper.GetString("platforms.banks.awash.password"),
+		TimeoutSeconds:     viper.GetInt("platforms.banks.awash.timeout_seconds"),
+		CallbackURL:        viper.GetString("platforms.banks.awash.callback_url"),
+	}
+	if err := awashConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some awash configs",
+			zap.Error(err),
+		)
+	}
+
+	biometricConfig := state.BiometricConfig{
+		RPID:             viper.GetString("biometric_config.rp_id"),
+		RPDisplayName:    viper.GetString("biometric_config.rp_display_name"),
+		RPOrigins:        viper.GetStringSlice("biometric_config.rp_origins"),
+		ChallengeTimeout: viper.GetDuration("biometric_config.challenge_timeout"),
+	}
+	if err := biometricConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some biometric configs",
+			zap.Error(err),
+		)
+	}
 
 	return State{
 		AuthDomains:      authDomains,
@@ -501,6 +530,8 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		},
 		PartnerMerchantConfigs: partnerMerchantConfigs,
 		AuthConfig:             authConfig,
+		AwashConfig:            awashConfig,
+		BiometricConfig:        biometricConfig,
 	}
 }
 

@@ -26,9 +26,10 @@ type Auth interface {
 	ResetPin(c *gin.Context)
 	ConfirmResetPin(c *gin.Context)
 	GetUserSecurityStatus(c *gin.Context)
-	EnrollBiometricDevice(c *gin.Context)
-	GenerateLoginChallenge(c *gin.Context)
-	VerifyBiometricLogin(c *gin.Context)
+	BeginBiometricRegistration(c *gin.Context)
+	FinishBiometricRegistration(c *gin.Context)
+	BeginBiometricAuthentication(c *gin.Context)
+	FinishBiometricAuthentication(c *gin.Context)
 }
 type MPesa interface {
 }
@@ -142,6 +143,7 @@ type PaymentIntent interface {
 	GetSplitDashboard(c *gin.Context)
 	CallBack(c *gin.Context)
 	Deposit(c *gin.Context)
+	AwashbankCallBackNotification(c *gin.Context)
 }
 
 type Asset interface {

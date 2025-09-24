@@ -71,14 +71,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/auth/biometric/challenge": {
+        "/auth/biometric/authenticate/finish": {
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "This endpoint generates a biometric challenge for login, based on the user's device and identity.",
+                "description": "This endpoint completes WebAuthn assertion verification for biometric authentication",
                 "consumes": [
                     "application/json"
                 ],
@@ -88,167 +88,22 @@ const docTemplate = `{
                 "tags": [
                     "auth"
                 ],
-                "summary": "Generate Biometric Login Challenge",
+                "summary": "Finish Biometric Authentication",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Unique identifier for the client device",
-                        "name": "X-Device-Fingerprint",
-                        "in": "header",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.BiometricChallenge"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/auth/biometric/enroll": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "This endpoint registers a new biometric device by storing its public key and name",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "Enroll Biometric Device",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Unique identifier for the client device",
+                        "description": "Unique identifier",
                         "name": "X-Device-Fingerprint",
                         "in": "header",
                         "required": true
                     },
                     {
-                        "description": "Enroll Biometric Request",
+                        "description": "login completion request",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.EnrollBiometricRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "enrolled",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/dto.BiometricDevice"
-                                        },
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal server error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/auth/biometric/verify": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "This endpoint verifies a biometric login request using a signed challenge and enrolled device",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "Verify Biometric Login",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Unique identifier for the client device",
-                        "name": "X-Device-Fingerprint",
-                        "in": "header",
-                        "required": true
-                    },
-                    {
-                        "description": "Verify Biometric Request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.VerifyBiometricRequest"
+                            "$ref": "#/definitions/dto.FinishBiometricAuthentication"
                         }
                     }
                 ],
@@ -285,7 +140,220 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Forbidden or biometric verification failed",
+                        "description": "Forbidden or login failed",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/biometric/login/begin": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint initiates WebAuthn assertion for biometric authentication",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Begin Biometric Authentication",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique identifier",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Authentication options created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/biometric/register/begin": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint initiates WebAuthn credential registration for biometric authentication",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Begin Biometric Registration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique identifier",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Registration options created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/biometric/register/finish": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "This endpoint completes WebAuthn credential registration using the credential creation response",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Finish Biometric Registration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Unique identifier",
+                        "name": "X-Device-Fingerprint",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Registration completion request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.FinishBiometricRegistration"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "enroll completed",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.BiometricDevice"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorResponse"
                         }
@@ -12543,6 +12611,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/payment-intents/awashbank/confirm": {
+            "post": {
+                "description": "Awash bank callback notification",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Awash bank callback notification",
+                "parameters": [
+                    {
+                        "description": "web confirmation details",
+                        "name": "awashbank_web_confirmation",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/awash.CallbackPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/doc.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/payment-intents/enatbank/confirm": {
             "post": {
                 "description": "Enat bank callback notification",
@@ -16306,6 +16432,38 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "awash.CallbackPayload": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "dateApproved": {
+                    "type": "string"
+                },
+                "dateRequested": {
+                    "type": "string"
+                },
+                "externalReference": {
+                    "type": "string"
+                },
+                "payerPhone": {
+                    "type": "string"
+                },
+                "returnCode": {
+                    "type": "integer"
+                },
+                "returnMessage": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "transactionId": {
+                    "type": "string"
+                }
+            }
+        },
         "cbemobile.CBEMobilePaymentRequest": {
             "type": "object",
             "properties": {
@@ -16672,7 +16830,8 @@ const docTemplate = `{
                 "ETSWITCH",
                 "AIRTIME",
                 "CBE_MOBILE",
-                "WALLET"
+                "WALLET",
+                "AWASH"
             ],
             "x-enum-varnames": [
                 "Telebirr",
@@ -16683,7 +16842,8 @@ const docTemplate = `{
                 "EtSwitch",
                 "Airtime",
                 "CBEMobile",
-                "Wallet"
+                "Wallet",
+                "Awash"
             ]
         },
         "constant.PaymentType": {
@@ -17351,30 +17511,31 @@ const docTemplate = `{
                 "BillShareTypeCustom"
             ]
         },
-        "dto.BiometricChallenge": {
-            "type": "object",
-            "properties": {
-                "challenge": {
-                    "type": "string"
-                },
-                "challenge_expires_at": {
-                    "type": "string"
-                },
-                "client_info": {
-                    "$ref": "#/definitions/dto.ClientInfo"
-                },
-                "created_at": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.BiometricDevice": {
             "type": "object",
             "properties": {
+                "aaguid": {
+                    "type": "string"
+                },
+                "attestation_type": {
+                    "type": "string"
+                },
+                "backup_eligible": {
+                    "type": "boolean"
+                },
+                "backup_state": {
+                    "type": "boolean"
+                },
                 "biometric_set_at": {
                     "type": "string"
                 },
                 "created_at": {
+                    "type": "string"
+                },
+                "credential_created_at": {
+                    "type": "string"
+                },
+                "credential_id": {
                     "type": "string"
                 },
                 "device_id": {
@@ -17389,14 +17550,23 @@ const docTemplate = `{
                 "public_key": {
                     "type": "string"
                 },
+                "sign_count": {
+                    "type": "integer"
+                },
                 "status": {
                     "$ref": "#/definitions/constant.Status"
                 },
                 "updated_at": {
                     "type": "string"
                 },
+                "user_present": {
+                    "type": "boolean"
+                },
                 "user_sso_id": {
                     "type": "string"
+                },
+                "user_verified": {
+                    "type": "boolean"
                 }
             }
         },
@@ -18752,17 +18922,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.EnrollBiometricRequest": {
-            "type": "object",
-            "properties": {
-                "device_name": {
-                    "type": "string"
-                },
-                "public_key": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.EphemeralQRCode": {
             "type": "object",
             "properties": {
@@ -18885,6 +19044,12 @@ const docTemplate = `{
                     "example": "Product no longer needed"
                 }
             }
+        },
+        "dto.FinishBiometricAuthentication": {
+            "type": "object"
+        },
+        "dto.FinishBiometricRegistration": {
+            "type": "object"
         },
         "dto.GetActiveSubscribersMetricsResponse": {
             "type": "object",
@@ -21961,17 +22126,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "phone_number": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.VerifyBiometricRequest": {
-            "type": "object",
-            "properties": {
-                "challenge": {
-                    "type": "string"
-                },
-                "signature": {
                     "type": "string"
                 }
             }

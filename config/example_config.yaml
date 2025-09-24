@@ -96,6 +96,8 @@ service:
           in: "1000-7428e9d2-3025-45c8-a0a4-c35449000314"
         etswitch_account:
           in: "1000-988ffb66-c2b5-481e-b10f-7a3560761093"
+        awash_account:
+          in: "1000-f73377b4-9f55-43bd-b8dc-bc49cf35e169"
       # Equity Accounts
       retained_earnings_account: "3000-0a77e575-d083-4e99-9bfd-5d554f8b5332"
 
@@ -244,6 +246,14 @@ platforms:
       update_recurring_path: /epg/rest/updateRecurrent.do
       get_recurrent_report_path: /epg/rest/getRecurrentReport.do
       recurrence_type: MANUAL
+    awash:
+      payment_initiate_url: https://awashbank.com
+      payment_status_url: https://awashbank.com/debit/status
+      merchant_code: 0455
+      merchant_till: TILL001122
+      password: ridepass
+      timeout_seconds: 120
+      callback_url: http://196.188.1.113:8000/v2/payment-intents/awashbank/confirm 
   airtime:
     sp_id: rideuser
     sp_password: sp_password
@@ -341,3 +351,10 @@ merchant_portal:
   secret_key: 452db4e1-252d-43ba-80e0-bc4a6766a5d6
   merchant_portal_url: http://172.16.3.8:8181
   checkout_url: https://api.a2p.et:3331/checkout/
+biometric_config:
+  rp_id: "localhost"
+  rp_display_name: "Payment Gateway"
+  rp_origins:
+    - "https://localhost:3000"
+    - "https://localhost:8080"
+  challenge_timeout: 5m  

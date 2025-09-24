@@ -68,9 +68,10 @@ func (p *paymentIntent) processP2PCallback(
 		"payer_profile_picture": payerUser.ProfilePicture,
 
 		// Payment method details
-		"payment_method_id":   method.ID,
-		"payment_method_type": method.Name,
-		"payment_method_logo": method.Logo,
+		"payment_method_id":    method.ID,
+		"payment_method_type":  method.Name,
+		"payment_method_logo":  method.Logo,
+		"payment_method_label": method.Label,
 
 		// Financial details
 		"amount":       intent.Amount.String(),

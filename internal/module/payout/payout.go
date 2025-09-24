@@ -168,9 +168,10 @@ func (p *payOut) Payout(ctx context.Context) {
 					"merchant_logo":          acc.Merchant.Logo,
 
 					// Payment method details
-					"payment_method":      pm.Name,
-					"payment_method_id":   pm.ID,
-					"payment_method_logo": pm.Logo,
+					"payment_method":       pm.Name,
+					"payment_method_id":    pm.ID,
+					"payment_method_logo":  pm.Logo,
+					"payment_method_label": pm.Label,
 
 					// Financial details
 					"amount":       payout.Amount.String(),

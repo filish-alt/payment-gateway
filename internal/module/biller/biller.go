@@ -530,9 +530,10 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 					"merchant_logo":          merchant.Logo,
 
 					// Payment method details
-					"payment_method_id":   pm.ID,
-					"payment_method_type": pm.Name,
-					"payment_method_logo": pm.Logo,
+					"payment_method_id":    pm.ID,
+					"payment_method_type":  pm.Name,
+					"payment_method_logo":  pm.Logo,
+					"payment_method_label": pm.Label,
 
 					// Financial details
 					"amount":         checkPayment.Amount.String(),
