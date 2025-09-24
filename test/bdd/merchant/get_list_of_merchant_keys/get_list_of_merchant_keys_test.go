@@ -198,8 +198,6 @@ func (g *getListOfMerchantKeysTest) iShouldReceiveAListOfMerchantKeys() error {
 		for _, k := range g.merchantKeys {
 			err = utils.StructEqual(v, k, []string{
 				"ID",
-				"TokenID",
-				"WebhookSecret",
 				"Status",
 			})
 			if err == nil {
