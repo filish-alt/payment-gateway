@@ -37,21 +37,43 @@ func Init(persistenceQueries persistencedb.PersistenceDB,
 
 func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid.UUID,
 	param dto.CreatePaymentLink) (*dto.PaymentLink, error) {
-	link, err := s.persistenceQueries.CreatePaymentLink(ctx, db.CreatePaymentLinkParams{
-		MerchantID:     mID,
-		Code:           param.Code,
-		Title:          param.Title,
-		Description:    sqlcustom.StringOrNull(param.Description),
-		CurrencyID:     param.CurrencyID,
-		CustomerPhone:  sqlcustom.StringOrNull(param.CustomerPhone),
-		CustomerName:   sqlcustom.StringOrNull(param.CustomerName),
-		CustomerEmail:  sqlcustom.StringOrNull(param.CustomerEmail),
-		LinkUrl:        param.LinkURL,
-		ExpiresAt:      sqlcustom.TimeOrNullpntr(param.ExpiresAt),
-		MaxUsage:       sqlcustom.Int64OrNull(param.MaxUsage),
-		IsProductBased: db.StatusBool(param.IsProductBased),
-		TotalAmount:    sqlcustom.DecimalOrNull(param.TotalAmount),
-		WalletID:       sqlcustom.UUIDOrNull(param.WalletID),
+	tx, err := s.persistenceQueries.Pool.Begin(ctx)
+	if err != nil {
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				s.logger.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+
+			panic(p) // re-throw panic after Rollback
+		} else if err != nil {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				s.logger.Error(ctx, "error rolling back transaction", zap.Error(rbErr))
+			}
+		}
+	}()
+
+	tQ := s.persistenceQueries.WithTx(tx)
+
+	link, err := tQ.CreatePaymentLink(ctx, db.CreatePaymentLinkParams{
+		MerchantID:        mID,
+		Code:              param.Code,
+		Title:             param.Title,
+		Description:       sqlcustom.StringOrNull(param.Description),
+		CurrencyID:        param.CurrencyID,
+		CustomerPhone:     sqlcustom.StringOrNull(param.CustomerPhone),
+		CustomerName:      sqlcustom.StringOrNull(param.CustomerName),
+		CustomerEmail:     sqlcustom.StringOrNull(param.CustomerEmail),
+		LinkUrl:           param.LinkURL,
+		ExpiresAt:         sqlcustom.TimeOrNullpntr(param.ExpiresAt),
+		MaxUsage:          sqlcustom.Int64OrNull(param.MaxUsage),
+		IsProductBased:    db.StatusBool(param.IsProductBased),
+		TotalAmount:       sqlcustom.DecimalOrNull(param.TotalAmount),
+		WalletID:          sqlcustom.UUIDOrNull(param.WalletID),
+		PaymentMethodList: param.PaymentMethodList,
 	})
 	if err != nil {
 		err := errors.ErrUnableToCreate.Wrap(err, "error creating the payment link")
@@ -60,14 +82,12 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 
 		return nil, err
 	}
-	// Handle optional products
-	items := make([]dto.PaymentLinkItemInput, 0, len(param.Items))
 
 	for _, item := range param.Items {
-		err := s.persistenceQueries.AddProductToPaymentLink(ctx, db.AddProductToPaymentLinkParams{
+		err := tQ.AddProductToPaymentLink(ctx, db.AddProductToPaymentLinkParams{
 			PaymentLinkID:         link.ID,
 			ProductID:             item.ProductID,
-			MerchantQuantity:      item.Quantity,
+			MerchantQuantity:      int32(item.Quantity), //nolint:gosec
 			AllowCustomerQuantity: item.CustomerCanAdjust,
 			MinQuantity:           sqlcustom.Int64OrNull(item.MinQuantity),
 			MaxQuantity:           sqlcustom.Int64OrNull(item.MaxQuantity),
@@ -78,14 +98,11 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 
 			return nil, err
 		}
+	}
 
-		items = append(items, dto.PaymentLinkItemInput{
-			ProductID:         item.ProductID,
-			Quantity:          item.Quantity,
-			CustomerCanAdjust: item.CustomerCanAdjust,
-			MinQuantity:       item.MinQuantity,
-			MaxQuantity:       item.MaxQuantity,
-		})
+	if err = tx.Commit(ctx); err != nil {
+		s.logger.Error(ctx, "error adding the product to the payment link")
+		return nil, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
 	}
 
 	return &dto.PaymentLink{
@@ -106,7 +123,6 @@ func (s *paymentLinkPersistence) CreatePaymentLink(ctx context.Context, mID uuid
 		UpdatedAt:         link.UpdatedAt,
 		ExpiresAt:         &link.ExpiresAt.Time,
 		MaxUsage:          link.MaxUsage.Int64,
-		Items:             items,
 		IsProductBased:    constant.StatusBool(link.IsProductBased),
 	}, nil
 }
@@ -136,6 +152,18 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		return nil, err
 	}
 
+	// Parse products from JSON aggregation - no more N+1 queries!
+	products := []dto.PaymentLinkProduct{}
+	if row.Products.Bytes != nil {
+		if err := json.Unmarshal(row.Products.Bytes, &products); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal products fields")
+			p.logger.Error(ctx, "unable to unmarshal products fields",
+				zap.Error(err), zap.String("products", string(row.Products.Bytes)))
+
+			return nil, err
+		}
+	}
+
 	merchant := dto.Merchant{}
 	if row.Merchant.Bytes != nil {
 		if err := json.Unmarshal(row.Merchant.Bytes, &merchant); err != nil {
@@ -172,26 +200,6 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		}
 	}
 
-	productRows, err := p.persistenceQueries.GetProductsForPaymentLink(ctx, id)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err, "failed to get products for payment link")
-		p.logger.Error(ctx, "failed to fetch linked products",
-			zap.Error(err), zap.String("payment-link-id", id.String()))
-
-		return nil, err
-	}
-
-	items := make([]dto.PaymentLinkItemInput, 0, len(productRows))
-	for _, prod := range productRows {
-		items = append(items, dto.PaymentLinkItemInput{
-			ProductID:         prod.ID,
-			Quantity:          prod.MerchantQuantity,
-			CustomerCanAdjust: prod.AllowCustomerQuantity,
-			MinQuantity:       prod.MinQuantity.Int64,
-			MaxQuantity:       prod.MaxQuantity.Int64,
-		})
-	}
-
 	paymentLink := &dto.PaymentLink{
 		ID:                row.ID,
 		MerchantID:        row.MerchantID,
@@ -211,9 +219,10 @@ func (p *paymentLinkPersistence) GetPaymentLinkByID(
 		UpdatedAt:         row.UpdatedAt,
 		Merchant:          merchant,
 		Wallet:            wallet,
-		Items:             items,
+		Products:          products,
 		MaxUsage:          row.MaxUsage.Int64,
 		IsProductBased:    constant.StatusBool(row.IsProductBased),
+		Currency:          currency,
 	}
 
 	return paymentLink, nil
@@ -240,24 +249,16 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 		return nil, err
 	}
 
-	productRows, err := p.persistenceQueries.GetProductsForPaymentLink(ctx, row.ID)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err, "failed to get products for payment link")
-		p.logger.Error(ctx, "failed to fetch linked products",
-			zap.Error(err), zap.String("payment-link-id", row.ID.String()))
+	// Parse products from JSON aggregation - no more N+1 queries!
+	products := []dto.PaymentLinkProduct{}
+	if row.Products.Bytes != nil {
+		if err := json.Unmarshal(row.Products.Bytes, &products); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal products fields")
+			p.logger.Error(ctx, "unable to unmarshal products fields",
+				zap.Error(err), zap.String("products", string(row.Products.Bytes)))
 
-		return nil, err
-	}
-
-	items := make([]dto.PaymentLinkItemInput, 0, len(productRows))
-	for _, prod := range productRows {
-		items = append(items, dto.PaymentLinkItemInput{
-			ProductID:         prod.ID,
-			Quantity:          prod.MerchantQuantity,
-			CustomerCanAdjust: prod.AllowCustomerQuantity,
-			MinQuantity:       prod.MinQuantity.Int64,
-			MaxQuantity:       prod.MaxQuantity.Int64,
-		})
+			return nil, err
+		}
 	}
 
 	wallet := dto.Wallet{}
@@ -311,13 +312,14 @@ func (p *paymentLinkPersistence) GetPaymentLinkByShortCode(
 		ExpiresAt:         &row.ExpiresAt.Time,
 		Status:            constant.Status(row.Status),
 		PaymentMethodList: row.PaymentMethodList,
-		Items:             items,
+		Products:          products,
 		Wallet:            wallet,
 		Merchant:          merchant,
 		CreatedAt:         row.CreatedAt.Time,
 		UpdatedAt:         row.UpdatedAt,
 		MaxUsage:          row.MaxUsage.Int64,
 		IsProductBased:    constant.StatusBool(row.IsProductBased),
+		Currency:          currency,
 	}
 
 	return paymentLink, nil
@@ -337,24 +339,16 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 	paymentLinks := make([]dto.PaymentLink, len(rows))
 
 	for i, row := range rows {
-		productRows, err := p.persistenceQueries.GetProductsForPaymentLink(ctx, row.ID)
-		if err != nil {
-			err = errors.ErrUnableToGet.Wrap(err, "failed to get products for payment link")
-			p.logger.Error(ctx, "failed to fetch linked products",
-				zap.Error(err), zap.String("payment-link-id", row.ID.String()))
+		// Parse products from JSON aggregation - no more N+1 queries!
+		products := []dto.PaymentLinkProduct{}
+		if row.Products.Bytes != nil {
+			if err := json.Unmarshal(row.Products.Bytes, &products); err != nil {
+				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal products fields")
+				p.logger.Error(ctx, "unable to unmarshal products fields",
+					zap.Error(err), zap.String("products", string(row.Products.Bytes)))
 
-			return nil, nil, err
-		}
-
-		items := make([]dto.PaymentLinkItemInput, 0, len(productRows))
-		for _, prod := range productRows {
-			items = append(items, dto.PaymentLinkItemInput{
-				ProductID:         prod.ID,
-				Quantity:          prod.MerchantQuantity,
-				CustomerCanAdjust: prod.AllowCustomerQuantity,
-				MinQuantity:       prod.MinQuantity.Int64,
-				MaxQuantity:       prod.MaxQuantity.Int64,
-			})
+				return nil, nil, err
+			}
 		}
 
 		wallet := dto.Wallet{}
@@ -412,9 +406,10 @@ func (p *paymentLinkPersistence) GetPaymentLinksByMerchant(ctx context.Context,
 			UpdatedAt:         row.UpdatedAt,
 			Wallet:            wallet,
 			Merchant:          merchant,
-			Items:             items,
+			Products:          products,
 			MaxUsage:          row.MaxUsage.Int64,
 			IsProductBased:    row.IsProductBased,
+			Currency:          currency,
 		}
 	}
 
@@ -431,35 +426,17 @@ func (p *paymentLinkPersistence) UpdatePaymentLink(
 		Title:       sqlcustom.StringOrNull(params.Title),
 		Description: sqlcustom.StringOrNull(params.Description),
 		Status:      db.NullStatus{Status: db.Status(params.Status), Valid: params.Status != constant.Status("")},
-		ExpiresAt:   sqlcustom.TimeOrNull(params.ExpiresAt),
+		ExpiresAt:   sqlcustom.TimeOrNullpntr(params.ExpiresAt),
 		MerchantID:  merchanID,
 		MaxUsage:    sqlcustom.Int64OrNull(params.MaxUsage),
 	}
 
 	if _, err := p.persistenceQueries.UpdatePaymentLink(ctx, updateParams); err != nil {
 		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment link")
-		p.logger.Error(ctx, "unable to update payment link", zap.Error(err))
+		p.logger.Error(ctx, "unable to update payment link",
+			zap.Error(err), zap.String("payment_link_id", id.String()))
 
 		return nil, err
-	}
-
-	for _, product := range params.Items {
-		_, err := p.persistenceQueries.UpdatePaymentLinkProducts(ctx, db.UpdatePaymentLinkProductsParams{
-			ID:                    product.ID,
-			MerchantQuantity:      sqlcustom.Int32OrNull(product.Quantity),
-			AllowCustomerQuantity: sqlcustom.BoolOrNull(product.CustomerCanAdjust),
-			MinQuantity:           sqlcustom.Int64OrNull(product.MinQuantity),
-			MaxQuantity:           sqlcustom.Int64OrNull(product.MaxQuantity),
-			ProductID:             sqlcustom.UUIDOrNull(product.ProductID),
-			PaymentLinkID:         id,
-		})
-		if err != nil {
-			err = errors.ErrUnableToUpdate.Wrap(err, "unable to update payment link product")
-			p.logger.Error(ctx, "unable to update payment link product",
-				zap.Error(err), zap.Any("product", product))
-
-			return nil, err
-		}
 	}
 
 	return p.GetPaymentLinkByID(ctx, id, merchanID)

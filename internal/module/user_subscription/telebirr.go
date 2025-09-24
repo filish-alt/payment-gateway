@@ -442,6 +442,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 	paymentIntent dto.PaymentIntent,
 	subscription dto.UserSubscription,
 	providerConfig *state.TLConfig,
+	logger logit.Logger,
 ) {
 	mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		paymentIntent.UserSubscriptionMethodID)
@@ -478,7 +479,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 				log.Error(ctx, "unsuccessful update of payment intent")
 			}
 		},
-	}, s.logger)
+	}, logger)
 }
 
 func (s *userSubscription) telebirrCancelUserSubscription(

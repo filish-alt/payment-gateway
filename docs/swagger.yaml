@@ -246,14 +246,6 @@ definitions:
     - MethodPost
     - MethodPut
     - MethodPatch
-  constant.PaymentPlatform:
-    enum:
-    - WEB
-    - SDK
-    type: string
-    x-enum-varnames:
-    - PaymentPlatformWEB
-    - PaymentPlatformSDK
   constant.PaymentProvider:
     enum:
     - TELEBIRR
@@ -902,22 +894,6 @@ definitions:
       payment_method:
         description: Unique identifier for the selected payment method.
         example: 550e8400-e29b-41d4-a716-446655440001
-        format: uuid
-        type: string
-      payment_platform:
-        allOf:
-        - $ref: '#/definitions/constant.PaymentPlatform'
-        description: |-
-          Payment platform for the subscription checkout.
-          * SDK
-          * WEB
-        example: WEB
-    type: object
-  dto.CheckoutSubscriptionForWallet:
-    properties:
-      discount_code:
-        description: DiscountCode a code to apply discount
-        example: seifu@2fcapital
         type: string
     type: object
   dto.ClientInfo:
@@ -987,24 +963,7 @@ definitions:
         example: "123456"
         type: string
       payment_method:
-        description: Unique identifier for the selected payment method.
         example: 550e8400-e29b-41d4-a716-446655440001
-        format: uuid
-        type: string
-      payment_platform:
-        allOf:
-        - $ref: '#/definitions/constant.PaymentPlatform'
-        description: |-
-          Payment platform for the subscription checkout.
-          * SDK
-          * WEB
-        example: WEB
-    type: object
-  dto.ConfirmPaymentIntentForWallet:
-    properties:
-      discount_code:
-        description: DiscountCode a code to apply discount
-        example: seifu@2fcapital
         type: string
     type: object
   dto.ConfirmResetPinRequest:
@@ -1132,6 +1091,30 @@ definitions:
           $ref: '#/definitions/dto.PriceAmount'
         type: array
     type: object
+  dto.CreateEphemeralQRRequest:
+    properties:
+      amount:
+        description: |-
+          Amount is optional - if provided, QR code has fixed amount
+          If nil/omitted, customer can enter any amount
+        type: number
+      description:
+        description: Description for the payment (optional)
+        type: string
+      payment_channels:
+        description: PaymentChannels to allow for this QR code (optional - uses wallet's
+          channels if not specified)
+        items:
+          type: string
+        type: array
+      size:
+        description: 'Size of the QR code image (optional, default: 256)'
+        type: integer
+      wallet_id:
+        description: WalletID to receive payments (optional - uses primary wallet
+          if not specified)
+        type: string
+    type: object
   dto.CreateMoneyRequest:
     properties:
       amount:
@@ -1199,42 +1182,53 @@ definitions:
   dto.CreatePaymentLinkInput:
     properties:
       call_back_url:
-        description: CallBackURL URL for payment notifications
+        description: CallBackURL is the URL for payment notifications (optional)
         type: string
       currency_id:
+        description: CurrencyID specifies the currency for payments (optional)
         type: string
       customer_email:
-        description: Pre-bound customer email (optional)
+        description: CustomerEmail allows pre-binding a customer email (optional)
         type: string
       customer_name:
-        description: Pre-bound customer name (optional)
+        description: CustomerName allows pre-binding a customer name (optional)
         type: string
       customer_phone:
-        description: Pre-bind customer phone number (optional)
+        description: CustomerPhone allows pre-binding a customer phone number (optional)
         type: string
       description:
+        description: Description provides additional details about the payment link
+          (optional)
         type: string
       expires_at:
+        description: ExpiresAt defines when this payment link expires (required)
         type: string
       items:
+        description: Items contains products to be included in the payment link (required)
         items:
           $ref: '#/definitions/dto.PaymentLinkItemInput'
         type: array
       max_usage:
+        description: MaxUsage limits how many times this link can be used - 0 means
+          unlimited (required)
         type: integer
       payment_method_list:
+        description: PaymentMethodList restricts which payment methods are allowed
+          (optional)
         items:
           type: string
         type: array
       return_url:
-        description: Return URL after payment completion
+        description: ReturnURL is the URL to redirect after payment completion (optional)
         type: string
       title:
+        description: Title is the display name for the payment link (required)
         type: string
       total_amount:
+        description: TotalAmount is the total amount for this payment link (required)
         type: number
       wallet_id:
-        description: Wallet ID for the payment
+        description: WalletID specifies which wallet should receive payments (optional)
         type: string
     type: object
   dto.CreatePaymentProvider:
@@ -1890,6 +1884,84 @@ definitions:
       public_key:
         type: string
     type: object
+  dto.EphemeralQRCode:
+    properties:
+      amount:
+        description: Amount is the optional fixed amount (nil for customer-entered
+          amounts)
+        type: number
+      description:
+        description: Description for the payment
+        type: string
+      id:
+        description: ID is a unique identifier for this temporary QR code
+        type: string
+      image_data:
+        description: ImageData contains the base64-encoded QR code image
+        type: string
+      is_used:
+        description: IsUsed indicates if this QR code has been used for payment
+        type: boolean
+      merchant_id:
+        description: MerchantID is the ID of the merchant generating this QR code
+        type: string
+      payment_channels:
+        description: PaymentChannels available for this QR code
+        items:
+          $ref: '#/definitions/dto.PaymentMethod'
+        type: array
+      wallet_id:
+        description: WalletID is the wallet that will receive payments
+        type: string
+    type: object
+  dto.EphemeralQRPaymentRequest:
+    properties:
+      amount:
+        description: Amount for dynamic QR codes (required if QR doesn't have fixed
+          amount)
+        type: number
+      email:
+        description: Email of the customer (optional)
+        type: string
+      full_name:
+        description: FullName of the customer (optional)
+        type: string
+      payment_method_id:
+        description: PaymentMethodID to use for the payment (optional - customer can
+          choose)
+        type: string
+      phone_number:
+        description: PhoneNumber of the customer making the payment
+        type: string
+      qr_code_id:
+        description: QRCodeID is the ID of the ephemeral QR code
+        type: string
+      return_url:
+        type: string
+    type: object
+  dto.EphemeralQRScanResponse:
+    properties:
+      is_fixed_amount:
+        description: IsFixedAmount indicates if this QR has a fixed amount
+        type: boolean
+      merchant:
+        allOf:
+        - $ref: '#/definitions/dto.Merchant'
+        description: Merchant information
+      payment_methods:
+        description: PaymentMethods available for this QR code
+        items:
+          $ref: '#/definitions/dto.PaymentMethod'
+        type: array
+      qr_code:
+        allOf:
+        - $ref: '#/definitions/dto.EphemeralQRCode'
+        description: QRCode information
+      required_amount:
+        description: RequiredAmount is the amount if fixed, otherwise customer can
+          enter any amount
+        type: number
+    type: object
   dto.FeedBack:
     properties:
       feedback:
@@ -2476,97 +2548,318 @@ definitions:
   dto.PaymentLink:
     properties:
       code:
-        description: code for the link (for easier sharing)
+        description: Code is a short code for the link (for easier sharing)
         type: string
       created_at:
+        description: CreatedAt indicates when this payment link was created
         example: "2023-09-11T14:30:00Z"
         format: date-time
         type: string
+      currency:
+        allOf:
+        - $ref: '#/definitions/dto.Currency'
+        description: Currency contains the full currency information (populated from
+          joins)
       currency_id:
+        description: CurrencyID specifies the currency for payments made through this
+          link
         type: string
       customer_email:
-        description: Pre-bound customer email (optional)
+        description: CustomerEmail is a pre-bound customer email (optional)
         type: string
       customer_name:
-        description: Pre-bound customer name (optional)
+        description: CustomerName is a pre-bound customer name (optional)
         type: string
       customer_phone:
-        description: Pre-bound customer phone number (optional)
+        description: CustomerPhone is a pre-bound customer phone number (optional)
         type: string
       description:
+        description: Description provides additional details about the payment link
+          purpose
         type: string
       expires_at:
+        description: ExpiresAt defines when this payment link expires and becomes
+          inactive
         type: string
       id:
+        description: ID is the unique identifier for the payment link
         type: string
       is_product_based:
-        $ref: '#/definitions/constant.StatusBool'
-      items:
-        items:
-          $ref: '#/definitions/dto.PaymentLinkItemInput'
-        type: array
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: IsProductBased indicates if this link is for specific products
+          or a fixed amount
       link_url:
+        description: LinkURL is the full URL where customers can access this payment
+          link
         type: string
       max_usage:
+        description: MaxUsage limits how many times this payment link can be used
+          (0 = unlimited)
         type: integer
       merchant:
-        $ref: '#/definitions/dto.Merchant'
+        allOf:
+        - $ref: '#/definitions/dto.Merchant'
+        description: Merchant contains the full merchant information (populated from
+          joins)
       merchant_id:
+        description: MerchantID identifies the merchant who owns this payment link
         type: string
       payment_method_list:
+        description: PaymentMethodList specifies which payment methods are allowed
+          for this link
         items:
           type: string
         type: array
+      products:
+        description: Products contains comprehensive product details with prices (used
+          for responses)
+        items:
+          $ref: '#/definitions/dto.PaymentLinkProduct'
+        type: array
+      qr_code:
+        allOf:
+        - $ref: '#/definitions/dto.PaymentLinkQRCode'
+        description: QRCode contains QR code data for this payment link (generated
+          on-demand)
       status:
-        $ref: '#/definitions/constant.Status'
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status indicates if the payment link is active, inactive, etc.
       title:
+        description: Title is the display name for the payment link
         type: string
       total_amount:
+        description: TotalAmount is the fixed amount for non-product-based links
         type: number
       updated_at:
+        description: UpdatedAt indicates when this payment link was last modified
         example: "2023-09-12T10:15:00Z"
         format: date-time
         type: string
       wallet:
-        $ref: '#/definitions/dto.Wallet'
+        allOf:
+        - $ref: '#/definitions/dto.Wallet'
+        description: Wallet specifies the wallet to receive payments (optional)
     type: object
   dto.PaymentLinkCheckout:
     properties:
+      amount:
+        description: Amount is the payment amount for fixed-amount payment links
+        type: number
       customer_email:
+        description: CustomerEmail is the customer's email address (optional)
         example: john@example.com
         type: string
       customer_name:
+        description: CustomerName is the customer's full name (optional)
         example: John Doe
         type: string
       customer_phone:
+        description: CustomerPhone is the customer's phone number for payment processing
         example: "+251912345678"
         type: string
+      return_url:
+        type: string
+      selected_items:
+        description: SelectedItems contains customer product selections for product-based
+          payment links
+        items:
+          $ref: '#/definitions/dto.PaymentLinkSelectedItem'
+        type: array
     type: object
   dto.PaymentLinkDetail:
     properties:
       allowed_payment_methods:
+        description: AllowedPaymentMethods lists all payment methods available for
+          this payment link
         items:
           $ref: '#/definitions/dto.PaymentMethod'
         type: array
       payment_link:
-        $ref: '#/definitions/dto.PaymentLink'
+        allOf:
+        - $ref: '#/definitions/dto.PaymentLink'
+        description: PaymentLink contains the core payment link information
     type: object
   dto.PaymentLinkItemInput:
     properties:
       customer_can_adjust:
+        description: CustomerCanAdjust indicates if customers can modify the quantity
         type: boolean
       id:
+        description: ID is the unique identifier for this payment link item
         type: string
       max_quantity:
+        description: MaxQuantity is the maximum quantity allowed if CustomerCanAdjust
+          is true
         type: integer
       min_quantity:
+        description: MinQuantity is the minimum quantity allowed if CustomerCanAdjust
+          is true
         type: integer
       payment_link_id:
+        description: PaymentLinkID is the ID of the payment link this item belongs
+          to
         type: string
       product_id:
+        description: ProductID identifies the product being included in the payment
+          link
         type: string
       quantity:
+        description: Quantity is the default quantity set by the merchant
         type: integer
+    type: object
+  dto.PaymentLinkProduct:
+    properties:
+      allow_customer_qty:
+        description: AllowCustomerQty indicates if customers can adjust the quantity
+        type: boolean
+      amount:
+        description: Amount is the base price of the product (optional - may use price
+          variations)
+        type: number
+      branch_id:
+        description: BranchID associates the product with a specific merchant branch
+          (optional)
+        type: string
+      created_at:
+        description: CreatedAt indicates when this product was created
+        type: string
+      description:
+        description: Description provides additional details about the product (optional)
+        type: string
+      max_quantity:
+        description: MaxQuantity is the maximum allowed quantity if customer adjustment
+          is enabled
+        type: integer
+      merchant_quantity:
+        description: MerchantQuantity is the default quantity set by the merchant
+          for this payment link
+        type: integer
+      min_quantity:
+        description: MinQuantity is the minimum allowed quantity if customer adjustment
+          is enabled
+        type: integer
+      name:
+        description: Name is the product name/title
+        type: string
+      picture_url:
+        description: PictureURL is the URL to the product image (optional)
+        type: string
+      prices:
+        description: Prices contains all pricing variations available for this product
+        items:
+          $ref: '#/definitions/dto.PaymentLinkProductPrice'
+        type: array
+      product_id:
+        description: ProductID is the unique identifier of the product
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status indicates if the product is active, inactive, etc.
+      type:
+        allOf:
+        - $ref: '#/definitions/constant.ProductType'
+        description: Type categorizes the product (e.g., digital, physical, subscription)
+      updated_at:
+        description: UpdatedAt indicates when this product was last modified
+        type: string
+      upgrade_policy:
+        allOf:
+        - $ref: '#/definitions/constant.UpgradePolicy'
+        description: UpgradePolicy defines how this product can be upgraded (optional)
+    type: object
+  dto.PaymentLinkProductPrice:
+    properties:
+      amount:
+        description: Amount is the price value in the specified currency
+        type: number
+      created_at:
+        description: CreatedAt indicates when this price configuration was created
+        type: string
+      currency:
+        allOf:
+        - $ref: '#/definitions/dto.Currency'
+        description: Currency contains the complete currency information for this
+          price
+      description:
+        description: Description provides additional details about this pricing option
+          (optional)
+        type: string
+      expiration:
+        description: Expiration defines when this price expires (optional - for promotional
+          pricing)
+        type: string
+      extra:
+        additionalProperties: true
+        description: Extra contains additional metadata for this price configuration
+          (optional)
+        type: object
+      frequency:
+        allOf:
+        - $ref: '#/definitions/constant.Frequency'
+        description: Frequency defines the billing frequency for recurring payments
+      frequency_interval:
+        description: FrequencyInterval works with Frequency to define billing intervals
+          (e.g., every 2 months)
+        type: integer
+      grace_period:
+        description: GracePeriod defines the grace period for late payments (optional)
+        type: string
+      id:
+        description: ID is the unique identifier for this price configuration
+        type: string
+      immediate_cancel_require:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: ImmediateCancelRequire indicates if immediate cancellation is
+          required
+      name:
+        description: Name is the display name for this price option
+        type: string
+      recurring_cycle:
+        description: RecurringCycle defines how many billing cycles this price applies
+          to
+        type: integer
+      service_id:
+        description: ServiceID associates this price with a specific service (optional)
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status indicates if this price option is active, inactive, etc.
+      surcharge_merchant:
+        allOf:
+        - $ref: '#/definitions/constant.StatusBool'
+        description: SurchargeMerchant indicates if surcharges should be applied to
+          the merchant
+      updated_at:
+        description: UpdatedAt indicates when this price configuration was last modified
+        type: string
+    type: object
+  dto.PaymentLinkQRCode:
+    properties:
+      image_data:
+        description: ImageData contains the base64-encoded PNG image data of the QR
+          code
+        type: string
+      size:
+        description: Size is the QR code image size in pixels (e.g., 256 for 256x256)
+        type: integer
+    type: object
+  dto.PaymentLinkSelectedItem:
+    properties:
+      product_id:
+        description: ProductID identifies the product the customer is purchasing
+        type: string
+      quantity:
+        description: Quantity is the customer's selected quantity
+        type: integer
+      selected_price_id:
+        description: SelectedPriceID is the customer's selected price option for recurring
+          products
+        type: string
     type: object
   dto.PaymentMethod:
     properties:
@@ -3437,21 +3730,29 @@ definitions:
   dto.UpdatePaymentLink:
     properties:
       description:
+        description: Description updates the payment link description (optional)
         type: string
       expires_at:
+        description: ExpiresAt updates when this payment link expires (optional)
         format: date-time
         type: string
       items:
+        description: Items updates the products associated with this payment link
+          (required)
         items:
           $ref: '#/definitions/dto.PaymentLinkItemInput'
         type: array
       max_usage:
+        description: MaxUsage updates the usage limit - 0 means unlimited (required)
         type: integer
       status:
         allOf:
         - $ref: '#/definitions/constant.Status'
+        description: Status updates the payment link status (e.g., ACTIVE, INACTIVE)
+          (optional)
         example: INACTIVE
       title:
+        description: Title updates the display name for the payment link (optional)
         example: Updated Invoice Payment
         type: string
     type: object
@@ -5163,6 +5464,85 @@ paths:
       summary: validate Discount
       tags:
       - discounts
+  /checkout/ephemeral-qr/{qr_id}:
+    get:
+      consumes:
+      - application/json
+      description: Get ephemeral QR code details for customer payment
+      parameters:
+      - description: QR Code data
+        in: path
+        name: qr_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.EphemeralQRScanResponse'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Scan Ephemeral QR Code
+      tags:
+      - ephemeral-qr
+  /checkout/ephemeral-qr/pay:
+    post:
+      consumes:
+      - application/json
+      description: Make payment using ephemeral QR code
+      parameters:
+      - description: Payment request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.EphemeralQRPaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: Process Ephemeral QR Payment
+      tags:
+      - ephemeral-qr
   /checkout/payment-intents/{id}:
     get:
       consumes:
@@ -5253,53 +5633,6 @@ paths:
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: Confirm payment
-      tags:
-      - payments
-  /checkout/payment-intents/{id}/confirm-wallet:
-    post:
-      consumes:
-      - application/json
-      description: Confirm payment Request for wallet
-      parameters:
-      - description: Payment Confirmation Details
-        in: body
-        name: ConfirmPaymentIntentForWallet
-        required: true
-        schema:
-          $ref: '#/definitions/dto.ConfirmPaymentIntentForWallet'
-      - description: payment intent id
-        in: path
-        name: id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data: {}
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      summary: Confirm payment for wallet
       tags:
       - payments
   /checkout/payment-intents/{id}/validate-customer:
@@ -6785,53 +7118,6 @@ paths:
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       summary: Confirm payment
-      tags:
-      - payments
-  /internal/payment-intents/{id}/confirm-wallet:
-    post:
-      consumes:
-      - application/json
-      description: Confirm payment Request for wallet
-      parameters:
-      - description: Payment Confirmation Details
-        in: body
-        name: ConfirmPaymentIntentForWallet
-        required: true
-        schema:
-          $ref: '#/definitions/dto.ConfirmPaymentIntentForWallet'
-      - description: payment intent id
-        in: path
-        name: id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data: {}
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      summary: Confirm payment for wallet
       tags:
       - payments
   /internal/payment-methods:
@@ -8909,6 +9195,53 @@ paths:
       summary: Discount Code Exists
       tags:
       - discounts
+  /merchants/{merchant_id}/ephemeral-qr:
+    post:
+      consumes:
+      - application/json
+      description: Generate a temporary QR code for on-demand payments
+      parameters:
+      - description: Merchant ID
+        in: path
+        name: merchant_id
+        required: true
+        type: string
+      - description: Ephemeral QR creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateEphemeralQRRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.EphemeralQRCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate Ephemeral QR Code
+      tags:
+      - ephemeral-qr
   /merchants/{merchant_id}/generate_key:
     post:
       consumes:
@@ -9438,53 +9771,6 @@ paths:
       tags:
       - payment-links
   /merchants/{merchant_id}/payment-links/{id}:
-    get:
-      consumes:
-      - application/json
-      description: Get payment link details by ID
-      parameters:
-      - description: Payment Link ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: merchant id
-        in: path
-        name: merchant_id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Payment Link Details
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.PaymentLink'
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "404":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get payment link by ID
-      tags:
-      - payment-links
     put:
       consumes:
       - application/json
@@ -9536,6 +9822,54 @@ paths:
       security:
       - BearerAuth: []
       summary: Update payment link
+      tags:
+      - payment-links
+  /merchants/{merchant_id}/payment-links/id/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get payment link details by ID
+      parameters:
+      - description: Payment Link ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Payment Link Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentLink'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payment link by ID
       tags:
       - payment-links
   /merchants/{merchant_id}/payment-methods:
@@ -12160,53 +12494,53 @@ paths:
       summary: Cancel Subscription
       tags:
       - user-subscriptions
-  /subscriptions/{id}/checkout_wallet:
+  /subscriptions/{id}/checkout:
     post:
       consumes:
       - application/json
-      - application/x-www-form-urlencoded
-      description: Process subscription checkout using wallet payment with PIN authentication
+      description: Initiate the checkout process for a subscription using the specified
+        payment method and platform.
       parameters:
-      - description: Subscription ID
+      - description: subscription id
         in: path
         name: id
-        required: true
         type: string
-      - description: Wallet subscription checkout details
+      - description: user subscrption detail
         in: body
         name: subscription
         required: true
         schema:
-          $ref: '#/definitions/dto.CheckoutSubscriptionForWallet'
+          $ref: '#/definitions/dto.CheckoutSubscription'
       produces:
       - application/json
       responses:
-        "201":
-          description: Successful wallet checkout
+        "200":
+          description: OK
           schema:
             allOf:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
-                data: {}
+                data:
+                  $ref: '#/definitions/dto.UserSubscription'
                 meta_data: {}
               type: object
         "400":
-          description: Bad Request
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "401":
-          description: Unauthorized
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
         "500":
-          description: Internal Server Error
+          description: bad request
           schema:
             $ref: '#/definitions/doc.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Checkout subscription with wallet payment
+      summary: Checkout Subscription
       tags:
-      - User Subscription
+      - user-subscriptions
   /system/activity-log:
     get:
       consumes:

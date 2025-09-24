@@ -6,8 +6,6 @@ import (
 	"paymentgateway/internal/constant"
 	"time"
 
-	"github.com/shopspring/decimal"
-
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/google/uuid"
 )
@@ -256,46 +254,15 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 // CheckoutSubscription represents the parameters for checking out a subscription.
 type CheckoutSubscription struct {
 	// Unique identifier for the selected payment method.
-	PaymentMethod uuid.UUID `json:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
-	// Payment platform for the subscription checkout.
-	// * SDK
-	// * WEB
-	PaymentPlatform constant.PaymentPlatform `json:"payment_platform" example:"WEB"`
-	// DiscountCode a code to apply discount
-	DiscountCode string `json:"discount_code,omitempty" example:"seifu@2fcapital"`
-}
-
-// CheckoutSubscriptionForWallet represents the parameters for checking out a subscription with wallet payment.
-type CheckoutSubscriptionForWallet struct {
+	PaymentMethod string `json:"payment_method" form:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001"`
 	// DiscountCode a code to apply discount
 	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
-}
-
-type WalletCheckoutResponse struct {
-	// Amount is the final amount after applying any discounts
-	Amount decimal.Decimal `json:"amount"`
-	// Status indicates the status of the wallet checkout
-	Status constant.Status `json:"status"`
-	// Message contains any additional information about the checkout
-	Message string `json:"message,omitempty"`
 }
 
 func (c CheckoutSubscription) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PaymentMethod,
 			validation.Required.Error("payment method id is required"),
-			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
-				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
-					return errors.New("payment method id cannot be a null")
-				}
-
-				return nil
-			}),
-		),
-		validation.Field(&c.PaymentPlatform,
-			validation.Required.Error("payment platform is required"),
-			validation.In(constant.PaymentPlatformWEB, constant.PaymentPlatformSDK).Error("invalid payment platform provided"),
 		),
 	)
 }

@@ -501,6 +501,8 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 				s.logger.Error(ctx, "error updating user subscription",
 					zap.Error(err), zap.String("user-subscription-id",
 						existingSubscription.ID.String()))
+
+				return nil, err
 			}
 
 			s.logger.Error(ctx,
@@ -635,13 +637,19 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 
 	amount := intent.Amount.Sub(discountValue)
 
+	// Calculate fee breakdown once and reuse for both ledgers and transaction details
+	feeBreakdown, err := s.Compute(amount, *config, *merchant, intent.ProviderCut)
+	if err != nil {
+		return nil, err
+	}
+
 	var ledgers []accounting_client.Ledgers
 
 	//Ledgers
 	if !custom || sc.MerchantProviderAccount == sc.PaymentProviderAccount {
-		ledgers, err = s.generateStandardLedgers(ctx, amount, *config, *merchant, sc)
+		ledgers, err = s.generateStandardLedgersWithBreakdown(ctx, amount, feeBreakdown, *merchant, sc)
 	} else {
-		ledgers, err = s.generateCustomLedgers(ctx, amount, *config, *merchant, sc)
+		ledgers, err = s.generateCustomLedgersWithBreakdown(ctx, amount, feeBreakdown, *merchant, sc)
 	}
 
 	if err != nil {
@@ -655,16 +663,67 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			Note:                   us.Price.Description,
 			PaymentReferenceNumber: sc.UniqueRefNo,
 			Detail: map[string]interface{}{
-				"customer_id":                 us.Customer.ID,
-				"customer_phone":              us.Customer.PhoneNumber,
-				"user_subscription_id":        us.ID,
-				"merchant_id":                 merchant.ID,
-				"amount":                      intent.Amount,
+				// Core identifiers
+				"user_subscription_id":  us.ID,
+				"payment_intent_id":     intent.ID,
+				"type":                  constant.PaymentTypeRecurring,
+				"detail_schema_version": "v2.0",
+
+				// Customer information
+				"customer_id":    us.Customer.ID,
+				"customer_name":  us.Customer.FullName,
+				"customer_phone": us.Customer.PhoneNumber,
+				"customer_email": us.Customer.Email,
+
+				// Merchant information
+				"merchant_id":            merchant.ID,
+				"merchant_name":          merchant.Name,
+				"merchant_business_name": merchant.MerchantName,
+				"merchant_phone":         merchant.PhoneNumber,
+				"merchant_email":         merchant.Email,
+				"merchant_logo":          merchant.Logo,
+
+				// Subscription details
+				"subscription_start_date":     us.CreatedAt,
+				"current_period_start":        us.CurrentPeriodStart,
+				"current_period_end":          us.CurrentPeriodEnd,
+				"next_payment_expected":       us.NextPaymentExpected,
+				"billing_cycle":               us.TotalCyclesPaid,
 				"subscription_payment_method": uspm.ID,
-				"payment_intent_id":           intent.ID,
-				"payment_method_type":         sc.PaymentMethodName,
-				"id":                          us.ID,
-				"type":                        constant.PaymentTypeRecurring,
+				"cycles_paid":                 uspm.TotalCyclesPaid,
+
+				// Product/Price information
+				"product_id":        us.Price.ProductID,
+				"price_id":          us.Price.ID,
+				"price_name":        us.Price.Name,
+				"price_description": us.Price.Description,
+				"billing_frequency": us.Price.Frequency,
+				"billing_interval":  us.Price.FrequencyInterval,
+
+				// Financial details
+				"amount":         intent.Amount.String(),
+				"currency":       constant.ETB,
+				"discount_value": discountValue.String(),
+				"discount_id":    us.DiscountID,
+				"net_amount":     feeBreakdown.NetToMerchant.String(),
+				"vat_amount":     feeBreakdown.Vat.String(),
+				"service_fee":    feeBreakdown.ServiceFee.String(),
+				"provider_cut":   feeBreakdown.ProviderCut.String(),
+
+				// Transaction metadata
+				"created_at":       intent.CreatedAt,
+				"updated_at":       intent.UpdatedAt,
+				"transaction_time": intent.TransTime,
+
+				// Transaction context
+				"description":    intent.Description,
+				"channel":        intent.Channel,
+				"bill_ref_no":    sc.UniqueRefNo,
+				"config_version": intent.ConfigVersion,
+
+				"payment_method_id":   pm.ID,
+				"payment_method_type": pm.Name,
+				"payment_method_logo": pm.Logo,
 			},
 		},
 		Ledgers: ledgers,
@@ -705,17 +764,12 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 	return intent, nil
 }
 
-func (s *userSubscription) generateStandardLedgers(ctx context.Context,
+func (s *userSubscription) generateStandardLedgersWithBreakdown(ctx context.Context,
 	amount decimal.Decimal,
-	config dto.Config,
+	fb FeeBreakdown,
 	merchant dto.Merchant,
 	sc dto.SubscriptionPaymentConfirmation,
 ) ([]accounting_client.Ledgers, error) {
-	fb, err := s.Compute(amount, config, merchant, sc.Payment.ProviderCut)
-	if err != nil {
-		return nil, err
-	}
-
 	cash := amount.Sub(fb.ProviderCut)
 	Vat := fb.Vat
 	serviceFee := fb.ServiceFee
@@ -756,18 +810,13 @@ func (s *userSubscription) generateStandardLedgers(ctx context.Context,
 	}, nil
 }
 
-func (s *userSubscription) generateCustomLedgers(ctx context.Context,
+func (s *userSubscription) generateCustomLedgersWithBreakdown(ctx context.Context,
 	amount decimal.Decimal,
-	config dto.Config,
+	fb FeeBreakdown,
 	merchant dto.Merchant,
 	sc dto.SubscriptionPaymentConfirmation,
 ) ([]accounting_client.Ledgers, error) {
 	account, _, err := s.accounting.GetAccount(ctx, merchant.ID, "")
-	if err != nil {
-		return nil, err
-	}
-
-	fb, err := s.Compute(amount, config, merchant, sc.Payment.ProviderCut)
 	if err != nil {
 		return nil, err
 	}

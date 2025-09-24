@@ -1195,18 +1195,49 @@ func (w *wallet) TransferBalance(ctx context.Context,
 			Type:                   accounting_client.TransactionTypeTransfer,
 			PaymentReferenceNumber: param.ReferenceKey,
 			Detail: map[string]interface{}{
+				// Core identifiers
+				"transfer_id":           transfer.ID,
+				"type":                  constant.TransactionTypeTransfer,
+				"detail_schema_version": "v2.0",
+
+				// Source merchant information
+				"merchant_id":            sourceMerchant.ID,
+				"merchant_name":          sourceMerchant.Name,
+				"merchant_business_name": sourceMerchant.MerchantName,
+				"merchant_phone":         phonenumber.Parse(sourceMerchant.PhoneNumber, "ET"),
+				"merchant_email":         sourceMerchant.Email,
+				"merchant_logo":          sourceMerchant.Logo,
+
+				// Beneficiary merchant information
 				"beneficiary_merchant_id":    destinationMerchant.ID,
 				"beneficiary_merchant_name":  destinationMerchant.Name,
+				"beneficiary_business_name":  destinationMerchant.MerchantName,
 				"beneficiary_merchant_phone": phonenumber.Parse(destinationMerchant.PhoneNumber, "ET"),
 				"beneficiary_merchant_email": destinationMerchant.Email,
-				"merchant_id":                sourceMerchant.ID,
-				"merchant_name":              sourceMerchant.Name,
-				"merchant_phone":             phonenumber.Parse(sourceMerchant.PhoneNumber, "ET"),
-				"merchant_email":             sourceMerchant.Email,
-				"amount":                     actualTransferAmount.String(),
-				"amount_type":                param.AmountType,
-				"reference":                  param.Description,
-				"type":                       constant.TransactionTypeTransfer,
+				"beneficiary_merchant_logo":  destinationMerchant.Logo,
+
+				// Financial details
+				"amount":          actualTransferAmount.String(),
+				"original_amount": param.Amount,
+				"amount_type":     param.AmountType,
+				"currency":        constant.ETB,
+				"vat_amount":      0,
+				"service_fee":     0,
+				"provider_cut":    0,
+				"net_amount":      actualTransferAmount.String(),
+
+				"updated_at":  transfer.UpdatedAt,
+				"description": param.Description,
+				"bill_ref_no": param.ReferenceKey,
+				"created_at":  transfer.CreatedAt,
+
+				// Wallet information
+				"from_wallet_id":   fromWallet.ID,
+				"from_wallet_name": fromWallet.Name,
+				"to_wallet_id":     toWallet.ID,
+				"to_wallet_name":   toWallet.Name,
+
+				"transfer_type": "MERCHANT_TO_MERCHANT",
 			},
 		},
 	})

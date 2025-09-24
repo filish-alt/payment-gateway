@@ -163,7 +163,7 @@ const (
 type TransactionType string
 
 const (
-	Payout                  TransactionType = "PAYOUT"
+	TransactionTypeWithdraw TransactionType = "WITHDRAW"
 	TransactionTypeTransfer TransactionType = "TRANSFER"
 )
 
@@ -313,6 +313,8 @@ const (
 
 	// Biometric constants
 	UserBiometricChallenge = "user:%s:challenge" // user:ssoID:challenge
+
+	EphemeralQRKeyPrefix = "ephemeral_qr:%v"
 )
 
 type LockType string

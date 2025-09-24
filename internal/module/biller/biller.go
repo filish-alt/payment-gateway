@@ -510,16 +510,55 @@ func (b *biller) billerPaymentConfirmation(ctx context.Context,
 				Note:                   checkPayment.Description,
 				PaymentReferenceNumber: sc.UniqueRefNo,
 				Detail: map[string]interface{}{
-					"customer_id":         checkPayment.Customer.ID,
-					"customer_phone":      checkPayment.Customer.PhoneNumber,
-					"payment_intent_id":   checkPayment.ID,
-					"merchant_id":         merchant.ID,
-					"amount":              checkPayment.Amount,
+					// Core identifiers
+					"payment_intent_id":     checkPayment.ID,
+					"type":                  constant.PaymentTypeBiller,
+					"detail_schema_version": "v2.0",
+
+					// Customer information
+					"customer_id":    checkPayment.Customer.ID,
+					"customer_name":  checkPayment.Customer.FullName,
+					"customer_phone": checkPayment.Customer.PhoneNumber,
+					"customer_email": checkPayment.Customer.Email,
+
+					// Merchant information
+					"merchant_id":            merchant.ID,
+					"merchant_name":          merchant.Name,
+					"merchant_business_name": merchant.MerchantName,
+					"merchant_phone":         merchant.PhoneNumber,
+					"merchant_email":         merchant.Email,
+					"merchant_logo":          merchant.Logo,
+
+					// Payment method details
 					"payment_method_id":   pm.ID,
 					"payment_method_type": pm.Name,
 					"payment_method_logo": pm.Logo,
-					"id":                  checkPayment.ID,
-					"type":                constant.PaymentTypeOneTime,
+
+					// Financial details
+					"amount":         checkPayment.Amount.String(),
+					"currency":       constant.ETB,
+					"discount_value": discountValue.String(),
+					"discount_id":    checkPayment.DiscountID,
+					"service_fee":    serviceFee.String(),
+					"vat_amount":     Vat.String(),
+					"provider_cut":   ProviderCut.String(),
+					"net_amount":     cash.String(),
+
+					// Transaction context
+					"description":    checkPayment.Description,
+					"channel":        checkPayment.Channel,
+					"bill_ref_no":    sc.UniqueRefNo,
+					"config_version": checkPayment.ConfigVersion,
+
+					// Timestamps
+					"created_at":       checkPayment.CreatedAt,
+					"updated_at":       checkPayment.UpdatedAt,
+					"transaction_time": checkPayment.TransTime,
+
+					// Additional context
+					"payment_link_id": checkPayment.PaymentLinkID,
+					"branch_id":       checkPayment.BranchID,
+					"split_bill":      checkPayment.SplitBill,
 				},
 			},
 			Ledgers: ledgers,

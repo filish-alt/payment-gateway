@@ -1560,6 +1560,134 @@
                 }
             }
         },
+        "/checkout/ephemeral-qr/pay": {
+            "post": {
+                "description": "Make payment using ephemeral QR code",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ephemeral-qr"
+                ],
+                "summary": "Process Ephemeral QR Payment",
+                "parameters": [
+                    {
+                        "description": "Payment request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.EphemeralQRPaymentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/checkout/ephemeral-qr/{qr_id}": {
+            "get": {
+                "description": "Get ephemeral QR code details for customer payment",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ephemeral-qr"
+                ],
+                "summary": "Scan Ephemeral QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code data",
+                        "name": "qr_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.EphemeralQRScanResponse"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/checkout/payment-intents/{id}": {
             "get": {
                 "security": [
@@ -1655,81 +1783,6 @@
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/dto.ConfirmPaymentIntent"
-                        }
-                    },
-                    {
-                        "type": "string",
-                        "description": "payment intent id",
-                        "name": "id",
-                        "in": "path"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {},
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/checkout/payment-intents/{id}/confirm-wallet": {
-            "post": {
-                "description": "Confirm payment Request for wallet",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "payments"
-                ],
-                "summary": "Confirm payment for wallet",
-                "parameters": [
-                    {
-                        "description": "Payment Confirmation Details",
-                        "name": "ConfirmPaymentIntentForWallet",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.ConfirmPaymentIntentForWallet"
                         }
                     },
                     {
@@ -4141,81 +4194,6 @@
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/dto.ConfirmPaymentIntent"
-                        }
-                    },
-                    {
-                        "type": "string",
-                        "description": "payment intent id",
-                        "name": "id",
-                        "in": "path"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/doc.SuccessResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {},
-                                        "meta_data": {}
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "bad request",
-                        "schema": {
-                            "$ref": "#/definitions/doc.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/internal/payment-intents/{id}/confirm-wallet": {
-            "post": {
-                "description": "Confirm payment Request for wallet",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "payments"
-                ],
-                "summary": "Confirm payment for wallet",
-                "parameters": [
-                    {
-                        "description": "Payment Confirmation Details",
-                        "name": "ConfirmPaymentIntentForWallet",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.ConfirmPaymentIntentForWallet"
                         }
                     },
                     {
@@ -7630,6 +7608,83 @@
                 }
             }
         },
+        "/merchants/{merchant_id}/ephemeral-qr": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a temporary QR code for on-demand payments",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ephemeral-qr"
+                ],
+                "summary": "Generate Ephemeral QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Merchant ID",
+                        "name": "merchant_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Ephemeral QR creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateEphemeralQRRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.EphemeralQRCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/merchants/{merchant_id}/generate_key": {
             "post": {
                 "security": [
@@ -8490,7 +8545,7 @@
                 }
             }
         },
-        "/merchants/{merchant_id}/payment-links/{id}": {
+        "/merchants/{merchant_id}/payment-links/id/{id}": {
             "get": {
                 "security": [
                     {
@@ -8567,7 +8622,9 @@
                         }
                     }
                 }
-            },
+            }
+        },
+        "/merchants/{merchant_id}/payment-links/{id}": {
             "put": {
                 "security": [
                     {
@@ -12842,46 +12899,44 @@
                 }
             }
         },
-        "/subscriptions/{id}/checkout_wallet": {
+        "/subscriptions/{id}/checkout": {
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Process subscription checkout using wallet payment with PIN authentication",
+                "description": "Initiate the checkout process for a subscription using the specified payment method and platform.",
                 "consumes": [
-                    "application/json",
-                    "application/x-www-form-urlencoded"
+                    "application/json"
                 ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "User Subscription"
+                    "user-subscriptions"
                 ],
-                "summary": "Checkout subscription with wallet payment",
+                "summary": "Checkout Subscription",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Subscription ID",
+                        "description": "subscription id",
                         "name": "id",
-                        "in": "path",
-                        "required": true
+                        "in": "path"
                     },
                     {
-                        "description": "Wallet subscription checkout details",
+                        "description": "user subscrption detail",
                         "name": "subscription",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.CheckoutSubscriptionForWallet"
+                            "$ref": "#/definitions/dto.CheckoutSubscription"
                         }
                     }
                 ],
                 "responses": {
-                    "201": {
-                        "description": "Successful wallet checkout",
+                    "200": {
+                        "description": "OK",
                         "schema": {
                             "allOf": [
                                 {
@@ -12890,7 +12945,9 @@
                                 {
                                     "type": "object",
                                     "properties": {
-                                        "data": {},
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSubscription"
+                                        },
                                         "meta_data": {}
                                     }
                                 }
@@ -12898,19 +12955,19 @@
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal Server Error",
+                        "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -16596,17 +16653,6 @@
                 "MethodPatch"
             ]
         },
-        "constant.PaymentPlatform": {
-            "type": "string",
-            "enum": [
-                "WEB",
-                "SDK"
-            ],
-            "x-enum-varnames": [
-                "PaymentPlatformWEB",
-                "PaymentPlatformSDK"
-            ]
-        },
         "constant.PaymentProvider": {
             "type": "string",
             "enum": [
@@ -17471,27 +17517,7 @@
                 "payment_method": {
                     "description": "Unique identifier for the selected payment method.",
                     "type": "string",
-                    "format": "uuid",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
-                },
-                "payment_platform": {
-                    "description": "Payment platform for the subscription checkout.\n* SDK\n* WEB",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/constant.PaymentPlatform"
-                        }
-                    ],
-                    "example": "WEB"
-                }
-            }
-        },
-        "dto.CheckoutSubscriptionForWallet": {
-            "type": "object",
-            "properties": {
-                "discount_code": {
-                    "description": "DiscountCode a code to apply discount",
-                    "type": "string",
-                    "example": "seifu@2fcapital"
                 }
             }
         },
@@ -17581,29 +17607,8 @@
                     "example": "123456"
                 },
                 "payment_method": {
-                    "description": "Unique identifier for the selected payment method.",
                     "type": "string",
-                    "format": "uuid",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
-                },
-                "payment_platform": {
-                    "description": "Payment platform for the subscription checkout.\n* SDK\n* WEB",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/constant.PaymentPlatform"
-                        }
-                    ],
-                    "example": "WEB"
-                }
-            }
-        },
-        "dto.ConfirmPaymentIntentForWallet": {
-            "type": "object",
-            "properties": {
-                "discount_code": {
-                    "description": "DiscountCode a code to apply discount",
-                    "type": "string",
-                    "example": "seifu@2fcapital"
                 }
             }
         },
@@ -17773,6 +17778,34 @@
                 }
             }
         },
+        "dto.CreateEphemeralQRRequest": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is optional - if provided, QR code has fixed amount\nIf nil/omitted, customer can enter any amount",
+                    "type": "number"
+                },
+                "description": {
+                    "description": "Description for the payment (optional)",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels to allow for this QR code (optional - uses wallet's channels if not specified)",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "size": {
+                    "description": "Size of the QR code image (optional, default: 256)",
+                    "type": "integer"
+                },
+                "wallet_id": {
+                    "description": "WalletID to receive payments (optional - uses primary wallet if not specified)",
+                    "type": "string"
+                }
+            }
+        },
         "dto.CreateMoneyRequest": {
             "type": "object",
             "properties": {
@@ -17860,57 +17893,65 @@
             "type": "object",
             "properties": {
                 "call_back_url": {
-                    "description": "CallBackURL URL for payment notifications",
+                    "description": "CallBackURL is the URL for payment notifications (optional)",
                     "type": "string"
                 },
                 "currency_id": {
+                    "description": "CurrencyID specifies the currency for payments (optional)",
                     "type": "string"
                 },
                 "customer_email": {
-                    "description": "Pre-bound customer email (optional)",
+                    "description": "CustomerEmail allows pre-binding a customer email (optional)",
                     "type": "string"
                 },
                 "customer_name": {
-                    "description": "Pre-bound customer name (optional)",
+                    "description": "CustomerName allows pre-binding a customer name (optional)",
                     "type": "string"
                 },
                 "customer_phone": {
-                    "description": "Pre-bind customer phone number (optional)",
+                    "description": "CustomerPhone allows pre-binding a customer phone number (optional)",
                     "type": "string"
                 },
                 "description": {
+                    "description": "Description provides additional details about the payment link (optional)",
                     "type": "string"
                 },
                 "expires_at": {
+                    "description": "ExpiresAt defines when this payment link expires (required)",
                     "type": "string"
                 },
                 "items": {
+                    "description": "Items contains products to be included in the payment link (required)",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.PaymentLinkItemInput"
                     }
                 },
                 "max_usage": {
+                    "description": "MaxUsage limits how many times this link can be used - 0 means unlimited (required)",
                     "type": "integer"
                 },
                 "payment_method_list": {
+                    "description": "PaymentMethodList restricts which payment methods are allowed (optional)",
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
                 },
                 "return_url": {
-                    "description": "Return URL after payment completion",
+                    "description": "ReturnURL is the URL to redirect after payment completion (optional)",
                     "type": "string"
                 },
                 "title": {
+                    "description": "Title is the display name for the payment link (required)",
                     "type": "string"
                 },
                 "total_amount": {
+                    "description": "TotalAmount is the total amount for this payment link (required)",
                     "type": "number"
                 },
                 "wallet_id": {
-                    "description": "Wallet ID for the payment",
+                    "description": "WalletID specifies which wallet should receive payments (optional)",
                     "type": "string"
                 }
             }
@@ -18711,6 +18752,114 @@
                 },
                 "public_key": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.EphemeralQRCode": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is the optional fixed amount (nil for customer-entered amounts)",
+                    "type": "number"
+                },
+                "description": {
+                    "description": "Description for the payment",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is a unique identifier for this temporary QR code",
+                    "type": "string"
+                },
+                "image_data": {
+                    "description": "ImageData contains the base64-encoded QR code image",
+                    "type": "string"
+                },
+                "is_used": {
+                    "description": "IsUsed indicates if this QR code has been used for payment",
+                    "type": "boolean"
+                },
+                "merchant_id": {
+                    "description": "MerchantID is the ID of the merchant generating this QR code",
+                    "type": "string"
+                },
+                "payment_channels": {
+                    "description": "PaymentChannels available for this QR code",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethod"
+                    }
+                },
+                "wallet_id": {
+                    "description": "WalletID is the wallet that will receive payments",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.EphemeralQRPaymentRequest": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount for dynamic QR codes (required if QR doesn't have fixed amount)",
+                    "type": "number"
+                },
+                "email": {
+                    "description": "Email of the customer (optional)",
+                    "type": "string"
+                },
+                "full_name": {
+                    "description": "FullName of the customer (optional)",
+                    "type": "string"
+                },
+                "payment_method_id": {
+                    "description": "PaymentMethodID to use for the payment (optional - customer can choose)",
+                    "type": "string"
+                },
+                "phone_number": {
+                    "description": "PhoneNumber of the customer making the payment",
+                    "type": "string"
+                },
+                "qr_code_id": {
+                    "description": "QRCodeID is the ID of the ephemeral QR code",
+                    "type": "string"
+                },
+                "return_url": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.EphemeralQRScanResponse": {
+            "type": "object",
+            "properties": {
+                "is_fixed_amount": {
+                    "description": "IsFixedAmount indicates if this QR has a fixed amount",
+                    "type": "boolean"
+                },
+                "merchant": {
+                    "description": "Merchant information",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Merchant"
+                        }
+                    ]
+                },
+                "payment_methods": {
+                    "description": "PaymentMethods available for this QR code",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentMethod"
+                    }
+                },
+                "qr_code": {
+                    "description": "QRCode information",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.EphemeralQRCode"
+                        }
+                    ]
+                },
+                "required_amount": {
+                    "description": "RequiredAmount is the amount if fixed, otherwise customer can enter any amount",
+                    "type": "number"
                 }
             }
         },
@@ -19519,98 +19668,164 @@
             "type": "object",
             "properties": {
                 "code": {
-                    "description": "code for the link (for easier sharing)",
+                    "description": "Code is a short code for the link (for easier sharing)",
                     "type": "string"
                 },
                 "created_at": {
+                    "description": "CreatedAt indicates when this payment link was created",
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-11T14:30:00Z"
                 },
+                "currency": {
+                    "description": "Currency contains the full currency information (populated from joins)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Currency"
+                        }
+                    ]
+                },
                 "currency_id": {
+                    "description": "CurrencyID specifies the currency for payments made through this link",
                     "type": "string"
                 },
                 "customer_email": {
-                    "description": "Pre-bound customer email (optional)",
+                    "description": "CustomerEmail is a pre-bound customer email (optional)",
                     "type": "string"
                 },
                 "customer_name": {
-                    "description": "Pre-bound customer name (optional)",
+                    "description": "CustomerName is a pre-bound customer name (optional)",
                     "type": "string"
                 },
                 "customer_phone": {
-                    "description": "Pre-bound customer phone number (optional)",
+                    "description": "CustomerPhone is a pre-bound customer phone number (optional)",
                     "type": "string"
                 },
                 "description": {
+                    "description": "Description provides additional details about the payment link purpose",
                     "type": "string"
                 },
                 "expires_at": {
+                    "description": "ExpiresAt defines when this payment link expires and becomes inactive",
                     "type": "string"
                 },
                 "id": {
+                    "description": "ID is the unique identifier for the payment link",
                     "type": "string"
                 },
                 "is_product_based": {
-                    "$ref": "#/definitions/constant.StatusBool"
-                },
-                "items": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.PaymentLinkItemInput"
-                    }
+                    "description": "IsProductBased indicates if this link is for specific products or a fixed amount",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
                 },
                 "link_url": {
+                    "description": "LinkURL is the full URL where customers can access this payment link",
                     "type": "string"
                 },
                 "max_usage": {
+                    "description": "MaxUsage limits how many times this payment link can be used (0 = unlimited)",
                     "type": "integer"
                 },
                 "merchant": {
-                    "$ref": "#/definitions/dto.Merchant"
+                    "description": "Merchant contains the full merchant information (populated from joins)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Merchant"
+                        }
+                    ]
                 },
                 "merchant_id": {
+                    "description": "MerchantID identifies the merchant who owns this payment link",
                     "type": "string"
                 },
                 "payment_method_list": {
+                    "description": "PaymentMethodList specifies which payment methods are allowed for this link",
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
                 },
+                "products": {
+                    "description": "Products contains comprehensive product details with prices (used for responses)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentLinkProduct"
+                    }
+                },
+                "qr_code": {
+                    "description": "QRCode contains QR code data for this payment link (generated on-demand)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PaymentLinkQRCode"
+                        }
+                    ]
+                },
                 "status": {
-                    "$ref": "#/definitions/constant.Status"
+                    "description": "Status indicates if the payment link is active, inactive, etc.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
                 },
                 "title": {
+                    "description": "Title is the display name for the payment link",
                     "type": "string"
                 },
                 "total_amount": {
+                    "description": "TotalAmount is the fixed amount for non-product-based links",
                     "type": "number"
                 },
                 "updated_at": {
+                    "description": "UpdatedAt indicates when this payment link was last modified",
                     "type": "string",
                     "format": "date-time",
                     "example": "2023-09-12T10:15:00Z"
                 },
                 "wallet": {
-                    "$ref": "#/definitions/dto.Wallet"
+                    "description": "Wallet specifies the wallet to receive payments (optional)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Wallet"
+                        }
+                    ]
                 }
             }
         },
         "dto.PaymentLinkCheckout": {
             "type": "object",
             "properties": {
+                "amount": {
+                    "description": "Amount is the payment amount for fixed-amount payment links",
+                    "type": "number"
+                },
                 "customer_email": {
+                    "description": "CustomerEmail is the customer's email address (optional)",
                     "type": "string",
                     "example": "john@example.com"
                 },
                 "customer_name": {
+                    "description": "CustomerName is the customer's full name (optional)",
                     "type": "string",
                     "example": "John Doe"
                 },
                 "customer_phone": {
+                    "description": "CustomerPhone is the customer's phone number for payment processing",
                     "type": "string",
                     "example": "+251912345678"
+                },
+                "return_url": {
+                    "type": "string"
+                },
+                "selected_items": {
+                    "description": "SelectedItems contains customer product selections for product-based payment links",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentLinkSelectedItem"
+                    }
                 }
             }
         },
@@ -19618,13 +19833,19 @@
             "type": "object",
             "properties": {
                 "allowed_payment_methods": {
+                    "description": "AllowedPaymentMethods lists all payment methods available for this payment link",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.PaymentMethod"
                     }
                 },
                 "payment_link": {
-                    "$ref": "#/definitions/dto.PaymentLink"
+                    "description": "PaymentLink contains the core payment link information",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PaymentLink"
+                        }
+                    ]
                 }
             }
         },
@@ -19632,25 +19853,240 @@
             "type": "object",
             "properties": {
                 "customer_can_adjust": {
+                    "description": "CustomerCanAdjust indicates if customers can modify the quantity",
                     "type": "boolean"
                 },
                 "id": {
+                    "description": "ID is the unique identifier for this payment link item",
                     "type": "string"
                 },
                 "max_quantity": {
+                    "description": "MaxQuantity is the maximum quantity allowed if CustomerCanAdjust is true",
                     "type": "integer"
                 },
                 "min_quantity": {
+                    "description": "MinQuantity is the minimum quantity allowed if CustomerCanAdjust is true",
                     "type": "integer"
                 },
                 "payment_link_id": {
+                    "description": "PaymentLinkID is the ID of the payment link this item belongs to",
                     "type": "string"
                 },
                 "product_id": {
+                    "description": "ProductID identifies the product being included in the payment link",
                     "type": "string"
                 },
                 "quantity": {
+                    "description": "Quantity is the default quantity set by the merchant",
                     "type": "integer"
+                }
+            }
+        },
+        "dto.PaymentLinkProduct": {
+            "type": "object",
+            "properties": {
+                "allow_customer_qty": {
+                    "description": "AllowCustomerQty indicates if customers can adjust the quantity",
+                    "type": "boolean"
+                },
+                "amount": {
+                    "description": "Amount is the base price of the product (optional - may use price variations)",
+                    "type": "number"
+                },
+                "branch_id": {
+                    "description": "BranchID associates the product with a specific merchant branch (optional)",
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "CreatedAt indicates when this product was created",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description provides additional details about the product (optional)",
+                    "type": "string"
+                },
+                "max_quantity": {
+                    "description": "MaxQuantity is the maximum allowed quantity if customer adjustment is enabled",
+                    "type": "integer"
+                },
+                "merchant_quantity": {
+                    "description": "MerchantQuantity is the default quantity set by the merchant for this payment link",
+                    "type": "integer"
+                },
+                "min_quantity": {
+                    "description": "MinQuantity is the minimum allowed quantity if customer adjustment is enabled",
+                    "type": "integer"
+                },
+                "name": {
+                    "description": "Name is the product name/title",
+                    "type": "string"
+                },
+                "picture_url": {
+                    "description": "PictureURL is the URL to the product image (optional)",
+                    "type": "string"
+                },
+                "prices": {
+                    "description": "Prices contains all pricing variations available for this product",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PaymentLinkProductPrice"
+                    }
+                },
+                "product_id": {
+                    "description": "ProductID is the unique identifier of the product",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status indicates if the product is active, inactive, etc.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "type": {
+                    "description": "Type categorizes the product (e.g., digital, physical, subscription)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.ProductType"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt indicates when this product was last modified",
+                    "type": "string"
+                },
+                "upgrade_policy": {
+                    "description": "UpgradePolicy defines how this product can be upgraded (optional)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.UpgradePolicy"
+                        }
+                    ]
+                }
+            }
+        },
+        "dto.PaymentLinkProductPrice": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is the price value in the specified currency",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt indicates when this price configuration was created",
+                    "type": "string"
+                },
+                "currency": {
+                    "description": "Currency contains the complete currency information for this price",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Currency"
+                        }
+                    ]
+                },
+                "description": {
+                    "description": "Description provides additional details about this pricing option (optional)",
+                    "type": "string"
+                },
+                "expiration": {
+                    "description": "Expiration defines when this price expires (optional - for promotional pricing)",
+                    "type": "string"
+                },
+                "extra": {
+                    "description": "Extra contains additional metadata for this price configuration (optional)",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "frequency": {
+                    "description": "Frequency defines the billing frequency for recurring payments",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Frequency"
+                        }
+                    ]
+                },
+                "frequency_interval": {
+                    "description": "FrequencyInterval works with Frequency to define billing intervals (e.g., every 2 months)",
+                    "type": "integer"
+                },
+                "grace_period": {
+                    "description": "GracePeriod defines the grace period for late payments (optional)",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is the unique identifier for this price configuration",
+                    "type": "string"
+                },
+                "immediate_cancel_require": {
+                    "description": "ImmediateCancelRequire indicates if immediate cancellation is required",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
+                },
+                "name": {
+                    "description": "Name is the display name for this price option",
+                    "type": "string"
+                },
+                "recurring_cycle": {
+                    "description": "RecurringCycle defines how many billing cycles this price applies to",
+                    "type": "integer"
+                },
+                "service_id": {
+                    "description": "ServiceID associates this price with a specific service (optional)",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status indicates if this price option is active, inactive, etc.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "surcharge_merchant": {
+                    "description": "SurchargeMerchant indicates if surcharges should be applied to the merchant",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.StatusBool"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "UpdatedAt indicates when this price configuration was last modified",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PaymentLinkQRCode": {
+            "type": "object",
+            "properties": {
+                "image_data": {
+                    "description": "ImageData contains the base64-encoded PNG image data of the QR code",
+                    "type": "string"
+                },
+                "size": {
+                    "description": "Size is the QR code image size in pixels (e.g., 256 for 256x256)",
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.PaymentLinkSelectedItem": {
+            "type": "object",
+            "properties": {
+                "product_id": {
+                    "description": "ProductID identifies the product the customer is purchasing",
+                    "type": "string"
+                },
+                "quantity": {
+                    "description": "Quantity is the customer's selected quantity",
+                    "type": "integer"
+                },
+                "selected_price_id": {
+                    "description": "SelectedPriceID is the customer's selected price option for recurring products",
+                    "type": "string"
                 }
             }
         },
@@ -20771,22 +21207,27 @@
             "type": "object",
             "properties": {
                 "description": {
+                    "description": "Description updates the payment link description (optional)",
                     "type": "string"
                 },
                 "expires_at": {
+                    "description": "ExpiresAt updates when this payment link expires (optional)",
                     "type": "string",
                     "format": "date-time"
                 },
                 "items": {
+                    "description": "Items updates the products associated with this payment link (required)",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.PaymentLinkItemInput"
                     }
                 },
                 "max_usage": {
+                    "description": "MaxUsage updates the usage limit - 0 means unlimited (required)",
                     "type": "integer"
                 },
                 "status": {
+                    "description": "Status updates the payment link status (e.g., ACTIVE, INACTIVE) (optional)",
                     "allOf": [
                         {
                             "$ref": "#/definitions/constant.Status"
@@ -20795,6 +21236,7 @@
                     "example": "INACTIVE"
                 },
                 "title": {
+                    "description": "Title updates the display name for the payment link (optional)",
                     "type": "string",
                     "example": "Updated Invoice Payment"
                 }

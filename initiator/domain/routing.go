@@ -105,7 +105,7 @@ func InitRouter(
 	)
 	product.InitRoute(group, handler.product, log.Named("product-router"),
 		state.AuthDomains, authMiddleware, permissions)
-	paymentlink.InitRoute(group, handler.paymentLink, log.Named("pament-link-router"),
+	paymentlink.InitRoute(group, handler.paymentLink, handler.ephemeralQR, log.Named("pament-link-router"),
 		state.AuthDomains, authMiddleware, permissions)
 	merchant.InitRoute(group, handler.merchant, log.Named("merchant-router"),
 		state.AuthDomains, authMiddleware, permissions)

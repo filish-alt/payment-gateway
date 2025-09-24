@@ -42,29 +42,54 @@ func (p *paymentIntent) processP2PCallback(
 	}
 
 	detail := map[string]interface{}{
+		// Core identifiers
+		"payment_intent_id":     intent.ID,
+		"type":                  constant.PaymentTypeP2P,
+		"detail_schema_version": "v2.0",
+
+		// Participant (recipient) information
 		"participant_user_id":         intent.ParticipantUserID,
 		"participant_phone":           ParticipantUser.Phone,
 		"participant_first_name":      ParticipantUser.FirstName,
 		"participant_last_name":       ParticipantUser.LastName,
 		"participant_middle_name":     ParticipantUser.MiddleName,
+		"participant_full_name":       ParticipantUser.FirstName + " " + ParticipantUser.LastName,
 		"participant_email":           ParticipantUser.Email,
 		"participant_profile_picture": ParticipantUser.ProfilePicture,
-		"payer_user_id":               intent.PayerUserID,
-		"payer_phone":                 payerUser.Phone,
-		"payer_first_name":            payerUser.FirstName,
-		"payer_last_name":             payerUser.LastName,
-		"payer_middle_name":           payerUser.MiddleName,
-		"payer_email":                 payerUser.Email,
-		"payer_profile_picture":       payerUser.ProfilePicture,
-		"description":                 intent.Description,
-		"currency_id":                 intent.CurrencyID,
-		"payment_intent_id":           intent.ID,
-		"amount":                      intent.Amount,
-		"payment_method_id":           method.ID,
-		"payment_method_type":         method.Name,
-		"payment_method_logo":         method.Logo,
-		"id":                          intent.ID,
-		"type":                        constant.PaymentTypeP2P,
+
+		// Payer (sender) information
+		"payer_user_id":         intent.PayerUserID,
+		"payer_phone":           payerUser.Phone,
+		"payer_first_name":      payerUser.FirstName,
+		"payer_last_name":       payerUser.LastName,
+		"payer_middle_name":     payerUser.MiddleName,
+		"payer_full_name":       payerUser.FirstName + " " + payerUser.LastName,
+		"payer_email":           payerUser.Email,
+		"payer_profile_picture": payerUser.ProfilePicture,
+
+		// Payment method details
+		"payment_method_id":   method.ID,
+		"payment_method_type": method.Name,
+		"payment_method_logo": method.Logo,
+
+		// Financial details
+		"amount":       intent.Amount.String(),
+		"currency":     constant.ETB,
+		"vat_amount":   0,
+		"service_fee":  0,
+		"provider_cut": 0,
+		"net_amount":   intent.Amount.String(),
+
+		// Transaction context
+		"description":    intent.Description,
+		"channel":        intent.Channel,
+		"bill_ref_no":    sc.UniqueRefNo,
+		"config_version": intent.ConfigVersion,
+
+		// Timestamps
+		"created_at":       intent.CreatedAt,
+		"updated_at":       intent.UpdatedAt,
+		"transaction_time": intent.TransTime,
 	}
 
 	var recipientWalletID string

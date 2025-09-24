@@ -50,7 +50,7 @@ func (m *merchantPersistence) GetMerchantPaymentKeyByMerchantID(ctx context.Cont
 			Email:             merchantKey.MerchantEmail,
 			PhoneNumber:       merchantKey.MerchantPhoneNumber,
 			Address:           merchantKey.MerchantAddress,
-			MerchantName:      merchantKey.MerchantName,
+			MerchantName:      merchantKey.MerchantMerchantName.String,
 			Logo:              merchantKey.MerchantLogo.String,
 			ReturnURL:         merchantKey.MerchantReturnUrl.String,
 			CreatedAt:         merchantKey.MerchantCreatedAt,

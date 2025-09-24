@@ -550,7 +550,7 @@ func (m *merchant) GetMerchantKeysList(c *gin.Context) {
 		return
 	}
 
-	data, metadata, err := m.module.GetListOfMerchantKeys(ctx, param)
+	data, metadata, err := m.module.GetListOfMerchantKeys(ctx, c.Param("merchant_id"), param)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -585,7 +585,7 @@ func (m *merchant) GetMerchantPaymentKeysList(c *gin.Context) {
 		return
 	}
 
-	data, metadata, err := m.module.GetListOfMerchantPaymentKeys(ctx, param)
+	data, metadata, err := m.module.GetListOfMerchantPaymentKeys(ctx, c.Param("merchant_id"), param)
 	if err != nil {
 		_ = c.Error(err)
 		return

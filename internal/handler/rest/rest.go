@@ -8,7 +8,6 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 	CheckoutSubscription(ctx *gin.Context)
-	CheckoutSubscriptionForWallet(ctx *gin.Context)
 	GetUserSubscription(ctx *gin.Context)
 	TeleDDMCreateCallback(c *gin.Context)
 	TeleDDMInitTransCallback(c *gin.Context)
@@ -140,7 +139,6 @@ type PaymentIntent interface {
 	EnatbankCallBackNotification(c *gin.Context)
 	GetTransactionSummary(c *gin.Context)
 	GetPaymentTypeSummaryByMerchant(c *gin.Context)
-	ConfirmPaymentIntentForWallet(c *gin.Context)
 	GetSplitDashboard(c *gin.Context)
 	CallBack(c *gin.Context)
 	Deposit(c *gin.Context)
@@ -215,4 +213,10 @@ type P2P interface {
 	ListUserMoneyRequests(c *gin.Context)
 	DeclineMoneyRequest(c *gin.Context)
 	CancelMoneyRequest(c *gin.Context)
+}
+
+type EphemeralQR interface {
+	GenerateEphemeralQR(c *gin.Context)
+	ProcessEphemeralQRPayment(c *gin.Context)
+	ScanEphemeralQR(c *gin.Context)
 }

@@ -380,6 +380,11 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 			user.Phone+`\"}`)
 	}
 
+	param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"payer_user_id\":\"`+
+		user.SsoID+`\"}"`)
+	param.Filter = pagewave.AddFilter(param.Filter, "detail", "@>", `"{\"participant_user_id\":\"`+
+		user.SsoID+`\"}"`)
+
 	resp, err := c.acc.GetTransactions(ctx, param)
 	if err != nil {
 		err = errors.ErrAccountingError.Wrap(err, "unable to get transactions")
@@ -392,19 +397,28 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 	var transactions = []accounting_client.Transactions{}
 
 	for _, v := range resp.Data {
+		schemaVersion, ok := v.Transaction.Detail["detail_schema_version"].(string)
+		if !ok {
+			continue
+		}
+
+		if schemaVersion == "v2.0" {
+			continue
+		}
+
 		merchantIDStr, ok := v.Transaction.Detail["merchant_id"].(string)
 		if !ok {
-			return nil, errors.ErrInvalidUserInput.New("merchant_id not found in transaction detail")
+			continue
 		}
 
 		merchantID, err := uuid.Parse(merchantIDStr)
 		if err != nil {
-			return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid merchant_id format")
+			continue
 		}
 
 		merchant, err := c.merchantStorage.GetMerchantByID(ctx, merchantID)
 		if err != nil {
-			return nil, err
+			continue
 		}
 
 		v.Transaction.Detail["merchant_name"] = merchant.MerchantName

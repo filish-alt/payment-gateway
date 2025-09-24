@@ -234,19 +234,52 @@ func (t *transfer) Confirm(ctx context.Context, param string, mID string) (*dto.
 			},
 		},
 		Transaction: accounting_client.Transaction{
-			ProductPaymentID: request.ID.String(),
-			Note:             string(constant.TransactionTypeTransfer),
-			Type:             accounting_client.TransactionTypeWithdraw,
+			ProductPaymentID:       request.ID.String(),
+			Note:                   request.Remark,
+			Type:                   accounting_client.TransactionTypeWithdraw,
+			PaymentReferenceNumber: request.ID.String(),
 			Detail: map[string]interface{}{
-				"payment_method":      paymentMethod.Name,
-				"merchant_id":         merchant.ID,
-				"merchant_name":       merchant.Name,
-				"merchant_phone":      phonenumber.Parse(merchant.PhoneNumber, "ET"),
-				"merchant_email":      merchant.Email,
+				// Core identifiers
+				"transfer_id":           request.ID,
+				"type":                  constant.TransactionTypeWithdraw,
+				"detail_schema_version": "v2.0",
+
+				// Merchant information
+				"merchant_id":            merchant.ID,
+				"merchant_name":          merchant.Name,
+				"merchant_business_name": merchant.MerchantName,
+				"merchant_phone":         phonenumber.Parse(merchant.PhoneNumber, "ET"),
+				"merchant_email":         merchant.Email,
+				"merchant_logo":          merchant.Logo,
+
+				// Beneficiary information
 				"beneficiary_name":    request.RecipientName,
 				"beneficiary_account": request.RecipientAccount,
-				"amount":              request.TransferAmount,
-				"type":                constant.TransactionTypeTransfer,
+				"bank_identifier":     request.BankIdentifier,
+
+				// Payment method details
+				"payment_method":      paymentMethod.Name,
+				"payment_method_id":   paymentMethod.ID,
+				"payment_method_logo": paymentMethod.Logo,
+
+				// Financial details
+				"amount":       request.TransferAmount.String(),
+				"currency":     constant.ETB,
+				"vat_amount":   0,
+				"service_fee":  0,
+				"provider_cut": 0,
+				"net_amount":   request.TransferAmount.String(),
+
+				// Transaction context
+				"description": request.Remark,
+				"bill_ref_no": request.ID.String(),
+
+				// Wallet information
+				"wallet_id": wallet.ID,
+
+				// Transaction metadata
+				"created_at":        request.CreatedAt,
+				"processing_source": "MANUAL",
 			},
 		},
 	})
@@ -325,7 +358,7 @@ func (t *transfer) processTelebirrPayout(ctx context.Context,
 		ID:              trans.ID,
 		ReceiverParty:   phonenumber.Parse(trans.RecipientAccount, "ET"),
 		Amount:          trans.TransferAmount,
-		TransactionName: string(constant.Payout),
+		TransactionName: string(constant.TransactionTypeWithdraw),
 	}, config); err != nil {
 		t.reverseTransaction(ctx, trans, err)
 		return err

@@ -31,12 +31,11 @@ type validateCustomerTest struct {
 }
 
 type selectedMethod struct {
-	ID              uuid.UUID                `json:"id"`
-	PaymentMethod   string                   `json:"payment_method"`
-	PaymentPlatform constant.PaymentPlatform `json:"payment_platform"`
-	MethodType      string                   `json:"method_type"`
-	AccountNumber   string                   `json:"account_number"`
-	OTP             string                   `json:"otp"`
+	ID            uuid.UUID `json:"id"`
+	PaymentMethod string    `json:"payment_method"`
+	MethodType    string    `json:"method_type"`
+	AccountNumber string    `json:"account_number"`
+	OTP           string    `json:"otp"`
 }
 
 func TestValidateCustomerConsent(t *testing.T) {

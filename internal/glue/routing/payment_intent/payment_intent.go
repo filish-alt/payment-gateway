@@ -67,10 +67,10 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "payment-intents/:id/confirm_wallet",
-			Handler: handler.ConfirmPaymentIntentForWallet,
+			Path:    "payment-intents/:id/confirm",
+			Handler: handler.ConfirmPaymentIntent,
 			Domain: []state.Domain{
-				authDomains.CheckOut,
+				authDomains.User,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),

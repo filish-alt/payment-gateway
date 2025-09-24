@@ -190,14 +190,29 @@ func (s *userSubscription) processSubscription(
 		surCharge = subscription.Price.Amount.Mul(serviceFee.Div(decimal.NewFromInt(100)))
 	}
 
-	// Handle wallet payments separately - no provider config needed
-	if paymentMethod.Name == constant.Wallet {
-		return s.processWalletRecurringPayment(ctx, subscription, userSubscriptionPaymentMethod,
-			product, config, surCharge, serviceFee, logger)
+	// Get provider configuration
+	providerConfig, providerCut, isCustom, err := s.getProviderConfig(ctx,
+		paymentMethod.Name,
+		paymentMethod.ID,
+		subscription.Customer.MerchantID)
+	if err != nil {
+		logger.Error(ctx, "Failed to get provider config",
+			zap.Error(err),
+			zap.String("payment_provider", string(paymentMethod.Name)))
+
+		return err
 	}
 
-	return s.processExternalProviderRecurringPayment(ctx, subscription, userSubscriptionPaymentMethod,
-		product, config, surCharge, paymentMethod, logger)
+	logger = logger.With(zap.Bool("is_custom_config", isCustom))
+
+	// Get wallet information
+	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
+	if err != nil {
+		return err
+	}
+
+	return s.processProviderSpecificPayment(ctx, providerConfig, subscription, userSubscriptionPaymentMethod,
+		product, config, wallet, surCharge, providerCut, paymentMethod, isCustom, logger)
 }
 
 func (s *userSubscription) checkServiceHealth(ctx context.Context, host string) error {
@@ -277,7 +292,7 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 	status constant.Status,
 ) error {
 	// Validate status transition
-	if !s.isValidStatusTransition(ctx, subscription, status) {
+	if !s.isValidStatusTransition(subscription, status) {
 		return errors.ErrBadRequest.New(fmt.Sprintf("invalid status transition to %s", status))
 	}
 
@@ -308,7 +323,6 @@ func (s *userSubscription) handleSubscriptionStatusAndWebhook(
 
 // isValidStatusTransition checks if a status transition is valid
 func (s *userSubscription) isValidStatusTransition(
-	ctx context.Context,
 	subscription dto.UserSubscription,
 	newStatus constant.Status) bool {
 	// Check if the transition is valid
@@ -329,22 +343,7 @@ func (s *userSubscription) isValidStatusTransition(
 		}
 	}
 
-	s.logger.Warn(ctx, "Invalid status transition attempted",
-		zap.String("current_status", string(subscription.Status)),
-		zap.String("target_status", string(newStatus)),
-		zap.Strings("valid_transitions", s.statusesToStrings(validTransitions)))
-
 	return false
-}
-
-// statusesToStrings converts a slice of Status to a slice of strings
-func (s *userSubscription) statusesToStrings(statuses []constant.Status) []string {
-	result := make([]string, len(statuses))
-	for i, status := range statuses {
-		result[i] = string(status)
-	}
-
-	return result
 }
 
 func (s *userSubscription) CancelUserSubscriptionWithStatusCancelling(ctx context.Context) {
@@ -532,8 +531,6 @@ func (s *userSubscription) handleDefaultProviderConfig(
 	case constant.Airtime:
 		return &s.airtimeConfig, decimal.NewFromInt(s.airtimeConfig.RecurringCut), nil
 	case constant.Wallet:
-		// Wallet payments don't need external provider config
-		// Return nil config with zero provider cut since it's internal
 		return nil, decimal.Zero, nil
 	default:
 		return nil, decimal.Zero, errors.ErrInternalServerError.New("unsupported provider")
@@ -586,76 +583,27 @@ func (s *userSubscription) processWalletRecurringPayment(
 	userSubscriptionPaymentMethod *dto.UserSubscriptionPaymentMethod,
 	product *dto.Product,
 	config *dto.Config,
+	wallet *dto.Wallet,
 	surCharge decimal.Decimal,
-	serviceFee decimal.Decimal,
+	providerCut decimal.Decimal,
 	logger logit.Logger) error {
 	logger.Info(ctx, "Processing wallet recurring payment")
 
-	// Get wallet information
-	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
+	paymentIntent, err := s.initiatePayment(ctx, subscription, surCharge,
+		userSubscriptionPaymentMethod, product, config, wallet, providerCut)
 	if err != nil {
-		logger.Error(ctx, "Failed to get primary wallet", zap.Error(err))
 		return err
 	}
 
-	if err := s.InitiateRecurringPaymentsWithWallet(ctx,
+	if err := s.InitiateRecurringPaymentsWithWallet(
+		ctx,
+		*paymentIntent,
 		subscription,
-		userSubscriptionPaymentMethod,
-		product,
-		config,
-		wallet,
-		surCharge,
-		serviceFee,
 	); err != nil {
-		logger.Error(ctx, "Failed to initiate wallet recurring payment", zap.Error(err))
-
-		// Update retry mechanism on failure
-		if retryErr := s.updateRetryMechanismAfterFailure(ctx,
-			userSubscriptionPaymentMethod.FailedAttempts,
-			userSubscriptionPaymentMethod.ID,
-			err.Error()); retryErr != nil {
-			logger.Error(ctx, "Failed to update retry mechanism after wallet payment failure", zap.Error(retryErr))
-		}
-
 		return err
 	}
 
 	return nil
-}
-
-// processExternalProviderRecurringPayment handles external provider recurring payments
-func (s *userSubscription) processExternalProviderRecurringPayment(
-	ctx context.Context,
-	subscription dto.UserSubscription,
-	userSubscriptionPaymentMethod *dto.UserSubscriptionPaymentMethod,
-	product *dto.Product,
-	config *dto.Config,
-	surCharge decimal.Decimal,
-	paymentMethod *dto.PaymentMethod,
-	logger logit.Logger) error {
-	// Get provider configuration
-	providerConfig, providerCut, isCustom, err := s.getProviderConfig(ctx,
-		paymentMethod.Name,
-		paymentMethod.ID,
-		subscription.Customer.MerchantID)
-	if err != nil {
-		logger.Error(ctx, "Failed to get provider config",
-			zap.Error(err),
-			zap.String("payment_provider", string(paymentMethod.Name)))
-
-		return err
-	}
-
-	logger = logger.With(zap.Bool("is_custom_config", isCustom))
-
-	// Get wallet information
-	wallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
-	if err != nil {
-		return err
-	}
-
-	return s.processProviderSpecificPayment(ctx, providerConfig, subscription, userSubscriptionPaymentMethod,
-		product, config, wallet, surCharge, providerCut, paymentMethod, isCustom, logger)
 }
 
 // processProviderSpecificPayment handles provider-specific payment logic
@@ -675,16 +623,27 @@ func (s *userSubscription) processProviderSpecificPayment(
 	switch c := providerConfig.(type) {
 	case *state.TLConfig:
 		return s.processTeleBirrPayment(ctx, c, subscription, userSubscriptionPaymentMethod,
-			product, config, wallet, surCharge, providerCut)
+			product, config, wallet, surCharge, providerCut, logger)
 	case *state.EtSwitchConfig:
 		return s.processEtSwitchPayment(ctx, c, subscription, userSubscriptionPaymentMethod,
-			product, config, wallet, surCharge, providerCut, isCustom)
+			product, config, wallet, surCharge, providerCut, isCustom, logger)
 	case *state.AirtimeConfig:
 		return s.processAirtimePayment(ctx, c, subscription, userSubscriptionPaymentMethod,
-			product, config, wallet, surCharge, providerCut, isCustom)
-	case nil:
-		return s.handleNilProviderConfig(ctx, paymentMethod, userSubscriptionPaymentMethod, logger)
+			product, config, wallet, surCharge, providerCut, isCustom, logger)
 	default:
+		if paymentMethod != nil && paymentMethod.Name == constant.Wallet {
+			return s.processWalletRecurringPayment(ctx,
+				subscription,
+				userSubscriptionPaymentMethod,
+				product,
+				config,
+				wallet,
+				surCharge,
+				providerCut,
+				logger,
+			)
+		}
+
 		return s.handleUnsupportedProvider(ctx, paymentMethod, userSubscriptionPaymentMethod, logger)
 	}
 }
@@ -699,7 +658,9 @@ func (s *userSubscription) processTeleBirrPayment(
 	config *dto.Config,
 	wallet *dto.Wallet,
 	surCharge decimal.Decimal,
-	providerCut decimal.Decimal) error {
+	providerCut decimal.Decimal,
+	logger logit.Logger,
+) error {
 	if err := s.checkServiceHealth(ctx, c.DDMUrl.DDMURL); err != nil {
 		return err
 	}
@@ -710,7 +671,7 @@ func (s *userSubscription) processTeleBirrPayment(
 		return err
 	}
 
-	s.InitiateRecurringPaymentsWithTeleBirr(ctx, *paymentIntent, subscription, c)
+	s.InitiateRecurringPaymentsWithTeleBirr(ctx, *paymentIntent, subscription, c, logger)
 
 	return nil
 }
@@ -726,7 +687,9 @@ func (s *userSubscription) processEtSwitchPayment(
 	wallet *dto.Wallet,
 	surCharge decimal.Decimal,
 	providerCut decimal.Decimal,
-	isCustom bool) error {
+	isCustom bool,
+	logger logit.Logger,
+) error {
 	if err := s.checkServiceHealth(ctx, c.BaseURL+c.RecurringRequestPath); err != nil {
 		return err
 	}
@@ -737,7 +700,7 @@ func (s *userSubscription) processEtSwitchPayment(
 		return err
 	}
 
-	s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, c, isCustom)
+	s.InitiateRecurringPaymentsWithETSwitch(ctx, *paymentIntent, c, isCustom, logger)
 
 	return nil
 }
@@ -753,7 +716,9 @@ func (s *userSubscription) processAirtimePayment(
 	wallet *dto.Wallet,
 	surCharge decimal.Decimal,
 	providerCut decimal.Decimal,
-	isCustom bool) error {
+	isCustom bool,
+	logger logit.Logger,
+) error {
 	if err := s.checkServiceHealth(ctx, c.SDPChargeURL); err != nil {
 		return err
 	}
@@ -764,31 +729,7 @@ func (s *userSubscription) processAirtimePayment(
 		return err
 	}
 
-	s.InitiateRecurringPaymentsWithAirtime(ctx, subscription, *paymentIntent, c, isCustom)
-
-	return nil
-}
-
-// handleNilProviderConfig handles the case when provider config is nil
-func (s *userSubscription) handleNilProviderConfig(
-	ctx context.Context,
-	paymentMethod *dto.PaymentMethod,
-	userSubscriptionPaymentMethod *dto.UserSubscriptionPaymentMethod,
-	logger logit.Logger) error {
-	if paymentMethod.Name != constant.Wallet {
-		errMsg := fmt.Sprintf("Payment provider configuration not found for: %s", paymentMethod.Name)
-		logger.Error(ctx, errMsg)
-
-		if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
-			userSubscriptionPaymentMethod.ID, errMsg); err != nil {
-			logger.Error(ctx, "Failed to update retry mechanism after config error", zap.Error(err))
-		}
-
-		return errors.ErrBadRequest.New(errMsg)
-	}
-
-	// This shouldn't happen for Inverse (wallet) payments as they're handled separately
-	logger.Warn(ctx, "Unexpected nil config for wallet payment")
+	s.InitiateRecurringPaymentsWithAirtime(ctx, subscription, *paymentIntent, c, isCustom, logger)
 
 	return nil
 }

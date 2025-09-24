@@ -127,7 +127,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 
 	var confirmPayment dto.ConfirmPaymentIntent
 
-	err := c.ShouldBindJSON(&confirmPayment)
+	err := c.ShouldBind(&confirmPayment)
 	if err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		p.logger.Error(ctx, "unable to bind payment intent", zap.Error(err))
@@ -138,54 +138,6 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 	}
 
 	paymentConfirmation, err := p.module.ConfirmPaymentIntent(ctx, c.Param("id"), confirmPayment)
-	if err != nil {
-		_ = c.Error(err)
-		return
-	}
-
-	response.SendSuccessResponse(c, http.StatusOK, map[string]interface{}{
-		"url": paymentConfirmation,
-	}, nil)
-}
-
-// ConfirmPaymentIntentForWallet
-//
-//	@Summary		Confirm payment for wallet
-//	@Description	Confirm payment Request for wallet
-//	@Tags			payments
-//	@Accept			json
-//	@Produce		json
-//	@param			ConfirmPaymentIntentForWallet	body		dto.ConfirmPaymentIntentForWallet	true	"Payment Confirmation Details"
-//	@param			id								path		string								false	"payment intent id"
-//	@Success		200								{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
-//	@Failure		400,401,500,404					{object}	doc.ErrorResponse	"bad request"
-//	@Router			/checkout/payment-intents/{id}/confirm-wallet [post]
-//	@Router			/internal/payment-intents/{id}/confirm-wallet [post]
-func (p *paymentIntent) ConfirmPaymentIntentForWallet(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
-	defer cancel()
-
-	var confirmPayment dto.ConfirmPaymentIntentForWallet
-	if err := c.ShouldBind(&confirmPayment); err != nil {
-		err := errors.ErrBadRequest.Wrap(err, "error binding request")
-
-		p.logger.Error(ctx, "error binding request")
-		response.CBETokenErrorResponse(c, err)
-
-		return
-	}
-	// Extract user ID from context
-	ssoID, ok := ctx.Value("x-user-id").(string)
-	if !ok || ssoID == "" {
-		err := errors.ErrInvalidUserInput.New("missing or invalid SSO user ID in context")
-		p.logger.Error(ctx, "Failed to extract SSO user ID", zap.Error(err))
-		_ = c.Error(err)
-
-		return
-	}
-
-	paymentConfirmation, err := p.module.ConfirmPaymentIntentForWallet(ctx,
-		c.Param("id"), ssoID, confirmPayment)
 	if err != nil {
 		_ = c.Error(err)
 		return
