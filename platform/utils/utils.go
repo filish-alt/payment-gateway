@@ -26,11 +26,8 @@ import (
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git"
 	"github.com/gin-gonic/gin"
-	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/golang-jwt/jwt"
-	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
-	"github.com/shopspring/decimal"
 )
 
 const (
@@ -83,49 +80,6 @@ func PrepareMultipartFormFile(filePath, fieldName string) (*bytes.Buffer, *multi
 	}
 
 	return body, writer, nil
-}
-
-func CheckForNullUUID(errorMessage string) validation.RuleFunc {
-	return func(value interface{}) error {
-		id, ok := value.(uuid.UUID)
-		if !ok {
-			return errors.New("failed to parse value to UUID")
-		}
-
-		if id == uuid.Nil {
-			return errors.New(errorMessage)
-		}
-
-		return nil
-	}
-}
-
-func CheckForNullUUIDString(errorMessage string) validation.RuleFunc {
-	return func(value interface{}) error {
-		s, ok := value.(string)
-		if !ok {
-			return errors.New("failed to parse value to string")
-		}
-
-		id, err := uuid.Parse(s)
-		if err != nil {
-			return errors.New("invalid UUID format")
-		}
-
-		if id == uuid.Nil {
-			return errors.New(errorMessage)
-		}
-
-		return nil
-	}
-}
-
-func PercentageChange(n, x decimal.Decimal) decimal.Decimal {
-	if !x.IsZero() && !n.IsZero() {
-		return n.Mul(x).Div(decimal.NewFromInt(100))
-	}
-
-	return decimal.Zero
 }
 
 func Contains[T comparable](value T, slice []T) bool {

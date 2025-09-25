@@ -51,14 +51,14 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	if uspm != nil && uspm.PaymentMethodID == param.PaymentMethod {
+	if uspm != nil && uspm.PaymentMethodID.String() == param.PaymentMethod {
 		err := errors.ErrBadRequest.New("You have already subscribed to this subscription plan")
 		s.logger.Error(ctx, "already subscribed",
 			zap.Error(err),
 			zap.String("customer-id", userSubscription.Customer.ID.String()),
 			zap.String("product-id", userSubscription.Price.ProductID.String()),
 			zap.String("plan-id", userSubscription.Price.ID.String()),
-			zap.String("payment-method", param.PaymentMethod.String()),
+			zap.String("payment-method", param.PaymentMethod),
 		)
 
 		return nil, err
@@ -112,8 +112,18 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
+	pmID, err := uuid.Parse(param.PaymentMethod)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment method id")
+		s.logger.Error(ctx, "invalid payment method id",
+			zap.Error(err),
+			zap.String("payment method-id", param.PaymentMethod))
+
+		return nil, err
+	}
+
 	// Check the payment method
-	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
+	paymentMethod, err := s.paymentMethodPersistence.GetPaymentMethodByID(ctx, pmID)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +152,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		CreateUserSubscriptionPaymentMethod(ctx,
 			dto.CreateUserSubscriptionMethodsParams{
 				UserSubscriptionID: userSubscription.ID,
-				PaymentMethodID:    param.PaymentMethod,
+				PaymentMethodID:    pmID,
 				Status:             constant.StatusProcessing,
 			})
 	if err != nil {
@@ -159,6 +169,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		constant.EnatBank: s.enatBankCheckout,
 		constant.Telebirr: s.telebirrCheckout,
 		constant.EtSwitch: s.etSwitchCheckout,
+		constant.Wallet:   s.walletCheckout,
 	}
 
 	py, ok := method[paymentMethod.Name]
@@ -183,7 +194,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	discountvalue, err := s.calculateDiscountesubscription(
 		ctx,
 		param.DiscountCode,
-		param.PaymentMethod,
+		pmID,
 		*userSubscription,
 	)
 	if err != nil {

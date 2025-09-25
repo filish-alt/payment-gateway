@@ -1394,15 +1394,24 @@ type User struct {
 }
 
 type UserBiometricDevice struct {
-	ID             uuid.UUID
-	UserSsoID      string
-	DeviceID       string
-	DeviceName     string
-	PublicKey      string
-	Status         Status
-	BiometricSetAt sql.NullTime
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID                  uuid.UUID
+	UserSsoID           string
+	DeviceID            string
+	DeviceName          string
+	PublicKey           string
+	Status              Status
+	BiometricSetAt      sql.NullTime
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	CredentialID        string
+	SignCount           int32
+	Aaguid              sql.NullString
+	AttestationType     string
+	UserPresent         bool
+	UserVerified        bool
+	BackupEligible      bool
+	BackupState         bool
+	CredentialCreatedAt sql.NullTime
 }
 
 type UserMandate struct {

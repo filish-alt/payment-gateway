@@ -351,3 +351,10 @@ merchant_portal:
   secret_key: 452db4e1-252d-43ba-80e0-bc4a6766a5d6
   merchant_portal_url: http://172.16.3.8:8181
   checkout_url: https://api.a2p.et:3331/checkout/
+biometric_config:
+  rp_id: "localhost"
+  rp_display_name: "Payment Gateway"
+  rp_origins:
+    - "https://localhost:3000"
+    - "https://localhost:8080"
+  challenge_timeout: 5m  

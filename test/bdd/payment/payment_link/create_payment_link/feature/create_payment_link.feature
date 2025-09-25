@@ -38,4 +38,19 @@ Feature: Create Payment Link
         And I send a request to create the payment link
         Then the payment link should be created successfully
 
+    @custom-amount @success
+    Scenario: Successfully create a dynamic amount payment link
+        When I fill out the following payment link details
+            | title   | description          | total_amount | customer_phone | customer_name | customer_email   |
+            | Invoice | Payment for services | 0            | +251912345678  | John Doe      | john@example.com |
+        And I send a request to create the payment link
+        Then the payment link creation should succeed and allow custom amounts
+
+    @custom-amount @failure
+    Scenario: Fail to create payment link with negative amount
+        When I fill out the following payment link details
+            | title   | description          | total_amount | customer_phone | customer_name | customer_email   |
+            | Invoice | Payment for services | -50.0        | +251912345678  | John Doe      | john@example.com |
+        And I send a request to create the payment link
+        Then the payment link creation should fail with error "amount can not be less than zero"
 

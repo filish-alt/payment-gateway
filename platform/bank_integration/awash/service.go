@@ -25,9 +25,12 @@ func (a *AwashClient) MerchantCustomerDebitRequest(ctx context.Context,
 	phone := phonenumber.Parse(req.PaymentRequest.PayerPhone, "ET")
 	if phone == "" {
 		err := errors.ErrInvalidUserInput.New("invalid phone number")
+
 		a.log.Error(ctx, "invalid phone number")
+
 		return nil, err
 	}
+
 	req.PaymentRequest.PayerPhone = phone
 	// Build request
 	body := a.createDebitRequest(ctx, req, providerConfig)
@@ -129,13 +132,18 @@ func (a *AwashClient) MerchantCustomerDebitStatus(ctx context.Context,
 		zap.String("payer_phone", req.PaymentRequest.PayerPhone),
 		zap.String("external_reference", req.PaymentRequest.ExternalReference),
 	)
+
 	phone := phonenumber.Parse(req.PaymentRequest.PayerPhone, "ET")
 	if phone == "" {
 		err := errors.ErrInvalidUserInput.New("invalid phone number")
+
 		a.log.Error(ctx, "invalid phone number")
+
 		return nil, err
 	}
+
 	req.PaymentRequest.PayerPhone = phone
+
 	body, err := a.CreateDebitStatusRequest(ctx, req.PaymentRequest.ExternalReference)
 	if err != nil {
 		a.log.Error(ctx, "failed to create debit status request", zap.Error(err))

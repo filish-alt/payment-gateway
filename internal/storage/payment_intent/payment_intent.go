@@ -704,6 +704,7 @@ func (p *paymentIntentPersistence) convertPaymentIntentToMoneyRequest(
 		Requester: &dto.UserInfo{
 			ID:             senderUser.SsoID,
 			FirstName:      senderUser.FirstName.String,
+			MiddleName:     senderUser.MiddleName.String,
 			LastName:       senderUser.LastName.String,
 			Phone:          senderUser.Phone.String,
 			Email:          senderUser.Email.String,
@@ -713,6 +714,7 @@ func (p *paymentIntentPersistence) convertPaymentIntentToMoneyRequest(
 			ID:             recipientUser.SsoID,
 			FirstName:      recipientUser.FirstName.String,
 			LastName:       recipientUser.LastName.String,
+			MiddleName:     recipientUser.MiddleName.String,
 			Phone:          recipientUser.Phone.String,
 			Email:          recipientUser.Email.String,
 			ProfilePicture: recipientUser.ProfilePicture.String,

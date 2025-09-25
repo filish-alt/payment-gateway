@@ -61,6 +61,7 @@ type Handler struct {
 	activityLog      rest.ActivityLog
 	paymentLink      rest.PaymentLink
 	p2p              rest.P2P
+	ephemeralQR      rest.EphemeralQR
 }
 
 func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler {
@@ -96,5 +97,6 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 			module.ActivityLog, timeout),
 		paymentLink: paymentlink.Init(module.PaymentLink, log.Named("payment-link-handler"), timeout),
 		p2p:         p2p.Init(log.Named("bill-sharing-handler"), module.p2p, timeout),
+	ephemeralQR: paymentlink.NewEphemeralQRHandler(module.ephemeralQR, log.Named("ephemeral-qr-handler"), timeout),
 	}
 }

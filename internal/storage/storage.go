@@ -129,9 +129,9 @@ type Merchant interface {
 	InActiveMerchantKey(ctx context.Context,
 		merchantID uuid.UUID) error
 	GetListOfMerchantKeys(ctx context.Context,
-		param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
+		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
 	GetListOfMerchantPaymentKeys(ctx context.Context,
-		param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
 	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
 	DeleteMerchantPaymentKey(ctx context.Context,
 		merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
@@ -255,8 +255,9 @@ type Users interface {
 	AddPinToHistory(ctx context.Context, ssoID string, pinHash string, limit int32) error
 	GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHistoryRow, error)
 	UpsertBiometricDevice(ctx context.Context, ssoID string,
-		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
+		param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
 	GetUserBiometricData(ctx context.Context, ssoID string) (*dto.BiometricDevice, error)
+	UpdateBiometricDeviceSignCount(ctx context.Context, ssoID, deviceID string, signCount int32) error
 }
 type Discount interface {
 	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,

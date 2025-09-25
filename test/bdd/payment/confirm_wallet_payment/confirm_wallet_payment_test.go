@@ -382,15 +382,21 @@ func (p *confirmWalletPaymentTest) iHaveEnteredTheUserWalletPIN(pin string) erro
 
 func (p *confirmWalletPaymentTest) iSendRequestToConfirmTheWalletPayment() error {
 	body := url.Values{}
-	body.Set("pin", p.pin)
 
+	pm, err := p.Persistence.PaymentMethod.GetPaymentMethodByDetail(context.Background(), constant.Wallet)
+	if err != nil {
+		return err
+	}
+
+	body.Set("pin", p.pin)
+	body.Set("payment_method", pm.ID.String())
 	formBody := body.Encode()
 	p.apiTest.Body = formBody
 	p.apiTest.SetHeader("Content-Type", "application/x-www-form-urlencoded")
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.accessToken)
 
 	p.apiTest.Method = http.MethodPost
-	p.apiTest.URL = "/api/v2/checkout/payment-intents/" + p.paymentID.String() + "/confirm_wallet"
+	p.apiTest.URL = "/api/v2/payment-intents/" + p.paymentID.String() + "/confirm"
 	p.apiTest.SendRequest()
 
 	return nil

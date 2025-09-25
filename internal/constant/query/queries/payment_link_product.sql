@@ -22,7 +22,7 @@ UPDATE payment_link_products
 SET 
     deleted_at = now(),
     updated_at = now()
-WHERE payment_link_id = $1 AND product_id = $2 AND deleted_at IS NULL;
+WHERE payment_link_id = $1 AND deleted_at IS NULL;
 
 -- name: UpdatePaymentLinkProducts :one
 UPDATE payment_link_products 

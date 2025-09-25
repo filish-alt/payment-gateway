@@ -7,7 +7,7 @@ Feature: Validate  customer concsent
     Background:
         Given A merchant is registered in the system
             | name                | status | merchant_name | email            | phone_number | address           | license_document | license_number | tin_number | secret          | logo     | recurring | detail             | return_url                 | call_back_url                |
-            | sewasew multi media | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | 1234567890   | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
+            | sewasew multi media | ACTIVE | abebe         | john@example.com | 0955555555   | 123 Main St, City | license.pdf      | LIC12345       | 1234567890 | merchant_secret | logo.png | yes       | Small retail store | https://example.com/return | https://example.com/callback |
 
 
     @Passed
@@ -16,8 +16,8 @@ Feature: Validate  customer concsent
             | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status  | split_bill | description         | full_name    | phone_number | email           |
             | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com |
         And I have Select Payment Method and Bank
-            | payment_method   | payment_platform   | method_type   |
-            | <payment_method> | <payment_platform> | <method_type> |
+            | payment_method   | method_type   |
+            | <payment_method> | <method_type> |
         And I have enter my consent to pay
             | account_number   |
             | <account_number> |
@@ -26,9 +26,9 @@ Feature: Validate  customer concsent
 
 
         Examples:
-            | payment_method | payment_platform | method_type | account_number |
-            | AMHARA_BANK    | WEB              | BANK        | 10002929292977 |
-            | ZEMEN          | WEB              | BANK        | 10002929292977 |
+            | payment_method | method_type | account_number |
+            | AMHARA_BANK    | BANK        | 10002929292977 |
+            | ZEMEN          | BANK        | 10002929292977 |
 
 
     @Failed
@@ -37,8 +37,8 @@ Feature: Validate  customer concsent
             | amount | currency | merchant            | bill_ref_no | return_url                 | call_back_url                | status  | split_bill | description         | full_name    | phone_number | email           |
             | 100    | ETB      | sewasew multi midia | 123123      | https://example.com/return | https://example.com/callback | PENDING | YES        | test payment intent | abebe kebede | 251951109000 | abebe@gmail.com |
         And I have Select Payment Method and Bank
-            | payment_method   | payment_platform   | method_type   |
-            | <payment_method> | <payment_platform> | <method_type> |
+            | payment_method   | method_type   |
+            | <payment_method> | <method_type> |
         And I have enter my consent to pay
             | account_number   |
             | <account_number> |
@@ -47,6 +47,6 @@ Feature: Validate  customer concsent
         And I should see error message "<error_message>"
 
         Examples:
-            | payment_method | payment_platform | method_type | account_number | error_message              |
-            | AMHARA_BANK    | WEB              | BANK        |                | account number is required |
-            | ZEMEN          | WEB              | BANK        |                | account number is required |
+            | payment_method | method_type | account_number | error_message              |
+            | AMHARA_BANK    | BANK        |                | account number is required |
+            | ZEMEN          | BANK        |                | account number is required |

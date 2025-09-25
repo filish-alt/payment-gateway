@@ -4,10 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
-	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
@@ -266,7 +264,7 @@ func (q *PersistenceDB) AddPinToHistory(ctx context.Context, ssoID string, pinHa
 }
 
 func (q *PersistenceDB) UpsertBiometricDevice(ctx context.Context,
-	ssoID, deviceID string, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
+	ssoID string, param db.UpsertBiometricDeviceParams) (*db.UserBiometricDevice, error) {
 	tx, err := q.Pool.Begin(ctx)
 	if err != nil {
 		return nil, errors.ErrUnableToCreate.Wrap(err, "error starting transaction")
@@ -292,12 +290,7 @@ func (q *PersistenceDB) UpsertBiometricDevice(ctx context.Context,
 		return nil, err
 	}
 
-	biometricDevice, err := tQ.UpsertBiometricDevice(ctx, db.UpsertBiometricDeviceParams{
-		UserSsoID:  ssoID,
-		DeviceID:   deviceID,
-		DeviceName: param.DeviceName,
-		PublicKey:  param.PublicKey,
-	})
+	biometricDevice, err := tQ.UpsertBiometricDevice(ctx, param)
 	if err != nil {
 		return nil, err
 	}
@@ -306,15 +299,5 @@ func (q *PersistenceDB) UpsertBiometricDevice(ctx context.Context,
 		return nil, err
 	}
 
-	return &dto.BiometricDevice{
-		ID:             biometricDevice.ID,
-		UserSSOID:      biometricDevice.UserSsoID,
-		DeviceID:       biometricDevice.DeviceID,
-		DeviceName:     biometricDevice.DeviceName,
-		PublicKey:      biometricDevice.PublicKey,
-		Status:         constant.Status(biometricDevice.Status),
-		BiometricSetAt: biometricDevice.BiometricSetAt.Time,
-		CreatedAt:      biometricDevice.CreatedAt,
-		UpdatedAt:      biometricDevice.UpdatedAt,
-	}, nil
+	return &biometricDevice, nil
 }

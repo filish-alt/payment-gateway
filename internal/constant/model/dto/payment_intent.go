@@ -245,43 +245,20 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 }
 
 type ConfirmPaymentIntent struct {
-	// Unique identifier for the selected payment method.
-	PaymentMethod uuid.UUID `json:"payment_method"           example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
-	// Payment platform for the subscription checkout.
-	// * SDK
-	// * WEB
-	PaymentPlatform constant.PaymentPlatform `json:"payment_platform"         example:"WEB"`
+	PaymentMethod string `json:"payment_method" form:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001"`
 	// DiscountCode a code to apply discount
-	DiscountCode string `json:"discount_code,omitempty"  example:"seifu@2fcapital"`
+	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
+
 	// Customer Bank Account Number
 	AccountNumber string `json:"account_number,omitempty" example:"1000928987333"`
 	// OTP
 	OTP string `json:"otp,omitempty"            example:"123456"`
-}
-type ConfirmPaymentIntentForWallet struct {
-	// DiscountCode a code to apply discount
-	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
 }
 
 func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PaymentMethod,
 			validation.Required.Error("payment method is required"),
-			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
-				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
-					return fmt.Errorf("payment method cannot be null")
-				}
-
-				return nil
-			}),
-		),
-		validation.Field(&c.PaymentPlatform,
-			validation.Required.Error("payment platform is required"),
-			validation.In(
-				constant.PaymentPlatformWEB,
-				constant.PaymentPlatformSDK,
-			).Error("payment platform must be either WEB or SDK"),
 		),
 		validation.Field(&c.OTP,
 			validation.When(pm.Name == constant.Zemen || pm.Name == constant.AmharaBank,

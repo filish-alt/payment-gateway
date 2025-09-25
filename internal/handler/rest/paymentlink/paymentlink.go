@@ -90,7 +90,7 @@ func (p *paymentLink) CreatePaymentLink(c *gin.Context) {
 //	@param			merchant_id		path		string										false	"merchant id"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.PaymentLink}	"Payment Link Details"
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse							"bad request"
-//	@Router			/merchants/{merchant_id}/payment-links/{id} [get]
+//	@Router			/merchants/{merchant_id}/payment-links/id/{id} [get]
 //	@security		BearerAuth
 func (p *paymentLink) GetPaymentLinkByID(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)

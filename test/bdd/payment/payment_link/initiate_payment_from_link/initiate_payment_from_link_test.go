@@ -12,6 +12,8 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/test"
 
+	"github.com/shopspring/decimal"
+
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
@@ -364,7 +366,12 @@ func (i *initiatePaymentFromLinkTest) aPaymentLinkExistsWithPreBoundCustomer(pay
 }
 
 func (i *initiatePaymentFromLinkTest) iProvideCustomerDetailsAndInitiatePayment(customerTable *godog.Table) error {
-	body, err := i.apiTest.ReadRow(customerTable, nil, true)
+	body, err := i.apiTest.ReadRow(customerTable, []src.Type{
+		{
+			Column: "amount",
+			Kind:   src.Number,
+		},
+	}, true)
 	if err != nil {
 		return err
 	}
@@ -569,6 +576,36 @@ func (i *initiatePaymentFromLinkTest) thePaymentLinkHasAlreadyReachedItsMaximumU
 	return nil
 }
 
+func (i *initiatePaymentFromLinkTest) theRequestShouldFailWithStatusCode(expectedCode int) error {
+	return i.apiTest.AssertStatusCode(expectedCode)
+}
+
+func (i *initiatePaymentFromLinkTest) theRequestShouldSucceedWithStatusCode(expectedCode int) error {
+	return i.apiTest.AssertStatusCode(expectedCode)
+}
+
+func (i *initiatePaymentFromLinkTest) iShouldGetErrorMessage(expectedMessage string) error {
+	return i.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", expectedMessage)
+}
+
+func (i *initiatePaymentFromLinkTest) thePaymentIntentShouldHaveAmount(expectedAmount string) error {
+	var response dto.PaymentIntent
+	if err := i.apiTest.UnmarshalResponseBodyPath("data", &response); err != nil {
+		return err
+	}
+
+	amountStr, err := decimal.NewFromString(expectedAmount)
+	if err != nil {
+		return err
+	}
+
+	if !amountStr.Equal(response.Amount) {
+		return fmt.Errorf("expected amount '%s' but got '%s'", expectedAmount, response.Amount.String())
+	}
+
+	return nil
+}
+
 func (i *initiatePaymentFromLinkTest) InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := i.PersistDB.TruncateTable(ctx, i.Logger.Named("initiate payment from link test"), []string{
@@ -601,4 +638,9 @@ func (i *initiatePaymentFromLinkTest) InitializeScenario(ctx *godog.ScenarioCont
 	ctx.Step(`^the payment link should be updated with the payment intent ID$`,
 		i.thePaymentLinkShouldBeUpdatedWithThePaymentIntentID)
 	ctx.Step(`^the payment initiation should fail$`, i.thePaymentInitiationShouldFail)
+
+	ctx.Step(`^the request should succeed with status code (\d+)$`, i.theRequestShouldSucceedWithStatusCode)
+	ctx.Step(`^the request should fail with status code (\d+)$`, i.theRequestShouldFailWithStatusCode)
+	ctx.Step(`^I should get error message "([^"]*)"$`, i.iShouldGetErrorMessage)
+	ctx.Step(`^the payment intent should have amount "([^"]*)"$`, i.thePaymentIntentShouldHaveAmount)
 }

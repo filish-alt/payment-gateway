@@ -38,6 +38,7 @@ type GetPaymentLinkListRow struct {
 	Merchant          pgtype.JSONB
 	Currency          pgtype.JSONB
 	Wallet            pgtype.JSONB
+	Products          pgtype.JSONB
 }
 
 // GetPaymentLinksByMerchant fetches payment links for a specific merchant with pagination and filtering
@@ -47,7 +48,49 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 
 	filterParam := pagewave.GetFilterSQLWithCustomWhere(baseWhere, param)
 
-	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
+	filterParam.GroupBy = "pl.id, m.id, c.id, w.id,total_count"
+
+	// First, create a CTE to pre-aggregate prices to avoid nested json_agg
+	pricesCTE := `
+WITH product_prices AS (
+    SELECT 
+        p.id as product_id,
+        json_agg(
+            json_build_object(
+                'id', pr.id,
+                'name', pr.name,
+                'description', pr.description,
+                'amount', pr.amount,
+                'expiration', pr.expiration,
+                'frequency', pr.frequency,
+                'frequency_interval', pr.frequency_interval,
+                'status', pr.status,
+                'recurring_cycle', pr.recurring_cycle,
+                'grace_period', pr.grace_period,
+                'immediate_cancel_require', pr.immediate_cancel_require,
+                'surcharge_merchant', pr.surcharge_merchant,
+                'service_id', pr.service_id,
+                'extra', pr.extra,
+                'created_at', pr.created_at,
+                'updated_at', pr.updated_at,
+                'currency', json_build_object(
+                    'id', prc.id,
+                    'name', prc.name,
+                    'code', prc.code,
+                    'status', prc.status,
+                    'created_at', prc.created_at,
+                    'updated_at', prc.updated_at
+                )
+            )
+        ) FILTER (WHERE pr.id IS NOT NULL) as prices
+    FROM products p
+    LEFT JOIN prices pr ON p.id = pr.product_id AND pr.deleted_at IS NULL
+    LEFT JOIN currencies prc ON pr.currency_id = prc.id
+    GROUP BY p.id
+)
+`
+
+	sql := pricesCTE + pagewave.GetSelectColumnsQueryWithJoins([]string{
 		`
     pl.id,
     pl.merchant_id,
@@ -96,8 +139,31 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
         'name', w.name,
         'description', w.description,
         'created_at', w.created_at,
-        'updated_at', w.updated_at
-    ) AS wallet
+        'updated_at', w.updated_at,
+		'status', w.status
+    ) AS wallet,
+    COALESCE(
+        json_agg(
+            json_build_object(
+                'product_id', p.id,
+                'name', p.name,
+                'description', p.description,
+                'amount', p.amount,
+                'picture_url', p.picture_url,
+                'status', p.status,
+                'type', p.type,
+                'upgrade_policy', p.upgrade_policy,
+                'branch_id', p.branch_id,
+                'created_at', p.created_at,
+                'updated_at', p.updated_at,
+                'merchant_quantity', plp.merchant_quantity,
+                'allow_customer_qty', plp.allow_customer_quantity,
+                'min_quantity', plp.min_quantity,
+                'max_quantity', plp.max_quantity,
+                'prices', COALESCE(pp.prices, '[]')
+            )
+        ) FILTER (WHERE p.id IS NOT NULL), '[]'
+    ) AS products
 `,
 	}, pagewave.Table{
 		Name:  "payment_links",
@@ -126,6 +192,30 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 			},
 			JoinType: "LEFT JOIN",
 			On:       "pl.wallet_id=w.id",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "payment_link_products",
+				Alias: "plp",
+			},
+			JoinType: "LEFT JOIN",
+			On:       "pl.id=plp.payment_link_id AND plp.deleted_at IS NULL",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "products",
+				Alias: "p",
+			},
+			JoinType: "LEFT JOIN",
+			On:       "plp.product_id=p.id AND p.deleted_at IS NULL",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  "product_prices",
+				Alias: "pp",
+			},
+			JoinType: "LEFT JOIN",
+			On:       "p.id=pp.product_id",
 		},
 	}, filterParam)
 
@@ -166,6 +256,7 @@ func (q *PersistenceDB) GetPaymentLinksByMerchant(ctx context.Context,
 			&i.Merchant,
 			&i.Currency,
 			&i.Wallet,
+			&i.Products,
 			&count,
 		); err != nil {
 			return nil, nil, err

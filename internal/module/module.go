@@ -18,6 +18,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/opa.git"
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/google/uuid"
 )
 
@@ -29,8 +30,6 @@ type UserSubscription interface {
 
 	CheckoutSubscription(ctx context.Context,
 		id string, param dto.CheckoutSubscription) (interface{}, error)
-	CheckoutSubscriptionForWallet(ctx context.Context,
-		id string, userID string, param dto.CheckoutSubscriptionForWallet) (interface{}, error)
 	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
@@ -74,12 +73,14 @@ type Auth interface {
 	ValidatePIN(ctx context.Context, ssoID string, pin string) error
 	ValidateSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
 	HandleSession(ctx context.Context, ssoID string, clientInfo dto.ClientInfo) (*dto.SessionData, error)
-	EnrollBiometricDevice(ctx context.Context, ssoID string,
-		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
-	GenerateLoginChallenge(ctx context.Context,
-		ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error)
-	VerifyBiometricLogin(ctx context.Context,
-		ssoID string, clientInfo dto.ClientInfo, param dto.VerifyBiometricRequest) error
+	BeginWebAuthnRegistration(ctx context.Context,
+		ssoID string, clientInfo dto.ClientInfo) (*protocol.CredentialCreation, error)
+	FinishWebAuthnRegistration(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo, param dto.FinishBiometricRegistration) (*dto.BiometricDevice, error)
+	BeginWebAuthnAuthentication(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo) (*protocol.CredentialAssertion, error)
+	FinishWebAuthnAuthentication(ctx context.Context, ssoID string,
+		clientInfo dto.ClientInfo, param dto.FinishBiometricAuthentication) error
 }
 
 type Product interface {
@@ -145,9 +146,9 @@ type Merchant interface {
 		merchantID, paymentMethodID string) (*dto.MerchantPaymentKey, error)
 	RevokeMerchantKey(ctx context.Context, merchantID string) error
 	GetListOfMerchantKeys(ctx context.Context,
-		param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error)
+		merchantID string, param pagewave.PgnFltQueryParams) ([]dto.MerchantKey, *response.MetaData, error)
 	GetListOfMerchantPaymentKeys(ctx context.Context,
-		param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+		merchantID string, param pagewave.PgnFltQueryParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
 	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID string) (*dto.DeleteMerchantKeyConfirmation, error)
 	DeleteMerchantPaymentKey(ctx context.Context,
 		merchantID, merchantPaymentKeyID string) (*dto.DeleteMerchantKeyConfirmation, error)
@@ -245,9 +246,6 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
-	ConfirmPaymentIntentForWallet(ctx context.Context,
-		paymentID, userID string,
-		param dto.ConfirmPaymentIntentForWallet) (interface{}, error)
 	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
 	TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
@@ -379,4 +377,14 @@ type P2P interface {
 	DeclineMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
 	// Cancel money request (by requester)
 	CancelMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
+}
+
+type EphemeralQR interface {
+	GenerateEphemeralQR(
+		ctx context.Context,
+		merchantID string,
+		req dto.CreateEphemeralQRRequest,
+	) (*dto.EphemeralQRCode, error)
+	ProcessEphemeralQRPayment(ctx context.Context, req dto.EphemeralQRPaymentRequest) (*dto.PaymentIntent, error)
+	ScanEphemeralQR(ctx context.Context, qrData string) (*dto.EphemeralQRScanResponse, error)
 }
