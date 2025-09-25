@@ -398,11 +398,7 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 
 	for _, v := range resp.Data {
 		schemaVersion, ok := v.Transaction.Detail["detail_schema_version"].(string)
-		if !ok {
-			continue
-		}
-
-		if schemaVersion == "v2.0" {
+		if ok && schemaVersion == "v2.0" {
 			continue
 		}
 
