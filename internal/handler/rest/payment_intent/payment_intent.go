@@ -250,6 +250,42 @@ func (p *paymentIntent) GetPaymentList(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
+// ListPaymentIntentsWithDetails
+//
+//	@Summary		Get payment intents with comprehensive details for a user
+//	@Description	Retrieve a list of payment intents with all related entities (user-centric view)
+//	@Tags			payments
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentIntentWithDetails,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/users/transactions [get]
+//	@security		BearerAuth
+func (p *paymentIntent) ListPaymentIntentsWithDetails(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind payment filter param data")
+		p.logger.Error(ctx, "unable to bind payment filter param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, metadata, err := p.module.ListPaymentIntentsWithDetails(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+}
+
 // ValidateCustomer
 //
 //	@Summary		Validate customer consent

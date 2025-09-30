@@ -83,7 +83,20 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
-		// Get user bill shares
+		// List payer bill shares (created by authenticated user)
+		{
+			Method:  http.MethodGet,
+			Handler: handler.ListPayerBillShares,
+			Path:    "bill-shares",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+		},
+		// Get user bill share requests (as participant)
 		{
 			Method:  http.MethodGet,
 			Handler: handler.GetUserBillShareRequests,
