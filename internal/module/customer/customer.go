@@ -388,7 +388,7 @@ func (c *customer) ListAllTransactionsCustomer(ctx context.Context,
 	resp, err := c.acc.GetTransactions(ctx, param)
 	if err != nil {
 		err = errors.ErrAccountingError.Wrap(err, "unable to get transactions")
-		c.log.Error(context.Background(),
+		c.log.Error(ctx,
 			"Error Transaction Module, unable to get accounting transactions", zap.Error(err))
 
 		return nil, err

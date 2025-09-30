@@ -742,3 +742,173 @@ func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
 
 	return exists, nil
 }
+
+// ListPaymentIntentsWithDetails retrieves comprehensive payment intent data for a specific user
+func (p *paymentIntentPersistence) ListPaymentIntentsWithDetails(
+	ctx context.Context,
+	userPhone string,
+	param pagewave.FilterParams,
+) ([]dto.PaymentIntentWithDetails, *response.MetaData, error) {
+	// Call persistence layer with user phone
+	rows, metadata, err := p.persistenceQueries.ListPaymentIntentsWithDetails(ctx, userPhone, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intents with details")
+		p.logger.Error(ctx, "unable to get payment intents with details", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	// Convert persistence rows to DTOs
+	result := make([]dto.PaymentIntentWithDetails, 0, len(rows))
+
+	for _, row := range rows {
+		paymentIntent, err := p.convertPaymentIntentWithDetailsRow(ctx, row)
+		if err != nil {
+			p.logger.Error(ctx, "failed to convert payment intent row", zap.Error(err))
+			return nil, nil, err
+		}
+
+		result = append(result, *paymentIntent)
+	}
+
+	return result, metadata, nil
+}
+
+// convertPaymentIntentWithDetailsRow converts persistence row to DTO
+func (p *paymentIntentPersistence) convertPaymentIntentWithDetailsRow(
+	ctx context.Context,
+	row persistencedb.PaymentIntentWithDetailsRow,
+) (*dto.PaymentIntentWithDetails, error) {
+	// Unmarshal extra fields
+	extraMap := make(map[string]any)
+	if row.Extra.Bytes != nil {
+		if err := json.Unmarshal(row.Extra.Bytes, &extraMap); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal extra fields", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal extra fields")
+		}
+	}
+
+	var merchant *dto.Merchant
+	if row.Merchant.Bytes != nil {
+		merchant = &dto.Merchant{}
+		if err := json.Unmarshal(row.Merchant.Bytes, merchant); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal merchant", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal merchant")
+		}
+	}
+
+	var paymentMethod *dto.PaymentMethod
+	if row.PaymentMethod.Bytes != nil {
+		paymentMethod = &dto.PaymentMethod{}
+		if err := json.Unmarshal(row.PaymentMethod.Bytes, paymentMethod); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal payment method", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal payment method")
+		}
+	}
+
+	var subscription *dto.SubscriptionWithPlan
+	if row.Subscription.Bytes != nil {
+		subscription = &dto.SubscriptionWithPlan{}
+		if err := json.Unmarshal(row.Subscription.Bytes, subscription); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal subscription", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal subscription")
+		}
+	}
+
+	var billShare *dto.BillShare
+	if row.BillShare.Bytes != nil {
+		billShare = &dto.BillShare{}
+		if err := json.Unmarshal(row.BillShare.Bytes, billShare); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal bill share", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal bill share")
+		}
+	}
+
+	var paymentLink *dto.PaymentLink
+	if row.PaymentLink.Bytes != nil {
+		paymentLink = &dto.PaymentLink{}
+		if err := json.Unmarshal(row.PaymentLink.Bytes, paymentLink); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal payment link", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal payment link")
+		}
+	}
+
+	var payerUser *dto.UserInfo
+	if row.PayerUser.Bytes != nil {
+		payerUser = &dto.UserInfo{}
+		if err := json.Unmarshal(row.PayerUser.Bytes, payerUser); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal payer user", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal payer user")
+		}
+	}
+
+	var participantUser *dto.UserInfo
+	if row.ParticipantUser.Bytes != nil {
+		participantUser = &dto.UserInfo{}
+		if err := json.Unmarshal(row.ParticipantUser.Bytes, participantUser); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal participant user", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal participant user")
+		}
+	}
+
+	var customer *dto.Customer
+	if row.Customer.Bytes != nil {
+		customer = &dto.Customer{}
+		if err := json.Unmarshal(row.Customer.Bytes, customer); err != nil {
+			p.logger.Error(ctx, "failed to unmarshal customer", zap.Error(err))
+			return nil, errors.ErrInternalServerError.Wrap(err, "failed to unmarshal customer")
+		}
+	}
+
+	return &dto.PaymentIntentWithDetails{
+		PaymentIntent: dto.PaymentIntent{
+
+			ID:                       row.ID,
+			ThirdPartyPaymentID:      row.ThirdPartyPaymentID.String,
+			UserSubscriptionMethodID: row.UserSubscriptionMethodID.UUID,
+			PaymentType:              constant.PaymentType(row.PaymentType),
+			Amount:                   row.Amount,
+			Status:                   constant.Status(row.Status.String),
+			ReasonFailed:             row.ReasonFailed.String,
+			CurrencyID:               row.CurrencyID,
+			CallBackURL:              row.CallbackURL.String,
+			ReturnURL:                row.ReturnURL.String,
+			BranchID:                 row.BranchID.UUID,
+			Description:              row.Description.String,
+			Extra:                    extraMap,
+			SplitBill:                constant.StatusBool(row.SplitBill),
+			BillRefNO:                row.BillRefNo.String,
+			MerchantID:               row.MerchantID.UUID,
+			CreatedAt:                row.CreatedAt,
+			UpdatedAt:                row.UpdatedAt,
+			ProviderCut:              row.ProviderCut.Decimal,
+			ConfigVersion:            row.ConfigVersion.Int32,
+			PaymentMethodList:        row.PaymentMethodList,
+			WalletID:                 row.WalletID.UUID,
+			Channel:                  constant.Channel(row.Channel.PaymentChannel),
+			PaymentLinkID:            row.PaymentLinkID.UUID,
+			PayerUserID:              row.PayerUserID.String,
+			ParticipantUserID:        row.ParticipantUserID.String,
+			BillShareID:              row.BillShareID.UUID,
+			ParticipantID:            row.ParticipantID.UUID,
+			ProviderTransID:          row.ProviderTransID.String,
+			PaymentMethodID:          row.PaymentMethodID.UUID,
+			TransTime:                row.TransTime.String,
+			AccTransactionID:         row.AccTransactionID.UUID,
+			// Set merchant, customer, currency, and wallet if available
+			Merchant: func() dto.Merchant {
+				if merchant != nil {
+					return *merchant
+				}
+				return dto.Merchant{}
+			}(),
+			Customer: customer,
+		},
+		PaymentMethod:   paymentMethod,
+		Subscription:    subscription,
+		BillShare:       billShare,
+		PaymentLink:     paymentLink,
+		PayerUser:       payerUser,
+		ParticipantUser: participantUser,
+	}, nil
+}

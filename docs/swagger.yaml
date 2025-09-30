@@ -1971,11 +1971,6 @@ definitions:
         allOf:
         - $ref: '#/definitions/dto.Merchant'
         description: Merchant information
-      payment_methods:
-        description: PaymentMethods available for this QR code
-        items:
-          $ref: '#/definitions/dto.PaymentMethod'
-        type: array
       qr_code:
         allOf:
         - $ref: '#/definitions/dto.EphemeralQRCode'
@@ -2572,6 +2567,35 @@ definitions:
       wallet_id:
         type: string
     type: object
+  dto.PaymentIntentWithDetails:
+    properties:
+      bill_share:
+        allOf:
+        - $ref: '#/definitions/dto.BillShare'
+        description: For P2P bill sharing
+      participant_user:
+        allOf:
+        - $ref: '#/definitions/dto.UserInfo'
+        description: Participant user details (for P2P)
+      payer_user:
+        allOf:
+        - $ref: '#/definitions/dto.UserInfo'
+        description: Payer user details (for P2P/topup)
+      payment_intent:
+        $ref: '#/definitions/dto.PaymentIntent'
+      payment_link:
+        allOf:
+        - $ref: '#/definitions/dto.PaymentLink'
+        description: For payment link usage
+      payment_method:
+        allOf:
+        - $ref: '#/definitions/dto.PaymentMethod'
+        description: Related entities based on payment type
+      subscription:
+        allOf:
+        - $ref: '#/definitions/dto.SubscriptionWithPlan'
+        description: For recurring payments with plan details
+    type: object
   dto.PaymentLink:
     properties:
       code:
@@ -3062,6 +3086,45 @@ definitions:
       updatedAt:
         type: string
     type: object
+  dto.PlanWithPrice:
+    properties:
+      amount:
+        description: Amount of the product (for one-time products)
+        type: number
+      created_at:
+        description: Timestamp when the product was created
+        type: string
+      description:
+        description: Description of the product
+        type: string
+      id:
+        description: Unique identifier for the product
+        type: string
+      merchant_id:
+        description: Unique identifier for the merchant
+        type: string
+      name:
+        description: Name of the product
+        type: string
+      picture_url:
+        description: Picture URL of the product
+        type: string
+      price:
+        allOf:
+        - $ref: '#/definitions/dto.PriceDetails'
+        description: Price configuration for recurring products
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status of the product
+      type:
+        allOf:
+        - $ref: '#/definitions/constant.ProductType'
+        description: Type of the product (ONETIME or RECURRING)
+      updated_at:
+        description: Timestamp when the product was last updated
+        type: string
+    type: object
   dto.Price:
     properties:
       amount:
@@ -3272,6 +3335,44 @@ definitions:
           SurchargeMerchant is a boolean flag indicating whether to apply a surcharge to the merchant
           * YES - if yes the surcharge is applied to the merchant
           * NO - if no the surcharge is not applied to the merchant
+    type: object
+  dto.PriceDetails:
+    properties:
+      amount:
+        description: Amount for the price configuration
+        type: number
+      created_at:
+        description: Timestamp when the price was created
+        type: string
+      currency_id:
+        description: Unique identifier for the currency
+        type: string
+      description:
+        description: Description of the price configuration
+        type: string
+      frequency:
+        allOf:
+        - $ref: '#/definitions/constant.Frequency'
+        description: Frequency of the billing cycle
+      frequency_interval:
+        description: Frequency interval for billing
+        type: integer
+      id:
+        description: Unique identifier for the price
+        type: string
+      name:
+        description: Name of the price configuration
+        type: string
+      recurring_cycle:
+        description: Recurring cycle count
+        type: integer
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status of the price configuration
+      updated_at:
+        description: Timestamp when the price was last updated
+        type: string
     type: object
   dto.Product:
     properties:
@@ -3548,6 +3649,56 @@ definitions:
       status:
         $ref: '#/definitions/constant.Status'
       updated_at:
+        type: string
+    type: object
+  dto.SubscriptionWithPlan:
+    properties:
+      created_at:
+        description: Timestamp when the subscription was created
+        type: string
+      current_period_end:
+        description: End date of the current subscription period
+        type: string
+      current_period_start:
+        description: Start date of the current subscription period
+        type: string
+      customer_id:
+        description: Unique identifier for the customer
+        type: string
+      id:
+        description: Unique identifier for the subscription
+        type: string
+      last_paid:
+        description: Timestamp of the last payment
+        type: string
+      next_payment_expected:
+        description: Timestamp of the expected next payment
+        type: string
+      plan:
+        allOf:
+        - $ref: '#/definitions/dto.PlanWithPrice'
+        description: Plan details containing product and price information
+      price_id:
+        description: Unique identifier for the price
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/constant.Status'
+        description: Status of the subscription
+      third_party_id:
+        description: Third-party identifier for the subscription
+        type: string
+      total_cycles_paid:
+        description: Total cycles paid for the subscription
+        type: integer
+      trial_end:
+        description: End date of the trial period
+        type: string
+      trial_start:
+        description: Start date of the trial period
+        type: string
+      updated_at:
+        description: Timestamp when the subscription was last updated
         type: string
     type: object
   dto.TransactionSummaryComparisonResponse:
@@ -4952,6 +5103,68 @@ paths:
       tags:
       - auth
   /bill-shares:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve bill shares created by the authenticated user (as payer)
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.BillShare'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List Payer Bill Shares
+      tags:
+      - bill-sharing
     post:
       consumes:
       - application/json
@@ -14710,6 +14923,70 @@ paths:
       summary: returns a list of permission.
       tags:
       - permissions
+  /users/transactions:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of payment intents with all related entities (user-centric
+        view)
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PaymentIntentWithDetails'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payment intents with comprehensive details for a user
+      tags:
+      - payments
 securityDefinitions:
   BasicAuth:
     type: basic
