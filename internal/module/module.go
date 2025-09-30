@@ -247,6 +247,10 @@ type PaymentIntent interface {
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (interface{}, error)
 	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
+	ListPaymentIntentsWithDetails(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.PaymentIntentWithDetails, *response.MetaData, error)
 	TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error
 	ValidateCustomer(ctx context.Context, paymentID string, param dto.ValidateCustomerConsent) error
 	Validate(ctx context.Context, param dto.ValidationTransaction) error
@@ -363,6 +367,7 @@ type P2P interface {
 	UpdateBillShare(ctx context.Context, shareID string, payerID string, param dto.UpdateBillShare) (*dto.BillShare, error)
 	DeleteBillShare(ctx context.Context, shareID string, payerID string) (*dto.BillShare, error)
 	PayBillShare(ctx context.Context, shareID string, param dto.PayBillShare) (*dto.PaymentIntent, error)
+	ListPayerBillShares(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.BillShare, *response.MetaData, error)
 	// For participants: Get incoming bill share requests where they need to pay
 	GetUserBillShareRequests(ctx context.Context, userID string) ([]dto.BillShareRequest, error)
 	// Cancel bill share request (by payer)

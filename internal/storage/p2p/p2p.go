@@ -8,10 +8,12 @@ import (
 	"paymentgateway/internal/constant/errors/sqlcerr"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	persistencedb "paymentgateway/internal/constant/persistenceDB"
 	"paymentgateway/internal/storage"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -311,6 +313,51 @@ func (b *p2p) GetBillShareWithParticipant(
 	}
 
 	return billShare, participant, nil
+}
+
+// ListPayerBillShares retrieves bill shares created by the user as payer
+func (b *p2p) ListPayerBillShares(
+	ctx context.Context,
+	payerID string,
+	param pagewave.FilterParams,
+) ([]dto.BillShare, *response.MetaData, error) {
+	rows, metadata, err := b.persistenceQueries.ListPayerBillShares(ctx, payerID, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to list payer bill shares")
+		b.logger.Error(ctx, "unable to list payer bill shares", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	billShares := make([]dto.BillShare, 0, len(rows))
+
+	for _, row := range rows {
+		// Parse participants JSON
+		bsp := []dto.BillShareParticipant{}
+		if err := json.Unmarshal(row.BillShareParticipants.Bytes, &bsp); err != nil {
+			err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal bill participants")
+			b.logger.Error(ctx,
+				"unable to unmarshal bill participants", zap.Error(err),
+				zap.String("extra", string(row.BillShareParticipants.Bytes)))
+
+			return nil, nil, err
+		}
+
+		billShare := dto.BillShare{
+			ID:              row.ID,
+			PayerID:         row.PayerID,
+			Note:            row.Note.String,
+			ShareType:       dto.BillShareType(row.ShareType),
+			Status:          dto.BillShareStatus(row.Status),
+			CreatedAt:       row.CreatedAt,
+			UpdatedAt:       row.UpdatedAt,
+			PaymentIntentID: row.PaymentIntentID.UUID,
+			Participants:    bsp,
+		}
+		billShares = append(billShares, billShare)
+	}
+
+	return billShares, metadata, nil
 }
 
 // GetUserBillShareRequests retrieves bill share requests where user is a participant

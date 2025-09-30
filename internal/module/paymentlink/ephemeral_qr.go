@@ -144,10 +144,9 @@ func (e *EphemeralQRService) GenerateEphemeralQR(
 
 	// Create cache data with additional information
 	cacheData := &dto.EphemeralQRCacheData{
-		EphemeralQRCode:   *ephemeralQR,
-		MerchantInfo:      *merchant,
-		WalletInfo:        *targetWallet,
-		PaymentChannelIDs: req.PaymentChannels,
+		EphemeralQRCode: *ephemeralQR,
+		MerchantInfo:    *merchant,
+		WalletInfo:      *targetWallet,
 	}
 
 	key := fmt.Sprintf(constant.EphemeralQRKeyPrefix, qrID)
@@ -189,7 +188,6 @@ func (e *EphemeralQRService) ScanEphemeralQR(ctx context.Context, qrID string) (
 	return &dto.EphemeralQRScanResponse{
 		QRCode:         qrCode.EphemeralQRCode,
 		Merchant:       qrCode.MerchantInfo,
-		PaymentMethods: qrCode.PaymentChannels,
 		IsFixedAmount:  qrCode.IsFixedAmount(),
 		RequiredAmount: qrCode.Amount,
 	}, nil
@@ -230,10 +228,9 @@ func (e *EphemeralQRService) ProcessEphemeralQRPayment(
 
 	qrCode.IsUsed = true
 	cacheData := &dto.EphemeralQRCacheData{
-		EphemeralQRCode:   qrCode.EphemeralQRCode,
-		MerchantInfo:      qrCode.MerchantInfo,
-		WalletInfo:        qrCode.WalletInfo,
-		PaymentChannelIDs: qrCode.PaymentChannelIDs,
+		EphemeralQRCode: qrCode.EphemeralQRCode,
+		MerchantInfo:    qrCode.MerchantInfo,
+		WalletInfo:      qrCode.WalletInfo,
 	}
 
 	// Update the cache with the used flag
@@ -284,13 +281,9 @@ func (e *EphemeralQRService) ProcessEphemeralQRPayment(
 	}
 
 	// Prepare payment channel IDs
-	var paymentChannelIDs []uuid.UUID
-	if len(qrCode.PaymentChannelIDs) > 0 {
-		paymentChannelIDs = qrCode.PaymentChannelIDs
-	} else {
-		for _, pm := range qrCode.PaymentChannels {
-			paymentChannelIDs = append(paymentChannelIDs, pm.ID)
-		}
+	paymentChannelIDs := []uuid.UUID{}
+	for _, pm := range qrCode.PaymentChannels {
+		paymentChannelIDs = append(paymentChannelIDs, pm.ID)
 	}
 
 	// Create payment intent

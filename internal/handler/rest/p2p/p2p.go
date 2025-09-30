@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -211,6 +212,42 @@ func (b *p2pHandler) PayBillShare(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
+// ListPayerBillShares
+//
+//	@Summary		List Payer Bill Shares
+//	@Description	Retrieve bill shares created by the authenticated user (as payer)
+//	@Tags			bill-sharing
+//	@Accept			json
+//	@Produce		json
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.BillShare,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
+//	@Router			/bill-shares [get]
+//	@security		BearerAuth
+func (b *p2pHandler) ListPayerBillShares(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), b.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind bill shares filter param data")
+		b.logger.Error(ctx, "unable to bind bill shares filter param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, metadata, err := b.module.ListPayerBillShares(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
 }
 
 // GetUserBillShareRequests
