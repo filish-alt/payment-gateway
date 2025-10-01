@@ -295,3 +295,40 @@ func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
 }
+
+// CreateInAppSubscription
+//
+//	@Summary		Create In-App Subscription
+//	@Description	Create a new subscription initiated from the mobile app. 
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@Param			subscription	body		dto.CreateInAppSubscription	true	"Subscription details"
+//	@Success		201	            {object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
+//	@Failure		400,401,500	    {object}	doc.ErrorResponse	"Bad Request / Unauthorized / Internal Server Error"
+//	@Router			/subscriptions/in-app [post]
+//	@Security		BearerAuth
+func (s *userSubscription) CreateInAppSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+
+	userSubscription := dto.CreateInAppSubscription{}
+
+	err := c.ShouldBind(&userSubscription)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		s.logger.Error(ctx, "unable to bind user subscription data", zap.Error(err))
+
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := s.module.CreateInAppSubscription(ctx, userSubscription)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+}

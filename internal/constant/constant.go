@@ -291,7 +291,7 @@ const (
 	PaymentReasonWALLETTOPUP     PaymentReason = "WALLET_TOPUP"
 	PaymentReasonMERCHANTPAYMENT PaymentReason = "MERCHANT_PAYMENT"
 	PaymentReasonP2PTRANSFER     PaymentReason = "P2P_TRANSFER"
-	PaymentReasonSUBSCRIPTION    PaymentReason = "SUBSCRIPTION"
+	PaymentReasonSUBSCRIPTION    PaymentReason = "IN_APP_SUBSCRIPTION"
 	PaymentReasonREFUND          PaymentReason = "REFUND"
 	PaymentReasonBONUS           PaymentReason = "BONUS"
 )

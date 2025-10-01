@@ -343,3 +343,42 @@ type GetUserSubscriptionsStatus struct {
 	CustomerID uuid.UUID `json:"customer_id"`
 	PriceID    uuid.UUID `json:"price_id"`
 }
+
+// CreateMobileSubscription represents the parameters for creating a user subscription from mobile.
+type CreateInAppSubscription struct {
+	// Unique identifier for the price associated with the subscription.
+	PriceID uuid.UUID `json:"price_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Unique identifier for the merchant associated with the price
+	MerchantID uuid.UUID `json:"merchant_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440003" format:"uuid"`
+	// Return URL for the subscription.
+	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	// Additional extra information associated with the subscription.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+}
+
+func (c CreateInAppSubscription) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.PriceID,
+			validation.Required.Error("price id is required"),
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("price id cannot be a null")
+				}
+
+				return nil
+			}),
+		),
+		validation.Field(&c.MerchantID,
+			validation.Required.Error("merchant id is required"),
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("merchant id cannot be a null")
+				}
+
+				return nil
+			}),
+		),
+	)
+}

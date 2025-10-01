@@ -17,6 +17,7 @@ type UserSubscription interface {
 	GetListOfUserSubscriptions(c *gin.Context)
 	GetListOfCustomerSubscriptions(c *gin.Context)
 	AirtimeSubscription(c *gin.Context)
+	CreateInAppSubscription(c *gin.Context)
 }
 type Auth interface {
 	Token(ctx *gin.Context)

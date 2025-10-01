@@ -58,6 +58,8 @@ type UserSubscription interface {
 	AirtimeRecurringFirstPayment(ctx context.Context)
 	ValidateAutomaticSubscriptionDiscount(ctx context.Context,
 		sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error)
+	CreateInAppSubscription(ctx context.Context,
+		param dto.CreateInAppSubscription) (*dto.UserSubscription, error)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)
