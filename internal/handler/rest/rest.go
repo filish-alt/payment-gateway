@@ -66,6 +66,7 @@ type Product interface {
 	GetProductPricesList(c *gin.Context)
 	UpdateProduct(c *gin.Context)
 	DeleteProduct(ctx *gin.Context)
+	ListSubscriptionPlans(c *gin.Context)
 }
 type PaymentMethod interface {
 	GetAllPaymentMethods(ctx *gin.Context)

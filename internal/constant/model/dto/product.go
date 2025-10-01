@@ -19,6 +19,8 @@ type Product struct {
 	BranchID uuid.UUID `json:"branch_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440002" format:"uuid"`
 	// Unique identifier for the merchant associated with the product
 	MerchantID uuid.UUID `json:"merchant_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440003" format:"uuid"`
+	// Merchant identifies the merchant associated with the product
+	Merchant Merchant `json:"merchant,omitempty"`
 	// Prices associated with the product
 	Prices []Price `json:"prices,omitempty"`
 	// Upgrade policy for the product

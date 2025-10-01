@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"time"
 
@@ -20,6 +21,7 @@ type Product struct {
 	Name          sql.NullString
 	BranchID      uuid.NullUUID
 	MerchantID    uuid.UUID
+	Merchant      dto.Merchant
 	Description   sql.NullString
 	Status        db.Status
 	UpgradePolicy db.UpgradePolicy
@@ -70,7 +72,25 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 		"p.type",
 		"p.created_at",
 		"p.updated_at",
-		`json_agg(json_build_object(
+		`json_build_object(
+			'id', m.id, 
+			'name', m.name, 
+			'phone_number', m.phone_number, 
+			'email', m.email, 
+			'status', m.status, 
+			'address', m.address, 
+			'merchant_name', m.merchant_name, 
+			'license_document', m.license_document, 
+			'license_number', m.license_number, 
+			'tin_number', m.tin_number, 
+			'logo', m.logo, 
+			'recurring', m.recurring, 
+			'detail', m.detail, 
+			'return_url', m.return_url, 
+			'callback_url', m.callback_url, 
+			'created_at',m.created_at,
+			'updated_at',m.updated_at) AS merchant,
+		json_agg(json_build_object(
 					'id', pr.id, 
 					'name',pr.name,
 					'product_id',pr.product_id,
@@ -98,7 +118,14 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 		Name:  "products",
 		Alias: "p",
 	}, []pagewave.JOIN{
-
+		{
+			Table: pagewave.Table{
+				Name:  "merchants",
+				Alias: "m",
+			},
+			JoinType: "JOIN",
+			On:       "m.id = p.merchant_id",
+		},
 		{
 			Table: pagewave.Table{
 				Name:  "prices",
@@ -142,6 +169,7 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 			&i.Type,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Merchant,
 			&i.Prices,
 			&count,
 		); err != nil {

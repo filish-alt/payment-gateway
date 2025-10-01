@@ -323,3 +323,36 @@ func (p *product) DeleteProduct(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
 }
+
+// ListSubscriptionPlans
+//
+//	@Summary		Retrieve Subscription Plans
+//	@Description	Get a paginated list of subscription products and plans available for users to subscribe.
+//	@Tags			products
+//	@Accept			json
+//	@Produce		json
+//	@Param			filter_param	     query	    doc.PgnFltQueryParams	false	"Filter and pagination parameters"
+//	@Success		200	                 {object}	doc.SuccessResponse{data=[]dto.Product,meta_data=doc.MetaData}
+//	@Failure		400,401,500	         {object}	doc.ErrorResponse	"Bad Request / Unauthorized / Internal Server Error"
+//	@Router			/subscriptions/plans [get]
+//	@Security		BearerAuth
+func (p *product) ListSubscriptionPlans(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+	if err := c.ShouldBindQuery(&param); err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
+		p.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
+		_ = c.Error(er)
+		return
+	}
+
+	result, metadata, err := p.productModule.GetAllProducts(ctx, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}
