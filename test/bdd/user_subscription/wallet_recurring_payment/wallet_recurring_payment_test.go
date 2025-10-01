@@ -312,7 +312,14 @@ func (w *WalletRecurringPayment) theProductHasTheFollowingSubscriptionPlans(plan
 	err = w.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
-		Data:           w.product,
+		Data: map[string]any{
+			"id":          w.product.ID,
+			"name":        w.product.Name,
+			"branch_id":   w.product.BranchID,
+			"status":      w.product.Status,
+			"description": w.product.Description,
+			"merchant_id": w.product.MerchantID,
+		},
 	})
 	if err != nil {
 		return err
