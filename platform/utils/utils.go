@@ -359,10 +359,12 @@ func IsValidPaymentDescription(description string) bool {
 
 func FilterEmpty(parts []string) []string {
 	var result []string
+
 	for _, p := range parts {
 		if strings.TrimSpace(p) != "" {
 			result = append(result, p)
 		}
 	}
+
 	return result
 }

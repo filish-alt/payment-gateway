@@ -210,6 +210,7 @@ func (pc *p2pCallbackTest) usersHaveBeenRegisteredInTheSystem(usersTable *godog.
 				if status, ok := userData["status"].(string); ok {
 					return constant.Status(status)
 				}
+
 				return constant.StatusActive
 			}(),
 		}
@@ -347,6 +348,7 @@ func (pc *p2pCallbackTest) thereIsAMoneyRequestPaymentIntent(paymentTable *godog
 			if desc, ok := paymentData["note"].(string); ok {
 				return desc
 			}
+
 			return ""
 		}(),
 		PayerUserID:       payerUserID,
@@ -411,12 +413,14 @@ func (pc *p2pCallbackTest) thereIsABillShareRequest(billTable *godog.Table) erro
 			if desc, ok := billData["note"].(string); ok {
 				return desc
 			}
+
 			return ""
 		}(),
 		ShareType: func() dto.BillShareType {
 			if shareType, ok := billData["share_type"].(string); ok {
 				return dto.BillShareType(shareType)
 			}
+
 			return dto.BillShareType("EQUAL")
 		}(),
 		Status:    dto.BillShareStatusActive,

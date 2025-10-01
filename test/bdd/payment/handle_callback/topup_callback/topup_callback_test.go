@@ -207,6 +207,7 @@ func (tc *topupCallbackTest) aUserHasBeenRegisteredInTheSystem(userTable *godog.
 			if status, ok := userData["status"].(string); ok {
 				return constant.Status(status)
 			}
+
 			return constant.StatusActive
 		}(),
 	}

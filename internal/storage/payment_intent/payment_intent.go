@@ -900,6 +900,7 @@ func (p *paymentIntentPersistence) convertPaymentIntentWithDetailsRow(
 				if merchant != nil {
 					return *merchant
 				}
+
 				return dto.Merchant{}
 			}(),
 			Customer: customer,

@@ -51,6 +51,7 @@ func TestListSubscriptionPlans(t *testing.T) {
 	if !ok {
 		t.Fatalf("sso_id is not a string")
 	}
+
 	instance, cleanDB := test.Initiate("../../../../")
 	p.Instance = instance
 	p.Logger.Named("list-subscription-plans-test")
@@ -105,6 +106,7 @@ func (s *listSubscriptionPlansTest) thereAreAListOfSubscriptionProducts(products
 	if err != nil {
 		return err
 	}
+
 	if err := json.Unmarshal([]byte(body), &s.products); err != nil {
 		return err
 	}
@@ -127,13 +129,17 @@ func (s *listSubscriptionPlansTest) thereAreAListOfSubscriptionProducts(products
 		CallbackURL:     "https://twofcapital.com",
 		Status:          constant.StatusActive,
 	}
-	if err := s.pgxSeeder.Feed(test.PgxSeederTable{TableName: "merchants", PrimaryKeyName: "id", Data: s.merchant}); err != nil {
+	if err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "merchants",
+		PrimaryKeyName: "id",
+		Data:           s.merchant}); err != nil {
 		s.Logger.Error(context.Background(), "error unable to seed merchant", zap.Error(err))
 		return err
 	}
 	// seed products
 	for i := range s.products {
 		s.products[i].ID = uuid.New()
+
 		s.products[i].MerchantID = s.merchant.ID
 		if err := s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "products",
@@ -152,9 +158,13 @@ func (s *listSubscriptionPlansTest) thereAreAListOfSubscriptionProducts(products
 	}
 	// currency and one price to make first product a plan-bearing product
 	s.currency = dto.Currency{ID: uuid.New(), Name: "ETB", Code: "ETB", Status: constant.StatusActive}
-	if err := s.pgxSeeder.Feed(test.PgxSeederTable{TableName: "currencies", PrimaryKeyName: "id", Data: s.currency}); err != nil {
+	if err := s.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "currencies",
+		PrimaryKeyName: "id",
+		Data:           s.currency}); err != nil {
 		return err
 	}
+
 	if len(s.products) > 0 {
 		if err := s.pgxSeeder.Feed(test.PgxSeederTable{
 			TableName:      "prices",
@@ -176,21 +186,26 @@ func (s *listSubscriptionPlansTest) thereAreAListOfSubscriptionProducts(products
 			return err
 		}
 	}
+
 	return nil
 }
 
 func (s *listSubscriptionPlansTest) theUserSendsListSubscriptionPlansRequest() error {
 	s.apiTest.URL = "/api/v2/subscriptions/plans"
 	s.apiTest.SetHeader("Content-Type", "application/json")
+
 	if s.shouldHaveDeviceFingerprint {
 		s.apiTest.SetHeader("X-Device-Fingerprint", s.deviceFingerprint)
 	} else {
 		s.apiTest.SetHeader("X-Device-Fingerprint", "")
 	}
+
 	if s.hasValidToken {
 		s.apiTest.SetHeader("Authorization", "Bearer "+s.accessToken)
 	}
+
 	s.apiTest.SendRequest()
+
 	return nil
 }
 
@@ -198,25 +213,30 @@ func (s *listSubscriptionPlansTest) theUserShouldGetTheListOfSubscriptionProduct
 	if err := s.apiTest.AssertStatusCode(http.StatusOK); err != nil {
 		return err
 	}
+
 	var got []dto.Product
 	if err := s.apiTest.UnmarshalResponseBodyPath("data", &got); err != nil {
 		er := errors.ErrInternalServerError.Wrap(err, "unable to unmarshal products response")
 		s.Logger.Error(context.Background(), "unable to unmarshal products response", zap.Error(er))
+
 		return err
 	}
 	// ensure each seeded product exists by matching Name and Status
 	for _, want := range s.products {
-		var matched error = fmt.Errorf("not found")
+		var matched = fmt.Errorf("not found")
+
 		for _, g := range got {
 			if err := utils.StructEqual(want, g, []string{"Name", "Status"}); err == nil {
 				matched = nil
 				break
 			}
 		}
+
 		if matched != nil {
 			return matched
 		}
 	}
+
 	return nil
 }
 
@@ -224,6 +244,7 @@ func (s *listSubscriptionPlansTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Before(func(ctx context.Context, _ *godog.Scenario) (context.Context, error) {
 		s.apiTest.Method = http.MethodGet
 		s.apiTest.SetHeader("Content-Type", "application/json")
+
 		return ctx, nil
 	})
 	// Background steps
@@ -232,12 +253,20 @@ func (s *listSubscriptionPlansTest) InitializeScenario(ctx *godog.ScenarioContex
 	ctx.Step(`^I am authenticated with a valid JWT token$`, s.iAmAuthenticatedWithAValidJWTToken)
 	ctx.Step(`^there are a list of subscription products:$`, s.thereAreAListOfSubscriptionProducts)
 	ctx.Step(`^the user sends list subscription plans request$`, s.theUserSendsListSubscriptionPlansRequest)
-	ctx.Step(`^the user should get the list of subscription products$`, s.theUserShouldGetTheListOfSubscriptionProducts)
+	ctx.Step(`^the user should get the list of subscription products$`,
+		s.theUserShouldGetTheListOfSubscriptionProducts)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		if err := s.PersistDB.TruncateTable(context.Background(), s.Logger, []string{"prices", "currencies", "products", "merchants", "users"}); err != nil {
+		if err := s.PersistDB.TruncateTable(context.Background(), s.Logger,
+			[]string{
+				"prices",
+				"currencies",
+				"products",
+				"merchants",
+				"users"}); err != nil {
 			s.Logger.Error(ctx, "error while truncating tables")
 			return ctx, err
 		}
+
 		return ctx, nil
 	})
 }

@@ -262,6 +262,7 @@ func buildJobRoutine[T any](job Job[T], operation func(context.Context, logit.Lo
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			if job.OnFailure != nil {
 				cleanupCtx := context.WithoutCancel(ctx)
+
 				err := job.OnFailure(cleanupCtx, context.DeadlineExceeded)
 				if err != nil {
 					log.Error(cleanupCtx, "cleanup error",

@@ -19,6 +19,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/shopspring/decimal"
 )
+
 type auth struct {
 	logger          logit.Logger
 	authConfig      state.AuthConfig
@@ -168,6 +169,7 @@ func (a *auth) Token(ctx context.Context,
 				if err != nil {
 					return nil, err
 				}
+
 				return acc, nil
 			},
 			OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
@@ -177,6 +179,7 @@ func (a *auth) Token(ctx context.Context,
 				}); err != nil {
 					return err
 				}
+
 				return nil
 			},
 		})
@@ -198,6 +201,7 @@ func (a *auth) Token(ctx context.Context,
 				if err != nil {
 					return nil, err
 				}
+
 				return acc, nil
 			},
 			OnSuccess: func(ctx context.Context, account *accounting_client.AccountResponse) error {
@@ -207,6 +211,7 @@ func (a *auth) Token(ctx context.Context,
 				}); err != nil {
 					return err
 				}
+
 				return nil
 			},
 		})

@@ -345,6 +345,7 @@ func (p *product) ListSubscriptionPlans(c *gin.Context) {
 		er := errors.ErrBadRequest.Wrap(err, "unable to bind filter param data")
 		p.log.Error(ctx, "unable to bind filter param data", zap.Error(err))
 		_ = c.Error(er)
+
 		return
 	}
 

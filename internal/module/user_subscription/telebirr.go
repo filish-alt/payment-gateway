@@ -466,6 +466,7 @@ func (s *userSubscription) InitiateRecurringPaymentsWithTeleBirr(
 				}); err != nil {
 					log.Error(ctx, "unsuccessful update of payment intent")
 				}
+
 				log.Error(ctx, "unsuccessful sending inittransaction to telebirr")
 			}
 		},

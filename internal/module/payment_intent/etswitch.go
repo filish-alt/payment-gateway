@@ -91,9 +91,12 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 				if err != nil {
 					return nil, err
 				}
+
 				if res.OrderStatus == 1 || res.OrderStatus == 0 {
 					err := errors.ErrEtSwitchClient.New("order is not done")
+
 					p.logger.Error(ctx, "order is not done")
+
 					return nil, err
 				} else if res.ErrorCode != "0" {
 					sc.PaymentSucceeded = constant.StatusBoolNO
@@ -110,6 +113,7 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
 				_, err = p.ProcessProviderCallback(ctx, sc)
+
 				return err
 			},
 		})

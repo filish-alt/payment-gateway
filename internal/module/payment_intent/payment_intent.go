@@ -253,6 +253,7 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 			if len(param.SplitPaymentRules) > 0 {
 				return constant.StatusBoolYes
 			}
+
 			return constant.StatusBoolNO
 		}(),
 		CurrencyID:        param.CurrencyID,

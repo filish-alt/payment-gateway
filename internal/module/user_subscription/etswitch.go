@@ -165,9 +165,12 @@ func (u *userSubscription) etSwitchCheckout(
 				if err != nil {
 					return nil, err
 				}
+
 				if res.OrderStatus == 1 || res.OrderStatus == 0 {
 					err := errors.ErrEtSwitchClient.New("order is not done")
+
 					u.logger.Error(ctx, "order is not done")
+
 					return nil, err
 				} else if res.ErrorCode != "0" {
 					sc.PaymentSucceeded = constant.StatusBoolNO
@@ -188,12 +191,14 @@ func (u *userSubscription) etSwitchCheckout(
 				}
 
 				_, err := u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
+
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
 				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
+
 				return err
 			},
 		})
@@ -251,12 +256,14 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 
 				sc.UniqueRefNo = tr.MdOrder
 				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
+
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
 				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
+
 				return err
 			},
 		})
