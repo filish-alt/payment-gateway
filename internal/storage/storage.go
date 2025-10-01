@@ -158,6 +158,11 @@ type PaymentIntent interface {
 		paymentMethodID uuid.UUID) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentIntent,
 		*response.MetaData, error)
+	ListPaymentIntentsWithDetails(
+		ctx context.Context,
+		userID string,
+		param pagewave.FilterParams,
+	) ([]dto.PaymentIntentWithDetails, *response.MetaData, error)
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	CreateSplitPaymentRule(
 		ctx context.Context,
@@ -367,6 +372,11 @@ type P2P interface {
 		shareID uuid.UUID,
 		userID string,
 	) (*dto.BillShare, *dto.BillShareParticipant, error)
+	ListPayerBillShares(
+		ctx context.Context,
+		payerID string,
+		param pagewave.FilterParams,
+	) ([]dto.BillShare, *response.MetaData, error)
 	// For participants: Get incoming bill share requests
 	GetUserBillShareRequests(ctx context.Context, userID string) ([]dto.BillShareRequest, error)
 }

@@ -409,8 +409,9 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 	}
 
 	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     intent.ID,
-		Status: constant.StatusProcessing,
+		ID:              intent.ID,
+		Status:          constant.StatusProcessing,
+		PaymentMethodID: pmID,
 	}); err != nil {
 		return nil, err
 	}
@@ -1187,6 +1188,183 @@ func (p *paymentIntent) ProcessProviderCallback(
 	}
 
 	return payment, nil
+}
+
+func (p *paymentIntent) ListPaymentIntentsWithDetails(
+	ctx context.Context,
+	param pagewave.PgnFltQueryParams,
+) ([]dto.PaymentIntentWithDetails, *response.MetaData, error) {
+	userInfo, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		p.logger.Error(ctx, "user not authorized", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "p.payment_type",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+				string(constant.StatusAccountingTransactionPending),
+			},
+			DBName: "p.status",
+		},
+		{
+			Name:   "third_party_payment_id",
+			Type:   pagewave.String,
+			DBName: "p.third_party_payment_id",
+		},
+		{
+			Name:   "bill_ref_no",
+			Type:   pagewave.String,
+			DBName: "p.bill_ref_no",
+		},
+		{
+			Name:   "description",
+			Type:   pagewave.String,
+			DBName: "p.description",
+		},
+		{
+			Name:   "provider_trans_id",
+			Type:   pagewave.String,
+			DBName: "p.provider_trans_id",
+		},
+		{
+			Name:   "trans_time",
+			Type:   pagewave.Date,
+			DBName: "p.trans_time",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "p.updated_at",
+		},
+		// Merchant fields
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "m.merchant_name",
+		},
+
+		{
+			Name:   "business_name",
+			Type:   pagewave.String,
+			DBName: "m.name",
+		},
+		{
+			Name:   "merchant_email",
+			Type:   pagewave.String,
+			DBName: "m.email",
+		},
+		// Customer fields (for non-P2P/TOPUP payments)
+		{
+			Name:   "customer_name",
+			Type:   pagewave.String,
+			DBName: "cu.full_name",
+		},
+		{
+			Name:   "customer_phone",
+			Type:   pagewave.String,
+			DBName: "cu.phone_number",
+		},
+		// User fields (for P2P/TOPUP payments)
+		{
+			Name:   "payer_first_name",
+			Type:   pagewave.String,
+			DBName: "payer_u.first_name",
+		},
+		{
+			Name:   "payer_last_name",
+			Type:   pagewave.String,
+			DBName: "payer_u.last_name",
+		},
+		{
+			Name:   "payer_phone",
+			Type:   pagewave.String,
+			DBName: "payer_u.phone",
+		},
+		{
+			Name:   "participant_first_name",
+			Type:   pagewave.String,
+			DBName: "participant_u.first_name",
+		},
+		{
+			Name:   "participant_last_name",
+			Type:   pagewave.String,
+			DBName: "participant_u.last_name",
+		},
+		{
+			Name:   "participant_phone",
+			Type:   pagewave.String,
+			DBName: "participant_u.phone",
+		},
+		// Bill share fields
+		{
+			Name:   "bill_share_note",
+			Type:   pagewave.String,
+			DBName: "bs.note",
+		},
+		{
+			Name: "bill_share_status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+			DBName: "bs.status",
+		},
+		// Payment link fields
+		{
+			Name:   "payment_link_title",
+			Type:   pagewave.String,
+			DBName: "pl.title",
+		},
+		{
+			Name:   "payment_link_short_code",
+			Type:   pagewave.String,
+			DBName: "pl.code",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 20,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.logger.Error(ctx, "invalid filter params provided for payment intents with details", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	return p.paymentPersistence.ListPaymentIntentsWithDetails(ctx, userInfo.Phone, filter)
 }
 
 func (p *paymentIntent) processTopUpCallback(

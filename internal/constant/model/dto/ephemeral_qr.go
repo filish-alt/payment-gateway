@@ -67,8 +67,6 @@ type EphemeralQRScanResponse struct {
 	QRCode EphemeralQRCode `json:"qr_code"`
 	// Merchant information
 	Merchant Merchant `json:"merchant"`
-	// PaymentMethods available for this QR code
-	PaymentMethods []PaymentMethod `json:"payment_methods"`
 	// IsFixedAmount indicates if this QR has a fixed amount
 	IsFixedAmount bool `json:"is_fixed_amount"`
 	// RequiredAmount is the amount if fixed, otherwise customer can enter any amount
@@ -89,8 +87,6 @@ type EphemeralQRCacheData struct {
 	MerchantInfo Merchant `json:"merchant_info"`
 	// WalletInfo cached wallet information
 	WalletInfo Wallet `json:"wallet_info"`
-	// PaymentChannelIDs for validation
-	PaymentChannelIDs []uuid.UUID `json:"payment_channel_ids"` //nolint:tagliatelle
 }
 
 // Validate validates the CreateEphemeralQRRequest

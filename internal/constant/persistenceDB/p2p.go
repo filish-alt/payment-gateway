@@ -5,8 +5,10 @@ import (
 	"database/sql"
 	"fmt"
 	"paymentgateway/internal/constant/model/db"
+	"paymentgateway/internal/constant/model/response"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/jackc/pgtype"
 	"github.com/shopspring/decimal"
@@ -288,4 +290,112 @@ ORDER BY bs.created_at DESC
 	}
 
 	return items, nil
+}
+
+// ListPayerBillShares - For payers: Get bill shares created by the user as payer
+func (q *PersistenceDB) ListPayerBillShares(
+	ctx context.Context,
+	payerID string,
+	param pagewave.FilterParams,
+) ([]GetBillshareWithParticipantsRow, *response.MetaData, error) {
+	// Add payer_id filter to the existing filters
+	filterParam := pagewave.GetFilterSQLWithCustomWhere(
+		fmt.Sprintf("bs.payer_id = '%s' AND bs.deleted_at IS NULL", payerID), param)
+
+	filterParam.GroupBy = `bs.id,
+	 bs.payer_id,
+	  bs.note,
+	   bs.payment_intent_id,
+	    bs.share_type,
+		 bs.status,
+		  bs.created_at,
+		   bs.updated_at,
+		    total_count`
+
+	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
+		`bs.id,
+		bs.payer_id,
+		bs.note,
+		bs.payment_intent_id,
+		bs.share_type,
+		bs.status,
+		bs.created_at,
+		bs.updated_at,
+		COALESCE(json_agg(
+			json_build_object(
+				'id', bsp.id,
+				'share_id', bsp.share_id,
+				'paid_at', bsp.paid_at,
+				'amount', bsp.amount,
+				'status', bsp.status,
+				'user_id', bsp.user_id,
+				'created_at', bsp.created_at,
+				'updated_at', bsp.updated_at,
+				'first_name', ssou.first_name,
+				'middle_name', ssou.middle_name,
+				'last_name', ssou.last_name,
+				'phone_number', ssou.phone,
+				'email', ssou.email,
+				'gender', ssou.gender,
+				'profile_picture', ssou.profile_picture
+			)
+		)filter (where bsp.id is not null),'[]')::json AS bill_share_participants`,
+	}, pagewave.Table{
+		Name:  "bill_shares",
+		Alias: "bs",
+	}, []pagewave.JOIN{
+		{
+			Table: pagewave.Table{
+				Name:  "bill_share_participants",
+				Alias: "bsp",
+			},
+			JoinType: "LEFT JOIN",
+			On:       "bs.id = bsp.share_id AND bsp.deleted_at IS NULL",
+		},
+		{
+			Table: pagewave.Table{
+				Name:  fmt.Sprintf("%s.users", q.options.SSODB),
+				Alias: "ssou",
+			},
+			JoinType: "LEFT JOIN",
+			On:       "bsp.user_id = ssou.id::string",
+		},
+	}, filterParam)
+
+	rows, err := q.Pool.Query(ctx, sql)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+
+	var (
+		items []GetBillshareWithParticipantsRow
+		count int
+	)
+
+	for rows.Next() {
+		var i GetBillshareWithParticipantsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PayerID,
+			&i.Note,
+			&i.PaymentIntentID,
+			&i.ShareType,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.BillShareParticipants,
+			&count,
+		); err != nil {
+			return nil, nil, err
+		}
+
+		items = append(items, i)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	return items, &response.MetaData{Total: count, FilterParams: param}, nil
 }

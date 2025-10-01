@@ -693,6 +693,106 @@ const docTemplate = `{
             }
         },
         "/bill-shares": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve bill shares created by the authenticated user (as payer)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bill-sharing"
+                ],
+                "summary": "List Payer Bill Shares",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.BillShare"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "security": [
                     {
@@ -16429,6 +16529,108 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/users/transactions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve a list of payment intents with all related entities (user-centric view)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Get payment intents with comprehensive details for a user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.PaymentIntentWithDetails"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -19009,13 +19211,6 @@ const docTemplate = `{
                         }
                     ]
                 },
-                "payment_methods": {
-                    "description": "PaymentMethods available for this QR code",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.PaymentMethod"
-                    }
-                },
                 "qr_code": {
                     "description": "QRCode information",
                     "allOf": [
@@ -19837,6 +20032,62 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.PaymentIntentWithDetails": {
+            "type": "object",
+            "properties": {
+                "bill_share": {
+                    "description": "For P2P bill sharing",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.BillShare"
+                        }
+                    ]
+                },
+                "participant_user": {
+                    "description": "Participant user details (for P2P)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.UserInfo"
+                        }
+                    ]
+                },
+                "payer_user": {
+                    "description": "Payer user details (for P2P/topup)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.UserInfo"
+                        }
+                    ]
+                },
+                "payment_intent": {
+                    "$ref": "#/definitions/dto.PaymentIntent"
+                },
+                "payment_link": {
+                    "description": "For payment link usage",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PaymentLink"
+                        }
+                    ]
+                },
+                "payment_method": {
+                    "description": "Related entities based on payment type",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PaymentMethod"
+                        }
+                    ]
+                },
+                "subscription": {
+                    "description": "For recurring payments with plan details",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.SubscriptionWithPlan"
+                        }
+                    ]
+                }
+            }
+        },
         "dto.PaymentLink": {
             "type": "object",
             "properties": {
@@ -20500,6 +20751,67 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.PlanWithPrice": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount of the product (for one-time products)",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "Timestamp when the product was created",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description of the product",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "Unique identifier for the product",
+                    "type": "string"
+                },
+                "merchant_id": {
+                    "description": "Unique identifier for the merchant",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name of the product",
+                    "type": "string"
+                },
+                "picture_url": {
+                    "description": "Picture URL of the product",
+                    "type": "string"
+                },
+                "price": {
+                    "description": "Price configuration for recurring products",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PriceDetails"
+                        }
+                    ]
+                },
+                "status": {
+                    "description": "Status of the product",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "type": {
+                    "description": "Type of the product (ONETIME or RECURRING)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.ProductType"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "Timestamp when the product was last updated",
+                    "type": "string"
+                }
+            }
+        },
         "dto.Price": {
             "type": "object",
             "properties": {
@@ -20747,6 +21059,63 @@ const docTemplate = `{
                             "$ref": "#/definitions/constant.StatusBool"
                         }
                     ]
+                }
+            }
+        },
+        "dto.PriceDetails": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount for the price configuration",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "Timestamp when the price was created",
+                    "type": "string"
+                },
+                "currency_id": {
+                    "description": "Unique identifier for the currency",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description of the price configuration",
+                    "type": "string"
+                },
+                "frequency": {
+                    "description": "Frequency of the billing cycle",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Frequency"
+                        }
+                    ]
+                },
+                "frequency_interval": {
+                    "description": "Frequency interval for billing",
+                    "type": "integer"
+                },
+                "id": {
+                    "description": "Unique identifier for the price",
+                    "type": "string"
+                },
+                "name": {
+                    "description": "Name of the price configuration",
+                    "type": "string"
+                },
+                "recurring_cycle": {
+                    "description": "Recurring cycle count",
+                    "type": "integer"
+                },
+                "status": {
+                    "description": "Status of the price configuration",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "description": "Timestamp when the price was last updated",
+                    "type": "string"
                 }
             }
         },
@@ -21107,6 +21476,79 @@ const docTemplate = `{
                     "$ref": "#/definitions/constant.Status"
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.SubscriptionWithPlan": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "description": "Timestamp when the subscription was created",
+                    "type": "string"
+                },
+                "current_period_end": {
+                    "description": "End date of the current subscription period",
+                    "type": "string"
+                },
+                "current_period_start": {
+                    "description": "Start date of the current subscription period",
+                    "type": "string"
+                },
+                "customer_id": {
+                    "description": "Unique identifier for the customer",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "Unique identifier for the subscription",
+                    "type": "string"
+                },
+                "last_paid": {
+                    "description": "Timestamp of the last payment",
+                    "type": "string"
+                },
+                "next_payment_expected": {
+                    "description": "Timestamp of the expected next payment",
+                    "type": "string"
+                },
+                "plan": {
+                    "description": "Plan details containing product and price information",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PlanWithPrice"
+                        }
+                    ]
+                },
+                "price_id": {
+                    "description": "Unique identifier for the price",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status of the subscription",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/constant.Status"
+                        }
+                    ]
+                },
+                "third_party_id": {
+                    "description": "Third-party identifier for the subscription",
+                    "type": "string"
+                },
+                "total_cycles_paid": {
+                    "description": "Total cycles paid for the subscription",
+                    "type": "integer"
+                },
+                "trial_end": {
+                    "description": "End date of the trial period",
+                    "type": "string"
+                },
+                "trial_start": {
+                    "description": "Start date of the trial period",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "description": "Timestamp when the subscription was last updated",
                     "type": "string"
                 }
             }
