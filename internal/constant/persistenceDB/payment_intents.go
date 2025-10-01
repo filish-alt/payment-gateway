@@ -329,7 +329,9 @@ SELECT
     p.payment_method_id,
     p.trans_time,
     p.acc_transaction_id,
-    jsonb_build_object(
+     CASE 
+     WHEN cu.id IS NOT NULL 
+	 THEN jsonb_build_object(
         'id', cu.id,
         'full_name', cu.full_name,
         'phone_number', cu.phone_number,
@@ -338,8 +340,11 @@ SELECT
         'status', cu.status,
         'created_at', cu.created_at,
         'updated_at', cu.updated_at
-    ) AS customer,
-    jsonb_build_object(
+     ) 
+	END AS customer,
+    CASE 
+     WHEN m.id IS NOT NULL 
+	 THEN jsonb_build_object(
         'id', m.id,
         'name', m.name,
         'phone_number', m.phone_number,
@@ -350,8 +355,11 @@ SELECT
         'logo', m.logo,
         'created_at', m.created_at,
         'updated_at', m.updated_at
-    ) AS merchant,
-    jsonb_build_object(
+    ) 
+	END AS merchant,
+    CASE 
+     WHEN pm.id IS NOT NULL 
+	 THEN jsonb_build_object(
         'id', pm.id,
         'label', pm.label,
         'name', pm.name,
@@ -365,8 +373,11 @@ SELECT
         'require_account', pm.require_account,
         'created_at', pm.created_at,
         'updated_at', pm.updated_at
-    ) AS payment_method,
-    jsonb_build_object(
+    ) 
+	END AS payment_method,
+    CASE 
+     WHEN us.id IS NOT NULL 
+	 THEN jsonb_build_object(
         'id', us.id,
         'customer_id', us.customer_id,
         'price_id', us.price_id,
@@ -406,8 +417,11 @@ SELECT
                 'updated_at', pr.updated_at
             )
         )
-    ) AS subscription,
-    jsonb_build_object(
+    ) 
+	END AS subscription,
+   CASE 
+     WHEN bs.id IS NOT NULL 
+	 THEN  jsonb_build_object(
         'id', bs.id,
         'payer_id', bs.payer_id,
         'note', bs.note,
@@ -416,8 +430,11 @@ SELECT
         'status', bs.status,
         'created_at', bs.created_at,
         'updated_at', bs.updated_at
-    ) AS bill_share,
-    jsonb_build_object(
+    )
+	END AS bill_share,
+    CASE 
+     WHEN pl.id IS NOT NULL 
+	 THEN jsonb_build_object(
         'id', pl.id,
         'merchant_id', pl.merchant_id,
         'code', pl.code,
@@ -430,8 +447,11 @@ SELECT
         'max_usage', pl.max_usage,
         'created_at', pl.created_at,
         'updated_at', pl.updated_at
-    ) AS payment_link,
-    jsonb_build_object(
+    )
+	END AS payment_link,
+    CASE 
+     WHEN payer_u.id IS NOT NULL 
+	 THEN jsonb_build_object(
         'id', payer_u.id,
         'first_name', payer_u.first_name,
         'last_name', payer_u.last_name,
@@ -439,8 +459,11 @@ SELECT
         'phone', payer_u.phone,
         'email', payer_u.email,
         'profile_picture', payer_u.profile_picture
-    ) AS payer_user,
-    jsonb_build_object(
+    )
+	END AS payer_user,
+    CASE 
+     WHEN participant_u.id IS NOT NULL 
+	 THEN jsonb_build_object(
         'id', participant_u.id,
         'first_name', participant_u.first_name,
         'last_name', participant_u.last_name,
@@ -448,7 +471,8 @@ SELECT
         'phone', participant_u.phone,
         'email', participant_u.email,
         'profile_picture', participant_u.profile_picture
-    ) AS participant_user,
+    )
+	END AS participant_user,
     (SELECT cnt FROM total_count) AS total_count
 FROM payment_intents p
 LEFT JOIN customers cu ON p.customer_id = cu.id
