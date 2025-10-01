@@ -384,7 +384,7 @@ SELECT
         'status', us.status,
         'last_paid', us.last_paid,
         'next_payment_expected', us.next_payment_expected,
-        'total_cycles_paid', us.total_cycles_paid::int,
+        'total_cycles_paid', us.total_cycles_paid,
         'current_period_start', us.current_period_start,
         'current_period_end', us.current_period_end,
         'trial_start', us.trial_start,
