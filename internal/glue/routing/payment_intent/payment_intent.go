@@ -243,6 +243,14 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
+			Path:    "/ussdpush/callback",
+			Handler: handler.USSDPushCallbackNotification,
+			Domain: []state.Domain{
+				authDomains.Provider,
+			},
+		},
+		{
+			Method:  http.MethodPost,
 			Handler: handler.Deposit,
 			Path:    "/deposit",
 			Domain: []state.Domain{
@@ -261,6 +269,18 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodPost,
+			Path:    "/payment-intents",
+			Handler: handler.InitPaymentIntentForUser,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+		},
+		{
 			Method:  http.MethodGet,
 			Path:    "/users/transactions",
 			Handler: handler.ListPaymentIntentsWithDetails,
@@ -269,6 +289,7 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
 	}

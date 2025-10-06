@@ -60,6 +60,7 @@ func (m *merchantPersistence) GetMerchantPaymentKeyByMerchantID(ctx context.Cont
 			ServiceFee:        merchantKey.MerchantServiceFee.Decimal,
 			UpdatedAt:         merchantKey.MerchantUpdatedAt,
 			PaymentMethodList: merchantKey.PaymentMethodList,
+			MerchantCode:      merchantKey.MerchantCode.String,
 		},
 	}, nil
 }

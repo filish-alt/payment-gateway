@@ -175,7 +175,13 @@ func InitRouter(
 	activitylog.InitRoute(group, handler.activityLog, log.Named("activity-log"),
 		state.AuthDomains, permissions, authMiddleware)
 
-	p2p.InitRoute(group, handler.p2p, log.Named("bill-sharing"), state.AuthDomains, authMiddleware)
+	p2p.InitRoute(group,
+		handler.p2p,
+		handler.userEphemeralQR,
+		log.Named("bill-sharing"),
+		state.AuthDomains,
+		authMiddleware)
+
 	// register permissions
 	var x []opa.RegisterPermission
 	for _, v := range permissions {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -12,6 +11,7 @@ import (
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
+	"github.com/dongri/phonenumber"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
@@ -248,7 +248,7 @@ func (s *userSubscription) GetListOfUserSubscriptions(c *gin.Context) {
 		return
 	}
 
-	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param, domain)
+	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -285,9 +285,23 @@ func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
 		return
 	}
 
-	domain := string(constant.User)
+	user, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user sso id not found")
+		s.logger.Error(ctx, "user sso id not found", zap.Error(err))
+		_ = c.Error(err)
 
-	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param, domain)
+		return
+	}
+
+	parsedPhone := phonenumber.Parse(user.Phone, "ET")
+	if param.Filter != "" {
+		param.Filter = pagewave.AddFilter(param.Filter, "customer_phone_number", "=", `"`+parsedPhone+`"`)
+	} else {
+		param.Filter = pagewave.CreateFilter("customer_phone_number", "=", parsedPhone)
+	}
+
+	result, metadata, err := s.module.GetListOfUserSubscriptions(ctx, param)
 	if err != nil {
 		_ = c.Error(err)
 		return

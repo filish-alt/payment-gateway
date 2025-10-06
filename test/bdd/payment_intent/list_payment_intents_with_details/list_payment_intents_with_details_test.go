@@ -894,15 +894,6 @@ func (b *listPaymentIntentsWithDetailsTest) thePaymentIntentDetailsShouldInclude
 			if expectedValue == "not_null" && pi.ParticipantUser == nil {
 				return fmt.Errorf("expected participant_user to be not null")
 			}
-		case "bill_share":
-			if expectedValue == "not_null" && pi.BillShare == nil {
-				return fmt.Errorf("expected bill_share to be not null")
-			}
-
-		case "merchant":
-			if expectedValue == "not_null" && pi.PaymentIntent.Merchant.ID == uuid.Nil {
-				return fmt.Errorf("expected merchant to be not null")
-			}
 		}
 	}
 

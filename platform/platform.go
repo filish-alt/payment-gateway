@@ -56,6 +56,9 @@ type Telebirr interface {
 		tl *state.TLConfig) (*telebirr.Response, error)
 	C2BWebPayment(ctx context.Context, payload telebirr.C2BCreateOrderRequest,
 		tl *state.TLConfig) (string, error)
+	InitiateUSSDPush(ctx context.Context,
+		req telebirr.CreateUSSDPushPaymentRequest,
+		config *state.TLConfig) (*telebirr.USSDPushPaymentResponse, error)
 }
 type CircuitBreaker interface {
 	CheckHealth(ctx context.Context, host string) error

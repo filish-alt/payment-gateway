@@ -38,26 +38,23 @@ const (
 
 func GenerateCustomRandomString(set string, length int) string {
 	b := make([]byte, length)
-	setLen := len(set)
-
-	if _, err := rand.Read(b); err != nil {
-		panic("crypto/rand failed: " + err.Error())
-	}
+	setLen := byte(len(set))
 
 	for i := range b {
-		b[i] = set[int(b[i])%setLen]
+		for {
+			if _, err := rand.Read(b[i : i+1]); err != nil {
+				panic("crypto/rand failed: " + err.Error())
+			}
+
+			if b[i] < setLen {
+				break
+			}
+		}
+
+		b[i] = set[b[i]]
 	}
 
 	return string(b)
-}
-
-func GenerateChallenge(length int) string {
-	b := make([]byte, length)
-	if _, err := rand.Read(b); err != nil {
-		panic("crypto/rand failed: " + err.Error())
-	}
-
-	return base64.URLEncoding.EncodeToString(b)
 }
 
 func PrepareMultipartFormFile(filePath, fieldName string) (*bytes.Buffer, *multipart.Writer, error) {

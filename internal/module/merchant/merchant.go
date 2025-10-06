@@ -12,6 +12,7 @@ import (
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/token"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
+	"github.com/gosimple/slug"
 	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -120,6 +122,10 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 	}
 
 	param.PhoneNumber = phonenumber.Parse(param.PhoneNumber, "ET")
+
+	slug.MaxLength = 4
+	slug.AppendTimestamp = true
+	param.MerchantCode = strings.ToUpper(slug.MakeLang(param.MerchantName, "en"))
 
 	merchant, err := m.merchantPersistence.CreateMerchant(ctx, param)
 	if err != nil {
@@ -524,6 +530,11 @@ func (m *merchant) GetMerchantByTinNumber(ctx context.Context,
 
 	return m.merchantPersistence.GetMerchantByTinNumber(ctx, tinNumber, mID)
 }
+
+func (m *merchant) GetMerchantByCode(ctx context.Context, code string) (*dto.Merchant, error) {
+	return m.merchantPersistence.GetMerchantByCode(ctx, code)
+}
+
 func (m *merchant) GetListOfMerchants(ctx context.Context,
 	param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error) {
 	filter, err := param.ToFilterParams([]pagewave.FieldType{
@@ -616,6 +627,11 @@ func (m *merchant) GetListOfMerchants(ctx context.Context,
 			Name:   "created_at",
 			Type:   pagewave.Date,
 			DBName: "created_at",
+		},
+		{
+			Name:   "merchant_code",
+			Type:   pagewave.String,
+			DBName: "merchant_code",
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{

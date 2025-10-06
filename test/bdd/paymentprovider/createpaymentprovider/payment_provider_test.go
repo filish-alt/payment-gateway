@@ -35,7 +35,7 @@ type addpaymentProviderConfig struct {
 	bankDetail    map[string]interface{}
 }
 
-func TestAddMerchantBankAccount(t *testing.T) {
+func TestAddpaymentProvider(t *testing.T) {
 	a := &addpaymentProviderConfig{user: map[string]any{
 		"id":     uuid.NewString(),
 		"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
@@ -48,7 +48,7 @@ func TestAddMerchantBankAccount(t *testing.T) {
 		DB: a.Conn,
 	}
 	a.apiTest.InitializeServer(a.Server)
-	a.apiTest.RunTest(t, "add merchant bank account test", &src.TestOptions{
+	a.apiTest.RunTest(t, "add payment provider test", &src.TestOptions{
 		Paths: []string{
 			"feature/paymentprovider.feature",
 		},
@@ -227,6 +227,18 @@ func (a *addpaymentProviderConfig) iSendARequestToAddPrivateTelebirrConfiguratio
 			TradeType:      "123456",
 			TimeoutExpress: "123456",
 			NotifyURL:      "localhost:8000/v1/telebirr",
+		},
+		USSD: state.USSD{
+			ThirdPartyID:       "ride",
+			Password:           "testPassword",
+			Initiator:          "Ride",
+			SecurityCredential: "testSecurityCredential",
+			ShortCode:          "44444",
+			ResultURL:          "http://localhost:8000/v2/telebirr/ussd/payment/callback",
+			ServiceCode:        "BuyGoodsForCustomer",
+			BaseURL:            "http://localhost:30001/payment/services/APIRequestMgrService",
+			KeyOwner:           "SP",
+			CallerType:         "2",
 		},
 	}
 
