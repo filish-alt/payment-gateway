@@ -44,6 +44,7 @@ type Merchant interface {
 	GetListOfMerchants(ctx *gin.Context)
 	UpdateMerchantDetails(ctx *gin.Context)
 	GetMerchant(c *gin.Context)
+	GetMerchantByCode(c *gin.Context)
 	AddMerchantBankAccountAccount(ctx *gin.Context)
 	UpdateMerchantBankAccount(c *gin.Context)
 	MerchantSelfRegister(c *gin.Context)
@@ -128,6 +129,8 @@ type Permission interface {
 
 type PaymentIntent interface {
 	InitPaymentIntent(ctx *gin.Context)
+	// User-initiated payment for a specific merchant
+	InitPaymentIntentForUser(ctx *gin.Context)
 	EnatBankWebPaymentNotification(c *gin.Context)
 	GetPaymentIntentDetailByID(ctx *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
@@ -145,6 +148,7 @@ type PaymentIntent interface {
 	CallBack(c *gin.Context)
 	Deposit(c *gin.Context)
 	AwashbankCallBackNotification(c *gin.Context)
+	USSDPushCallbackNotification(c *gin.Context)
 }
 
 type Asset interface {
@@ -217,10 +221,19 @@ type P2P interface {
 	ListUserMoneyRequests(c *gin.Context)
 	DeclineMoneyRequest(c *gin.Context)
 	CancelMoneyRequest(c *gin.Context)
+
+	// Direct P2P payment functionality
+	InitiateUserP2PPayment(c *gin.Context)
 }
 
 type EphemeralQR interface {
 	GenerateEphemeralQR(c *gin.Context)
 	ProcessEphemeralQRPayment(c *gin.Context)
 	ScanEphemeralQR(c *gin.Context)
+}
+
+type UserEphemeralQR interface {
+	GenerateUserEphemeralQR(c *gin.Context)
+	ProcessUserEphemeralQRPayment(c *gin.Context)
+	ScanUserEphemeralQR(c *gin.Context)
 }

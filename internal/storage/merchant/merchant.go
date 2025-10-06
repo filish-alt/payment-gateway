@@ -51,6 +51,7 @@ func (m *merchantPersistence) CreateMerchant(ctx context.Context,
 			ReturnUrl:         sql.StringOrNull(param.ReturnURL),
 			CallbackUrl:       sql.StringOrNull(param.CallbackURL),
 			PaymentMethodList: param.PaymentMethodList,
+			MerchantCode:      sql.StringOrNull(param.MerchantCode),
 		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create merchant")
@@ -66,6 +67,7 @@ func (m *merchantPersistence) CreateMerchant(ctx context.Context,
 		PhoneNumber:       createdMerchant.PhoneNumber,
 		Address:           createdMerchant.Address,
 		MerchantName:      createdMerchant.MerchantName.String,
+		MerchantCode:      createdMerchant.MerchantCode.String,
 		LicenseDocument:   createdMerchant.LicenseDocument.String,
 		LicenseNumber:     createdMerchant.LicenseNumber.String,
 		Logo:              createdMerchant.Logo.String,
@@ -153,6 +155,7 @@ func (m *merchantPersistence) GetMerchantByID(ctx context.Context, merchantID uu
 		PhoneNumber:       merchant.PhoneNumber,
 		Address:           merchant.Address,
 		TINNumber:         merchant.TinNumber,
+		MerchantCode:      merchant.MerchantCode.String,
 		LicenseDocument:   merchant.LicenseDocument.String,
 		LicenseNumber:     merchant.LicenseNumber.String,
 		Logo:              merchant.Logo.String,
@@ -205,6 +208,7 @@ func (m *merchantPersistence) GetMerchantByTinNumber(ctx context.Context,
 		PhoneNumber:       merchant.PhoneNumber,
 		Address:           merchant.Address,
 		TINNumber:         merchant.TinNumber,
+		MerchantCode:      merchant.MerchantCode.String,
 		LicenseDocument:   merchant.LicenseDocument.String,
 		LicenseNumber:     merchant.LicenseNumber.String,
 		Logo:              merchant.Logo.String,
@@ -285,6 +289,46 @@ func (m *merchantPersistence) UpdateMerchant(ctx context.Context, param dto.Merc
 	}, nil
 }
 
+func (m *merchantPersistence) GetMerchantByCode(ctx context.Context, code string) (*dto.Merchant, error) {
+	merchant, err := m.persistenceQueries.GetMerchantByCode(ctx, sql.StringOrNull(code))
+	if err != nil {
+		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
+			err := errors.ErrNoRecordFound.Wrap(err, "merchant not found")
+			m.logger.Error(ctx, "merchant not found by code", zap.Error(err), zap.String("merchant_code", code))
+
+			return nil, err
+		}
+
+		err = errors.ErrUnableToGet.Wrap(err, "error getting the merchant by code")
+		m.logger.Error(ctx, "error getting the merchant by code", zap.Error(err), zap.String("merchant_code", code))
+
+		return nil, err
+	}
+
+	return &dto.Merchant{
+		ID:                merchant.ID,
+		Name:              merchant.Name,
+		Email:             merchant.Email,
+		PhoneNumber:       merchant.PhoneNumber,
+		Address:           merchant.Address,
+		TINNumber:         merchant.TinNumber,
+		LicenseDocument:   merchant.LicenseDocument.String,
+		LicenseNumber:     merchant.LicenseNumber.String,
+		Logo:              merchant.Logo.String,
+		Recurring:         constant.StatusBool(merchant.Recurring.String),
+		Detail:            merchant.Detail.String,
+		Status:            constant.Status(merchant.Status),
+		CallbackURL:       merchant.CallbackUrl.String,
+		ReturnURL:         merchant.Recurring.String,
+		ServiceFee:        merchant.ServiceFee.Decimal,
+		CreatedAt:         merchant.CreatedAt,
+		UpdatedAt:         merchant.UpdatedAt,
+		MerchantName:      merchant.MerchantName.String,
+		PaymentMethodList: merchant.PaymentMethodList,
+		MerchantCode:      merchant.MerchantCode.String,
+	}, nil
+}
+
 func (m *merchantPersistence) CreateMerchantKey(ctx context.Context, req dto.CreateMerchantKeyParams) (
 	*dto.MerchantKey, error) {
 	merchantKey, err := m.persistenceQueries.CreateMerchantKey(ctx, db.CreateMerchantKeyParams{
@@ -343,6 +387,7 @@ func (m *merchantPersistence) GetMerchantKeyByMerchantID(ctx context.Context, me
 			PhoneNumber:       merchantKey.MerchantPhoneNumber,
 			Address:           merchantKey.MerchantAddress,
 			MerchantName:      merchantKey.MerchantName,
+			MerchantCode:      merchantKey.MerchantCode.String,
 			Logo:              merchantKey.MerchantLogo.String,
 			ReturnURL:         merchantKey.MerchantReturnUrl.String,
 			CreatedAt:         merchantKey.MerchantCreatedAt,

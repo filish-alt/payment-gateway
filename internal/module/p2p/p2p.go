@@ -272,9 +272,10 @@ func (b *p2pModule) PayBillShare(
 		return nil, errors.ErrInternalServerError.Wrap(err, "failed to get system configuration")
 	}
 
-	hash, err := utils.GenerateHash(uuid.NewString()+billShare.ID.String()+participant.ID.String(), 8)
+	ref, err := utils.GenerateHash(uuid.NewString()+billShare.ID.String()+participant.ID.String(), 8)
 	if err != nil {
-		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate bill reference")
+		b.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
 	if param.Note == "" {
@@ -292,7 +293,7 @@ func (b *p2pModule) PayBillShare(
 		Amount:            participant.Amount,
 		CurrencyID:        currency.ID,
 		Description:       param.Note,
-		BillRefNO:         hash,
+		BillRefNO:         ref,
 		ConfigVersion:     config.Version,
 		PayerUserID:       billShare.PayerID,
 		ParticipantUserID: participantUser.SsoID,
@@ -484,10 +485,10 @@ func (b *p2pModule) CreateMoneyRequest(
 		return nil, errors.ErrInternalServerError.Wrap(err, "failed to get system configuration")
 	}
 
-	hash, err := utils.GenerateHash(uuid.NewString()+user.SsoID+param.FromUserID, 8)
+	ref, err := utils.GenerateHash(uuid.NewString()+user.SsoID+param.FromUserID, 8)
 	if err != nil {
-		b.logger.Error(ctx, "failed to generate request reference", zap.Error(err))
-		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate request reference")
+		b.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
 	currency, err := b.currencyPersistence.GetCurrenciesByCode(ctx, constant.ETB)
@@ -501,7 +502,7 @@ func (b *p2pModule) CreateMoneyRequest(
 		Amount:            param.Amount,
 		CurrencyID:        currency.ID,
 		Description:       param.Note,
-		BillRefNO:         hash,
+		BillRefNO:         ref,
 		ConfigVersion:     config.Version,
 		PayerUserID:       param.FromUserID,
 		ParticipantUserID: user.SsoID,
@@ -924,4 +925,83 @@ func (b *p2pModule) CancelMoneyRequest(
 	}
 
 	return b.GetMoneyRequest(ctx, requestID)
+}
+
+func (b *p2pModule) InitiateUserP2PPayment(
+	ctx context.Context,
+	param dto.InitUserP2PPayment,
+) (*dto.PaymentIntent, error) {
+	payerUser, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		b.logger.Error(ctx, "user not authorized", zap.Error(err))
+
+		return nil, err
+	}
+
+	if err := param.Validate(); err != nil {
+		b.logger.Error(ctx, "invalid P2P payment data", zap.Error(err))
+		return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid P2P payment data")
+	}
+
+	// Prevent self-payment
+	if param.RecipientUserID == payerUser.SsoID {
+		b.logger.Error(ctx, "cannot send money to yourself",
+			zap.String("user_id", payerUser.SsoID))
+
+		return nil, errors.ErrInvalidUserInput.New("cannot send money to yourself")
+	}
+
+	// Verify recipient user exists
+	recipient, err := b.userPersistence.GetUserByID(ctx, param.RecipientUserID)
+	if err != nil {
+		return nil, err
+	}
+
+	if recipient.Status != constant.StatusActive {
+		b.logger.Error(ctx, "recipient user is not active",
+			zap.String("recipient_id", recipient.SsoID),
+			zap.String("status", string(recipient.Status)))
+
+		return nil, errors.ErrInvalidUserInput.New("recipient user is not active")
+	}
+
+	// Get system configuration
+	config, err := b.configRepo.GetConfig(ctx)
+	if err != nil {
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to get system configuration")
+	}
+
+	// Generate unique reference for the transaction
+	ref, err := utils.GenerateHash(uuid.NewString()+payerUser.SsoID+recipient.SsoID, 8)
+	if err != nil {
+		b.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
+	}
+
+	// Use ETB as default currency
+	currency, err := b.currencyPersistence.GetCurrenciesByCode(ctx, constant.ETB)
+	if err != nil {
+		return nil, err
+	}
+
+	if param.Description == "" {
+		param.Description = fmt.Sprintf("Payment from %s to %s", payerUser.FirstName, recipient.FirstName)
+	}
+
+	// Create payment intent for direct P2P payment
+	return b.paymentIntentRepo.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		PaymentType:       constant.PaymentTypeP2P,
+		Status:            constant.StatusPending,
+		Amount:            param.Amount,
+		CurrencyID:        currency.ID,
+		Description:       param.Description,
+		BillRefNO:         ref,
+		ConfigVersion:     config.Version,
+		PayerUserID:       payerUser.SsoID,
+		ParticipantUserID: param.RecipientUserID,
+		ReturnURL:         param.ReturnURL,
+		SplitBill:         constant.StatusBoolNO,
+		
+	})
 }

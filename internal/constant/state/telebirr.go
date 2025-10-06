@@ -2,6 +2,7 @@ package state
 
 import (
 	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/go-ozzo/ozzo-validation/v4/is"
 )
 
 /*
@@ -19,6 +20,7 @@ type TLConfig struct {
 	DDMUrl             DDMUrl             `json:"ddm_url,omitempty"`
 	B2CRequestTemplate B2CRequestTemplate `json:"b2c_request_template,omitempty"`
 	C2BWebCheckOut     C2BWebCheckOut     `json:"c2b_web_checkout"`
+	USSD               USSD               `json:"ussd_push,omitempty"`
 }
 
 // Telebirr Config Validator
@@ -94,6 +96,7 @@ func (config TLConfig) Validate() error {
 		"ddmUrl":             errDDMUrl,
 		"b2cRequestTemplate": b2cRequestTemplate,
 		"c2bwebcheckout":     errC2bWebCheckout,
+		"ussd":               config.USSD.Validate(),
 	}.Filter()
 }
 
@@ -153,4 +156,56 @@ type C2BWebCheckOut struct {
 	TradeType      string `json:"tradeType"`      //nolint:tagliatelle
 	TimeoutExpress string `json:"timeoutExpress"` //nolint:tagliatelle
 	NotifyURL      string `json:"NotifyURL"`      //nolint:tagliatelle
+}
+
+/*
+*************************************************
+Configuration models for USSD Push Integration (Telebirr)
+*************************************************
+*/
+
+// USSDPushConfig represents the configuration for USSD Push integration with Telebirr
+type USSD struct {
+	ThirdPartyID       string `json:"third_party_id"`      // SP identification in Telebirr system
+	Password           string `json:"password"`            // Encrypted password for authentication
+	Initiator          string `json:"initiator"`           // SP operator identifier
+	SecurityCredential string `json:"security_credential"` // Encrypted security credential
+	ShortCode          string `json:"short_code"`          // SP short code
+	ResultURL          string `json:"result_url"`          // Callback URL for transaction results
+	ServiceCode        string `json:"service_code"`        // Service code (e.g., BuyGoodsForCustomer)
+	BaseURL            string `json:"base_url"`            // USSD Push API base URL
+	KeyOwner           string `json:"key_owner"`           // Key owner identifier (default: "1")
+	CallerType         string `json:"caller_type"`         // Caller type identifier (default: "2")
+}
+
+// Validate validates the USSDPushConfig
+func (config USSD) Validate() error {
+	return validation.ValidateStruct(&config,
+		validation.Field(&config.ThirdPartyID,
+			validation.Required.Error("third party ID is required"),
+			validation.Length(1, 50).Error("third party ID must be between 1 and 50 characters")),
+		validation.Field(&config.Password,
+			validation.Required.Error("password is required")),
+		validation.Field(&config.Initiator,
+			validation.Required.Error("initiator is required"),
+			validation.Length(1, 20).Error("initiator must be between 1 and 20 characters")),
+		validation.Field(&config.SecurityCredential,
+			validation.Required.Error("security credential is required")),
+		validation.Field(&config.ShortCode,
+			validation.Required.Error("short code is required"),
+			validation.Length(1, 15).Error("short code must be between 1 and 15 characters")),
+		validation.Field(&config.ResultURL,
+			validation.Required.Error("result URL is required"),
+			is.URL.Error("result URL must be a valid URL")),
+		validation.Field(&config.ServiceCode,
+			validation.Required.Error("service code is required"),
+			validation.In("BuyGoodsForCustomer", "PayBill", "CustomerPayBillOnline").Error("invalid service code")),
+		validation.Field(&config.BaseURL,
+			validation.Required.Error("base URL is required"),
+			is.URL.Error("base URL must be a valid URL")),
+		validation.Field(&config.KeyOwner,
+			validation.Required.Error("key owner is required")),
+		validation.Field(&config.CallerType,
+			validation.Required.Error("caller type is required")),
+	)
 }

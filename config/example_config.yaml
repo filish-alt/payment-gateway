@@ -148,6 +148,7 @@ platforms:
   one_time_checkout_page: "/checkout/%s/onetime"
   recurring_checkout_page: "/checkout/%s/recurring"
   return_url: "/notify"
+  ephemeral_link_page: "/ephemeral"
   banks:
     telebirr:
       ddm:
@@ -196,6 +197,17 @@ platforms:
         notify_url: "http://196.188.1.113:8000/v2/telebirr/web/payment/callback"
         trade_type: "Checkout"
         timeout_express: 120m
+      ussd:
+        third_party_id: "ride"
+        password: "hv1Vosx1LzWMyH5j99itsrNYvopY8kkYLL8kt8A8w+o="
+        initiator: "Ride"
+        security_credential: "ALAw1fPdp7iZkGK4qvhY6lzsDyxj4qGRFxeT9ZOstec="
+        short_code: "44444"
+        result_url: "http://localhost:8000/v2/telebirr/ussd/payment/callback"
+        service_code: "44444"
+        base_url: "http://"
+        key_owner: "SP"
+        caller_type: "2"
     mpesa:
       username: jgdPJACy5TPGniKsmxahZgjYsfCn9ILI2LZanmk5kukRycGd
       password: nLIqp5u77VqO2TKshWYAOaG33sMiCkGh7g6NOcnLKFsoneFpwnwskDaOMWs4Vgc1

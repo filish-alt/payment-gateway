@@ -159,6 +159,39 @@ func (m merchant) GetMerchant(c *gin.Context) {
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
 
+// GetMerchantByCode
+//
+//	@Summary		Get Merchant Details by Code
+//	@Description	Retrieve details of a merchant by merchant code.
+//	@Tags			merchants
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_code		path		string		true	"merchant code"
+//	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
+//	@Failure		400,401,404,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/merchants/code/{merchant_code} [get]
+//	@security		BearerAuth
+func (m merchant) GetMerchantByCode(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), m.contextTimeout)
+	defer cancel()
+
+	code := c.Param("merchant_code")
+	if code == "" {
+		er := errors.ErrInvalidUserInput.New("merchant code is required")
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := m.module.GetMerchantByCode(ctx, code)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, data, nil)
+}
+
 // GetMerchantByTinNumber
 //
 //	@Summary		Get Partner Merchant Details by Tin number

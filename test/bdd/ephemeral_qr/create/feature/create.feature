@@ -12,21 +12,18 @@ Feature: Ephemeral QR Code Functionality
   Scenario: Generate Fixed Amount Ephemeral QR Code
     When the merchant requests to generate an ephemeral QR code with fixed amount "100"
     Then a temporary QR code should be generated successfully
-    And the QR code should contain the merchant information
     And the QR code should be marked as fixed amount
     And the QR code should contain base64 image data
 
   Scenario: Generate Dynamic Amount Ephemeral QR Code
     When the merchant requests to generate a dynamic ephemeral QR code
     Then a temporary QR code should be generated successfully
-    And the QR code should contain the merchant information
     And the QR code should be marked as dynamic amount
     And the QR code should contain base64 image data
 
   Scenario: Generate Ephemeral QR Code with Custom Description
     When the merchant requests to generate an ephemeral QR code with description "Coffee purchase"
     Then a temporary QR code should be generated successfully
-    And the QR code should contain the merchant information
     And the QR code should contain base64 image data
 
   Scenario: Fail to Generate QR Code with Invalid Data

@@ -1077,6 +1077,7 @@ type Merchant struct {
 	DeletedAt         sql.NullTime
 	ServiceFee        decimal.NullDecimal
 	PaymentMethodList []uuid.UUID
+	MerchantCode      sql.NullString
 }
 
 type MerchantBankAccount struct {

@@ -2,10 +2,13 @@ package paymentintent
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"net/http/httputil"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
+	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/handler/rest"
 	"paymentgateway/internal/module"
@@ -75,6 +78,61 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 	}
 
 	payment, err := p.module.InitPaymentIntent(ctx, mID, paymentIntent)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, payment, nil)
+}
+
+// InitPaymentIntentForUser
+//
+//	@Summary		Initiate payment (user)
+//	@Description	Initiate a new one-time payment intent by a logged-in user for a specific merchant
+//	@Tags			payments
+//	@Accept			json
+//	@Produce		json
+//	@param			payment_intent	body		dto.InitUserPaymentIntent	true	"User Payment Intent Details"
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/payment-intents [post]
+//	@security		BearerAuth
+func (p *paymentIntent) InitPaymentIntentForUser(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	var req dto.InitUserPaymentIntent
+	if err := c.ShouldBindJSON(&req); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		p.logger.Error(ctx, "unable to bind user payment intent", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	// Get user info from context
+	userInfo, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		er := errors.ErrAuthError.New("user not authenticated")
+		p.logger.Error(ctx, "user not authenticated for user-initiated payment", zap.Error(er))
+		_ = c.Error(er)
+
+		return
+	}
+
+	payment, err := p.module.InitPaymentIntent(ctx, req.MerchantID, dto.InitPaymentIntent{
+		Amount:      req.Amount,
+		CurrencyID:  req.CurrencyID,
+		ReturnURL:   req.ReturnURL,
+		Description: req.Description,
+		Extra:       req.Extra,
+		Customer: dto.Customer{
+			FullName:    fmt.Sprintf("%s %s", userInfo.FirstName, userInfo.LastName),
+			PhoneNumber: userInfo.Phone,
+			Email:       userInfo.Email,
+		},
+	})
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -460,4 +518,53 @@ func (p *paymentIntent) GetSplitDashboard(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, result, nil)
+}
+
+// USSDPushCallbackNotification
+//
+//	@Summary		USSD Push Payment Callback
+//	@Description	USSD Push Payment Callback Notification (SOAP XML format)
+//	@Tags			payments
+//	@Accept			xml
+//	@Produce		json
+//	@param			payload	body	ussdpush.USSDPushResult	true	"USSD Push SOAP callback payload"
+//	@Success		200	{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
+//	@Failure		400,401,500,404	{object}	doc.ErrorResponse
+//	@Router			/ussdpush/callback [post]
+func (p *paymentIntent) USSDPushCallbackNotification(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	b, err := httputil.DumpRequest(c.Request, true)
+	if err != nil {
+		p.logger.Warn(c, err.Error())
+	}
+
+	p.logger.Info(ctx, "USSD Push callback received", zap.Any("request_body", string(b)))
+
+	// Parse SOAP XML callback
+	var soapCallback telebirr.USSDPushResult
+	if err := c.ShouldBindXML(&soapCallback); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid SOAP callback payload")
+		p.logger.Error(ctx, "unable to bind USSD Push SOAP callback", zap.Error(err))
+
+		_ = c.Error(er)
+
+		return
+	}
+
+	err = p.module.USSDPushCallbackNotification(ctx, telebirr.USSDPushCallbackRequest{
+		OriginatorConversationID: soapCallback.Body.Result.Header.OriginatorConversationID,
+		ConversationID:           soapCallback.Body.Result.Header.ConversationID,
+		ResultType:               soapCallback.Body.Result.Body.ResultType,
+		ResultCode:               soapCallback.Body.Result.Body.ResultCode,
+		ResultDesc:               soapCallback.Body.Result.Body.ResultDesc,
+		TransactionID:            soapCallback.Body.Result.Body.TransactionResult.TransactionID,
+	})
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusOK, map[string]string{"status": "success"}, nil)
 }
