@@ -34,11 +34,10 @@ type confirmPaymentTest struct {
 }
 
 type selectedMethod struct {
-	PaymentMethod   string                   `json:"payment_method"`
-	PaymentPlatform constant.PaymentPlatform `json:"payment_platform"`
-	MethodType      string                   `json:"method_type"`
-	AccountNumber   string                   `json:"account_number"`
-	OTP             string                   `json:"otp"`
+	PaymentMethod string `json:"payment_method"`
+	MethodType    string `json:"method_type"`
+	AccountNumber string `json:"account_number"`
+	OTP           string `json:"otp"`
 }
 
 func TestConfirmPayment(t *testing.T) {
@@ -367,10 +366,9 @@ func (p *confirmPaymentTest) iHaveSelectPaymentMethodAndBank(param *godog.Table)
 	}
 
 	payload := dto.ConfirmPaymentIntent{
-		PaymentPlatform: selectedMethod.PaymentPlatform,
-		PaymentMethod:   pID,
-		AccountNumber:   selectedMethod.AccountNumber,
-		OTP:             selectedMethod.OTP,
+		PaymentMethod: pID.String(),
+		AccountNumber: selectedMethod.AccountNumber,
+		OTP:           selectedMethod.OTP,
 	}
 
 	b, err := json.Marshal(payload)

@@ -59,12 +59,41 @@ func (p *paymentIntent) webPaymentConfirmation(
 		return nil, err
 	}
 
-	ledgers, err := p.buildLedgers(ctx, intent, *merchant, sc, *config, discountValue, custom)
+	serviceFee := p.determineServiceFee(*config, *merchant)
+	providerCut := intent.Amount.Sub(discountValue).Mul(intent.ProviderCut.Div(decimal.NewFromFloat(100)))
+	cash := intent.Amount.Sub(discountValue).Sub(providerCut)
+	vat := calculateVAT(intent.Amount.Sub(discountValue), serviceFee, config.Vat)
+	serviceFeeNet := calculateServiceFeeNet(intent.Amount.Sub(discountValue), serviceFee, vat)
+
+	ledgers, err := p.buildLedgers(
+		ctx,
+		intent,
+		*merchant,
+		sc,
+		discountValue,
+		custom,
+		serviceFeeNet,
+		cash,
+		vat,
+		providerCut,
+	)
 	if err != nil {
 		return nil, err
 	}
 
-	accTransaction, err := p.executeAccountingTransaction(ctx, intent, sc, pm, *merchant, ledgers)
+	accTransaction, err := p.executeAccountingTransaction(
+		ctx,
+		intent,
+		sc,
+		pm,
+		*merchant,
+		ledgers,
+		discountValue,
+		serviceFeeNet,
+		cash,
+		vat,
+		providerCut,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -108,17 +137,17 @@ func (p *paymentIntent) buildLedgers(ctx context.Context,
 	checkPayment dto.PaymentIntent,
 	merchant dto.Merchant,
 	sc dto.WebPaymentConfirmation,
-	config dto.Config,
 	discountValue decimal.Decimal,
-	custom bool) ([]accounting_client.Ledgers, error) {
-	providerCut := checkPayment.Amount.Sub(discountValue).Mul(checkPayment.ProviderCut.Div(decimal.NewFromFloat(100)))
-	serviceFee := p.determineServiceFee(config, merchant)
-
+	custom bool,
+	serviceFeeNet,
+	cash,
+	vat,
+	providerCut decimal.Decimal) ([]accounting_client.Ledgers, error) {
 	if custom {
-		return p.buildCustomLedgers(ctx, checkPayment, merchant, sc, discountValue, providerCut, serviceFee, config)
+		return p.buildCustomLedgers(ctx, checkPayment, merchant, sc, providerCut, serviceFeeNet, cash, vat)
 	}
 
-	return p.buildStandardLedgers(ctx, checkPayment, merchant, sc, discountValue, providerCut, serviceFee, config)
+	return p.buildStandardLedgers(ctx, checkPayment, merchant, sc, discountValue, providerCut, serviceFeeNet, cash, vat)
 }
 
 func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
@@ -126,7 +155,13 @@ func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
 	sc dto.WebPaymentConfirmation,
 	pm dto.PaymentMethod,
 	merchant dto.Merchant,
-	ledgers []accounting_client.Ledgers) (*accounting_client.MakeTransactionResponse, error) {
+	ledgers []accounting_client.Ledgers,
+	discountValue,
+	serviceFeeNet,
+	cash,
+	vat,
+	providerCut decimal.Decimal,
+) (*accounting_client.MakeTransactionResponse, error) {
 	if checkPayment.Status != constant.StatusAccountingTransactionPending {
 		return &accounting_client.MakeTransactionResponse{}, nil
 	}
@@ -137,7 +172,17 @@ func (p *paymentIntent) executeAccountingTransaction(ctx context.Context,
 			ProductPaymentID:       checkPayment.ID.String(),
 			Note:                   checkPayment.Description,
 			PaymentReferenceNumber: sc.UniqueRefNo,
-			Detail:                 p.buildTransactionDetails(checkPayment, merchant, pm),
+			Detail: p.buildTransactionDetails(
+				checkPayment,
+				merchant,
+				pm,
+				discountValue,
+				serviceFeeNet,
+				cash,
+				vat,
+				providerCut,
+				sc.UniqueRefNo,
+			),
 		},
 		Ledgers: ledgers,
 	})
@@ -191,12 +236,10 @@ func (p *paymentIntent) buildStandardLedgers(ctx context.Context,
 	merchant dto.Merchant,
 	sc dto.WebPaymentConfirmation,
 	discountValue, providerCut,
-	serviceFee decimal.Decimal,
-	config dto.Config) ([]accounting_client.Ledgers, error) {
-	cash := checkPayment.Amount.Sub(discountValue).Sub(providerCut)
-	vat := calculateVAT(checkPayment.Amount.Sub(discountValue), serviceFee, config.Vat)
-	serviceFeeNet := calculateServiceFeeNet(checkPayment.Amount.Sub(discountValue), serviceFee, vat)
-
+	serviceFeeNet,
+	cash,
+	vat decimal.Decimal,
+) ([]accounting_client.Ledgers, error) {
 	ledgers, merchantPayment, err := p.processSplitPayments(ctx,
 		checkPayment,
 		checkPayment.Amount.Sub(discountValue).Sub(serviceFeeNet).Sub(vat),
@@ -246,17 +289,15 @@ func (p *paymentIntent) buildCustomLedgers(ctx context.Context,
 	checkPayment dto.PaymentIntent,
 	merchant dto.Merchant,
 	sc dto.WebPaymentConfirmation,
-	discountValue, providerCut,
-	serviceFee decimal.Decimal,
-	config dto.Config) ([]accounting_client.Ledgers, error) {
+	providerCut,
+	serviceFeeNet,
+	cash,
+	vat decimal.Decimal,
+) ([]accounting_client.Ledgers, error) {
 	account, _, err := p.account.GetAccount(ctx, merchant.ID, "")
 	if err != nil {
 		return nil, err
 	}
-
-	cash := checkPayment.Amount.Sub(discountValue)
-	vat := calculateVAT(checkPayment.Amount.Sub(discountValue), serviceFee, config.Vat)
-	serviceFeeNet := calculateServiceFeeNet(checkPayment.Amount.Sub(discountValue), serviceFee, vat)
 
 	ledgers, merchantPayment, err := p.processSplitPayments(ctx, checkPayment, cash)
 	if err != nil {
@@ -347,18 +388,63 @@ func (p *paymentIntent) processSplitPayments(ctx context.Context,
 func (p *paymentIntent) buildTransactionDetails(
 	checkPayment dto.PaymentIntent,
 	merchant dto.Merchant,
-	pm dto.PaymentMethod) map[string]interface{} {
+	pm dto.PaymentMethod,
+	discountValue,
+	serviceFeeNet,
+	cash,
+	vat,
+	providerCut decimal.Decimal,
+	uniqueRefNo string,
+) map[string]interface{} {
 	return map[string]interface{}{
-		"customer_id":         checkPayment.Customer.ID,
-		"customer_phone":      checkPayment.Customer.PhoneNumber,
-		"payment_intent_id":   checkPayment.ID,
-		"merchant_id":         merchant.ID,
-		"amount":              checkPayment.Amount,
-		"payment_method_id":   pm.ID,
-		"payment_method_type": pm.Name,
-		"payment_method_logo": pm.Logo,
-		"id":                  checkPayment.ID,
-		"type":                constant.PaymentTypeOneTime,
+		"payment_intent_id":     checkPayment.ID,
+		"type":                  constant.PaymentTypeOneTime,
+		"detail_schema_version": "v2.0",
+
+		// Customer information
+		"customer_id":    checkPayment.Customer.ID,
+		"customer_name":  checkPayment.Customer.FullName,
+		"customer_phone": checkPayment.Customer.PhoneNumber,
+		"customer_email": checkPayment.Customer.Email,
+
+		// Merchant information
+		"merchant_id":            merchant.ID,
+		"merchant_name":          merchant.Name,
+		"merchant_business_name": merchant.MerchantName,
+		"merchant_phone":         merchant.PhoneNumber,
+		"merchant_email":         merchant.Email,
+
+		// Payment method details
+		"payment_method_id":    pm.ID,
+		"payment_method_type":  pm.Name,
+		"payment_method_logo":  pm.Logo,
+		"payment_method_label": pm.Label,
+
+		// Financial details
+		"amount":         checkPayment.Amount,
+		"currency":       constant.ETB,
+		"provider_cut":   providerCut.String(),
+		"discount_value": discountValue.String(),
+		"discount_id":    checkPayment.DiscountID,
+		"service_fee":    serviceFeeNet.String(),
+		"vat_amount":     vat.String(),
+		"net_amount":     cash.String(),
+
+		// Transaction metadata
+		"description":    checkPayment.Description,
+		"channel":        checkPayment.Channel,
+		"bill_ref_no":    uniqueRefNo,
+		"config_version": checkPayment.ConfigVersion,
+
+		// Timestamps
+		"created_at":       checkPayment.CreatedAt,
+		"updated_at":       checkPayment.UpdatedAt,
+		"transaction_time": checkPayment.TransTime,
+
+		// Additional context
+		"payment_link_id": checkPayment.PaymentLinkID,
+		"branch_id":       checkPayment.BranchID,
+		"split_bill":      checkPayment.SplitBill,
 	}
 }
 

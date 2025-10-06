@@ -149,17 +149,51 @@ func (p *payOut) Payout(ctx context.Context) {
 				},
 			},
 			Transaction: accounting_client.Transaction{
-				ProductPaymentID: payout.ID.String(),
-				Note:             "PAYOUT",
-				Type:             accounting_client.TransactionTypeWithdraw,
+				ProductPaymentID:       payout.ID.String(),
+				Note:                   "Automated Payout",
+				Type:                   accounting_client.TransactionTypeWithdraw,
+				PaymentReferenceNumber: payout.ID.String(),
 				Detail: map[string]interface{}{
-					"payment_method": pm.Name,
-					"merchant_id":    acc.Merchant.ID,
-					"merchant_name":  acc.Merchant.Name,
-					"merchant_phone": phonenumber.Parse(acc.Merchant.PhoneNumber, "ET"),
-					"merchant_email": acc.Merchant.Email,
-					"merchant_logo":  acc.Merchant.Logo,
-					"type":           constant.Payout,
+					// Core identifiers
+					"payout_id":             payout.ID,
+					"type":                  constant.TransactionTypeWithdraw,
+					"detail_schema_version": "v2.0",
+
+					// Merchant information
+					"merchant_id":            acc.Merchant.ID,
+					"merchant_name":          acc.Merchant.Name,
+					"merchant_business_name": acc.Merchant.MerchantName,
+					"merchant_phone":         phonenumber.Parse(acc.Merchant.PhoneNumber, "ET"),
+					"merchant_email":         acc.Merchant.Email,
+					"merchant_logo":          acc.Merchant.Logo,
+
+					// Payment method details
+					"payment_method":       pm.Name,
+					"payment_method_id":    pm.ID,
+					"payment_method_logo":  pm.Logo,
+					"payment_method_label": pm.Label,
+
+					// Financial details
+					"amount":       payout.Amount.String(),
+					"currency":     constant.ETB,
+					"vat_amount":   0,
+					"service_fee":  0,
+					"provider_cut": 0,
+					"net_amount":   payout.Amount.String(),
+
+					"description": "Automated Payout",
+					"bill_ref_no": payout.ID.String(),
+
+					// Bank account details
+					"bank_account_id":     acc.ID,
+					"bank_account_number": acc.AccountNumber,
+
+					// Wallet information
+					"wallet_id": wallet.ID,
+
+					// Transaction metadata
+					"created_at":        payout.CreatedAt,
+					"processing_source": "CRON_JOB",
 				},
 			},
 		})
@@ -256,7 +290,7 @@ func (p *payOut) processTelebirrPayout(ctx context.Context,
 		ID:              payout.ID,
 		ReceiverParty:   acc.Merchant.PhoneNumber,
 		Amount:          payout.Amount,
-		TransactionName: string(constant.Payout),
+		TransactionName: string(constant.TransactionTypeWithdraw),
 	}, config); err != nil {
 		p.reverseTransaction(ctx, payout, err)
 	}

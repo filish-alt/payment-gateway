@@ -281,7 +281,7 @@ func (u *updatePaymentLinkTest) iUpdateThePaymentLinkWithTheFollowingDetails(upd
 			return fmt.Errorf("invalid expires_at format: %w", err)
 		}
 
-		updatePayload.ExpiresAt = expiresAtTime
+		updatePayload.ExpiresAt = &expiresAtTime
 	}
 
 	u.updateData = updatePayload

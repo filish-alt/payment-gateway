@@ -67,6 +67,7 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 //	@Failure		400,401,500		{object}	doc.ErrorResponse	"bad request"
 //	@Router			/internal/subscriptions/{id}/checkout [post]
 //	@Router			/checkout/subscriptions/{id}/checkout [post]
+//	@Router			/subscriptions/{id}/checkout [post]
 //	@security		BearerAuth
 func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
@@ -74,8 +75,7 @@ func (s *userSubscription) CheckoutSubscription(c *gin.Context) {
 
 	param := dto.CheckoutSubscription{}
 
-	err := c.ShouldBind(&param)
-	if err != nil {
+	if err := c.ShouldBind(&param); err != nil {
 		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
 		s.logger.Error(ctx, "unable to bind user subscription data", zap.Error(err))
 

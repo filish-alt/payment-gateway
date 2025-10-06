@@ -44,6 +44,7 @@ type State struct {
 	PartnerMerchantConfigs state.PartnerMerchantConfigs
 	AuthConfig             state.AuthConfig
 	AwashConfig            state.AwashConfig
+	BiometricConfig        state.BiometricConfig
 }
 
 func InitState(logger logit.Logger, privateKeyPath string) State {
@@ -455,7 +456,6 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		PinOtpDuration:           viper.GetDuration("auth_config.pin_otp_duration"),
 		IdleTimeout:              viper.GetDuration("auth_config.idle_timeout"),
 		RequirePinAfterIdle:      viper.GetBool("auth_config.require_pin_after_idle"),
-		ChallengeTimeout:         viper.GetDuration("auth_config.challenge_timeout"),
 	}
 	if err := authConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some auth configs",
@@ -479,6 +479,18 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 	}
 	if err := awashConfig.Validate(); err != nil {
 		logger.Fatal(context.Background(), "missing some awash configs",
+			zap.Error(err),
+		)
+	}
+
+	biometricConfig := state.BiometricConfig{
+		RPID:             viper.GetString("biometric_config.rp_id"),
+		RPDisplayName:    viper.GetString("biometric_config.rp_display_name"),
+		RPOrigins:        viper.GetStringSlice("biometric_config.rp_origins"),
+		ChallengeTimeout: viper.GetDuration("biometric_config.challenge_timeout"),
+	}
+	if err := biometricConfig.Validate(); err != nil {
+		logger.Fatal(context.Background(), "missing some biometric configs",
 			zap.Error(err),
 		)
 	}
@@ -519,6 +531,7 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 		PartnerMerchantConfigs: partnerMerchantConfigs,
 		AuthConfig:             authConfig,
 		AwashConfig:            awashConfig,
+		BiometricConfig:        biometricConfig,
 	}
 }
 

@@ -67,10 +67,10 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "payment-intents/:id/confirm_wallet",
-			Handler: handler.ConfirmPaymentIntentForWallet,
+			Path:    "payment-intents/:id/confirm",
+			Handler: handler.ConfirmPaymentIntent,
 			Domain: []state.Domain{
-				authDomains.CheckOut,
+				authDomains.User,
 			},
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
@@ -258,6 +258,17 @@ func InitRoute(grp *gin.RouterGroup,
 			Handler: handler.AwashbankCallBackNotification,
 			Domain: []state.Domain{
 				authDomains.Provider,
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/users/transactions",
+			Handler: handler.ListPaymentIntentsWithDetails,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
 			},
 		},
 	}

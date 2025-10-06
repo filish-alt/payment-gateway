@@ -129,9 +129,9 @@ type Merchant interface {
 	InActiveMerchantKey(ctx context.Context,
 		merchantID uuid.UUID) error
 	GetListOfMerchantKeys(ctx context.Context,
-		param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
+		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
 	GetListOfMerchantPaymentKeys(ctx context.Context,
-		param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
+		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
 	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
 	DeleteMerchantPaymentKey(ctx context.Context,
 		merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
@@ -158,6 +158,11 @@ type PaymentIntent interface {
 		paymentMethodID uuid.UUID) (bool, error)
 	GetPaymentList(ctx context.Context, param pagewave.FilterParams) ([]dto.PaymentIntent,
 		*response.MetaData, error)
+	ListPaymentIntentsWithDetails(
+		ctx context.Context,
+		userID string,
+		param pagewave.FilterParams,
+	) ([]dto.PaymentIntentWithDetails, *response.MetaData, error)
 	CheckWebDiscountUsage(ctx context.Context, req dto.CheckWebDiscountUsageParams) (bool, error)
 	CreateSplitPaymentRule(
 		ctx context.Context,
@@ -256,8 +261,9 @@ type Users interface {
 	AddPinToHistory(ctx context.Context, ssoID string, pinHash string, limit int32) error
 	GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHistoryRow, error)
 	UpsertBiometricDevice(ctx context.Context, ssoID string,
-		clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
+		param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error)
 	GetUserBiometricData(ctx context.Context, ssoID string) (*dto.BiometricDevice, error)
+	UpdateBiometricDeviceSignCount(ctx context.Context, ssoID, deviceID string, signCount int32) error
 }
 type Discount interface {
 	GetDiscountListByCodes(ctx context.Context, param pagewave.FilterParams,
@@ -367,6 +373,11 @@ type P2P interface {
 		shareID uuid.UUID,
 		userID string,
 	) (*dto.BillShare, *dto.BillShareParticipant, error)
+	ListPayerBillShares(
+		ctx context.Context,
+		payerID string,
+		param pagewave.FilterParams,
+	) ([]dto.BillShare, *response.MetaData, error)
 	// For participants: Get incoming bill share requests
 	GetUserBillShareRequests(ctx context.Context, userID string) ([]dto.BillShareRequest, error)
 }

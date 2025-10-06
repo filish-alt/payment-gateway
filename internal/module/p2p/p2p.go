@@ -6,12 +6,14 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/internal/module"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"github.com/google/uuid"
 	"github.com/joomcode/errorx"
 	"github.com/shopspring/decimal"
@@ -316,6 +318,127 @@ func (b *p2pModule) PayBillShare(
 	return paymentIntent, nil
 }
 
+func (b *p2pModule) ListPayerBillShares(
+	ctx context.Context,
+	param pagewave.PgnFltQueryParams,
+) ([]dto.BillShare, *response.MetaData, error) {
+	userInfo, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		b.logger.Error(ctx, "user not authorized", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	// Convert PgnFltQueryParams to FilterParams with appropriate field definitions
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "note",
+			Type:   pagewave.String,
+			DBName: "bs.note",
+		},
+		{
+			Name: "share_type",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(dto.BillShareTypeEqual),
+				string(dto.BillShareTypeCustom),
+			},
+			DBName: "bs.share_type",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(dto.BillShareStatusActive),
+				string(dto.BillShareStatusCompleted),
+				string(dto.BillShareStatusCanceled),
+			},
+			DBName: "bs.status",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "bs.created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "bs.updated_at",
+		},
+		{
+			Name:          "payment_intent_id",
+			Type:          pagewave.String,
+			DBName:        "bs.payment_intent_id",
+			DisableSearch: true,
+		},
+		// Participant filtering fields
+		{
+			Name:          "participant_user_id",
+			Type:          pagewave.String,
+			DBName:        "bsp.user_id",
+			DisableSearch: true,
+		},
+		{
+			Name: "participant_status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(dto.BillShareParticipantStatusPENDING),
+				string(dto.BillShareParticipantStatusPAID),
+				string(dto.BillShareParticipantStatusDECLINED),
+				string(dto.BillShareParticipantStatusPROCESSING),
+			},
+			DBName: "bsp.status",
+		},
+		{
+			Name:   "participant_amount",
+			Type:   pagewave.Number,
+			DBName: "bsp.amount",
+		},
+		{
+			Name:   "participant_paid_at",
+			Type:   pagewave.Date,
+			DBName: "bsp.paid_at",
+		},
+		{
+			Name:   "participant_first_name",
+			Type:   pagewave.String,
+			DBName: "ssou.first_name",
+		},
+		{
+			Name:   "participant_last_name",
+			Type:   pagewave.String,
+			DBName: "ssou.last_name",
+		},
+		{
+			Name:   "participant_phone",
+			Type:   pagewave.String,
+			DBName: "ssou.phone",
+		},
+		{
+			Name:   "participant_email",
+			Type:   pagewave.String,
+			DBName: "ssou.email",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 10,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter parameters")
+		b.logger.Error(ctx, "invalid filter parameters", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	return b.billSharingStorage.ListPayerBillShares(ctx, userInfo.SsoID, filter)
+}
+
 func (b *p2pModule) GetUserBillShareRequests(
 	ctx context.Context,
 	userID string,
@@ -402,6 +525,7 @@ func (b *p2pModule) CreateMoneyRequest(
 			ID:             user.SsoID,
 			FirstName:      user.FirstName,
 			LastName:       user.LastName,
+			MiddleName:     user.MiddleName,
 			Phone:          user.Phone,
 			Email:          user.Email,
 			ProfilePicture: user.ProfilePicture,
@@ -410,6 +534,7 @@ func (b *p2pModule) CreateMoneyRequest(
 			ID:             recipient.SsoID,
 			FirstName:      recipient.FirstName,
 			LastName:       recipient.LastName,
+			MiddleName:     recipient.MiddleName,
 			Phone:          recipient.Phone,
 			Email:          recipient.Email,
 			ProfilePicture: recipient.ProfilePicture,
@@ -472,6 +597,7 @@ func (b *p2pModule) GetMoneyRequest(
 			ID:             senderUser.SsoID,
 			FirstName:      senderUser.FirstName,
 			LastName:       senderUser.LastName,
+			MiddleName:     senderUser.MiddleName,
 			Phone:          senderUser.Phone,
 			Email:          senderUser.Email,
 			ProfilePicture: senderUser.ProfilePicture,
@@ -479,6 +605,7 @@ func (b *p2pModule) GetMoneyRequest(
 		FromUser: &dto.UserInfo{
 			ID:             recipientUser.SsoID,
 			FirstName:      recipientUser.FirstName,
+			MiddleName:     recipientUser.MiddleName,
 			LastName:       recipientUser.LastName,
 			Phone:          recipientUser.Phone,
 			Email:          recipientUser.Email,

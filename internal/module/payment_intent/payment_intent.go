@@ -23,6 +23,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/pagewave.git"
 	"dev.azure.com/2f-capital/testproject/merchantportalclient.git"
 	mpc "dev.azure.com/2f-capital/testproject/merchantportalclient.git/checkout/onetime"
+	"github.com/dongri/phonenumber"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -182,6 +183,17 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 
 	param.Customer.MerchantID = merchant.ID
 
+	phone := phonenumber.Parse(param.Customer.PhoneNumber, "ET")
+	if phone == "" {
+		err := errors.ErrInvalidUserInput.New("invalid phone number")
+
+		p.logger.Error(ctx, "invalid phone number")
+
+		return nil, err
+	}
+
+	param.Customer.PhoneNumber = phone
+
 	customer, err := p.customerPersistence.CreateCustomer(ctx, param.Customer)
 	if err != nil {
 		return nil, err
@@ -305,7 +317,17 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 	paymentID string,
 	param dto.ConfirmPaymentIntent,
 ) (interface{}, error) {
-	method, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, param.PaymentMethod)
+	pmID, err := uuid.Parse(param.PaymentMethod)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment method id")
+		p.logger.Error(ctx, "invalid payment method id",
+			zap.Error(err),
+			zap.String("payment method-id", param.PaymentMethod))
+
+		return nil, err
+	}
+
+	method, err := p.paymentMethodPersistence.GetPaymentMethodByID(ctx, pmID)
 	if err != nil {
 		return nil, err
 	}
@@ -371,6 +393,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 		constant.AmharaBank: p.confirmPaymentWithAmharaBank,
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
 		constant.Awash:      p.confirmPaymentWithAwashBank,
+		constant.Wallet:     p.ConfirmPaymentWithWallet,
 	}
 
 	discSvc := paymentcore.NewDiscountService(p.logger, p.discount, p.paymentPersistence)
@@ -390,23 +413,23 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 	}
 
 	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:     intent.ID,
-		Status: constant.StatusProcessing,
+		ID:              intent.ID,
+		Status:          constant.StatusProcessing,
+		PaymentMethodID: pmID,
 	}); err != nil {
 		return nil, err
 	}
 
 	res, err := fn(ctx, *intent, param, dv, *method)
 	if err != nil {
-		_, err = p.paymentPersistence.UpdatePaymentIntent(
+		if _, err := p.paymentPersistence.UpdatePaymentIntent(
 			ctx,
 			dto.CreatePaymentIntent{
 				ID:           intent.ID,
 				Status:       constant.StatusFailed,
 				ReasonFailed: err.Error(),
 			},
-		)
-		if err != nil {
+		); err != nil {
 			return nil, err
 		}
 
@@ -551,21 +574,6 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 		ID:  pay.ID,
 		URL: providerResp,
 	}, nil
-}
-
-func (p *paymentIntent) userHavesufficientBalance(ctx context.Context,
-	walletID string,
-	amount decimal.Decimal) (bool, error) {
-	wallet, err := p.acc.GetAccount(ctx, walletID)
-	if err != nil {
-		return false, err
-	}
-
-	if wallet.Data.Balance.LessThan(amount) {
-		return false, nil
-	}
-
-	return true, nil
 }
 
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,
@@ -822,56 +830,6 @@ func (p *paymentIntent) GetPaymentIntentDetailByID(ctx context.Context, paymentI
 		AllowedPaymentMethods: AllowedPaymentMethods(pm, *pi),
 		AutomaticDiscount:     *automaticDiscount,
 	}, err
-}
-
-func (p *paymentIntent) calculateDiscountWeb(ctx context.Context,
-	discountCode string, paymentMethodID uuid.UUID,
-	pi dto.PaymentIntent) (decimal.Decimal, error) {
-	if discountCode == "" {
-		// If no discount code is provided, attempt to apply an active automatic discount
-		return p.HandleAutomaticWebDiscount(ctx, paymentMethodID, pi)
-	}
-
-	// Validate Discount
-	discount, ok, err := p.discount.GetActivePaymentDiscount(ctx, dto.FetchActiveDiscountParams{
-		DiscountCode:    discountCode,
-		MerchantID:      pi.MerchantID,
-		PaymentMethodID: paymentMethodID,
-	})
-	if err != nil {
-		return decimal.Zero, err
-	}
-
-	if !ok {
-		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
-		p.logger.Error(ctx, "The discount is not currently active",
-			zap.Error(err), zap.String("discount_code", discountCode))
-
-		return decimal.Zero, err
-	}
-
-	exist, err := p.paymentPersistence.CheckWebDiscountUsage(ctx, dto.CheckWebDiscountUsageParams{
-		ID:         pi.ID,
-		DiscountID: discount.ID,
-		CustomerID: pi.Customer.ID,
-	})
-	if err != nil || !exist {
-		return decimal.Zero, err
-	}
-
-	// Add discount Code to UserSubscriptions
-	if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:         pi.ID,
-		DiscountID: discount.ID,
-	}); err != nil {
-		return decimal.Zero, err
-	}
-
-	if discount.DiscountType == constant.AmountTypePercentage {
-		return pi.Amount.Mul(discount.Amount.Div(decimal.NewFromInt(100))), nil
-	}
-
-	return discount.Amount, nil
 }
 
 func (p *paymentIntent) HandleAutomaticWebDiscount(ctx context.Context,
@@ -1236,6 +1194,183 @@ func (p *paymentIntent) ProcessProviderCallback(
 	return payment, nil
 }
 
+func (p *paymentIntent) ListPaymentIntentsWithDetails(
+	ctx context.Context,
+	param pagewave.PgnFltQueryParams,
+) ([]dto.PaymentIntentWithDetails, *response.MetaData, error) {
+	userInfo, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		p.logger.Error(ctx, "user not authorized", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "p.payment_type",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+				string(constant.StatusAccountingTransactionPending),
+			},
+			DBName: "p.status",
+		},
+		{
+			Name:   "third_party_payment_id",
+			Type:   pagewave.String,
+			DBName: "p.third_party_payment_id",
+		},
+		{
+			Name:   "bill_ref_no",
+			Type:   pagewave.String,
+			DBName: "p.bill_ref_no",
+		},
+		{
+			Name:   "description",
+			Type:   pagewave.String,
+			DBName: "p.description",
+		},
+		{
+			Name:   "provider_trans_id",
+			Type:   pagewave.String,
+			DBName: "p.provider_trans_id",
+		},
+		{
+			Name:   "trans_time",
+			Type:   pagewave.Date,
+			DBName: "p.trans_time",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "p.updated_at",
+		},
+		// Merchant fields
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "m.merchant_name",
+		},
+
+		{
+			Name:   "business_name",
+			Type:   pagewave.String,
+			DBName: "m.name",
+		},
+		{
+			Name:   "merchant_email",
+			Type:   pagewave.String,
+			DBName: "m.email",
+		},
+		// Customer fields (for non-P2P/TOPUP payments)
+		{
+			Name:   "customer_name",
+			Type:   pagewave.String,
+			DBName: "cu.full_name",
+		},
+		{
+			Name:   "customer_phone",
+			Type:   pagewave.String,
+			DBName: "cu.phone_number",
+		},
+		// User fields (for P2P/TOPUP payments)
+		{
+			Name:   "payer_first_name",
+			Type:   pagewave.String,
+			DBName: "payer_u.first_name",
+		},
+		{
+			Name:   "payer_last_name",
+			Type:   pagewave.String,
+			DBName: "payer_u.last_name",
+		},
+		{
+			Name:   "payer_phone",
+			Type:   pagewave.String,
+			DBName: "payer_u.phone",
+		},
+		{
+			Name:   "participant_first_name",
+			Type:   pagewave.String,
+			DBName: "participant_u.first_name",
+		},
+		{
+			Name:   "participant_last_name",
+			Type:   pagewave.String,
+			DBName: "participant_u.last_name",
+		},
+		{
+			Name:   "participant_phone",
+			Type:   pagewave.String,
+			DBName: "participant_u.phone",
+		},
+		// Bill share fields
+		{
+			Name:   "bill_share_note",
+			Type:   pagewave.String,
+			DBName: "bs.note",
+		},
+		{
+			Name: "bill_share_status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+			},
+			DBName: "bs.status",
+		},
+		// Payment link fields
+		{
+			Name:   "payment_link_title",
+			Type:   pagewave.String,
+			DBName: "pl.title",
+		},
+		{
+			Name:   "payment_link_short_code",
+			Type:   pagewave.String,
+			DBName: "pl.code",
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 20,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.logger.Error(ctx, "invalid filter params provided for payment intents with details", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	return p.paymentPersistence.ListPaymentIntentsWithDetails(ctx, userInfo.Phone, filter)
+}
+
 func (p *paymentIntent) processTopUpCallback(
 	ctx context.Context,
 	sc dto.WebPaymentConfirmation,
@@ -1259,28 +1394,56 @@ func (p *paymentIntent) processTopUpCallback(
 		return nil, err
 	}
 
+	// Build comprehensive transaction detail for topup
+	detail := map[string]interface{}{
+		// Core identifiers
+		"payment_intent_id":     intent.ID,
+		"type":                  constant.PaymentTypeTopUp,
+		"detail_schema_version": "v2.0",
+
+		// User information (consistent with P2P naming)
+		"payer_user_id":         intent.PayerUserID,
+		"payer_phone":           user.Phone,
+		"payer_first_name":      user.FirstName,
+		"payer_last_name":       user.LastName,
+		"payer_middle_name":     user.MiddleName,
+		"payer_full_name":       user.FirstName + " " + user.LastName,
+		"payer_email":           user.Email,
+		"payer_profile_picture": user.ProfilePicture,
+
+		// Payment method details
+		"payment_method_id":    method.ID,
+		"payment_method_type":  method.Name,
+		"payment_method_logo":  method.Logo,
+		"payment_method_label": method.Label,
+
+		// Financial details
+		"amount":       intent.Amount.String(),
+		"currency":     constant.ETB,
+		"service_fee":  0,
+		"vat_amount":   0,
+		"provider_cut": 0,
+		"net_amount":   intent.Amount.String(),
+
+		// Transaction context
+		"description":    intent.Description,
+		"channel":        intent.Channel,
+		"bill_ref_no":    sc.UniqueRefNo,
+		"config_version": intent.ConfigVersion,
+
+		// Timestamps
+		"created_at":       intent.CreatedAt,
+		"updated_at":       intent.UpdatedAt,
+		"transaction_time": intent.TransTime,
+	}
+
 	accResp, err := p.acc.MakeTransaction(ctx, accounting_client.MakeTransactionRequest{
 		Transaction: accounting_client.Transaction{
 			Type:                   accounting_client.TransactionTypeDeposit,
 			ProductPaymentID:       intent.ID.String(),
 			Note:                   string(intent.Description),
 			PaymentReferenceNumber: sc.UniqueRefNo,
-			Detail: map[string]interface{}{
-				"user_id":                  user.ID,
-				"user_sso_id":              user.SsoID,
-				"customer_phone":           user.Phone,
-				"customer_profile_picture": user.ProfilePicture,
-				"customer_first_name":      user.FirstName,
-				"customer_last_name":       user.LastName,
-				"customer_middle_name":     user.MiddleName,
-				"payment_intent_id":        intent.ID,
-				"amount":                   intent.Amount,
-				"payment_method_id":        method.ID,
-				"payment_method_type":      method.Name,
-				"payment_method_logo":      method.Logo,
-				"id":                       intent.ID,
-				"type":                     constant.PaymentTypeTopUp,
-			},
+			Detail:                 detail,
 		},
 		Ledgers: []accounting_client.Ledgers{
 			{

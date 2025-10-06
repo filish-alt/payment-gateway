@@ -167,6 +167,14 @@ func Initiate(path string) (Instance, func() error) {
 
 	if viper.GetBool("migration.active") {
 		log.Info(context.Background(), "initializing migration")
+		// Ensure database connection is ready before migration
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		
+		if err := testConn.Ping(ctx); err != nil {
+			log.Fatal(context.Background(), "test database connection failed", zap.Error(err))
+		}
+		
 		m := foundation.InitiateMigration(path+viper.GetString("migration.path"), testConnURL, log)
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")

@@ -245,43 +245,20 @@ func (c InitPaymentIntent) Validate(pm []PaymentMethod) error {
 }
 
 type ConfirmPaymentIntent struct {
-	// Unique identifier for the selected payment method.
-	PaymentMethod uuid.UUID `json:"payment_method"           example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
-	// Payment platform for the subscription checkout.
-	// * SDK
-	// * WEB
-	PaymentPlatform constant.PaymentPlatform `json:"payment_platform"         example:"WEB"`
+	PaymentMethod string `json:"payment_method" form:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001"`
 	// DiscountCode a code to apply discount
-	DiscountCode string `json:"discount_code,omitempty"  example:"seifu@2fcapital"`
+	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
+
 	// Customer Bank Account Number
 	AccountNumber string `json:"account_number,omitempty" example:"1000928987333"`
 	// OTP
 	OTP string `json:"otp,omitempty"            example:"123456"`
-}
-type ConfirmPaymentIntentForWallet struct {
-	// DiscountCode a code to apply discount
-	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
 }
 
 func (c ConfirmPaymentIntent) Validate(pm PaymentMethod) error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.PaymentMethod,
 			validation.Required.Error("payment method is required"),
-			validation.By(func(value interface{}) error {
-				// Check if the value is a null UUID
-				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
-					return fmt.Errorf("payment method cannot be null")
-				}
-
-				return nil
-			}),
-		),
-		validation.Field(&c.PaymentPlatform,
-			validation.Required.Error("payment platform is required"),
-			validation.In(
-				constant.PaymentPlatformWEB,
-				constant.PaymentPlatformSDK,
-			).Error("payment platform must be either WEB or SDK"),
 		),
 		validation.Field(&c.OTP,
 			validation.When(pm.Name == constant.Zemen || pm.Name == constant.AmharaBank,
@@ -426,6 +403,105 @@ type PaymentTypeSummaryByMerchantParams struct {
 	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
 	StartDate  time.Time `json:"start_date,omitempty"`
 	EndDate    time.Time `json:"end_date,omitempty"`
+}
+
+// SubscriptionWithPlan represents a user subscription with detailed plan information
+// Used specifically for transaction listing to show subscription and plan details
+type SubscriptionWithPlan struct {
+	// Unique identifier for the subscription
+	ID uuid.UUID `json:"id,omitempty"`
+	// Unique identifier for the customer
+	CustomerID uuid.UUID `json:"customer_id,omitempty"`
+	// Unique identifier for the price
+	PriceID uuid.UUID `json:"price_id,omitempty"`
+	// Status of the subscription
+	Status constant.Status `json:"status,omitempty"`
+	// Timestamp of the last payment
+	LastPaid time.Time `json:"last_paid,omitempty"`
+	// Timestamp of the expected next payment
+	NextPaymentExpected time.Time `json:"next_payment_expected,omitempty"`
+	// Total cycles paid for the subscription
+	TotalCyclesPaid int64 `json:"total_cycles_paid,omitempty"`
+	// Start date of the current subscription period
+	CurrentPeriodStart time.Time `json:"current_period_start,omitempty"`
+	// End date of the current subscription period
+	CurrentPeriodEnd time.Time `json:"current_period_end,omitempty"`
+	// Start date of the trial period
+	TrialStart time.Time `json:"trial_start,omitempty"`
+	// End date of the trial period
+	TrialEnd time.Time `json:"trial_end,omitempty"`
+	// Third-party identifier for the subscription
+	ThirdPartyID string `json:"third_party_id,omitempty"`
+	// Timestamp when the subscription was created
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// Timestamp when the subscription was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Plan details containing product and price information
+	Plan *PlanWithPrice `json:"plan,omitempty"`
+}
+
+// PlanWithPrice represents a product plan with its pricing details
+type PlanWithPrice struct {
+	// Unique identifier for the product
+	ID uuid.UUID `json:"id,omitempty"`
+	// Name of the product
+	Name string `json:"name,omitempty"`
+	// Description of the product
+	Description string `json:"description,omitempty"`
+	// Unique identifier for the merchant
+	MerchantID uuid.UUID `json:"merchant_id,omitempty"`
+	// Picture URL of the product
+	PictureURL string `json:"picture_url,omitempty"`
+	// Amount of the product (for one-time products)
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// Type of the product (ONETIME or RECURRING)
+	Type constant.ProductType `json:"type,omitempty"`
+	// Status of the product
+	Status constant.Status `json:"status,omitempty"`
+	// Timestamp when the product was created
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// Timestamp when the product was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Price configuration for recurring products
+	Price *PriceDetails `json:"price,omitempty"`
+}
+
+// PriceDetails represents pricing information for a plan
+type PriceDetails struct {
+	// Unique identifier for the price
+	ID uuid.UUID `json:"id,omitempty"`
+	// Name of the price configuration
+	Name string `json:"name,omitempty"`
+	// Amount for the price configuration
+	Amount decimal.Decimal `json:"amount,omitempty"`
+	// Unique identifier for the currency
+	CurrencyID uuid.UUID `json:"currency_id,omitempty"`
+	// Frequency of the billing cycle
+	Frequency constant.Frequency `json:"frequency,omitempty"`
+	// Frequency interval for billing
+	FrequencyInterval int64 `json:"frequency_interval,omitempty"`
+	// Recurring cycle count
+	RecurringCycle int64 `json:"recurring_cycle,omitempty"`
+	// Description of the price configuration
+	Description string `json:"description,omitempty"`
+	// Status of the price configuration
+	Status constant.Status `json:"status,omitempty"`
+	// Timestamp when the price was created
+	CreatedAt time.Time `json:"created_at,omitempty"`
+	// Timestamp when the price was last updated
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
+}
+
+// PaymentIntentWithDetails represents a comprehensive payment intent with all related entities
+type PaymentIntentWithDetails struct {
+	PaymentIntent PaymentIntent `json:"payment_intent,omitempty"`
+	// Related entities based on payment type
+	PaymentMethod   *PaymentMethod        `json:"payment_method,omitempty"`   // Payment method details with logo
+	Subscription    *SubscriptionWithPlan `json:"subscription,omitempty"`     // For recurring payments with plan details
+	BillShare       *BillShare            `json:"bill_share,omitempty"`       // For P2P bill sharing
+	PaymentLink     *PaymentLink          `json:"payment_link,omitempty"`     // For payment link usage
+	PayerUser       *UserInfo             `json:"payer_user,omitempty"`       // Payer user details (for P2P/topup)
+	ParticipantUser *UserInfo             `json:"participant_user,omitempty"` // Participant user details (for P2P)
 }
 
 // CreateP2PPaymentIntent represents a peer-to-peer payment intent for bill sharing

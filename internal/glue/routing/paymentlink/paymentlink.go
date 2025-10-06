@@ -16,11 +16,13 @@ import (
 
 func InitRoute(grp *gin.RouterGroup,
 	handler rest.PaymentLink,
+	ephemeralQRHandler rest.EphemeralQR,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
 	authMiddleware middleware.AuthMiddleware,
 	permissions map[prm.Permissions][]opa.RegisterPermission,
 ) {
+	// Payment Link routes
 	paymentlinkRoutes := []routing.Router{
 		{
 			Method:  http.MethodPost,
@@ -35,10 +37,9 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 			Permission: permissions[prm.CreatePaymentLink],
 		},
-
-			{
+		{
 			Method:  http.MethodGet,
-			Path:    "payment-links/:id",
+			Path:    "payment-links/id/:id",
 			Handler: handler.GetPaymentLinkByID,
 			Domain: []state.Domain{
 				authDomains.Merchant,
@@ -93,7 +94,40 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 	}
 
-	
+	// Ephemeral QR routes
+	ephemeralQRRoutes := []routing.Router{
+		{
+			Method:  http.MethodPost,
+			Handler: ephemeralQRHandler.GenerateEphemeralQR,
+			Path:    "ephemeral-qr",
+			Domain: []state.Domain{
+				authDomains.Merchant,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.CreateEphemeralQR],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "ephemeral-qr/:qr_id",
+			Handler: ephemeralQRHandler.ScanEphemeralQR,
+			Domain: []state.Domain{
+				authDomains.CheckOut,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "ephemeral-qr/pay",
+			Handler: ephemeralQRHandler.ProcessEphemeralQRPayment,
+			Domain: []state.Domain{
+				authDomains.CheckOut,
+			},
+		},
+	}
 
-	routing.RegisterRoute(grp, paymentlinkRoutes, zapLogger, authDomains)
+	// Register all routes
+	allRoutes := append(paymentlinkRoutes, ephemeralQRRoutes...)
+	routing.RegisterRoute(grp, allRoutes, zapLogger, authDomains)
 }

@@ -408,14 +408,6 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 			return
 		}
 	case constant.Wallet:
-		// Handle wallet subscription cancellation
-		s.logger.Info(ctx, "Cancelling wallet subscription",
-			zap.String("subscription_id", userSubscription.ID.String()),
-			zap.String("customer_id", userSubscription.Customer.ID.String()),
-			zap.String("payment_method_id", uspm.ID.String()))
-
-		// For wallet subscriptions, we simply update the payment method status to cancelled
-		// No external provider call needed since it's an internal wallet system
 		if _, err = s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 			dto.UpdateUserSubscriptionMethodsParams{
 				ID:     uspm.ID,
@@ -427,10 +419,6 @@ func (s *userSubscription) cancelDuplicatedSubscriptions(
 
 			return
 		}
-
-		s.logger.Info(ctx, "Wallet subscription cancelled successfully",
-			zap.String("subscription_id", userSubscription.ID.String()),
-			zap.String("payment_method_id", uspm.ID.String()))
 	}
 }
 

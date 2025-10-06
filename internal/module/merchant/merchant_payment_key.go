@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
+	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
 	"github.com/google/uuid"
@@ -28,7 +29,7 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 	if err != nil {
 		err := errors.ErrBadRequest.Wrap(err, "invalid payment method id")
 
-		m.logger.Error(ctx, "invalid payment method id", zap.String("payment-method-id", merchantID))
+		m.logger.Error(ctx, "invalid payment method id", zap.String("payment-method-id", paymentMethodID))
 
 		return nil, err
 	}
@@ -38,10 +39,21 @@ func (m *merchant) GenerateMerchantPaymentKey(ctx context.Context,
 		return nil, err
 	}
 
+	// Security validation: ensure merchant is active before generating payment keys
+	if merchant.Status != constant.StatusActive {
+		err := errors.ErrBadRequest.New("cannot generate payment keys for inactive merchant")
+
+		m.logger.Error(ctx, "attempted to generate payment key for inactive merchant",
+			zap.String("merchant-id", merchantID),
+			zap.String("status", string(merchant.Status)))
+
+		return nil, err
+	}
+
 	clientID := m.pasetoToken.GenerateRandomKey()
 	// generate secret key
 	secretToken, tokenID, err := m.pasetoToken.CreatePasetoToken(merchant.ID,
-		pID, m.tokenKeyconfig.ExpireAt)
+		pID, time.Minute*time.Duration(m.tokenKeyconfig.ExpireAt))
 	if err != nil {
 		return nil, err
 	}

@@ -233,24 +233,58 @@ func (u *Users) GetPinHistory(ctx context.Context, ssoID string) ([]dto.PinHisto
 	return pinHistory, nil
 }
 func (u *Users) UpsertBiometricDevice(ctx context.Context, ssoID string,
-	clientInfo dto.ClientInfo, param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
-	biometricDevice, err := u.db.UpsertBiometricDevice(ctx, ssoID, clientInfo.DeviceFingerprint, param)
+	param dto.EnrollBiometricRequest) (*dto.BiometricDevice, error) {
+	biometricDevice, err := u.db.UpsertBiometricDevice(ctx, ssoID,
+		db.UpsertBiometricDeviceParams{
+			UserSsoID:           ssoID,
+			DeviceID:            param.DeviceID,
+			DeviceName:          param.DeviceName,
+			PublicKey:           param.PublicKey,
+			CredentialID:        param.CredentialID,
+			SignCount:           int32(param.SignCount), //nolint: gosec
+			Aaguid:              sql.StringOrNull(param.AAGUID),
+			AttestationType:     param.AttestationType,
+			UserPresent:         param.UserPresent,
+			UserVerified:        param.UserVerified,
+			BackupEligible:      param.BackupEligible,
+			BackupState:         param.BackupState,
+			CredentialCreatedAt: sql.TimeOrNull(param.CredentialCreatedAt),
+		})
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "failed to upsert biometric device")
 		u.logger.Error(ctx, "unable to upsert biometric device",
 			zap.String("user_sso_id", ssoID),
-			zap.String("device_id", clientInfo.DeviceFingerprint),
+			zap.String("device_id", param.DeviceID),
 			zap.String("device_name", param.DeviceName),
 			zap.Error(err))
 
 		return nil, err
 	}
 
-	return biometricDevice, nil
+	return &dto.BiometricDevice{
+		ID:                  biometricDevice.ID,
+		UserSSOID:           biometricDevice.UserSsoID,
+		DeviceID:            biometricDevice.DeviceID,
+		DeviceName:          biometricDevice.DeviceName,
+		PublicKey:           biometricDevice.PublicKey,
+		Status:              constant.Status(biometricDevice.Status),
+		BiometricSetAt:      biometricDevice.BiometricSetAt.Time,
+		CredentialID:        biometricDevice.CredentialID,
+		SignCount:           biometricDevice.SignCount,
+		AAGUID:              biometricDevice.Aaguid.String,
+		AttestationType:     biometricDevice.AttestationType,
+		UserPresent:         biometricDevice.UserPresent,
+		UserVerified:        biometricDevice.UserVerified,
+		BackupEligible:      biometricDevice.BackupEligible,
+		BackupState:         biometricDevice.BackupState,
+		CredentialCreatedAt: biometricDevice.CredentialCreatedAt.Time,
+		CreatedAt:           biometricDevice.CreatedAt,
+		UpdatedAt:           biometricDevice.UpdatedAt,
+	}, nil
 }
 
 func (u *Users) GetUserBiometricData(ctx context.Context, ssoID string) (*dto.BiometricDevice, error) {
-	biometricData, err := u.db.GetUserBiometricData(ctx, ssoID)
+	biometricDevice, err := u.db.GetUserBiometricData(ctx, ssoID)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "failed to get user biometric data")
 		u.logger.Error(ctx, "unable to get user biometric data",
@@ -261,16 +295,45 @@ func (u *Users) GetUserBiometricData(ctx context.Context, ssoID string) (*dto.Bi
 	}
 
 	return &dto.BiometricDevice{
-		ID:             biometricData.ID,
-		UserSSOID:      biometricData.UserSsoID,
-		DeviceID:       biometricData.DeviceID,
-		DeviceName:     biometricData.DeviceName,
-		PublicKey:      biometricData.PublicKey,
-		Status:         constant.Status(biometricData.Status),
-		BiometricSetAt: biometricData.BiometricSetAt.Time,
-		CreatedAt:      biometricData.CreatedAt,
-		UpdatedAt:      biometricData.UpdatedAt,
+		ID:                  biometricDevice.ID,
+		UserSSOID:           biometricDevice.UserSsoID,
+		DeviceID:            biometricDevice.DeviceID,
+		DeviceName:          biometricDevice.DeviceName,
+		PublicKey:           biometricDevice.PublicKey,
+		Status:              constant.Status(biometricDevice.Status),
+		BiometricSetAt:      biometricDevice.BiometricSetAt.Time,
+		CredentialID:        biometricDevice.CredentialID,
+		SignCount:           biometricDevice.SignCount,
+		AAGUID:              biometricDevice.Aaguid.String,
+		AttestationType:     biometricDevice.AttestationType,
+		UserPresent:         biometricDevice.UserPresent,
+		UserVerified:        biometricDevice.UserVerified,
+		BackupEligible:      biometricDevice.BackupEligible,
+		BackupState:         biometricDevice.BackupState,
+		CredentialCreatedAt: biometricDevice.CredentialCreatedAt.Time,
+		CreatedAt:           biometricDevice.CreatedAt,
+		UpdatedAt:           biometricDevice.UpdatedAt,
 	}, nil
+}
+
+func (u *Users) UpdateBiometricDeviceSignCount(ctx context.Context, ssoID, deviceID string, signCount int32) error {
+	err := u.db.UpdateBiometricDeviceSignCount(ctx, db.UpdateBiometricDeviceSignCountParams{
+		UserSsoID: ssoID,
+		DeviceID:  deviceID,
+		SignCount: signCount,
+	})
+	if err != nil {
+		err = errors.ErrUnableToUpdate.Wrap(err, "unable to update biometric device sign count")
+		u.logger.Error(ctx, "unable to update biometric device sign count",
+			zap.String("sso-id", ssoID),
+			zap.String("device-id", deviceID),
+			zap.Int32("sign-count", signCount),
+			zap.Error(err))
+
+		return err
+	}
+
+	return nil
 }
 
 func (u *Users) GetUserByID(ctx context.Context, ssoID string) (*dto.UserDetail, error) {

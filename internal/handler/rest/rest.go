@@ -8,7 +8,6 @@ type UserSubscription interface {
 	CreateUserSubscription(ctx *gin.Context)
 	EnatbankCallBackNotification(c *gin.Context)
 	CheckoutSubscription(ctx *gin.Context)
-	CheckoutSubscriptionForWallet(ctx *gin.Context)
 	GetUserSubscription(ctx *gin.Context)
 	TeleDDMCreateCallback(c *gin.Context)
 	TeleDDMInitTransCallback(c *gin.Context)
@@ -27,9 +26,10 @@ type Auth interface {
 	ResetPin(c *gin.Context)
 	ConfirmResetPin(c *gin.Context)
 	GetUserSecurityStatus(c *gin.Context)
-	EnrollBiometricDevice(c *gin.Context)
-	GenerateLoginChallenge(c *gin.Context)
-	VerifyBiometricLogin(c *gin.Context)
+	BeginBiometricRegistration(c *gin.Context)
+	FinishBiometricRegistration(c *gin.Context)
+	BeginBiometricAuthentication(c *gin.Context)
+	FinishBiometricAuthentication(c *gin.Context)
 }
 type MPesa interface {
 }
@@ -132,6 +132,7 @@ type PaymentIntent interface {
 	GetPaymentIntentDetailByID(ctx *gin.Context)
 	ConfirmPaymentIntent(c *gin.Context)
 	GetPaymentList(ctx *gin.Context)
+	ListPaymentIntentsWithDetails(c *gin.Context)
 	TelebirrWebPaymentNotification(c *gin.Context)
 	ValidateCustomer(c *gin.Context)
 	MpesaValidate(ctx *gin.Context)
@@ -140,7 +141,6 @@ type PaymentIntent interface {
 	EnatbankCallBackNotification(c *gin.Context)
 	GetTransactionSummary(c *gin.Context)
 	GetPaymentTypeSummaryByMerchant(c *gin.Context)
-	ConfirmPaymentIntentForWallet(c *gin.Context)
 	GetSplitDashboard(c *gin.Context)
 	CallBack(c *gin.Context)
 	Deposit(c *gin.Context)
@@ -206,6 +206,7 @@ type P2P interface {
 	UpdateBillShare(c *gin.Context)
 	DeleteBillShare(c *gin.Context)
 	PayBillShare(c *gin.Context)
+	ListPayerBillShares(c *gin.Context)
 	GetUserBillShareRequests(c *gin.Context)
 	CancelBillShare(c *gin.Context)
 	DeclineBillShareRequest(c *gin.Context)
@@ -216,4 +217,10 @@ type P2P interface {
 	ListUserMoneyRequests(c *gin.Context)
 	DeclineMoneyRequest(c *gin.Context)
 	CancelMoneyRequest(c *gin.Context)
+}
+
+type EphemeralQR interface {
+	GenerateEphemeralQR(c *gin.Context)
+	ProcessEphemeralQRPayment(c *gin.Context)
+	ScanEphemeralQR(c *gin.Context)
 }

@@ -2,20 +2,16 @@ package auth
 
 import (
 	"context"
-	"crypto"
 	"crypto/rand"
-	"crypto/rsa"
-	"crypto/sha256"
-	"crypto/x509"
 	"encoding/base64"
 	"fmt"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/platform/hash"
-	"paymentgateway/platform/utils"
 	"time"
 
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
@@ -198,6 +194,29 @@ func (a *auth) HandleSession(ctx context.Context, ssoID string, clientInfo dto.C
 	}
 
 	return a.CreateSession(ctx, ssoID, clientInfo)
+}
+
+// SessionStore interface methods for WebAuthn session management
+func (a *auth) Set(ctx context.Context, key string, value interface{}) error {
+	// Type assert to webauthn.SessionData
+	if sessionData, ok := value.(*webauthn.SessionData); ok {
+		return a.sessionStore.Set(ctx, key, sessionData)
+	}
+
+	return fmt.Errorf("invalid session data type")
+}
+
+func (a *auth) Get(ctx context.Context, key string) (*webauthn.SessionData, error) {
+	value, err := a.sessionStore.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+
+	return value, nil
+}
+
+func (a *auth) Delete(ctx context.Context, key string) error {
+	return a.sessionStore.Delete(ctx, key)
 }
 
 // ValidatePIN validates a PIN with enhanced security and tracking
@@ -660,240 +679,4 @@ func (a *auth) Close() {
 	if a.cleanupDone != nil {
 		<-a.cleanupDone
 	}
-}
-
-func (a *auth) GenerateBiometricChallenge(ctx context.Context,
-	ssoID string, clientInfo dto.ClientInfo) (*dto.BiometricChallenge, error) {
-	// Check if user is locked
-	if locked, lockData, err := a.IsUserLocked(ctx, ssoID, constant.LockTypeLogin); err != nil {
-		return nil, err
-	} else if locked {
-		return nil, errors.ErrAuthError.New(
-			fmt.Sprintf("Account locked due to PIN attempts until %v",
-				lockData.LockedUntil.GoString()),
-		)
-	}
-
-	// Generate secure random challenge
-	challenge := utils.GenerateChallenge(32)
-
-	// Create challenge data
-	now := time.Now()
-	challengeData := &dto.BiometricChallenge{
-		Challenge:          challenge,
-		ChallengeExpiresAt: now.Add(a.authConfig.ChallengeTimeout),
-		ClientInfo:         clientInfo,
-		CreatedAt:          now,
-	}
-
-	// Store biometric challenge for user
-	userChallengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
-	if err := a.biometricChallenge.Set(ctx, userChallengeKey, challengeData); err != nil {
-		err := errors.ErrInternalServerError.Wrap(err, "failed to store biometric challenge reference")
-		a.logger.Error(ctx, "Failed to store biometric challenge reference",
-			zap.String("sso_id", ssoID),
-			zap.String("device-id", clientInfo.DeviceFingerprint),
-			zap.Error(err))
-
-		return nil, err
-	}
-
-	return challengeData, nil
-}
-
-func (a *auth) GetBiometricChallenge(ctx context.Context, ssoID string) (*dto.BiometricChallenge, error) {
-	userChallengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
-
-	biometricChallenge, err := a.biometricChallenge.Get(ctx, userChallengeKey)
-	if err != nil {
-		err = errors.ErrAuthError.Wrap(err, "Authorization error")
-		a.logger.Error(ctx, "Failed to get stored biometric challenge",
-			zap.String("sso_id", ssoID),
-			zap.String("challenge_key", userChallengeKey),
-			zap.Error(err))
-
-		return nil, err
-	}
-
-	if biometricChallenge == nil {
-		err = errors.ErrAuthError.New("challenge not found")
-		a.logger.Error(ctx, "biometric challenge not found",
-			zap.String("sso_id", ssoID),
-			zap.String("challenge_key", userChallengeKey),
-			zap.Error(err))
-
-		return nil, err
-	}
-
-	return biometricChallenge, nil
-}
-
-// VerifyBiometricLogin validates a biometric login attempt using stored public key and signed challenge
-func (a *auth) VerifyBiometricLogin(
-	ctx context.Context,
-	ssoID string,
-	clientInfo dto.ClientInfo,
-	param dto.VerifyBiometricRequest,
-) error {
-	// Validate request payload
-	param.DeviceID = clientInfo.DeviceFingerprint
-	if err := param.Validate(); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid biometric verification input")
-		a.logger.Error(ctx, "invalid biometric request", zap.Error(err))
-
-		return err
-	}
-
-	// Check if user account is locked due to login attempts
-	if locked, lockData, err := a.IsUserLocked(ctx, ssoID, constant.LockTypeLogin); err != nil {
-		return err
-	} else if locked {
-		return errors.ErrAuthError.New(
-			fmt.Sprintf("Account is temporarily locked until %v", lockData.LockedUntil.GoString()),
-		)
-	}
-
-	// Retrieve issued challenge
-	challenge, err := a.GetBiometricChallenge(ctx, ssoID)
-	if err != nil {
-		return err
-	}
-
-	// Check if challenge is expired
-	if time.Now().After(challenge.ChallengeExpiresAt) {
-		challengeKey := fmt.Sprintf(constant.UserBiometricChallenge, ssoID)
-		if err := a.redisClient.Del(ctx, challengeKey).Err(); err != nil {
-			return errors.ErrInternalServerError.Wrap(err, "failed to clean up expired challenge")
-		}
-
-		return errors.ErrAuthError.New("biometric challenge expired")
-	}
-
-	// Validate the challenge string
-	if challenge.Challenge != param.Challenge {
-		err := errors.ErrAuthError.New("challenge mismatch")
-
-		a.logger.Warn(ctx, "challenge mismatch",
-			zap.String("sso_id", ssoID),
-			zap.String("expected_challenge", challenge.Challenge),
-			zap.String("provided_challenge", param.Challenge))
-
-		return err
-	}
-
-	// Validate client fingerprint match
-	if challenge.ClientInfo.DeviceFingerprint != clientInfo.DeviceFingerprint {
-		a.logger.Warn(ctx, "client fingerprint mismatch (from challenge)",
-			zap.String("sso_id", ssoID),
-			zap.String("expected_fingerprint", challenge.ClientInfo.DeviceFingerprint),
-			zap.String("actual_fingerprint", clientInfo.DeviceFingerprint))
-
-		return errors.ErrAuthError.New("device fingerprint does not match")
-	}
-
-	// Get stored public key for user
-	biometricData, err := a.userPersistence.GetUserBiometricData(ctx, ssoID)
-	if err != nil {
-		return err
-	}
-
-	// Ensure biometric login request is from the originally enrolled device
-	if biometricData.DeviceID != clientInfo.DeviceFingerprint {
-		a.logger.Warn(ctx, "client fingerprint mismatch (from stored biometric data)",
-			zap.String("sso_id", ssoID),
-			zap.String("expected_fingerprint", biometricData.DeviceID),
-			zap.String("actual_fingerprint", clientInfo.DeviceFingerprint))
-
-		return errors.ErrAuthError.New("device fingerprint does not match")
-	}
-
-	// Verify the biometric signature
-	if err := a.VerifyBiometricSignature(ctx, biometricData.PublicKey, challenge.Challenge, param.Signature); err != nil {
-		a.logger.Warn(ctx, "invalid biometric signature",
-			zap.String("sso_id", ssoID),
-			zap.Error(err))
-
-		attemptKey := fmt.Sprintf(constant.UserAttemptsKeyPattern, ssoID, constant.LockTypeLogin)
-
-		attemptData, err := a.attemptsCache.Get(ctx, attemptKey)
-		if err != nil {
-			err := errors.ErrInternalServerError.Wrap(err, "failed to retrieve attempts data")
-			a.logger.Error(ctx, "failed to retrieve attempts data", zap.String("sso_id", ssoID), zap.Error(err))
-
-			return err
-		}
-
-		// Calculate remaining attempts before incrementing
-		remainingAttempts := a.authConfig.MaxLoginAttempts
-		if attemptData != nil {
-			remainingAttempts = a.authConfig.MaxLoginAttempts - attemptData.Attempts
-		}
-
-		if err := a.incrementAttempts(ctx, ssoID, constant.LockTypeLogin); err != nil {
-			return err
-		}
-
-		remainingAttempts--
-
-		if remainingAttempts <= 0 {
-			return errors.ErrAuthError.New("Account locked due to too many failed attempts")
-		}
-
-		return errors.ErrAuthError.New(fmt.Sprintf("Invalid biometric signature. %d attempts remaining", remainingAttempts))
-	}
-
-	// Reset attempts on successful validation
-	return a.ResetAttempts(ctx, ssoID, constant.LockTypeLogin)
-}
-
-// VerifyBiometricSignature verifies the biometric login using RSA public key
-func (a *auth) VerifyBiometricSignature(ctx context.Context, base64PublicKey, challenge, base64Signature string) error {
-	// Decode base64 public key to []byte
-	pubKeyBytes, err := base64.StdEncoding.DecodeString(base64PublicKey)
-	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "failed to decode public key")
-		a.logger.Error(ctx, "failed to decode public key", zap.Error(err))
-
-		return err
-	}
-
-	// Parse DER-encoded public key to rsa.PublicKey
-	pubInterface, err := x509.ParsePKIXPublicKey(pubKeyBytes)
-	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "failed to parse public key")
-		a.logger.Error(ctx, "failed to parse public key", zap.Error(err))
-
-		return err
-	}
-
-	pubKey, ok := pubInterface.(*rsa.PublicKey)
-	if !ok {
-		err = errors.ErrBadRequest.New("provided key is not a valid RSA public key")
-		a.logger.Error(ctx, "invalid key type", zap.Error(err))
-
-		return err
-	}
-
-	// Decode base64 signature
-	signatureBytes, err := base64.StdEncoding.DecodeString(base64Signature)
-	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "failed to decode signature")
-		a.logger.Error(ctx, "failed to decode base64 signature", zap.Error(err))
-
-		return err
-	}
-
-	// Hash the challenge string
-	hashed := sha256.Sum256([]byte(challenge))
-
-	// Verify the signature
-	err = rsa.VerifyPKCS1v15(pubKey, crypto.SHA256, hashed[:], signatureBytes)
-	if err != nil {
-		err = errors.ErrAuthError.Wrap(err, "signature verification failed")
-		a.logger.Warn(ctx, "signature verification failed", zap.Error(err))
-
-		return err
-	}
-
-	return nil
 }

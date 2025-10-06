@@ -49,16 +49,11 @@ UPDATE payment_link_products
 SET 
     deleted_at = now(),
     updated_at = now()
-WHERE payment_link_id = $1 AND product_id = $2 AND deleted_at IS NULL
+WHERE payment_link_id = $1 AND deleted_at IS NULL
 `
 
-type DeleteProductFromPaymentLinkParams struct {
-	PaymentLinkID uuid.UUID
-	ProductID     uuid.UUID
-}
-
-func (q *Queries) DeleteProductFromPaymentLink(ctx context.Context, arg DeleteProductFromPaymentLinkParams) error {
-	_, err := q.db.Exec(ctx, deleteProductFromPaymentLink, arg.PaymentLinkID, arg.ProductID)
+func (q *Queries) DeleteProductFromPaymentLink(ctx context.Context, paymentLinkID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteProductFromPaymentLink, paymentLinkID)
 	return err
 }
 

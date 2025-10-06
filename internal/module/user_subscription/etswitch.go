@@ -11,6 +11,7 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
+	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
@@ -205,6 +206,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 	paymentIntent dto.PaymentIntent,
 	config *state.EtSwitchConfig,
 	custom bool,
+	logger logit.Logger,
 ) {
 	mandate, err := u.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx,
 		paymentIntent.UserSubscriptionMethodID)
@@ -229,7 +231,7 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 		sc.MerchantProviderAccount = account.EtswitchAccountIn
 	}
 
-	promise.PushJob(ctx, u.logger, promise.RetryParams{
+	promise.PushJob(ctx, logger, promise.RetryParams{
 		InitialInterval:     time.Second * 2,
 		RandomizationFactor: 0,
 		Multiplier:          5,

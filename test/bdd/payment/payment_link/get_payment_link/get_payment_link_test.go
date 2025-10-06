@@ -232,7 +232,7 @@ func (p *getPaymentLinkTest) aPaymentLinkExistsInTheSystem(paymentLink *godog.Ta
 }
 
 func (p *getPaymentLinkTest) iSendARequestToGetPaymentLinkByID() error {
-	p.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payment-links/%s", p.merchant.ID, p.createtLinkID)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payment-links/id/%s", p.merchant.ID, p.createtLinkID)
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
@@ -323,7 +323,7 @@ func (p *getPaymentLinkTest) theResponseShouldContainTheCompletePaymentLinkDetai
 }
 
 func (p *getPaymentLinkTest) iSendARequestToGetPaymentLinkWithInvalidID(id string) error {
-	p.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payment-links/%s", p.merchant.ID, id)
+	p.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/payment-links/id/%s", p.merchant.ID, id)
 	p.apiTest.Method = http.MethodGet
 	p.apiTest.SetHeader("Authorization", "Bearer "+p.acc)
 	p.apiTest.SendRequest()
