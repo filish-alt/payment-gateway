@@ -69,6 +69,7 @@ type Module struct {
 	PaymentLink      module.PaymentLink
 	p2p              module.P2P
 	ephemeralQR      module.EphemeralQR
+	userEphemeralQR  module.UserEphemeralQR
 }
 
 func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
@@ -300,6 +301,16 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.merchant,
 			persistence.PaymentMethod,
 			persistence.customer,
+			persistence.PaymentIntent,
+			persistence.config,
+			persistence.currency,
+			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.ephemeral_link_page"),
+			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
+			redisClient,
+		),
+		userEphemeralQR: p2p.NewUserEphemeralQRService(
+			log.Named("user-ephemeralQR-module"),
+			persistence.PaymentMethod,
 			persistence.PaymentIntent,
 			persistence.config,
 			persistence.currency,

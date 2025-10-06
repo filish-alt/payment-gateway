@@ -8,6 +8,7 @@ INSERT INTO "merchants" (
         "license_document",
         "license_number",
         "tin_number",
+        "merchant_code",
         "secret",
         "logo",
         "recurring",
@@ -31,7 +32,8 @@ VALUES (
         $12,
         $13,
         $14,
-        $15
+        $15,
+        $16
     )
    ON CONFLICT (tin_number) WHERE deleted_at IS NULL DO UPDATE SET
     updated_at = now()
@@ -42,6 +44,7 @@ RETURNING "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -70,6 +73,7 @@ select "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -125,6 +129,7 @@ select "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -170,6 +175,7 @@ RETURNING "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -190,6 +196,7 @@ select "m"."id",
     "m"."phone_number",
     "m"."address",
     "m"."merchant_name",
+    "m"."merchant_code",
     "m"."license_document",
     "m"."license_number",
     "m"."tin_number",
@@ -208,6 +215,32 @@ from merchants m
     JOIN prices pr on pr.product_id = p.id
 where pr.id = $1
     and m.deleted_at is null;
+
+-- name: GetMerchantByCode :one
+select "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "merchant_code",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "service_fee",
+    "payment_method_list"
+from merchants m
+where m.merchant_code = $1
+  and m.deleted_at is null;
 
 -- name: GetDefaultMerchantBankAccount :one
 select 
@@ -239,6 +272,7 @@ select
     'created_at',m.created_at,
     'updated_at',m.updated_at,
     'service_fee',m.service_fee,
+    'merchant_code',m.merchant_code,
     'payment_method_list',m.payment_method_list) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id

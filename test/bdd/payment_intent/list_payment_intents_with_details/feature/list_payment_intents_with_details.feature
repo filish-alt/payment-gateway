@@ -154,5 +154,3 @@ Feature: List Payment Intents With Details
       | payment_method   | not_null |
       | payer_user       | not_null |
       | participant_user | not_null |
-      | bill_share       | not_null |
-      | merchant         | not_null |

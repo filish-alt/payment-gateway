@@ -207,9 +207,10 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 		param.ReturnURL = merchant.ReturnURL
 	}
 
-	hash, err := utils.GenerateHash(uuid.NewString()+time.Now().String()+utils.CapitalLetters, 8)
+	ref, err := utils.GenerateHash(uuid.NewString()+time.Now().String()+utils.CapitalLetters, 8)
 	if err != nil {
-		return nil, err
+		p.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
 	config, err := p.config.GetConfig(ctx)
@@ -252,7 +253,7 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 		MerchantID:          merchant.ID,
 		Description:         param.Description,
 		Extra:               param.Extra,
-		BillRefNO:           hash,
+		BillRefNO:           ref,
 		SplitBill: func() constant.StatusBool {
 			if len(param.SplitPaymentRules) > 0 {
 				return constant.StatusBoolYes
@@ -394,6 +395,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 		constant.EtSwitch:   p.confirmPaymentWithEtSwitch,
 		constant.Awash:      p.confirmPaymentWithAwashBank,
 		constant.Wallet:     p.ConfirmPaymentWithWallet,
+		constant.USSDPush:   p.confirmPaymentWithUSSDPush,
 	}
 
 	discSvc := paymentcore.NewDiscountService(p.logger, p.discount, p.paymentPersistence)
@@ -492,9 +494,10 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 	}
 
 	// Generate unique bill reference
-	hash, err := utils.GenerateHash(uuid.NewString()+user.SsoID, 8)
+	ref, err := utils.GenerateHash(uuid.NewString()+user.SsoID, 8)
 	if err != nil {
-		return nil, err
+		p.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
 	// Create the payment intent with TOPUP type
@@ -505,7 +508,7 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 		Description:   string(constant.PaymentReasonWALLETTOPUP),
 		CurrencyID:    param.CurrencyID,
 		ConfigVersion: config.Version,
-		BillRefNO:     hash,
+		BillRefNO:     ref,
 		ReturnURL:     param.ReturnURL,
 		Extra:         param.Extra,
 		SplitBill:     constant.StatusBoolNO,
@@ -1359,7 +1362,7 @@ func (p *paymentIntent) ListPaymentIntentsWithDetails(
 				Sort:  pagewave.SortDesc,
 			},
 		},
-		PerPage: 20,
+		PerPage: 15,
 	})
 	if err != nil {
 		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")

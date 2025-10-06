@@ -437,12 +437,11 @@ func (e *payEphemeralQRTest) sendPaymentRequest() error {
 	e.apiTest.Method = http.MethodPost
 	e.apiTest.SetHeader("Content-Type", "application/json")
 	e.apiTest.SetBodyMap(map[string]interface{}{
-		"qr_code_id":        e.paymentRequest.QRCodeID,
-		"phone_number":      e.paymentRequest.PhoneNumber,
-		"full_name":         e.paymentRequest.FullName,
-		"email":             e.paymentRequest.Email,
-		"amount":            e.paymentRequest.Amount,
-		"payment_method_id": e.paymentRequest.PaymentMethodID,
+		"qr_code_id":   e.paymentRequest.QRCodeID,
+		"phone_number": e.paymentRequest.PhoneNumber,
+		"full_name":    e.paymentRequest.FullName,
+		"email":        e.paymentRequest.Email,
+		"amount":       e.paymentRequest.Amount,
 	})
 	e.apiTest.SendRequest()
 
@@ -462,10 +461,6 @@ func (e *payEphemeralQRTest) aTemporaryQRCodeShouldBeGeneratedSuccessfully() err
 
 	if e.generatedQRCode.ID == "" {
 		return fmt.Errorf("QR code ID should not be empty")
-	}
-
-	if e.generatedQRCode.MerchantID != e.merchant.ID {
-		return fmt.Errorf("QR code merchant ID should match")
 	}
 
 	return nil

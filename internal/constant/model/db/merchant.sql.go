@@ -90,6 +90,7 @@ INSERT INTO "merchants" (
         "license_document",
         "license_number",
         "tin_number",
+        "merchant_code",
         "secret",
         "logo",
         "recurring",
@@ -113,7 +114,8 @@ VALUES (
         $12,
         $13,
         $14,
-        $15
+        $15,
+        $16
     )
    ON CONFLICT (tin_number) WHERE deleted_at IS NULL DO UPDATE SET
     updated_at = now()
@@ -124,6 +126,7 @@ RETURNING "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -148,6 +151,7 @@ type CreateMerchantParams struct {
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
 	TinNumber         string
+	MerchantCode      sql.NullString
 	Secret            sql.NullString
 	Logo              sql.NullString
 	Recurring         sql.NullString
@@ -165,6 +169,7 @@ type CreateMerchantRow struct {
 	PhoneNumber       string
 	Address           string
 	MerchantName      sql.NullString
+	MerchantCode      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
 	TinNumber         string
@@ -190,6 +195,7 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		arg.LicenseDocument,
 		arg.LicenseNumber,
 		arg.TinNumber,
+		arg.MerchantCode,
 		arg.Secret,
 		arg.Logo,
 		arg.Recurring,
@@ -207,6 +213,7 @@ func (q *Queries) CreateMerchant(ctx context.Context, arg CreateMerchantParams) 
 		&i.PhoneNumber,
 		&i.Address,
 		&i.MerchantName,
+		&i.MerchantCode,
 		&i.LicenseDocument,
 		&i.LicenseNumber,
 		&i.TinNumber,
@@ -345,6 +352,7 @@ select
     'created_at',m.created_at,
     'updated_at',m.updated_at,
     'service_fee',m.service_fee,
+    'merchant_code',m.merchant_code,
     'payment_method_list',m.payment_method_list) as merchant
 from merchant_bank_accounts mbc
 JOIN merchants m on m.id=mbc.merchant_id
@@ -386,6 +394,86 @@ func (q *Queries) GetDefaultMerchantBankAccount(ctx context.Context, id uuid.UUI
 	return i, err
 }
 
+const getMerchantByCode = `-- name: GetMerchantByCode :one
+select "id",
+    "name",
+    "status",
+    "email",
+    "phone_number",
+    "address",
+    "merchant_name",
+    "license_document",
+    "license_number",
+    "tin_number",
+    "merchant_code",
+    "secret",
+    "logo",
+    "recurring",
+    "detail",
+    "return_url",
+    "callback_url",
+    "created_at",
+    "updated_at",
+    "service_fee",
+    "payment_method_list"
+from merchants m
+where m.merchant_code = $1
+  and m.deleted_at is null
+`
+
+type GetMerchantByCodeRow struct {
+	ID                uuid.UUID
+	Name              string
+	Status            Status
+	Email             string
+	PhoneNumber       string
+	Address           string
+	MerchantName      sql.NullString
+	LicenseDocument   sql.NullString
+	LicenseNumber     sql.NullString
+	TinNumber         string
+	MerchantCode      sql.NullString
+	Secret            sql.NullString
+	Logo              sql.NullString
+	Recurring         sql.NullString
+	Detail            sql.NullString
+	ReturnUrl         sql.NullString
+	CallbackUrl       sql.NullString
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	ServiceFee        decimal.NullDecimal
+	PaymentMethodList []uuid.UUID
+}
+
+func (q *Queries) GetMerchantByCode(ctx context.Context, merchantCode sql.NullString) (GetMerchantByCodeRow, error) {
+	row := q.db.QueryRow(ctx, getMerchantByCode, merchantCode)
+	var i GetMerchantByCodeRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.Email,
+		&i.PhoneNumber,
+		&i.Address,
+		&i.MerchantName,
+		&i.LicenseDocument,
+		&i.LicenseNumber,
+		&i.TinNumber,
+		&i.MerchantCode,
+		&i.Secret,
+		&i.Logo,
+		&i.Recurring,
+		&i.Detail,
+		&i.ReturnUrl,
+		&i.CallbackUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ServiceFee,
+		&i.PaymentMethodList,
+	)
+	return i, err
+}
+
 const getMerchantByID = `-- name: GetMerchantByID :one
 select "id",
     "name",
@@ -394,6 +482,7 @@ select "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -450,6 +539,7 @@ type GetMerchantByIDRow struct {
 	PhoneNumber       string
 	Address           string
 	MerchantName      sql.NullString
+	MerchantCode      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
 	TinNumber         string
@@ -478,6 +568,7 @@ func (q *Queries) GetMerchantByID(ctx context.Context, id uuid.UUID) (GetMerchan
 		&i.PhoneNumber,
 		&i.Address,
 		&i.MerchantName,
+		&i.MerchantCode,
 		&i.LicenseDocument,
 		&i.LicenseNumber,
 		&i.TinNumber,
@@ -505,6 +596,7 @@ select "m"."id",
     "m"."phone_number",
     "m"."address",
     "m"."merchant_name",
+    "m"."merchant_code",
     "m"."license_document",
     "m"."license_number",
     "m"."tin_number",
@@ -533,6 +625,7 @@ type GetMerchantByPriceIDRow struct {
 	PhoneNumber       string
 	Address           string
 	MerchantName      sql.NullString
+	MerchantCode      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
 	TinNumber         string
@@ -559,6 +652,7 @@ func (q *Queries) GetMerchantByPriceID(ctx context.Context, id uuid.UUID) (GetMe
 		&i.PhoneNumber,
 		&i.Address,
 		&i.MerchantName,
+		&i.MerchantCode,
 		&i.LicenseDocument,
 		&i.LicenseNumber,
 		&i.TinNumber,
@@ -584,6 +678,7 @@ select "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -616,6 +711,7 @@ type GetMerchantByTinNumberRow struct {
 	PhoneNumber       string
 	Address           string
 	MerchantName      sql.NullString
+	MerchantCode      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
 	TinNumber         string
@@ -642,6 +738,7 @@ func (q *Queries) GetMerchantByTinNumber(ctx context.Context, arg GetMerchantByT
 		&i.PhoneNumber,
 		&i.Address,
 		&i.MerchantName,
+		&i.MerchantCode,
 		&i.LicenseDocument,
 		&i.LicenseNumber,
 		&i.TinNumber,
@@ -687,6 +784,7 @@ RETURNING "id",
     "phone_number",
     "address",
     "merchant_name",
+    "merchant_code",
     "license_document",
     "license_number",
     "tin_number",
@@ -729,6 +827,7 @@ type UpdateMerchantRow struct {
 	PhoneNumber       string
 	Address           string
 	MerchantName      sql.NullString
+	MerchantCode      sql.NullString
 	LicenseDocument   sql.NullString
 	LicenseNumber     sql.NullString
 	TinNumber         string
@@ -772,6 +871,7 @@ func (q *Queries) UpdateMerchant(ctx context.Context, arg UpdateMerchantParams) 
 		&i.PhoneNumber,
 		&i.Address,
 		&i.MerchantName,
+		&i.MerchantCode,
 		&i.LicenseDocument,
 		&i.LicenseNumber,
 		&i.TinNumber,

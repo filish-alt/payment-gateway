@@ -64,7 +64,8 @@ SELECT mk.id,
     m.phone_number AS merchant_phone_number,
     m.address AS merchant_address,
     m.merchant_name AS merchant_merchant_name,
-    m.payment_method_list AS payment_method_list,
+m.payment_method_list AS payment_method_list,
+    m.merchant_code AS merchant_code,
     m.logo AS merchant_logo,
     m.recurring AS merchant_recurring,
     m.return_url AS merchant_return_url,
@@ -102,6 +103,7 @@ type GetMerchantPaymentKeyByMerchantPaymentIDRow struct {
 	MerchantAddress      string
 	MerchantMerchantName sql.NullString
 	PaymentMethodList    []uuid.UUID
+	MerchantCode         sql.NullString
 	MerchantLogo         sql.NullString
 	MerchantRecurring    sql.NullString
 	MerchantReturnUrl    sql.NullString
@@ -130,6 +132,7 @@ func (q *Queries) GetMerchantPaymentKeyByMerchantPaymentID(ctx context.Context, 
 		&i.MerchantAddress,
 		&i.MerchantMerchantName,
 		&i.PaymentMethodList,
+		&i.MerchantCode,
 		&i.MerchantLogo,
 		&i.MerchantRecurring,
 		&i.MerchantReturnUrl,

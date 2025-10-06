@@ -152,6 +152,8 @@ type Merchant struct {
 	Address string `json:"address,omitempty" example:"1234 Merchant St, City, Country"`
 	// Merchant name
 	MerchantName string `json:"merchant_name,omitempty" example:"Merchant Name"`
+	// Merchant short code used by customers to pay
+	MerchantCode string `json:"merchant_code,omitempty" example:"AB12CD34EF"`
 	// License document for the merchant
 	LicenseDocument string `json:"license_document,omitempty" example:"license.pdf" swaggerignore:"true"`
 	// License number for the merchant

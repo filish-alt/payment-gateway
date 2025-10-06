@@ -43,7 +43,7 @@ type UserSubscription interface {
 		domain string,
 	) (*dto.UserSubscription, error)
 	GetListOfUserSubscriptions(ctx context.Context,
-		param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error)
+		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
 		ctx context.Context,
 		sc dto.SubscriptionPaymentConfirmation,
@@ -127,6 +127,7 @@ type Merchant interface {
 	UpdateMerchantDetails(ctx context.Context, merchantID string, param dto.UpdateMerchantParams) (*dto.Merchant, error)
 	GetMerchantByID(ctx context.Context,
 		mID1 string) (*dto.Merchant, error)
+	GetMerchantByCode(ctx context.Context, code string) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
 	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount, mID string) (*dto.MerchantBankAccount, error)
@@ -284,6 +285,7 @@ type PaymentIntent interface {
 		sc dto.WebPaymentConfirmation,
 	) (*dto.PaymentIntent, error)
 	AwashbankCallBackNotification(ctx context.Context, param awash.CallbackPayload) error
+	USSDPushCallbackNotification(ctx context.Context, param telebirr.USSDPushCallbackRequest) error
 
 	ExpirePaymentIntents(ctx context.Context)
 }
@@ -384,6 +386,9 @@ type P2P interface {
 	DeclineMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
 	// Cancel money request (by requester)
 	CancelMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
+
+	// Direct P2P payment functionality
+	InitiateUserP2PPayment(ctx context.Context, param dto.InitUserP2PPayment) (*dto.PaymentIntent, error)
 }
 
 type EphemeralQR interface {
@@ -394,4 +399,20 @@ type EphemeralQR interface {
 	) (*dto.EphemeralQRCode, error)
 	ProcessEphemeralQRPayment(ctx context.Context, req dto.EphemeralQRPaymentRequest) (*dto.PaymentIntent, error)
 	ScanEphemeralQR(ctx context.Context, qrData string) (*dto.EphemeralQRScanResponse, error)
+}
+
+type UserEphemeralQR interface {
+	GenerateUserEphemeralQR(
+		ctx context.Context,
+		user *dto.UserDetail,
+		req dto.UserEphemeralQRRequest,
+	) (*dto.UserEphemeralQRCode, error)
+	ProcessUserEphemeralQRPayment(
+		ctx context.Context,
+		req dto.UserEphemeralQRPaymentRequest,
+	) (*dto.PaymentIntent, error)
+	ScanUserEphemeralQR(
+		ctx context.Context,
+		qrData string,
+	) (*dto.UserEphemeralQRScanResponse, error)
 }

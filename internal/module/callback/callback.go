@@ -160,9 +160,6 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 		ID: callBackID,
 	})
 	if err != nil {
-		err = errors.ErrInternalServerError.Wrap(err, "error get callback")
-		c.logger.Error(ctx, "error get callback ", zap.Error(err))
-
 		return
 	}
 
@@ -187,9 +184,6 @@ func (c *callback) ListenExpiredCallback(ctx context.Context, payload []byte) {
 		Locked: constant.StatusBoolYes,
 	})
 	if err != nil {
-		err = errors.ErrInternalServerError.Wrap(err, "error updating callback")
-		c.logger.Error(ctx, "error updating callback ", zap.Error(err))
-
 		return
 	}
 
