@@ -2,6 +2,7 @@ package dto
 
 import (
 	"fmt"
+	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/go-ozzo/ozzo-validation/v4/is"
@@ -13,10 +14,6 @@ import (
 type EphemeralQRCode struct {
 	// ID is a unique identifier for this temporary QR code
 	ID string `json:"id"`
-	// MerchantID is the ID of the merchant generating this QR code
-	MerchantID uuid.UUID `json:"merchant_id"`
-	// WalletID is the wallet that will receive payments
-	WalletID uuid.UUID `json:"wallet_id"`
 	// Amount is the optional fixed amount (nil for customer-entered amounts)
 	Amount decimal.Decimal `json:"amount,omitempty"`
 	// Description for the payment
@@ -25,6 +22,8 @@ type EphemeralQRCode struct {
 	ImageData string `json:"image_data"`
 	// IsUsed indicates if this QR code has been used for payment
 	IsUsed bool `json:"is_used"`
+	// ExpiresAt timestamp when the QR code will expire
+	ExpiresAt time.Time `json:"expires_at"`
 	// PaymentChannels available for this QR code
 	PaymentChannels []PaymentMethod `json:"payment_channels,omitempty"`
 }
@@ -42,6 +41,8 @@ type CreateEphemeralQRRequest struct {
 	PaymentChannels []uuid.UUID `json:"payment_channels,omitempty"`
 	// Size of the QR code image (optional, default: 256)
 	Size int `json:"size,omitempty"`
+	// ExpiresInMinutes - how long this QR code should remain valid (optional, default: 15 minutes)
+	ExpiresInMinutes int `json:"expires_in_minutes,omitempty"`
 }
 
 // EphemeralQRPaymentRequest represents a payment request for temporary QR code
@@ -56,9 +57,10 @@ type EphemeralQRPaymentRequest struct {
 	Email string `json:"email,omitempty"`
 	// Amount for dynamic QR codes (required if QR doesn't have fixed amount)
 	Amount decimal.Decimal `json:"amount,omitempty"`
-	// PaymentMethodID to use for the payment (optional - customer can choose)
-	PaymentMethodID uuid.UUID `json:"payment_method_id,omitempty"`
-	ReturnURL       string    `json:"return_url,omitempty"`
+	// ReturnURL to redirect customer after payment (optional)
+	ReturnURL string `json:"return_url,omitempty"`
+	// Description override (optional - uses QR description if not provided)
+	Description string `json:"description,omitempty"`
 }
 
 // EphemeralQRScanResponse represents the response when scanning an ephemeral QR code

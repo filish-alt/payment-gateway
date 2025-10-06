@@ -135,6 +135,7 @@ type Merchant interface {
 	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
 	DeleteMerchantPaymentKey(ctx context.Context,
 		merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
+	GetMerchantByCode(ctx context.Context, code string) (*dto.Merchant, error)
 }
 
 type PaymentMethod interface {

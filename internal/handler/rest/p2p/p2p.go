@@ -528,3 +528,37 @@ func (b *p2pHandler) CancelMoneyRequest(c *gin.Context) {
 
 	response.SendSuccessResponse(c, http.StatusOK, data, nil)
 }
+
+// InitiateUserP2PPayment
+//
+//	@Summary		Initiate Direct P2P Payment
+//	@Description	Initiate a direct payment from one user to another
+//	@Tags			p2p-payments
+//	@Accept			json
+//	@Produce		json
+//	@param			payment		body		dto.InitUserP2PPayment	true	"direct P2P payment details"
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.UserP2PPayment,meta_data=interface{}}
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Router			/p2p/pay [post]
+//	@security		BearerAuth
+func (b *p2pHandler) InitiateUserP2PPayment(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), b.contextTimeout)
+	defer cancel()
+
+	paymentReq := dto.InitUserP2PPayment{}
+	if err := c.ShouldBindJSON(&paymentReq); err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "error binding request")
+		b.logger.Error(ctx, "error binding request", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := b.module.InitiateUserP2PPayment(ctx, paymentReq)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
+}
