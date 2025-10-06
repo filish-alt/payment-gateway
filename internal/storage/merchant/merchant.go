@@ -286,6 +286,7 @@ func (m *merchantPersistence) UpdateMerchant(ctx context.Context, param dto.Merc
 		UpdatedAt:         merchant.UpdatedAt,
 		MerchantName:      merchant.MerchantName.String,
 		PaymentMethodList: merchant.PaymentMethodList,
+		MerchantCode:      merchant.MerchantCode.String,
 	}, nil
 }
 
