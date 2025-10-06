@@ -925,7 +925,7 @@ func (p *paymentIntentPersistence) GetExpiredPaymentIntents(ctx context.Context,
 		return nil, err
 	}
 
-	var results []dto.PaymentIntent
+	results := make([]dto.PaymentIntent, 0, len(paymentIntents)	)
 	for _, paymentIntent := range paymentIntents {
 		extraMap := make(map[string]any)
 		if paymentIntent.Extra.Bytes != nil {
