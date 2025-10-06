@@ -102,6 +102,18 @@ func InitRoute(grp *gin.RouterGroup,
 			},
 		},
 		{
+			Method:  http.MethodGet,
+			Path:    "/merchants/code/:merchant_code",
+			Handler: handler.GetMerchantByCode,
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+		},
+		{
 			Method:  http.MethodPatch,
 			Handler: handler.UpdateMerchantDetails,
 			Domain:  []state.Domain{authDomains.Merchant},

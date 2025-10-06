@@ -13,6 +13,7 @@ import (
 
 func InitRoute(grp *gin.RouterGroup,
 	handler rest.P2P,
+	userEphemeralQRHandler rest.UserEphemeralQR,
 	zapLogger logit.Logger,
 	authDomains state.AuthDomains,
 	authMiddleware middleware.AuthMiddleware,
@@ -202,7 +203,51 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Handler: handler.InitiateUserP2PPayment,
+			Path:    "p2p/pay",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+		},
+	}
+	// User Ephemeral QR routes
+	userEphemeralQRRoutes := []routing.Router{
+		{
+			Method:  http.MethodPost,
+			Handler: userEphemeralQRHandler.GenerateUserEphemeralQR,
+			Path:    "/ephemeral-qr",
+			Domain: []state.Domain{
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "user-ephemeral-qr/:qr_id",
+			Handler: userEphemeralQRHandler.ScanUserEphemeralQR,
+			Domain: []state.Domain{
+				authDomains.CheckOut,
+			},
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "user-ephemeral-qr/pay",
+			Handler: userEphemeralQRHandler.ProcessUserEphemeralQRPayment,
+			Domain: []state.Domain{
+				authDomains.CheckOut,
+			},
+		},
 	}
 
+	p2pRoutes = append(p2pRoutes, userEphemeralQRRoutes...)
 	routing.RegisterRoute(grp, p2pRoutes, zapLogger, authDomains)
 }

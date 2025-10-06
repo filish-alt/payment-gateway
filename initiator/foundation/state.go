@@ -183,6 +183,18 @@ func InitState(logger logit.Logger, privateKeyPath string) State {
 			TimeoutExpress: viper.GetString("platforms.banks.telebirr.web.timeout_express"),
 			NotifyURL:      viper.GetString("platforms.banks.telebirr.web.notify_url"),
 		},
+		USSD: state.USSD{
+			ThirdPartyID:       viper.GetString("platforms.banks.telebirr.ussd.third_party_id"),
+			Password:           viper.GetString("platforms.banks.telebirr.ussd.password"),
+			Initiator:          viper.GetString("platforms.banks.telebirr.ussd.initiator"),
+			SecurityCredential: viper.GetString("platforms.banks.telebirr.ussd.security_credential"),
+			ShortCode:          viper.GetString("platforms.banks.telebirr.ussd.short_code"),
+			ResultURL:          viper.GetString("platforms.banks.telebirr.ussd.result_url"),
+			ServiceCode:        viper.GetString("platforms.banks.telebirr.ussd.service_code"),
+			BaseURL:            viper.GetString("platforms.banks.telebirr.ussd.base_url"),
+			KeyOwner:           viper.GetString("platforms.banks.telebirr.ussd.key_owner"),
+			CallerType:         viper.GetString("platforms.banks.telebirr.ussd.caller_type"),
+		},
 	}
 
 	if err := telebirrconfig.Validate(); err != nil {

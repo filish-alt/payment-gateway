@@ -256,3 +256,22 @@ type ListMoneyRequestsQuery struct {
 type DeclineMoneyRequest struct {
 	Reason string `json:"reason,omitempty"` // Reason for declining
 }
+
+// InitUserP2PPayment represents a direct payment from one user to another
+type InitUserP2PPayment struct {
+	RecipientUserID string          `json:"recipient_user_id,omitempty"`
+	Amount          decimal.Decimal `json:"amount,omitempty"`
+	ReturnURL       string          `json:"return_url,omitempty"`
+	Description     string          `json:"description,omitempty"`
+}
+
+func (c InitUserP2PPayment) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.RecipientUserID, validation.Required.Error("recipient user id is required")),
+		validation.Field(&c.Amount, validation.Required.Error("amount is required"),
+			validation.By(ValidateDecimalMin(decimal.NewFromFloat(0.01),
+				"amount must be greater than 0"))),
+		validation.Field(&c.ReturnURL,
+			validation.When(c.ReturnURL != "", is.URL.Error("invalid return url provided"))),
+	)
+}

@@ -126,6 +126,7 @@ const (
 	CBEMobile  PaymentProvider = "CBE_MOBILE"
 	Wallet     PaymentProvider = "WALLET"
 	Awash      PaymentProvider = "AWASH"
+	USSDPush   PaymentProvider = "USSD_PUSH"
 )
 
 type IDType string
@@ -199,7 +200,7 @@ const (
 
 const (
 	ZemenBankTypeAuthenticate = "Authenticate"
-	ZemenBankTypePayment      = "payement"
+	ZemenBankTypePayment      = "payment"
 	ZemenBankSuccess          = "success"
 )
 
@@ -319,7 +320,8 @@ const (
 	UserWebAuthnRegistrationSession   = "user:%s:webauthn:register:%s"     // user:ssoID:webauthn:register:deviceID
 	UserWebAuthnAuthenticationSession = "user:%s:webauthn:authenticate:%s" // user:ssoID:webauthn:authenticate:deviceID
 
-	EphemeralQRKeyPrefix = "ephemeral_qr:%v"
+	EphemeralQRKeyPrefix     = "ephemeral_qr:%v"
+	UserEphemeralQRKeyPrefix = "user_ephemeral_qr:%v"
 )
 
 type LockType string

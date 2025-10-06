@@ -88,7 +88,6 @@ func (e *createEphemeralQRTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	// Assertion steps
 	ctx.Step(`^a temporary QR code should be generated successfully$`, e.aTemporaryQRCodeShouldBeGeneratedSuccessfully)
-	ctx.Step(`^the QR code should contain the merchant information$`, e.theQRCodeShouldContainTheMerchantInformation)
 	ctx.Step(`^the QR code should be marked as fixed amount$`, e.theQRCodeShouldBeMarkedAsFixedAmount)
 	ctx.Step(`^the QR code should be marked as dynamic amount$`, e.theQRCodeShouldBeMarkedAsDynamicAmount)
 	ctx.Step(`^the QR code should contain base64 image data$`, e.theQRCodeShouldContainBase64ImageData)
@@ -391,22 +390,6 @@ func (e *createEphemeralQRTest) aTemporaryQRCodeShouldBeGeneratedSuccessfully() 
 
 	if e.generatedQRCode.ID == "" {
 		return fmt.Errorf("QR code ID should not be empty")
-	}
-
-	if e.generatedQRCode.MerchantID != e.merchant.ID {
-		return fmt.Errorf("QR code merchant ID should match")
-	}
-
-	return nil
-}
-
-func (e *createEphemeralQRTest) theQRCodeShouldContainTheMerchantInformation() error {
-	if e.generatedQRCode.MerchantID != e.merchant.ID {
-		return fmt.Errorf("QR code should contain correct merchant ID")
-	}
-
-	if e.generatedQRCode.WalletID != e.wallet.ID {
-		return fmt.Errorf("QR code should contain correct wallet ID")
 	}
 
 	return nil

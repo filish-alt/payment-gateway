@@ -515,7 +515,7 @@ func (p *paymentlink) InitiatePaymentFromLink(
 		ReturnURL:         param.ReturnURL,
 		MerchantID:        paymentLink.MerchantID,
 		Description:       paymentLink.Description,
-		BillRefNO:         utils.GenerateCustomRandomString(utils.SmallLetters+utils.Digits, 8),
+		BillRefNO:         utils.GenerateCustomRandomString(utils.SmallLetters+utils.CapitalLetters+utils.Digits, 8),
 		CurrencyID:        paymentLink.CurrencyID,
 		CustomerID:        customer.ID,
 		PaymentMethodList: paymentLink.PaymentMethodList,

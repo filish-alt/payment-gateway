@@ -104,7 +104,7 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 
 	if exisrtst {
 		err := errors.ErrBadRequest.New("you have subscription in progres")
-		s.logger.Error(ctx, "userSubscription is on process",
+		s.logger.Warn(ctx, "userSubscription is on process",
 			zap.Any("customer-id", customer.ID), zap.Error(err))
 
 		return nil, err
@@ -153,33 +153,8 @@ func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (
 	}, nil
 }
 
-func (s *userSubscription) handleUserDomain(ctx context.Context, param *pagewave.PgnFltQueryParams) error {
-	user, ok := utils.GetUserFromContext(ctx)
-	if !ok {
-		err := errors.ErrAuthError.New("user sso id not found")
-		s.logger.Error(ctx, "user sso id not found", zap.Error(err))
-
-		return err
-	}
-
-	parsedPhone := phonenumber.Parse(user.Phone, "ET")
-	if param.Filter != "" {
-		param.Filter = pagewave.AddFilter(param.Filter, "customer_phone_number", "=", `"`+parsedPhone+`"`)
-	} else {
-		param.Filter = pagewave.CreateFilter("customer_phone_number", "=", parsedPhone)
-	}
-
-	return nil
-}
-
 func (s *userSubscription) GetListOfUserSubscriptions(ctx context.Context,
-	param pagewave.PgnFltQueryParams, strDomain string) ([]dto.UserSubscriptionList, *response.MetaData, error) {
-	if constant.Domain(strDomain) == constant.User {
-		if err := s.handleUserDomain(ctx, &param); err != nil {
-			return nil, nil, err
-		}
-	}
-
+	param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error) {
 	params := []pagewave.FieldType{
 		{
 			Name: "status",

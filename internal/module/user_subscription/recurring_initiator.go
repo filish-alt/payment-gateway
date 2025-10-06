@@ -211,8 +211,32 @@ func (s *userSubscription) processSubscription(
 		return err
 	}
 
-	return s.processProviderSpecificPayment(ctx, providerConfig, subscription, userSubscriptionPaymentMethod,
-		product, config, wallet, surCharge, providerCut, paymentMethod, isCustom, logger)
+	switch c := providerConfig.(type) {
+	case *state.TLConfig:
+		return s.processTeleBirrPayment(ctx, c, subscription, userSubscriptionPaymentMethod,
+			product, config, wallet, surCharge, providerCut, logger)
+	case *state.EtSwitchConfig:
+		return s.processEtSwitchPayment(ctx, c, subscription, userSubscriptionPaymentMethod,
+			product, config, wallet, surCharge, providerCut, isCustom, logger)
+	case *state.AirtimeConfig:
+		return s.processAirtimePayment(ctx, c, subscription, userSubscriptionPaymentMethod,
+			product, config, wallet, surCharge, providerCut, isCustom, logger)
+	default:
+		if paymentMethod != nil && paymentMethod.Name == constant.Wallet {
+			return s.processWalletRecurringPayment(ctx,
+				subscription,
+				userSubscriptionPaymentMethod,
+				product,
+				config,
+				wallet,
+				surCharge,
+				providerCut,
+				logger,
+			)
+		}
+
+		return s.handleUnsupportedProvider(ctx, paymentMethod, userSubscriptionPaymentMethod, logger)
+	}
 }
 
 func (s *userSubscription) checkServiceHealth(ctx context.Context, host string) error {
@@ -236,6 +260,12 @@ func (s *userSubscription) initiatePayment(ctx context.Context,
 	wallet *dto.Wallet,
 	providerCut decimal.Decimal,
 ) (*dto.PaymentIntent, error) {
+	ref, err := utils.GenerateHash(utils.SmallLetters+utils.CapitalLetters+utils.Digits, 10)
+	if err != nil {
+		s.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
+	}
+
 	// Create payment intent
 	return s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -255,6 +285,7 @@ func (s *userSubscription) initiatePayment(ctx context.Context,
 		ProviderCut:              providerCut,
 		Description:              subscription.Price.Description,
 		WalletID:                 wallet.ID,
+		BillRefNO:                ref,
 	})
 }
 
@@ -604,48 +635,6 @@ func (s *userSubscription) processWalletRecurringPayment(
 	}
 
 	return nil
-}
-
-// processProviderSpecificPayment handles provider-specific payment logic
-func (s *userSubscription) processProviderSpecificPayment(
-	ctx context.Context,
-	providerConfig any,
-	subscription dto.UserSubscription,
-	userSubscriptionPaymentMethod *dto.UserSubscriptionPaymentMethod,
-	product *dto.Product,
-	config *dto.Config,
-	wallet *dto.Wallet,
-	surCharge decimal.Decimal,
-	providerCut decimal.Decimal,
-	paymentMethod *dto.PaymentMethod,
-	isCustom bool,
-	logger logit.Logger) error {
-	switch c := providerConfig.(type) {
-	case *state.TLConfig:
-		return s.processTeleBirrPayment(ctx, c, subscription, userSubscriptionPaymentMethod,
-			product, config, wallet, surCharge, providerCut, logger)
-	case *state.EtSwitchConfig:
-		return s.processEtSwitchPayment(ctx, c, subscription, userSubscriptionPaymentMethod,
-			product, config, wallet, surCharge, providerCut, isCustom, logger)
-	case *state.AirtimeConfig:
-		return s.processAirtimePayment(ctx, c, subscription, userSubscriptionPaymentMethod,
-			product, config, wallet, surCharge, providerCut, isCustom, logger)
-	default:
-		if paymentMethod != nil && paymentMethod.Name == constant.Wallet {
-			return s.processWalletRecurringPayment(ctx,
-				subscription,
-				userSubscriptionPaymentMethod,
-				product,
-				config,
-				wallet,
-				surCharge,
-				providerCut,
-				logger,
-			)
-		}
-
-		return s.handleUnsupportedProvider(ctx, paymentMethod, userSubscriptionPaymentMethod, logger)
-	}
 }
 
 // processTeleBirrPayment handles TeleBirr payment processing

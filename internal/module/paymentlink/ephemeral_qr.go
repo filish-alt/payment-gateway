@@ -11,6 +11,7 @@ import (
 	"time"
 
 	cache "paymentgateway/platform/redis"
+	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/dongri/phonenumber"
@@ -123,14 +124,22 @@ func (e *EphemeralQRService) GenerateEphemeralQR(
 	}
 
 	qrID := uuid.NewString()
+	now := time.Now()
+
+	// Set expiry time
+	expiryMinutes := req.ExpiresInMinutes
+	if expiryMinutes == 0 {
+		expiryMinutes = dto.GetDefaultExpiryMinutes()
+	}
+
+	expiresAt := now.Add(time.Duration(expiryMinutes) * time.Minute)
 
 	ephemeralQR := &dto.EphemeralQRCode{
 		ID:              qrID,
-		MerchantID:      merchantID,
-		WalletID:        targetWallet.ID,
 		Amount:          req.Amount,
 		Description:     req.Description,
 		IsUsed:          false,
+		ExpiresAt:       expiresAt,
 		PaymentChannels: paymentMethods,
 	}
 
@@ -150,7 +159,7 @@ func (e *EphemeralQRService) GenerateEphemeralQR(
 	}
 
 	key := fmt.Sprintf(constant.EphemeralQRKeyPrefix, qrID)
-	if err := e.cache.Set(ctx, key, cacheData); err != nil {
+	if err := e.cache.SetTTL(ctx, key, cacheData, time.Until(expiresAt)); err != nil {
 		e.logger.Error(ctx, "failed to store ephemeral QR code in cache",
 			zap.String("qr_id", qrID),
 			zap.Error(err))
@@ -183,6 +192,12 @@ func (e *EphemeralQRService) ScanEphemeralQR(ctx context.Context, qrID string) (
 	if qrCode.IsUsed {
 		e.cache.Delete(ctx, key) //nolint
 		return nil, errors.ErrBadRequest.New("QR code has already been used")
+	}
+
+	// Check if expired
+	if time.Now().After(qrCode.ExpiresAt) {
+		e.cache.Delete(ctx, key) //nolint
+		return nil, errors.ErrBadRequest.New("QR code has expired")
 	}
 
 	return &dto.EphemeralQRScanResponse{
@@ -218,6 +233,11 @@ func (e *EphemeralQRService) ProcessEphemeralQRPayment(
 	if qrCode.IsUsed {
 		e.cache.Delete(ctx, key) //nolint
 		return nil, errors.ErrBadRequest.New("QR code has already been used")
+	}
+	// Check if expired
+	if time.Now().After(qrCode.ExpiresAt) {
+		e.cache.Delete(ctx, key) //nolint
+		return nil, errors.ErrBadRequest.New("QR code has expired")
 	}
 
 	// Validate payment request
@@ -260,7 +280,7 @@ func (e *EphemeralQRService) ProcessEphemeralQRPayment(
 	// Create or get customer
 	customer, err := e.customerStorage.CreateCustomer(ctx, dto.Customer{
 		PhoneNumber: phone,
-		MerchantID:  qrCode.MerchantID,
+		MerchantID:  qrCode.MerchantInfo.ID,
 		FullName:    req.FullName,
 		Email:       req.Email,
 	})
@@ -286,13 +306,13 @@ func (e *EphemeralQRService) ProcessEphemeralQRPayment(
 		paymentChannelIDs = append(paymentChannelIDs, pm.ID)
 	}
 
-	// Create payment intent
+	// Prepare description
 	description := qrCode.Description
 	if description == "" {
-		if qrCode.IsFixedAmount() {
-			description = fmt.Sprintf("Payment of %s ETB to %s", paymentAmount.String(), qrCode.MerchantInfo.Name)
+		if req.Description != "" {
+			description = req.Description
 		} else {
-			description = fmt.Sprintf("Payment to %s", qrCode.MerchantInfo.Name)
+			description = fmt.Sprintf("Payment of %s ETB to %s", paymentAmount.String(), qrCode.MerchantInfo.Name)
 		}
 	}
 
@@ -306,14 +326,15 @@ func (e *EphemeralQRService) ProcessEphemeralQRPayment(
 		Amount:            paymentAmount,
 		CallBackURL:       qrCode.MerchantInfo.CallbackURL,
 		ReturnURL:         req.ReturnURL,
-		MerchantID:        qrCode.MerchantID,
+		MerchantID:        qrCode.MerchantInfo.ID,
 		Description:       description,
 		CurrencyID:        currency.ID,
 		CustomerID:        customer.ID,
 		ConfigVersion:     config.Version,
-		WalletID:          qrCode.WalletID,
+		WalletID:          qrCode.WalletInfo.ID,
 		PaymentMethodList: paymentChannelIDs,
 		SplitBill:         constant.StatusBoolNO,
+		BillRefNO:         utils.GenerateCustomRandomString(utils.SmallLetters+utils.CapitalLetters+utils.Digits, 8),
 	})
 	if err != nil {
 		cacheData.IsUsed = false
