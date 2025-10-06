@@ -217,7 +217,7 @@ func (s *createInAppSubscriptionTest) theUserSendsCreateInAppSubscriptionRequest
 	payload := dto.CreateInAppSubscription{
 		PriceID:    priceID,
 		MerchantID: s.merchant.ID,
-		// ReturnURL omitted to use merchant default
+
 	}
 
 	b, err := json.Marshal(payload)

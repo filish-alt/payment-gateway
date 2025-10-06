@@ -30,8 +30,6 @@ type userEphemeralQR struct {
 	paymentIntentStorage storage.PaymentIntent
 	configStorage        storage.Config
 	currencyStorage      storage.Currency
-	checkoutURL          string
-	topayURL             string
 	cache                *cache.CacheService[dto.UserEphemeralQRCacheData]
 }
 
@@ -42,8 +40,6 @@ func NewUserEphemeralQRService(
 	paymentIntentStorage storage.PaymentIntent,
 	configStorage storage.Config,
 	currencyStorage storage.Currency,
-	checkoutURL,
-	topayURL string,
 	redis *redis.Client,
 ) module.UserEphemeralQR {
 	return &userEphemeralQR{
@@ -52,8 +48,6 @@ func NewUserEphemeralQRService(
 		paymentIntentStorage: paymentIntentStorage,
 		configStorage:        configStorage,
 		currencyStorage:      currencyStorage,
-		checkoutURL:          checkoutURL,
-		topayURL:             topayURL,
 		cache:                cache.NewCacheService[dto.UserEphemeralQRCacheData](redis, 15*time.Minute),
 	}
 }
@@ -97,10 +91,7 @@ func (s *userEphemeralQR) GenerateUserEphemeralQR(
 		ExpiresAt:   expiresAt,
 	}
 
-	// Generate checkout URL for QR code content
-	checkoutURL := fmt.Sprintf("%s/user-qr/%s", s.checkoutURL, qrID)
-
-	imageData, _, err := generateQRCodeImage(ctx, s.logger, checkoutURL, req.Size)
+	imageData, _, err := generateQRCodeImage(ctx, s.logger, qrID, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -175,6 +166,14 @@ func (s *userEphemeralQR) ProcessUserEphemeralQRPayment(
 	ctx context.Context,
 	req dto.UserEphemeralQRPaymentRequest,
 ) (*dto.PaymentIntent, error) {
+	payerUser, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		err := errors.ErrAuthError.New("user not authorized")
+		s.logger.Error(ctx, "user not authorized", zap.Error(err))
+
+		return nil, err
+	}
+
 	cacheKey := fmt.Sprintf(constant.UserEphemeralQRKeyPrefix, req.QRCodeID)
 
 	qrCode, err := s.cache.Get(ctx, cacheKey)
@@ -271,15 +270,15 @@ func (s *userEphemeralQR) ProcessUserEphemeralQRPayment(
 	}
 
 	paymentIntent, err := s.paymentIntentStorage.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		PaymentType:   constant.PaymentTypeP2P,
-		Status:        constant.StatusPending,
-		Amount:        paymentAmount,
-		ReturnURL:     req.ReturnURL,
-		Description:   description,
-		CurrencyID:    currency.ID,
-		BillRefNO:     ref,
-		ConfigVersion: config.Version,
-		// PayerUserID:       param.FromUserID,
+		PaymentType:       constant.PaymentTypeP2P,
+		Status:            constant.StatusPending,
+		Amount:            paymentAmount,
+		ReturnURL:         req.ReturnURL,
+		Description:       description,
+		CurrencyID:        currency.ID,
+		BillRefNO:         ref,
+		ConfigVersion:     config.Version,
+		PayerUserID:       payerUser.SsoID,
 		ParticipantUserID: qrCode.ReceiverInfo.UserID,
 		SplitBill:         constant.StatusBoolNO,
 	})
@@ -293,7 +292,6 @@ func (s *userEphemeralQR) ProcessUserEphemeralQRPayment(
 
 	// Set additional payment intent properties for P2P
 	paymentIntent.Currency = *currency
-	paymentIntent.TopayURL = fmt.Sprintf(s.topayURL, paymentIntent.ID.String())
 
 	return paymentIntent, nil
 }

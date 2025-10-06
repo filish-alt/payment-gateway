@@ -312,8 +312,6 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.PaymentIntent,
 			persistence.config,
 			persistence.currency,
-			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.ephemeral_link_page"),
-			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
 			redisClient,
 		),
 	}

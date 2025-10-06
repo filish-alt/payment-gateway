@@ -2936,6 +2936,214 @@ const docTemplate = `{
                 }
             }
         },
+        "/ephemeral-qr": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Generate a temporary QR code for P2P payments (user receiving money)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-ephemeral-qr"
+                ],
+                "summary": "Generate User Ephemeral QR Code",
+                "parameters": [
+                    {
+                        "description": "User Ephemeral QR creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UserEphemeralQRRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserEphemeralQRCode"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/ephemeral-qr/pay": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Make P2P payment using user ephemeral QR code",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-ephemeral-qr"
+                ],
+                "summary": "Process User Ephemeral QR Payment",
+                "parameters": [
+                    {
+                        "description": "P2P Payment request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UserEphemeralQRPaymentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid input | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/ephemeral-qr/{qr_id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get user ephemeral QR code details for P2P payment",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-ephemeral-qr"
+                ],
+                "summary": "Scan User Ephemeral QR Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "QR Code ID",
+                        "name": "qr_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserEphemeralQRScanResponse"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Invalid QR code | Not found | Server error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/internal/callback-histories": {
             "get": {
                 "security": [
@@ -5817,6 +6025,80 @@ const docTemplate = `{
                         }
                     },
                     "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/merchants/code/{merchant_code}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieve details of a merchant by merchant code.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "merchants"
+                ],
+                "summary": "Get Merchant Details by Code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "merchant code",
+                        "name": "merchant_code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Merchant detail",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.Merchant"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
                         "description": "bad request",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
@@ -12711,6 +12993,146 @@ const docTemplate = `{
                 }
             }
         },
+        "/p2p/pay": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiate a direct payment from one user to another",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "p2p-payments"
+                ],
+                "summary": "Initiate Direct P2P Payment",
+                "parameters": [
+                    {
+                        "description": "direct P2P payment details",
+                        "name": "payment",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitUserP2PPayment"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/payment-intents": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Initiate a new one-time payment intent by a logged-in user for a specific merchant",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "Initiate payment (user)",
+                "parameters": [
+                    {
+                        "description": "User Payment Intent Details",
+                        "name": "payment_intent",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.InitUserPaymentIntent"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Payment Intent Details",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PaymentIntent"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/payment-intents/awashbank/confirm": {
             "post": {
                 "description": "Awash bank callback notification",
@@ -13038,6 +13460,178 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "bad request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/subscriptions/in-app": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Create a new subscription initiated from the mobile app.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "user-subscriptions"
+                ],
+                "summary": "Create In-App Subscription",
+                "parameters": [
+                    {
+                        "description": "Subscription details",
+                        "name": "subscription",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateInAppSubscription"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserSubscription"
+                                        },
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request / Unauthorized / Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Bad Request / Unauthorized / Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Bad Request / Unauthorized / Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/subscriptions/plans": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get a paginated list of subscription products and plans available for users to subscribe.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "products"
+                ],
+                "summary": "Retrieve Subscription Plans",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter holds an array of object of type Filter",
+                        "name": "filter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "LinkOperator is the operator used to link multiple filters",
+                        "name": "link_operator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page is the page number to return",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "PerPage is the number of values per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search holds a search string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort holds an object string of type Sort",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.Product"
+                                            }
+                                        },
+                                        "meta_data": {
+                                            "$ref": "#/definitions/doc.MetaData"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request / Unauthorized / Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Bad Request / Unauthorized / Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Bad Request / Unauthorized / Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/doc.ErrorResponse"
                         }
@@ -16631,6 +17225,75 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/ussdpush/callback": {
+            "post": {
+                "description": "USSD Push Payment Callback Notification (SOAP XML format)",
+                "consumes": [
+                    "text/xml"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "payments"
+                ],
+                "summary": "USSD Push Payment Callback",
+                "parameters": [
+                    {
+                        "description": "USSD Push SOAP callback payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/telebirr.USSDPushResult"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/doc.SuccessResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {},
+                                        "meta_data": {}
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/doc.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -17033,7 +17696,8 @@ const docTemplate = `{
                 "AIRTIME",
                 "CBE_MOBILE",
                 "WALLET",
-                "AWASH"
+                "AWASH",
+                "USSD_PUSH"
             ],
             "x-enum-varnames": [
                 "Telebirr",
@@ -17045,7 +17709,8 @@ const docTemplate = `{
                 "Airtime",
                 "CBEMobile",
                 "Wallet",
-                "Awash"
+                "Awash",
+                "USSDPush"
             ]
         },
         "constant.PaymentType": {
@@ -18169,6 +18834,10 @@ const docTemplate = `{
                     "description": "Description for the payment (optional)",
                     "type": "string"
                 },
+                "expires_in_minutes": {
+                    "description": "ExpiresInMinutes - how long this QR code should remain valid (optional, default: 15 minutes)",
+                    "type": "integer"
+                },
                 "payment_channels": {
                     "description": "PaymentChannels to allow for this QR code (optional - uses wallet's channels if not specified)",
                     "type": "array",
@@ -18183,6 +18852,33 @@ const docTemplate = `{
                 "wallet_id": {
                     "description": "WalletID to receive payments (optional - uses primary wallet if not specified)",
                     "type": "string"
+                }
+            }
+        },
+        "dto.CreateInAppSubscription": {
+            "type": "object",
+            "properties": {
+                "extra": {
+                    "description": "Additional extra information associated with the subscription.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "merchant_id": {
+                    "description": "Unique identifier for the merchant associated with the price",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440003"
+                },
+                "price_id": {
+                    "description": "Unique identifier for the price associated with the subscription.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "return_url": {
+                    "description": "Return URL for the subscription.",
+                    "type": "string",
+                    "example": "http://example.com/return"
                 }
             }
         },
@@ -19135,6 +19831,10 @@ const docTemplate = `{
                     "description": "Description for the payment",
                     "type": "string"
                 },
+                "expires_at": {
+                    "description": "ExpiresAt timestamp when the QR code will expire",
+                    "type": "string"
+                },
                 "id": {
                     "description": "ID is a unique identifier for this temporary QR code",
                     "type": "string"
@@ -19147,20 +19847,12 @@ const docTemplate = `{
                     "description": "IsUsed indicates if this QR code has been used for payment",
                     "type": "boolean"
                 },
-                "merchant_id": {
-                    "description": "MerchantID is the ID of the merchant generating this QR code",
-                    "type": "string"
-                },
                 "payment_channels": {
                     "description": "PaymentChannels available for this QR code",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.PaymentMethod"
                     }
-                },
-                "wallet_id": {
-                    "description": "WalletID is the wallet that will receive payments",
-                    "type": "string"
                 }
             }
         },
@@ -19171,16 +19863,16 @@ const docTemplate = `{
                     "description": "Amount for dynamic QR codes (required if QR doesn't have fixed amount)",
                     "type": "number"
                 },
+                "description": {
+                    "description": "Description override (optional - uses QR description if not provided)",
+                    "type": "string"
+                },
                 "email": {
                     "description": "Email of the customer (optional)",
                     "type": "string"
                 },
                 "full_name": {
                     "description": "FullName of the customer (optional)",
-                    "type": "string"
-                },
-                "payment_method_id": {
-                    "description": "PaymentMethodID to use for the payment (optional - customer can choose)",
                     "type": "string"
                 },
                 "phone_number": {
@@ -19192,6 +19884,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "return_url": {
+                    "description": "ReturnURL to redirect customer after payment (optional)",
                     "type": "string"
                 }
             }
@@ -19473,6 +20166,47 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.InitUserP2PPayment": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "recipient_user_id": {
+                    "type": "string"
+                },
+                "return_url": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.InitUserPaymentIntent": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "currency_id": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "extra": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "merchant_id": {
+                    "type": "string"
+                },
+                "return_url": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.LoginSecurity": {
             "type": "object",
             "properties": {
@@ -19531,6 +20265,11 @@ const docTemplate = `{
                     "description": "Logo of the merchant",
                     "type": "string",
                     "example": "logo.png"
+                },
+                "merchant_code": {
+                    "description": "Merchant short code used by customers to pay",
+                    "type": "string",
+                    "example": "AB12CD34EF"
                 },
                 "merchant_name": {
                     "description": "Merchant name",
@@ -21149,6 +21888,14 @@ const docTemplate = `{
                     "format": "uuid",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
                 },
+                "merchant": {
+                    "description": "Merchant identifies the merchant associated with the product",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.Merchant"
+                        }
+                    ]
+                },
                 "merchant_id": {
                     "description": "Unique identifier for the merchant associated with the product",
                     "type": "string",
@@ -22065,6 +22812,132 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.UserBasicInfo": {
+            "type": "object",
+            "properties": {
+                "full_name": {
+                    "type": "string"
+                },
+                "phone_number": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.UserEphemeralQRCode": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is the optional fixed amount (nil for payer-entered amounts)",
+                    "type": "number"
+                },
+                "created_at": {
+                    "description": "CreatedAt timestamp when the QR code was created",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "Description for the payment",
+                    "type": "string"
+                },
+                "expires_at": {
+                    "description": "ExpiresAt timestamp when the QR code will expire",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "ID is a unique identifier for this temporary QR code",
+                    "type": "string"
+                },
+                "image_data": {
+                    "description": "ImageData contains the base64-encoded QR code image",
+                    "type": "string"
+                },
+                "is_used": {
+                    "description": "IsUsed indicates if this QR code has been used for payment",
+                    "type": "boolean"
+                }
+            }
+        },
+        "dto.UserEphemeralQRPaymentRequest": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount for dynamic QR codes (required if QR doesn't have fixed amount)",
+                    "type": "number"
+                },
+                "description": {
+                    "description": "Description override (optional - uses QR description if not provided)",
+                    "type": "string"
+                },
+                "payer_full_name": {
+                    "description": "PayerFullName of the payer (optional)",
+                    "type": "string"
+                },
+                "payer_phone_number": {
+                    "description": "PayerPhoneNumber of the user making the payment",
+                    "type": "string"
+                },
+                "qr_code_id": {
+                    "description": "QRCodeID is the ID of the user ephemeral QR code",
+                    "type": "string"
+                },
+                "return_url": {
+                    "description": "ReturnURL is the URL to redirect the payer after payment (optional)",
+                    "type": "string"
+                }
+            }
+        },
+        "dto.UserEphemeralQRRequest": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "description": "Amount is optional - if provided, QR code has fixed amount\nIf nil/omitted, payer can enter any amount",
+                    "type": "number"
+                },
+                "description": {
+                    "description": "Description for the payment (optional)",
+                    "type": "string"
+                },
+                "expires_in_minutes": {
+                    "description": "ExpiresInMinutes - how long this QR code should remain valid (optional, default: 15 minutes)",
+                    "type": "integer"
+                },
+                "size": {
+                    "description": "Size of the QR code image (optional, default: 256)",
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.UserEphemeralQRScanResponse": {
+            "type": "object",
+            "properties": {
+                "is_fixed_amount": {
+                    "description": "IsFixedAmount indicates if this QR has a fixed amount",
+                    "type": "boolean"
+                },
+                "qr_code": {
+                    "description": "QRCode information",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.UserEphemeralQRCode"
+                        }
+                    ]
+                },
+                "receiver": {
+                    "description": "Receiver information (basic user info)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.UserBasicInfo"
+                        }
+                    ]
+                },
+                "required_amount": {
+                    "description": "RequiredAmount is the amount if fixed, otherwise payer can enter any amount",
+                    "type": "number"
+                }
+            }
+        },
         "dto.UserInfo": {
             "type": "object",
             "properties": {
@@ -22815,6 +23688,9 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "telebirr.USSDPushResult": {
+            "type": "object"
         }
     },
     "securityDefinitions": {

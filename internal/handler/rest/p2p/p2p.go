@@ -537,7 +537,7 @@ func (b *p2pHandler) CancelMoneyRequest(c *gin.Context) {
 //	@Accept			json
 //	@Produce		json
 //	@param			payment		body		dto.InitUserP2PPayment	true	"direct P2P payment details"
-//	@Success		201			{object}	doc.SuccessResponse{data=dto.UserP2PPayment,meta_data=interface{}}
+//	@Success		201			{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}
 //	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
 //	@Router			/p2p/pay [post]
 //	@security		BearerAuth

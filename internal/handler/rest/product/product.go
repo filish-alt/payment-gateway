@@ -331,9 +331,9 @@ func (p *product) DeleteProduct(c *gin.Context) {
 //	@Tags			products
 //	@Accept			json
 //	@Produce		json
-//	@Param			filter_param	     query	    doc.PgnFltQueryParams	false	"Filter and pagination parameters"
-//	@Success		200	                 {object}	doc.SuccessResponse{data=[]dto.Product,meta_data=doc.MetaData}
-//	@Failure		400,401,500	         {object}	doc.ErrorResponse	"Bad Request / Unauthorized / Internal Server Error"
+//	@Param			filter_param	query		doc.PgnFltQueryParams	false	"Filter and pagination parameters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.Product,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"Bad Request / Unauthorized / Internal Server Error"
 //	@Router			/subscriptions/plans [get]
 //	@Security		BearerAuth
 func (p *product) ListSubscriptionPlans(c *gin.Context) {

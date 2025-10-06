@@ -195,7 +195,7 @@ func (s *userSubscriptionPersistence) GetUserSubscriptionsByMethodID(ctx context
 			ImmediateCancelRequire: constant.StatusBool(userSubscription.PriceImmediateCancelRequire),
 			ServiceID:              userSubscription.PriceServiceID.String,
 		},
-		ThirdPartyID:        userSubscription.ThirdPartyID,
+		ThirdPartyID:        userSubscription.ThirdPartyID.String,
 		Status:              constant.Status(userSubscription.Status),
 		CreatedAt:           userSubscription.CreatedAt,
 		UpdatedAt:           userSubscription.UpdatedAt,

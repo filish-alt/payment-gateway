@@ -9,7 +9,6 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/response"
 	"paymentgateway/platform/utils"
-	"strings"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -23,13 +22,10 @@ import (
 )
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,
+	merchantID uuid.UUID,
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
-	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-	if !ok {
-		err := errors.ErrInternalServerError.New("unable to parse merchant")
-
-		s.logger.Error(ctx, "unable to parse merchant")
-
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, merchantID)
+	if err != nil {
 		return nil, err
 	}
 
@@ -1127,111 +1123,4 @@ func (s *userSubscription) HandleSubscriptionCallback(ctx context.Context,
 	}
 
 	return nil
-}
-
-func (s *userSubscription) CreateInAppSubscription(ctx context.Context,
-	param dto.CreateInAppSubscription) (*dto.UserSubscription, error) {
-	if err := param.Validate(); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
-		s.logger.Error(ctx,
-			"Invalid Input", zap.Any("Create User Subscription", "Validation"), zap.Error(err))
-
-		return nil, err
-	}
-
-	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, param.MerchantID)
-	if err != nil {
-		return nil, err
-	}
-
-	user, ok := utils.GetUserFromContext(ctx)
-	if !ok {
-		err := errors.ErrAuthError.New("user not authorized")
-		s.logger.Error(ctx, "user not authorized", zap.Error(err))
-
-		return nil, err
-	}
-
-	//check it the price exist and its status
-	price, err := s.pricePersistence.GetPriceByID(ctx, dto.GetPriceParams{
-		ID:         param.PriceID,
-		MerchantID: merchant.ID,
-	})
-	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to get price")
-		s.logger.Error(ctx, "unable to get price", zap.Error(err))
-
-		return nil, err
-	}
-
-	if price.Status != constant.StatusActive {
-		err = errors.ErrBadRequest.Wrap(err, "the selected subscription plan is not active")
-		s.logger.Error(ctx,
-			"the selected subscription plan is not active", zap.Error(err))
-
-		return nil, err
-	}
-
-	if price.ServiceID != "" {
-		err = errors.ErrBadRequest.Wrap(err,
-			"the plan selected is airtime plan, use message app to subscribe")
-		s.logger.Error(ctx,
-			"the plan selected is airtime plan, use message app to subscribe",
-			zap.Error(err))
-
-		return nil, err
-	}
-
-	if param.ReturnURL == "" {
-		param.ReturnURL = merchant.ReturnURL
-	}
-
-	//check if the customer exist this function make update or insert
-	user.Phone = phonenumber.Parse(user.Phone, "ET")
-	parts := []string{user.FirstName, user.MiddleName, user.LastName}
-	fullName := strings.Join(utils.FilterEmpty(parts), " ")
-
-	customer, err := s.customerPersistence.CreateCustomer(ctx, dto.Customer{
-		MerchantID:  param.MerchantID,
-		FullName:    fullName,
-		PhoneNumber: user.Phone,
-		Email:       user.Email,
-	})
-	if err != nil {
-		err = errors.ErrBadRequest.Wrap(err, "unable to create customer")
-		s.logger.Error(ctx,
-			"unable to create customer", zap.Error(err))
-
-		return nil, err
-	}
-	//check if there is existing subscripition
-	exisrtst, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, customer.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	if exisrtst {
-		err := errors.ErrBadRequest.New("you have subscription in progres")
-		s.logger.Error(ctx, "userSubscription is on process",
-			zap.Any("customer-id", customer.ID), zap.Error(err))
-
-		return nil, err
-	}
-
-	sub, err := s.userSubscriptionPersistence.CreateUserSubscription(ctx, dto.CreateUserSubscription{
-		Customer:          *customer,
-		PriceID:           param.PriceID,
-		ThirdPartyID:      string(constant.PaymentReasonSUBSCRIPTION),
-		ReturnURL:         param.ReturnURL,
-		CallBackURL:       merchant.CallbackURL,
-		Extra:             param.Extra,
-		PaymentMethodList: merchant.PaymentMethodList,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	sub.TopayURL = fmt.Sprintf(s.topayURL, sub.ID.String())
-
-	return sub, nil
 }

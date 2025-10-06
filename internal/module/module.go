@@ -23,7 +23,9 @@ import (
 )
 
 type UserSubscription interface {
-	CreateUserSubscription(ctx context.Context,
+	CreateUserSubscription(
+		ctx context.Context,
+		merchantID uuid.UUID,
 		param dto.CreateUserSubscription) (*dto.UserSubscription, error)
 	ConfirmCallBack(ctx context.Context,
 		param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error)
@@ -58,8 +60,6 @@ type UserSubscription interface {
 	AirtimeRecurringFirstPayment(ctx context.Context)
 	ValidateAutomaticSubscriptionDiscount(ctx context.Context,
 		sub dto.UserSubscriptionDetail) (*dto.DiscountApplicationDetail, error)
-	CreateInAppSubscription(ctx context.Context,
-		param dto.CreateInAppSubscription) (*dto.UserSubscription, error)
 }
 type Auth interface {
 	Token(ctx context.Context, tokenRequest *dto.SSOTokenRequest) (*dto.SSOTokenResponse, bool, error)

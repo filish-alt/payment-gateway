@@ -279,6 +279,7 @@ definitions:
     - CBE_MOBILE
     - WALLET
     - AWASH
+    - USSD_PUSH
     type: string
     x-enum-varnames:
     - Telebirr
@@ -291,6 +292,7 @@ definitions:
     - CBEMobile
     - Wallet
     - Awash
+    - USSDPush
   constant.PaymentType:
     enum:
     - RECURRING
@@ -1131,6 +1133,10 @@ definitions:
       description:
         description: Description for the payment (optional)
         type: string
+      expires_in_minutes:
+        description: 'ExpiresInMinutes - how long this QR code should remain valid
+          (optional, default: 15 minutes)'
+        type: integer
       payment_channels:
         description: PaymentChannels to allow for this QR code (optional - uses wallet's
           channels if not specified)
@@ -1143,6 +1149,27 @@ definitions:
       wallet_id:
         description: WalletID to receive payments (optional - uses primary wallet
           if not specified)
+        type: string
+    type: object
+  dto.CreateInAppSubscription:
+    properties:
+      extra:
+        additionalProperties: true
+        description: Additional extra information associated with the subscription.
+        type: object
+      merchant_id:
+        description: Unique identifier for the merchant associated with the price
+        example: 550e8400-e29b-41d4-a716-446655440003
+        format: uuid
+        type: string
+      price_id:
+        description: Unique identifier for the price associated with the subscription.
+        example: 550e8400-e29b-41d4-a716-446655440001
+        format: uuid
+        type: string
+      return_url:
+        description: Return URL for the subscription.
+        example: http://example.com/return
         type: string
     type: object
   dto.CreateMoneyRequest:
@@ -1916,6 +1943,9 @@ definitions:
       description:
         description: Description for the payment
         type: string
+      expires_at:
+        description: ExpiresAt timestamp when the QR code will expire
+        type: string
       id:
         description: ID is a unique identifier for this temporary QR code
         type: string
@@ -1925,17 +1955,11 @@ definitions:
       is_used:
         description: IsUsed indicates if this QR code has been used for payment
         type: boolean
-      merchant_id:
-        description: MerchantID is the ID of the merchant generating this QR code
-        type: string
       payment_channels:
         description: PaymentChannels available for this QR code
         items:
           $ref: '#/definitions/dto.PaymentMethod'
         type: array
-      wallet_id:
-        description: WalletID is the wallet that will receive payments
-        type: string
     type: object
   dto.EphemeralQRPaymentRequest:
     properties:
@@ -1943,15 +1967,14 @@ definitions:
         description: Amount for dynamic QR codes (required if QR doesn't have fixed
           amount)
         type: number
+      description:
+        description: Description override (optional - uses QR description if not provided)
+        type: string
       email:
         description: Email of the customer (optional)
         type: string
       full_name:
         description: FullName of the customer (optional)
-        type: string
-      payment_method_id:
-        description: PaymentMethodID to use for the payment (optional - customer can
-          choose)
         type: string
       phone_number:
         description: PhoneNumber of the customer making the payment
@@ -1960,6 +1983,7 @@ definitions:
         description: QRCodeID is the ID of the ephemeral QR code
         type: string
       return_url:
+        description: ReturnURL to redirect customer after payment (optional)
         type: string
     type: object
   dto.EphemeralQRScanResponse:
@@ -2167,6 +2191,33 @@ definitions:
         description: WalletID identifies the wallet to be used for the payment
         type: string
     type: object
+  dto.InitUserP2PPayment:
+    properties:
+      amount:
+        type: number
+      description:
+        type: string
+      recipient_user_id:
+        type: string
+      return_url:
+        type: string
+    type: object
+  dto.InitUserPaymentIntent:
+    properties:
+      amount:
+        type: number
+      currency_id:
+        type: string
+      description:
+        type: string
+      extra:
+        additionalProperties: true
+        type: object
+      merchant_id:
+        type: string
+      return_url:
+        type: string
+    type: object
   dto.LoginSecurity:
     properties:
       failed_attempts:
@@ -2210,6 +2261,10 @@ definitions:
       logo:
         description: Logo of the merchant
         example: logo.png
+        type: string
+      merchant_code:
+        description: Merchant short code used by customers to pay
+        example: AB12CD34EF
         type: string
       merchant_name:
         description: Merchant name
@@ -3398,6 +3453,10 @@ definitions:
         example: 550e8400-e29b-41d4-a716-446655440001
         format: uuid
         type: string
+      merchant:
+        allOf:
+        - $ref: '#/definitions/dto.Merchant'
+        description: Merchant identifies the merchant associated with the product
       merchant_id:
         description: Unique identifier for the merchant associated with the product
         example: 550e8400-e29b-41d4-a716-446655440003
@@ -4120,6 +4179,97 @@ definitions:
           * ACTIVE
           * INACTIVE
     type: object
+  dto.UserBasicInfo:
+    properties:
+      full_name:
+        type: string
+      phone_number:
+        type: string
+      user_id:
+        type: string
+    type: object
+  dto.UserEphemeralQRCode:
+    properties:
+      amount:
+        description: Amount is the optional fixed amount (nil for payer-entered amounts)
+        type: number
+      created_at:
+        description: CreatedAt timestamp when the QR code was created
+        type: string
+      description:
+        description: Description for the payment
+        type: string
+      expires_at:
+        description: ExpiresAt timestamp when the QR code will expire
+        type: string
+      id:
+        description: ID is a unique identifier for this temporary QR code
+        type: string
+      image_data:
+        description: ImageData contains the base64-encoded QR code image
+        type: string
+      is_used:
+        description: IsUsed indicates if this QR code has been used for payment
+        type: boolean
+    type: object
+  dto.UserEphemeralQRPaymentRequest:
+    properties:
+      amount:
+        description: Amount for dynamic QR codes (required if QR doesn't have fixed
+          amount)
+        type: number
+      description:
+        description: Description override (optional - uses QR description if not provided)
+        type: string
+      payer_full_name:
+        description: PayerFullName of the payer (optional)
+        type: string
+      payer_phone_number:
+        description: PayerPhoneNumber of the user making the payment
+        type: string
+      qr_code_id:
+        description: QRCodeID is the ID of the user ephemeral QR code
+        type: string
+      return_url:
+        description: ReturnURL is the URL to redirect the payer after payment (optional)
+        type: string
+    type: object
+  dto.UserEphemeralQRRequest:
+    properties:
+      amount:
+        description: |-
+          Amount is optional - if provided, QR code has fixed amount
+          If nil/omitted, payer can enter any amount
+        type: number
+      description:
+        description: Description for the payment (optional)
+        type: string
+      expires_in_minutes:
+        description: 'ExpiresInMinutes - how long this QR code should remain valid
+          (optional, default: 15 minutes)'
+        type: integer
+      size:
+        description: 'Size of the QR code image (optional, default: 256)'
+        type: integer
+    type: object
+  dto.UserEphemeralQRScanResponse:
+    properties:
+      is_fixed_amount:
+        description: IsFixedAmount indicates if this QR has a fixed amount
+        type: boolean
+      qr_code:
+        allOf:
+        - $ref: '#/definitions/dto.UserEphemeralQRCode'
+        description: QRCode information
+      receiver:
+        allOf:
+        - $ref: '#/definitions/dto.UserBasicInfo'
+        description: Receiver information (basic user info)
+      required_amount:
+        description: RequiredAmount is the amount if fixed, otherwise payer can enter
+          any amount
+        type: number
+    type: object
   dto.UserInfo:
     properties:
       email:
@@ -4677,6 +4827,8 @@ definitions:
         type: string
       msg:
         type: string
+    type: object
+  telebirr.USSDPushResult:
     type: object
 info:
   contact:
@@ -6482,6 +6634,131 @@ paths:
       summary: Deposit to User Wallet
       tags:
       - Wallets
+  /ephemeral-qr:
+    post:
+      consumes:
+      - application/json
+      description: Generate a temporary QR code for P2P payments (user receiving money)
+      parameters:
+      - description: User Ephemeral QR creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserEphemeralQRRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserEphemeralQRCode'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Generate User Ephemeral QR Code
+      tags:
+      - user-ephemeral-qr
+  /ephemeral-qr/{qr_id}:
+    get:
+      consumes:
+      - application/json
+      description: Get user ephemeral QR code details for P2P payment
+      parameters:
+      - description: QR Code ID
+        in: path
+        name: qr_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserEphemeralQRScanResponse'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid QR code | Not found | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Scan User Ephemeral QR Code
+      tags:
+      - user-ephemeral-qr
+  /ephemeral-qr/pay:
+    post:
+      consumes:
+      - application/json
+      description: Make P2P payment using user ephemeral QR code
+      parameters:
+      - description: P2P Payment request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UserEphemeralQRPaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data: {}
+              type: object
+        "400":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Invalid input | Server error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Process User Ephemeral QR Payment
+      tags:
+      - user-ephemeral-qr
   /internal/callback-histories:
     get:
       consumes:
@@ -12272,6 +12549,51 @@ paths:
       summary: Transfer Balance
       tags:
       - wallets
+  /merchants/code/{merchant_code}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve details of a merchant by merchant code.
+      parameters:
+      - description: merchant code
+        in: path
+        name: merchant_code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Merchant detail
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.Merchant'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Merchant Details by Code
+      tags:
+      - merchants
   /money-requests:
     get:
       consumes:
@@ -12542,6 +12864,91 @@ paths:
       summary: Decline Money Request
       tags:
       - money-request
+  /p2p/pay:
+    post:
+      consumes:
+      - application/json
+      description: Initiate a direct payment from one user to another
+      parameters:
+      - description: direct P2P payment details
+        in: body
+        name: payment
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitUserP2PPayment'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiate Direct P2P Payment
+      tags:
+      - p2p-payments
+  /payment-intents:
+    post:
+      consumes:
+      - application/json
+      description: Initiate a new one-time payment intent by a logged-in user for
+        a specific merchant
+      parameters:
+      - description: User Payment Intent Details
+        in: body
+        name: payment_intent
+        required: true
+        schema:
+          $ref: '#/definitions/dto.InitUserPaymentIntent'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Payment Intent Details
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Initiate payment (user)
+      tags:
+      - payments
   /payment-intents/awashbank/confirm:
     post:
       consumes:
@@ -12853,6 +13260,112 @@ paths:
       summary: Checkout Subscription
       tags:
       - user-subscriptions
+  /subscriptions/in-app:
+    post:
+      consumes:
+      - application/json
+      description: Create a new subscription initiated from the mobile app.
+      parameters:
+      - description: Subscription details
+        in: body
+        name: subscription
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateInAppSubscription'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserSubscription'
+                meta_data: {}
+              type: object
+        "400":
+          description: Bad Request / Unauthorized / Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Bad Request / Unauthorized / Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Bad Request / Unauthorized / Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create In-App Subscription
+      tags:
+      - user-subscriptions
+  /subscriptions/plans:
+    get:
+      consumes:
+      - application/json
+      description: Get a paginated list of subscription products and plans available
+        for users to subscribe.
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.Product'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: Bad Request / Unauthorized / Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Bad Request / Unauthorized / Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Bad Request / Unauthorized / Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Retrieve Subscription Plans
+      tags:
+      - products
   /system/activity-log:
     get:
       consumes:
@@ -14985,6 +15498,49 @@ paths:
       security:
       - BearerAuth: []
       summary: Get payment intents with comprehensive details for a user
+      tags:
+      - payments
+  /ussdpush/callback:
+    post:
+      consumes:
+      - text/xml
+      description: USSD Push Payment Callback Notification (SOAP XML format)
+      parameters:
+      - description: USSD Push SOAP callback payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/telebirr.USSDPushResult'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data: {}
+                meta_data: {}
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      summary: USSD Push Payment Callback
       tags:
       - payments
 securityDefinitions:

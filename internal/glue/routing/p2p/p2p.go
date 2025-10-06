@@ -232,18 +232,26 @@ func InitRoute(grp *gin.RouterGroup,
 		},
 		{
 			Method:  http.MethodGet,
-			Path:    "user-ephemeral-qr/:qr_id",
+			Path:    "ephemeral-qr/:qr_id",
 			Handler: userEphemeralQRHandler.ScanUserEphemeralQR,
 			Domain: []state.Domain{
-				authDomains.CheckOut,
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
 		{
 			Method:  http.MethodPost,
-			Path:    "user-ephemeral-qr/pay",
+			Path:    "ephemeral-qr/pay",
 			Handler: userEphemeralQRHandler.ProcessUserEphemeralQRPayment,
 			Domain: []state.Domain{
-				authDomains.CheckOut,
+				authDomains.User,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
 	}

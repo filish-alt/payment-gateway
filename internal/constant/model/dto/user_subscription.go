@@ -231,9 +231,6 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 				return ValidatePhone(customer.PhoneNumber)
 			}),
 		),
-		validation.Field(&c.ThirdPartyID,
-			validation.Required.Error("third party is required"),
-		),
 		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
 			v, ok := value.([]uuid.UUID)
 			if !ok {

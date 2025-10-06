@@ -43,9 +43,9 @@ func NewUserEphemeralQRHandler(
 //	@Tags			user-ephemeral-qr
 //	@Accept			json
 //	@Produce		json
-//	@param			request		body		dto.UserEphemeralQRRequest		true	"User Ephemeral QR creation request"
+//	@param			request		body		dto.UserEphemeralQRRequest	true	"User Ephemeral QR creation request"
 //	@Success		201			{object}	doc.SuccessResponse{data=dto.UserEphemeralQRCode,meta_data=interface{}}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse				"Invalid input | Server error"
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"Invalid input | Server error"
 //	@Router			/ephemeral-qr [post]
 //	@security		BearerAuth
 func (h *UserEphemeralQRHandler) GenerateUserEphemeralQR(c *gin.Context) {
@@ -88,10 +88,11 @@ func (h *UserEphemeralQRHandler) GenerateUserEphemeralQR(c *gin.Context) {
 //	@Tags			user-ephemeral-qr
 //	@Accept			json
 //	@Produce		json
-//	@param			qr_id		path		string		true	"QR Code ID"
+//	@param			qr_id		path		string	true	"QR Code ID"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.UserEphemeralQRScanResponse,meta_data=interface{}}
 //	@Failure		400,404,500	{object}	doc.ErrorResponse	"Invalid QR code | Not found | Server error"
-//	@Router			/checkout/user-ephemeral-qr/{qr_id} [get]
+//	@Router			/ephemeral-qr/{qr_id} [get]
+//	@security		BearerAuth
 func (h *UserEphemeralQRHandler) ScanUserEphemeralQR(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), h.contextTimeout)
 	defer cancel()
@@ -124,8 +125,9 @@ func (h *UserEphemeralQRHandler) ScanUserEphemeralQR(c *gin.Context) {
 //	@Produce		json
 //	@param			request		body		dto.UserEphemeralQRPaymentRequest	true	"P2P Payment request"
 //	@Success		200			{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}
-//	@Failure		400,401,500	{object}	doc.ErrorResponse					"Invalid input | Server error"
-//	@Router			/checkout/user-ephemeral-qr/pay [post]
+//	@Failure		400,401,500	{object}	doc.ErrorResponse	"Invalid input | Server error"
+//	@Router			/ephemeral-qr/pay [post]
+//	@security		BearerAuth
 func (h *UserEphemeralQRHandler) ProcessUserEphemeralQRPayment(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), h.contextTimeout)
 	defer cancel()
