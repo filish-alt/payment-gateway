@@ -140,6 +140,11 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		CleanUpExpiredMandates = "@every 30m"
 	}
 
+	var expirePaymentIntents = viper.GetString("cron.spec.expire_payment_intents")
+	if expirePaymentIntents == "" {
+		expirePaymentIntents = "@every 30m"
+	}
+
 	jobs := []jobsOption{
 		{
 			name:          "recurring-payment-initiator",
@@ -181,6 +186,12 @@ func (j *Job) InitiateCronJobsFromModule() error {
 			name:          "clean up expired mandates",
 			spec:          CleanUpExpiredMandates,
 			scheduledFunc: j.Module.UserSubscription.CleanUpExpiredMandates,
+			delay:         2 * time.Second,
+		},
+		{
+			name:          "expire-payment-intents",
+			spec:          expirePaymentIntents,
+			scheduledFunc: j.Module.PaymentIntent.ExpirePaymentIntents,
 			delay:         2 * time.Second,
 		},
 	}

@@ -303,3 +303,12 @@ SELECT EXISTS (
     AND payment_method_id = $2 
     AND deleted_at IS NULL
 ) AS transaction_exists;
+
+-- name: GetExpiredPaymentIntents :many
+SELECT *
+FROM payment_intents
+WHERE status IN ('PENDING', 'PROCESSING')
+  AND deleted_at IS NULL
+  AND created_at < NOW() - make_interval(days => $1);
+
+

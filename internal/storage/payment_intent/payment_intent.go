@@ -740,3 +740,68 @@ func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
 
 	return exists, nil
 }
+
+func (p *paymentIntentPersistence) GetExpiredPaymentIntents(ctx context.Context,
+	timeoutDays int32) ([]dto.PaymentIntent, error) {
+	paymentIntents, err := p.persistenceQueries.GetExpiredPaymentIntents(ctx, timeoutDays)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get expired payment intents")
+		p.logger.Error(ctx, "unable to get expired payment intents",
+			zap.Error(err),
+			zap.Int32("timeout_minutes", timeoutDays))
+
+		return nil, err
+	}
+
+	var results []dto.PaymentIntent
+	for _, paymentIntent := range paymentIntents {
+		extraMap := make(map[string]any)
+		if paymentIntent.Extra.Bytes != nil {
+			if err := json.Unmarshal(paymentIntent.Extra.Bytes, &extraMap); err != nil {
+				p.logger.Warn(ctx, "unable to unmarshal extra fields, skipping",
+					zap.Error(err),
+					zap.String("payment_intent_id", paymentIntent.ID.String()))
+				extraMap = make(map[string]any)
+			}
+		}
+
+		results = append(results, dto.PaymentIntent{
+			ID:                       paymentIntent.ID,
+			ThirdPartyPaymentID:      paymentIntent.ThirdPartyPaymentID.String,
+			UserSubscriptionMethodID: paymentIntent.UserSubscriptionMethodID.UUID,
+			PaymentType:              constant.PaymentType(paymentIntent.PaymentType),
+			Amount:                   paymentIntent.Amount,
+			Status:                   constant.Status(paymentIntent.Status),
+			ReasonFailed:             paymentIntent.ReasonFailed.String,
+			CurrencyID:               paymentIntent.CurrencyID,
+			CallBackURL:              paymentIntent.CallbackUrl.String,
+			ReturnURL:                paymentIntent.ReturnUrl.String,
+			BranchID:                 paymentIntent.BranchID.UUID,
+			Description:              paymentIntent.Description.String,
+			Extra:                    extraMap,
+			Customer:                 &dto.Customer{ID: paymentIntent.CustomerID.UUID},
+			BillRefNO:                paymentIntent.BillRefNo.String,
+			SplitBill:                constant.StatusBool(paymentIntent.SplitBill),
+			CreatedAt:                paymentIntent.CreatedAt,
+			UpdatedAt:                paymentIntent.UpdatedAt,
+			MerchantID:               paymentIntent.MerchantID.UUID,
+			ConfigVersion:            paymentIntent.ConfigVersion.Int32,
+			ProviderCut:              paymentIntent.ProviderCut.Decimal,
+			PaymentMethodList:        paymentIntent.PaymentMethodList,
+			WalletID:                 paymentIntent.WalletID.UUID,
+			Wallet:                   dto.Wallet{ID: paymentIntent.WalletID.UUID},
+			PaymentLinkID:            paymentIntent.PaymentLinkID.UUID,
+			Channel:                  constant.Channel(paymentIntent.Channel.PaymentChannel),
+			PayerUserID:              paymentIntent.PayerUserID.String,
+			ParticipantUserID:        paymentIntent.ParticipantUserID.String,
+			BillShareID:              paymentIntent.BillShareID.UUID,
+			ParticipantID:            paymentIntent.ParticipantID.UUID,
+			ProviderTransID:          paymentIntent.ProviderTransID.String,
+			PaymentMethodID:          paymentIntent.PaymentMethodID.UUID,
+			TransTime:                paymentIntent.TransTime.String,
+			AccTransactionID:         paymentIntent.AccTransactionID.UUID,
+		})
+	}
+
+	return results, nil
+}

@@ -178,6 +178,7 @@ type PaymentIntent interface {
 		q dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
 	ListUserMoneyRequests(ctx context.Context, userID string, query dto.ListMoneyRequestsQuery) ([]dto.MoneyRequest, error)
+	GetExpiredPaymentIntents(ctx context.Context, timeoutMinutes int32) ([]dto.PaymentIntent, error)
 }
 
 type Product interface {

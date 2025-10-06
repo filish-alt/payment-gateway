@@ -14,6 +14,7 @@ import (
 	paymentcore "paymentgateway/internal/module/payment_core"
 	"paymentgateway/internal/storage"
 	"paymentgateway/platform"
+	promise "paymentgateway/platform/routine"
 	"paymentgateway/platform/utils"
 
 	"dev.azure.com/2f-capital/go-packages/accounting_client.git"
@@ -69,6 +70,7 @@ type paymentIntent struct {
 	// ride food
 	pgCallBackURL     string
 	portalCheckoutURL string
+	timeOut           int32
 }
 
 func Init(logger logit.Logger,
@@ -103,6 +105,7 @@ func Init(logger logit.Logger,
 	billSharingPersistence storage.P2P,
 	pgCallBackURL string,
 	portalCheckoutURL string,
+	timeOut int32,
 	awashPlatform platform.Awash,
 ) module.PaymentIntent {
 	return &paymentIntent{
@@ -139,6 +142,7 @@ func Init(logger logit.Logger,
 		portalCheckoutURL:      portalCheckoutURL,
 		billSharingPersistence: billSharingPersistence,
 		awashPlatform:          awashPlatform,
+		timeOut:                timeOut,
 	}
 }
 
@@ -1320,4 +1324,63 @@ func (p *paymentIntent) handlePostProcessing(
 
 		return nil
 	}
+}
+
+// ExpirePaymentIntents handles the cron job to expire payment intents
+//
+//	that have been in PENDING or PROCESSING status for 7days
+func (p *paymentIntent) ExpirePaymentIntents(ctx context.Context) {
+
+	expiredIntents, err := p.paymentPersistence.GetExpiredPaymentIntents(ctx, p.timeOut)
+	if err != nil {
+		p.logger.Error(ctx, "failed to get expired payment intents",
+			zap.Error(err),
+			zap.Int32("timeout", p.timeOut))
+		return
+	}
+
+	if len(expiredIntents) == 0 {
+		p.logger.Info(ctx, "no payment intents to expire")
+		return
+	}
+
+	for i := range expiredIntents {
+		intent := expiredIntents[i]
+		promise.ExecuteRoutine(ctx, promise.Routine{
+			Name: intent.ID.String(),
+			Operation: func(ctx context.Context, log logit.Logger) {
+				if err := p.expireIndividualPaymentIntent(ctx, intent); err != nil {
+					log.Error(ctx, "failed to expire individual payment intent",
+						zap.String("payment_intent_id", intent.ID.String()),
+						zap.Error(err))
+				} else {
+					log.Info(ctx, "expired payment intent successfully",
+						zap.String("payment_intent_id", intent.ID.String()))
+				}
+			},
+			OnCancelled: func(ctx context.Context, log logit.Logger) {
+				log.Error(ctx, "expiration routine timed out",
+					zap.String("payment_intent_id", intent.ID.String()))
+			},
+		}, p.logger)
+	}
+
+	p.logger.Info(ctx, "successfully expired payment intents",
+		zap.Int("count", len(expiredIntents)),
+		zap.Int32("timeout_minutes", p.timeOut))
+}
+
+func (p *paymentIntent) expireIndividualPaymentIntent(ctx context.Context,
+	intent dto.PaymentIntent) error {
+	_, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
+		ID:           intent.ID,
+		Status:       constant.StatusExpired,
+		ReasonFailed: "Payment intent expired due to timeout",
+	})
+	if err != nil {
+		return err
+	}
+	p.sendWebsocketMessage(ctx, intent.ID, constant.StatusExpired)
+
+	return nil
 }

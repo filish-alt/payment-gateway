@@ -282,6 +282,8 @@ type PaymentIntent interface {
 		sc dto.WebPaymentConfirmation,
 	) (*dto.PaymentIntent, error)
 	AwashbankCallBackNotification(ctx context.Context, param awash.CallbackPayload) error
+
+	ExpirePaymentIntents(ctx context.Context)
 }
 
 type Asset interface {
