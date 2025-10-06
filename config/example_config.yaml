@@ -204,8 +204,8 @@ platforms:
         security_credential: "ALAw1fPdp7iZkGK4qvhY6lzsDyxj4qGRFxeT9ZOstec="
         short_code: "44444"
         result_url: "http://localhost:8000/v2/telebirr/ussd/payment/callback"
-        service_code: "44444"
-        base_url: "http://"
+        service_code: "BuyGoodsForCustomer"
+        base_url: "http://localhost:30001/payment/services/APIRequestMgrService"
         key_owner: "SP"
         caller_type: "2"
     mpesa:
