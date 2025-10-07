@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 	"net/http"
 
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
@@ -31,6 +32,7 @@ func (t *TeleBirr) InitiateUSSDPush(
 	// Build the SOAP request using the DTO's BuildUSSDPushRequest method
 	soapRequest := req.BuildUSSDPushRequest(config)
 
+	logXML(soapRequest)
 	// Marshal the SOAP request to XML
 	soapXML, err := xml.MarshalIndent(soapRequest, "", "  ")
 	if err != nil {
@@ -94,4 +96,15 @@ func (t *TeleBirr) InitiateUSSDPush(
 	}
 
 	return &response, nil
+}
+
+func logXML(soapRequest *telebirr.USSDPushRequest) {
+	data, err := xml.MarshalIndent(soapRequest, "", "  ")
+	if err != nil {
+		log.Printf("error marshaling xml: %v", err)
+		return
+	}
+
+	// Output with newline between entries
+	log.Println(string(data))
 }
