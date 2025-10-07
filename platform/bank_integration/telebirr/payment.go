@@ -5,7 +5,6 @@ import (
 	"encoding/xml"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
@@ -28,9 +27,6 @@ func (t *TeleBirr) InitiateUSSDPush(
 	if config == nil {
 		config = &t.paymentConfig
 	}
-
-	// Construct the full URL
-	url := strings.TrimSuffix(config.USSD.BaseURL, "/") + "/api/payment/ussd/push"
 
 	// Build the SOAP request using the DTO's BuildUSSDPushRequest method
 	soapRequest := req.BuildUSSDPushRequest(config)
@@ -59,7 +55,7 @@ func (t *TeleBirr) InitiateUSSDPush(
 	httpResp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		url,
+		config.USSD.BaseURL,
 		"text/xml", // Content type for SOAP
 		func(req *http.Request) {
 			req.Header.Set("Content-Type", "text/xml; charset=utf-8")
@@ -73,7 +69,7 @@ func (t *TeleBirr) InitiateUSSDPush(
 		t.log.Error(ctx, "Failed to make USSD Push request",
 			zap.Error(err),
 			zap.String("originator_conversation_id", req.OriginatorConversationID),
-			zap.String("url", url),
+			zap.String("url", config.USSD.BaseURL),
 		)
 
 		return nil, fmt.Errorf("failed to initiate USSD push payment: %w", err)
