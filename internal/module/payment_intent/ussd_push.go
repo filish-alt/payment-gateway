@@ -54,7 +54,7 @@ func (p *paymentIntent) confirmPaymentWithUSSDPush(
 
 	// Prepare USSD Push payment request
 	ussdPushRequest := telebirr.CreateUSSDPushPaymentRequest{
-		CustomerPhone:            paymentIntent.Customer.PhoneNumber,
+		CustomerPhone:            "251955111111",
 		Amount:                   paymentIntent.Amount.Sub(discount),
 		Currency:                 string(constant.ETB),
 		OriginatorConversationID: paymentIntent.ID.String(),
