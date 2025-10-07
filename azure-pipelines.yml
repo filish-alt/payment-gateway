@@ -68,7 +68,6 @@ stages:
               sshKeySecureFile: "RepositoryAccessKey"
           - bash: |
               curl -L https://github.com/golang-migrate/migrate/releases/download/v4.15.2/migrate.linux-amd64.tar.gz | tar xvz
-              ./migrate -path ./db/migrations -database cockroachdb://root:@db:26257/defaultdb?sslmode=disable up
             displayName: migrator download
           - bash: |
               mkdir -p $(goPath) && \
