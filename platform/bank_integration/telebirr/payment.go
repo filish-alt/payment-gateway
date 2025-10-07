@@ -44,6 +44,7 @@ func (t *TeleBirr) InitiateUSSDPush(
 
 	// XML declaration
 	soapXML = append([]byte(xml.Header), soapXML...)
+	fmt.Println("SOAP Request XML:", string(soapXML))
 
 	// Create a response object
 	var response telebirr.USSDPushPaymentResponse
