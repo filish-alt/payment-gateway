@@ -42,13 +42,6 @@ func (t *TeleBirr) InitiateUSSDPush(
 		return nil, fmt.Errorf("failed to marshal USSD Push SOAP request: %w", err)
 	}
 
-	// XML declaration
-	soapXML = append([]byte(xml.Header), soapXML...)
-	fmt.Println("SOAP Request XML:", string(soapXML))
-
-	// Create a response object
-	var response telebirr.USSDPushPaymentResponse
-
 	// Prepare XML response
 	var soapResponse telebirr.USSDPushResponse
 
@@ -57,11 +50,9 @@ func (t *TeleBirr) InitiateUSSDPush(
 		ctx,
 		http.MethodPost,
 		config.USSD.BaseURL,
-		"text/xml", // Content type for SOAP
-		func(req *http.Request) {
-			req.Header.Set("Content-Type", "text/xml; charset=utf-8")
-			req.Header.Set("SOAPAction", "") // Some SOAP services require this header
-			req.Header.Set("Accept", "text/xml")
+		"text/xml",
+		func(r *http.Request) {
+			r.Header.Set("Content-Type", "text/xml")
 		},
 		soapXML,
 		&soapResponse,
@@ -94,7 +85,7 @@ func (t *TeleBirr) InitiateUSSDPush(
 	}
 
 	// Map SOAP response to the expected response format
-	response = telebirr.USSDPushPaymentResponse{
+	response := telebirr.USSDPushPaymentResponse{
 		Success:        soapResponse.Body.Response.Body.ResponseCode == "0",
 		ConversationID: soapResponse.Body.Response.Header.ConversationID,
 		ResponseCode:   soapResponse.Body.Response.Body.ResponseCode,
