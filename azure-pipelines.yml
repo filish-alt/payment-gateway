@@ -86,7 +86,7 @@ stages:
               GOPATH: $(goPath)
             displayName: Setup private repository access
           - bash: |
-              $(goPath)/bin/gotestsum --format testname --junitfile test_report.xml -- -p 24
+              $(goPath)/bin/gotestsum --format testname --junitfile test_report.xml -- -p 24 ./...
             displayName: Run BDD tests with go test
             env:
               CONFIG_NAME: $(configName)
