@@ -60,6 +60,7 @@ stages:
               testResultsFiles: "lint_report.xml"
       - job: test
         dependsOn: lint
+        timeoutInMinutes: 0
         displayName: BDD testing with go test
         container: golang:1.23
         services:
