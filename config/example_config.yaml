@@ -1,7 +1,7 @@
 debug: true
 dev: true
 database:
-  url: postgres://root@db:26257/defaultdb?sslmode=disable
+  url: postgres://root@db:26257/defaultdb?sslmode=disable&pool_max_conns=50&pool_min_conns=5
   idle_conn_timeout: 8
 redis:
   redis_url: "redis://redis:6379/0"
@@ -265,7 +265,7 @@ platforms:
       merchant_till: TILL001122
       password: ridepass
       timeout_seconds: 120
-      callback_url: http://196.188.1.113:8000/v2/payment-intents/awashbank/confirm 
+      callback_url: http://196.188.1.113:8000/v2/payment-intents/awashbank/confirm
   airtime:
     sp_id: rideuser
     sp_password: sp_password
@@ -369,4 +369,4 @@ biometric_config:
   rp_origins:
     - "https://localhost:3000"
     - "https://localhost:8080"
-  challenge_timeout: 5m  
+  challenge_timeout: 5m
