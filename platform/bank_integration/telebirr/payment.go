@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"log"
 	"net/http"
-	"strings"
 
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
@@ -29,12 +29,10 @@ func (t *TeleBirr) InitiateUSSDPush(
 		config = &t.paymentConfig
 	}
 
-	// Construct the full URL
-	url := strings.TrimSuffix(config.USSD.BaseURL, "/") + "/api/payment/ussd/push"
-
 	// Build the SOAP request using the DTO's BuildUSSDPushRequest method
 	soapRequest := req.BuildUSSDPushRequest(config)
 
+	logXML(soapRequest)
 	// Marshal the SOAP request to XML
 	soapXML, err := xml.MarshalIndent(soapRequest, "", "  ")
 	if err != nil {
@@ -46,12 +44,6 @@ func (t *TeleBirr) InitiateUSSDPush(
 		return nil, fmt.Errorf("failed to marshal USSD Push SOAP request: %w", err)
 	}
 
-	// XML declaration
-	soapXML = append([]byte(xml.Header), soapXML...)
-
-	// Create a response object
-	var response telebirr.USSDPushPaymentResponse
-
 	// Prepare XML response
 	var soapResponse telebirr.USSDPushResponse
 
@@ -59,12 +51,10 @@ func (t *TeleBirr) InitiateUSSDPush(
 	httpResp, err := t.httpClient.DoRequest(
 		ctx,
 		http.MethodPost,
-		url,
-		"text/xml", // Content type for SOAP
-		func(req *http.Request) {
-			req.Header.Set("Content-Type", "text/xml; charset=utf-8")
-			req.Header.Set("SOAPAction", "") // Some SOAP services require this header
-			req.Header.Set("Accept", "text/xml")
+		config.USSD.BaseURL,
+		"text/xml",
+		func(r *http.Request) {
+			r.Header.Set("Content-Type", "text/xml")
 		},
 		soapXML,
 		&soapResponse,
@@ -73,7 +63,7 @@ func (t *TeleBirr) InitiateUSSDPush(
 		t.log.Error(ctx, "Failed to make USSD Push request",
 			zap.Error(err),
 			zap.String("originator_conversation_id", req.OriginatorConversationID),
-			zap.String("url", url),
+			zap.String("url", config.USSD.BaseURL),
 		)
 
 		return nil, fmt.Errorf("failed to initiate USSD push payment: %w", err)
@@ -97,7 +87,7 @@ func (t *TeleBirr) InitiateUSSDPush(
 	}
 
 	// Map SOAP response to the expected response format
-	response = telebirr.USSDPushPaymentResponse{
+	response := telebirr.USSDPushPaymentResponse{
 		Success:        soapResponse.Body.Response.Body.ResponseCode == "0",
 		ConversationID: soapResponse.Body.Response.Header.ConversationID,
 		ResponseCode:   soapResponse.Body.Response.Body.ResponseCode,
@@ -106,4 +96,15 @@ func (t *TeleBirr) InitiateUSSDPush(
 	}
 
 	return &response, nil
+}
+
+func logXML(soapRequest *telebirr.USSDPushRequest) {
+	data, err := xml.MarshalIndent(soapRequest, "", "  ")
+	if err != nil {
+		log.Printf("error marshaling xml: %v", err)
+		return
+	}
+
+	// Output with newline between entries
+	log.Println(string(data))
 }
