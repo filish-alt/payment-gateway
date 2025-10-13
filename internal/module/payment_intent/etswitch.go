@@ -20,7 +20,7 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	paymentMethod dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	p.logger.Info(ctx, "Confirm payment with etswitch",
 		zap.Any("Payment Data:", paymentIntent))
 
@@ -37,14 +37,6 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 		PaymentType: constant.PaymentTypeOneTime,
 	})
 	if err != nil {
-		if _, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-			ID:           paymentIntent.ID,
-			Status:       constant.StatusFailed,
-			ReasonFailed: err.Error(),
-		}); err != nil {
-			return nil, err
-		}
-
 		return nil, err
 	}
 
@@ -118,5 +110,13 @@ func (p *paymentIntent) confirmPaymentWithEtSwitch(ctx context.Context,
 			},
 		})
 
-	return res.FormURL, nil
+	// Create standardized response for ETSwitch (URL redirect type)
+	return &dto.PaymentProcessResponse{
+		PaymentID:    paymentIntent.ID,
+		Type:         constant.PaymentResponseTypeRedirect,
+		RedirectURL:  &res.FormURL,
+		Message:      "Please complete payment on ETSwitch's website",
+		ProviderData: res,
+		Success:      res.ErrorCode == 0,
+	}, nil
 }

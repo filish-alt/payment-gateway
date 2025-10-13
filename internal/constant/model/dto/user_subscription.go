@@ -379,3 +379,29 @@ func (c CreateInAppSubscription) Validate() error {
 		),
 	)
 }
+
+// SubscriptionProcessResponse provides a consistent, production-ready response structure
+// for all subscription checkout methods, ensuring clear frontend handling instructions
+type SubscriptionProcessResponse struct {
+	// SubscriptionID is the unique identifier for this subscription
+	SubscriptionID uuid.UUID `json:"subscription_id"`
+
+	// Type indicates how the frontend should handle this response
+	Type constant.SubscriptionResponseType `json:"type"`
+
+	// RedirectURL is populated when Type is "redirect" - frontend should redirect here
+	RedirectURL *string `json:"redirect_url,omitempty"`
+
+	// ConfirmationData contains subscription confirmation details when Type is "confirmation"
+	ConfirmationData interface{} `json:"confirmation_data,omitempty"`
+
+	// Message provides human-readable information for the frontend
+	Message string `json:"message"`
+
+	// ProviderData contains the raw provider response for debugging/logging
+	// This should not be used by frontend for business logic
+	ProviderData interface{} `json:"provider_data,omitempty"`
+
+	// Success indicates if the operation was successful
+	Success bool `json:"success"`
+}

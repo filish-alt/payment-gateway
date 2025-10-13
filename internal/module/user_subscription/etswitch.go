@@ -23,7 +23,7 @@ func (u *userSubscription) etSwitchCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	_ decimal.Decimal,
-) (interface{}, error) {
+) (*dto.SubscriptionProcessResponse, error) {
 	u.logger.Info(ctx, "Checkout subscription with et switch",
 		zap.Any("Subscription Data:", subscription))
 
@@ -203,7 +203,23 @@ func (u *userSubscription) etSwitchCheckout(
 			},
 		})
 
-	return map[string]string{"url": res.FormURL}, nil
+	// Create standardized response for ETSwitch subscription checkout
+	response := &dto.SubscriptionProcessResponse{
+		SubscriptionID: subscription.ID,
+		Type:           constant.SubscriptionResponseTypeRedirect,
+		RedirectURL:    &res.FormURL,
+		Message:        "Please complete your subscription setup on ETSwitch's secure page",
+		ProviderData:   res,
+		Success:        true,
+	}
+
+	u.logger.Info(ctx, "ETSwitch subscription checkout completed",
+		zap.String("subscription_id", subscription.ID.String()),
+		zap.String("provider", "etswitch"),
+		zap.String("response_type", string(response.Type)),
+		zap.Bool("success", response.Success))
+
+	return response, nil
 }
 
 func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(

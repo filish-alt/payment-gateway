@@ -523,7 +523,7 @@ func (s *userSubscription) telebirrCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	_ decimal.Decimal,
-) (interface{}, error) {
+) (*dto.SubscriptionProcessResponse, error) {
 	// get provider config
 	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        subscription.Customer.MerchantID,
@@ -591,5 +591,13 @@ func (s *userSubscription) telebirrCheckout(
 		return nil, err
 	}
 
-	return cm.Body, nil
+	// Create standardized response for Telebirr subscription (pending type - awaiting callback)
+	return &dto.SubscriptionProcessResponse{
+		SubscriptionID:   subscription.ID,
+		Type:             constant.SubscriptionResponseTypePending,
+		ConfirmationData: cm.Body,
+		Message:          "Subscription mandate setup initiated. Please check your phone.",
+		ProviderData:     cm,
+		Success:          true,
+	}, nil
 }

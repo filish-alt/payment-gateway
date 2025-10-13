@@ -527,6 +527,20 @@ func (a *authMiddleware) Authorize() gin.HandlerFunc {
 				return
 			}
 
+			if merchant.Status == constant.StatusPending {
+				err := errors.ErrForbidden.New(
+					"Merchant account is pending activation. Please complete your account verification process.")
+				a.logger.Error(c, "merchant account is pending activation",
+					zap.Any("merchant-id", merchantID),
+					zap.String("status", string(merchant.Status)),
+					zap.Error(err))
+
+				_ = ctx.Error(err)
+				ctx.Abort()
+
+				return
+			}
+
 			if merchant.Status != constant.StatusActive {
 				err := errors.ErrAcessError.New(
 					"Your merchant account has been deactivated, Please activate your merchant account.")

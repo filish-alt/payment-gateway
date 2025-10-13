@@ -2,6 +2,7 @@ package paymentintent
 
 import (
 	"context"
+	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	zemenbank "paymentgateway/internal/constant/model/dto/BankIntegration/zemen_bank"
 
@@ -15,11 +16,11 @@ func (p *paymentIntent) confirmPaymentWithZemenBank(
 	param dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	_ dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	p.logger.Info(ctx, "Confirm payment with zemen bank",
 		zap.Any("Payment Data:", paymentIntent))
 
-	return p.zemenBankPlatform.MakeTransaction(ctx, zemenbank.RequestPayment{
+	response, err := p.zemenBankPlatform.MakeTransaction(ctx, zemenbank.RequestPayment{
 		PaymentInfo: zemenbank.PaymentInfo{
 			AccountNumber: param.AccountNumber,
 			Amount:        paymentIntent.Amount.Sub(discount),
@@ -30,6 +31,19 @@ func (p *paymentIntent) confirmPaymentWithZemenBank(
 			Type: "payment",
 		},
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Create standardized response for Zemen Bank (confirmation type)
+	return &dto.PaymentProcessResponse{
+		PaymentID:        paymentIntent.ID,
+		Type:             constant.PaymentResponseTypeConfirmation,
+		ConfirmationData: response,
+		Message:          "Payment completed successfully via Zemen Bank",
+		ProviderData:     response,
+		Success:          true, // Zemen Bank returns success if no error
+	}, nil
 }
 
 func (p *paymentIntent) validateZemenBankCustomer(

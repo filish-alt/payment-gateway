@@ -6,6 +6,7 @@ import (
 	"paymentgateway/internal/handler/rest/activitylog"
 	"paymentgateway/internal/handler/rest/asset"
 	"paymentgateway/internal/handler/rest/auth"
+	"paymentgateway/internal/handler/rest/bill_share"
 	"paymentgateway/internal/handler/rest/biller"
 	"paymentgateway/internal/handler/rest/callback"
 	"paymentgateway/internal/handler/rest/config"
@@ -13,7 +14,7 @@ import (
 	"paymentgateway/internal/handler/rest/customer"
 	"paymentgateway/internal/handler/rest/discount"
 	"paymentgateway/internal/handler/rest/merchant"
-	"paymentgateway/internal/handler/rest/p2p"
+	paymentrequest "paymentgateway/internal/handler/rest/payement_request"
 	paymentprovider "paymentgateway/internal/handler/rest/paymentProvider"
 	paymentintent "paymentgateway/internal/handler/rest/payment_intent"
 	paymentmethod "paymentgateway/internal/handler/rest/payment_method"
@@ -60,7 +61,8 @@ type Handler struct {
 	callback         rest.Callback
 	activityLog      rest.ActivityLog
 	paymentLink      rest.PaymentLink
-	p2p              rest.P2P
+	billShare        rest.BillShare
+	paymentRequest   rest.PaymentRequest
 	ephemeralQR      rest.EphemeralQR
 	userEphemeralQR  rest.UserEphemeralQR
 }
@@ -96,10 +98,11 @@ func InitHandler(module Module, log logit.Logger, timeout time.Duration) Handler
 		callback: callback.NewCallback(log.Named("callback-handler"), module.Callback, timeout),
 		activityLog: activitylog.NewActivityLog(log.Named("activity-log-handler"),
 			module.ActivityLog, timeout),
-		paymentLink: paymentlink.Init(module.PaymentLink, log.Named("payment-link-handler"), timeout),
-		p2p:         p2p.Init(log.Named("bill-sharing-handler"), module.p2p, timeout),
-		ephemeralQR: paymentlink.NewEphemeralQRHandler(module.ephemeralQR, log.Named("ephemeral-qr-handler"), timeout),
-		userEphemeralQR: p2p.NewUserEphemeralQRHandler(
+		paymentLink:    paymentlink.Init(module.PaymentLink, log.Named("payment-link-handler"), timeout),
+		billShare:      bill_share.Init(log.Named("bill-sharing-handler"), module.billShare, timeout),
+		paymentRequest: paymentrequest.Init(log.Named("payment-request-handler"), module.PaymentRequest, timeout),
+		ephemeralQR:    paymentlink.NewEphemeralQRHandler(module.ephemeralQR, log.Named("ephemeral-qr-handler"), timeout),
+		userEphemeralQR: bill_share.NewUserEphemeralQRHandler(
 			module.userEphemeralQR,
 			log.Named("user-ephemeralQR-handler"),
 			timeout,

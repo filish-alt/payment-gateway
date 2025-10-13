@@ -104,9 +104,10 @@ func (ns NullBillShareParticipantStatus) Value() (driver.Value, error) {
 type BillShareStatus string
 
 const (
-	BillShareStatusACTIVE    BillShareStatus = "ACTIVE"
-	BillShareStatusCOMPLETED BillShareStatus = "COMPLETED"
-	BillShareStatusCANCELED  BillShareStatus = "CANCELED"
+	BillShareStatusACTIVE        BillShareStatus = "ACTIVE"
+	BillShareStatusCOMPLETED     BillShareStatus = "COMPLETED"
+	BillShareStatusCANCELED      BillShareStatus = "CANCELED"
+	BillShareStatusPARTIALLYPAID BillShareStatus = "PARTIALLY_PAID"
 )
 
 func (e *BillShareStatus) Scan(src interface{}) error {
@@ -402,6 +403,53 @@ func (ns NullPaymentChannel) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.PaymentChannel), nil
+}
+
+type PaymentRequestStatusEnum string
+
+const (
+	PaymentRequestStatusEnumPENDING  PaymentRequestStatusEnum = "PENDING"
+	PaymentRequestStatusEnumACCEPTED PaymentRequestStatusEnum = "ACCEPTED"
+	PaymentRequestStatusEnumDECLINED PaymentRequestStatusEnum = "DECLINED"
+	PaymentRequestStatusEnumPAID     PaymentRequestStatusEnum = "PAID"
+	PaymentRequestStatusEnumEXPIRED  PaymentRequestStatusEnum = "EXPIRED"
+	PaymentRequestStatusEnumCANCELED PaymentRequestStatusEnum = "CANCELED"
+	PaymentRequestStatusEnumFAILED   PaymentRequestStatusEnum = "FAILED"
+)
+
+func (e *PaymentRequestStatusEnum) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentRequestStatusEnum(s)
+	case string:
+		*e = PaymentRequestStatusEnum(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentRequestStatusEnum: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentRequestStatusEnum struct {
+	PaymentRequestStatusEnum PaymentRequestStatusEnum
+	Valid                    bool // Valid is true if PaymentRequestStatusEnum is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentRequestStatusEnum) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentRequestStatusEnum, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentRequestStatusEnum.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentRequestStatusEnum) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentRequestStatusEnum), nil
 }
 
 type PaymentStatus string
@@ -1167,6 +1215,7 @@ type PaymentIntent struct {
 	PaymentMethodID          uuid.NullUUID
 	TransTime                sql.NullString
 	AccTransactionID         uuid.NullUUID
+	PaymentRequestID         uuid.NullUUID
 }
 
 type PaymentLink struct {
@@ -1231,6 +1280,22 @@ type PaymentProviderConfig struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	DeletedAt       sql.NullTime
+}
+
+type PaymentRequest struct {
+	ID            uuid.UUID
+	RequesterID   string
+	PayerID       string
+	Amount        decimal.Decimal
+	CurrencyID    uuid.UUID
+	Note          string
+	DeclineReason sql.NullString
+	CancelReason  sql.NullString
+	Status        PaymentRequestStatusEnum
+	ExpiresAt     sql.NullTime
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DeletedAt     sql.NullTime
 }
 
 type Payout struct {

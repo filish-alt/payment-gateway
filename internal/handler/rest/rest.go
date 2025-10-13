@@ -205,7 +205,7 @@ type Callback interface {
 	GetCallbackHistoryList(c *gin.Context)
 }
 
-type P2P interface {
+type BillShare interface {
 	// Bill sharing functionality
 	CreateBillShare(c *gin.Context)
 	GetBillShare(c *gin.Context)
@@ -216,13 +216,6 @@ type P2P interface {
 	GetUserBillShareRequests(c *gin.Context)
 	CancelBillShare(c *gin.Context)
 	DeclineBillShareRequest(c *gin.Context)
-
-	// Money request (P2P) functionality
-	CreateMoneyRequest(c *gin.Context)
-	GetMoneyRequest(c *gin.Context)
-	ListUserMoneyRequests(c *gin.Context)
-	DeclineMoneyRequest(c *gin.Context)
-	CancelMoneyRequest(c *gin.Context)
 
 	// Direct P2P payment functionality
 	InitiateUserP2PPayment(c *gin.Context)
@@ -238,4 +231,14 @@ type UserEphemeralQR interface {
 	GenerateUserEphemeralQR(c *gin.Context)
 	ProcessUserEphemeralQRPayment(c *gin.Context)
 	ScanUserEphemeralQR(c *gin.Context)
+}
+
+type PaymentRequest interface {
+	// Core payment request operations
+	CreatePaymentRequest(c *gin.Context)
+	GetPaymentRequest(c *gin.Context)
+	AcceptPaymentRequest(c *gin.Context)
+	DeclinePaymentRequest(c *gin.Context)
+	CancelPaymentRequest(c *gin.Context)
+	ListPaymentRequests(c *gin.Context)
 }

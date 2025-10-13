@@ -201,9 +201,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 		return
 	}
 
-	response.SendSuccessResponse(c, http.StatusOK, map[string]interface{}{
-		"url": paymentConfirmation,
-	}, nil)
+	response.SendSuccessResponse(c, http.StatusOK, paymentConfirmation, nil)
 }
 
 // GetPaymentIntentDetailByID

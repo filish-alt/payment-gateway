@@ -5,6 +5,7 @@ import (
 	"paymentgateway/internal/storage"
 	"paymentgateway/internal/storage/account"
 	"paymentgateway/internal/storage/activitylog"
+	billShare "paymentgateway/internal/storage/bill_share"
 	"paymentgateway/internal/storage/callbacks"
 	"paymentgateway/internal/storage/config"
 	"paymentgateway/internal/storage/cron"
@@ -12,10 +13,10 @@ import (
 	"paymentgateway/internal/storage/customer"
 	"paymentgateway/internal/storage/discount"
 	"paymentgateway/internal/storage/merchant"
-	"paymentgateway/internal/storage/p2p"
 	paymentprovider "paymentgateway/internal/storage/paymentProvider"
 	paymentintent "paymentgateway/internal/storage/payment_intent"
 	paymentmethod "paymentgateway/internal/storage/payment_method"
+	paymentrequest "paymentgateway/internal/storage/payment_request"
 	paymentlink "paymentgateway/internal/storage/paymentlink"
 	"paymentgateway/internal/storage/payout"
 	price "paymentgateway/internal/storage/price"
@@ -51,7 +52,8 @@ type PersistenceLayer struct {
 	wallet           storage.Wallet
 	activityLog      storage.ActivityLog
 	paymentLink      storage.PaymentLink
-	p2p              storage.P2P
+	billShare        storage.BillShare
+	paymentRequest   storage.PaymentRequest
 }
 
 func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) PersistenceLayer {
@@ -81,6 +83,7 @@ func InitPersistence(db persistencedb.PersistenceDB, log logit.Logger) Persisten
 		wallet:          wallet.NewWallet(db, log.Named("wallet-persistence")),
 		activityLog:     activitylog.Init(db, log.Named("activity-log-persistence")),
 		paymentLink:     paymentlink.Init(db, log.Named("payment-link")),
-		p2p:             p2p.Init(db, log.Named("bill-sharing-persistence")),
+		billShare:       billShare.Init(db, log.Named("bill-sharing-persistence")),
+		paymentRequest:  paymentrequest.Init(db, log.Named("payment-request-persistence")),
 	}
 }

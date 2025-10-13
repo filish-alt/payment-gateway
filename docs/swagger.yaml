@@ -293,6 +293,16 @@ definitions:
     - Wallet
     - Awash
     - USSDPush
+  constant.PaymentResponseType:
+    enum:
+    - redirect
+    - confirmation
+    - pending
+    type: string
+    x-enum-varnames:
+    - PaymentResponseTypeRedirect
+    - PaymentResponseTypeConfirmation
+    - PaymentResponseTypePending
   constant.PaymentType:
     enum:
     - RECURRING
@@ -537,6 +547,13 @@ definitions:
         $ref: '#/definitions/doc.TransactionStatus'
       type:
         $ref: '#/definitions/doc.TransactionType'
+    type: object
+  dto.AcceptPaymentRequest:
+    properties:
+      return_url:
+        description: ReturnURL where user is redirected after payment completion
+        example: https://app.example.com/payment-success
+        type: string
     type: object
   dto.AccountDetail:
     properties:
@@ -789,11 +806,13 @@ definitions:
     enum:
     - ACTIVE
     - COMPLETED
+    - PARTIALLY_PAID
     - CANCELED
     type: string
     x-enum-varnames:
     - BillShareStatusActive
     - BillShareStatusCompleted
+    - BillShareStatusPartiallyPaid
     - BillShareStatusCanceled
   dto.BillShareType:
     enum:
@@ -904,6 +923,13 @@ definitions:
       status:
         type: string
       updated_at:
+        type: string
+    type: object
+  dto.CancelPaymentRequest:
+    properties:
+      reason:
+        description: Reason for cancellation (required for audit)
+        example: Request no longer needed
         type: string
     type: object
   dto.CancelUserSubscriptions:
@@ -1172,19 +1198,6 @@ definitions:
         example: http://example.com/return
         type: string
     type: object
-  dto.CreateMoneyRequest:
-    properties:
-      amount:
-        type: number
-      from_user_id:
-        description: User who will pay (recipient of the request)
-        type: string
-      note:
-        description: Optional personal note
-        type: string
-      return_url:
-        type: string
-    type: object
   dto.CreatePartnerMerchantParams:
     properties:
       address:
@@ -1300,6 +1313,32 @@ definitions:
         type: string
       paymentMethodName:
         $ref: '#/definitions/constant.PaymentProvider'
+    type: object
+  dto.CreatePaymentRequest:
+    properties:
+      amount:
+        description: Amount to be paid - must be positive and within limits
+        example: 150.5
+        type: number
+      currency_id:
+        description: CurrencyID specifies the currency for the payment request
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      expires_at:
+        description: ExpiresAt sets when the request expires (optional, defaults to
+          7 days)
+        example: "2024-10-19T15:00:00Z"
+        type: string
+      note:
+        description: Note explains the purpose of the payment request (required for
+          audit)
+        example: Dinner bill split from Restaurant ABC
+        type: string
+      payer_id:
+        description: PayerID is the SSO ID of the user who will pay (recipient of
+          the request)
+        example: user_123456
+        type: string
     type: object
   dto.CreatePriceConfigParams:
     properties:
@@ -1683,10 +1722,17 @@ definitions:
         format: date-time
         type: string
     type: object
-  dto.DeclineMoneyRequest:
+  dto.DeclineBillRequest:
     properties:
       reason:
-        description: Reason for declining
+        description: Reason for declining/canceling
+        type: string
+    type: object
+  dto.DeclinePaymentRequest:
+    properties:
+      reason:
+        description: Reason for declining (required for audit and user feedback)
+        example: Unable to pay at this time
         type: string
     type: object
   dto.DeviceInfo:
@@ -2124,12 +2170,6 @@ definitions:
           payment.
         type: string
     type: object
-  dto.InitDepositResponse:
-    properties:
-      id:
-        type: string
-      url: {}
-    type: object
   dto.InitPaymentIntent:
     properties:
       amount:
@@ -2454,43 +2494,6 @@ definitions:
         example: 123-456-789
         type: string
     type: object
-  dto.MoneyRequest:
-    properties:
-      amount:
-        type: number
-      created_at:
-        type: string
-      from_user:
-        allOf:
-        - $ref: '#/definitions/dto.UserInfo'
-        description: Person who will pay
-      from_user_id:
-        description: User who will pay the money
-        type: string
-      id:
-        type: string
-      note:
-        type: string
-      requester:
-        allOf:
-        - $ref: '#/definitions/dto.UserInfo'
-        description: User details for display purposes
-      requester_id:
-        description: User requesting the money
-        type: string
-      status:
-        $ref: '#/definitions/constant.Status'
-      updated_at:
-        type: string
-    type: object
-  dto.MoneyRequestUserType:
-    enum:
-    - Requester
-    - FromUser
-    type: string
-    x-enum-varnames:
-    - Requester
-    - FromUser
   dto.PartnerMerchant:
     properties:
       amount:
@@ -2587,6 +2590,11 @@ definitions:
         items:
           type: string
         type: array
+      payment_request_id:
+        description: |-
+          Payment Request relationship
+          Reference to payment request if this intent originated from a P2P request
+        type: string
       payment_type:
         $ref: '#/definitions/constant.PaymentType'
       provider_cut:
@@ -3054,6 +3062,33 @@ definitions:
         description: Percentage of total transactions (0-100)
         type: number
     type: object
+  dto.PaymentProcessResponse:
+    properties:
+      confirmation_data:
+        description: ConfirmationData contains payment confirmation details when Type
+          is "confirmation"
+      message:
+        description: Message provides human-readable information for the frontend
+        type: string
+      payment_id:
+        description: PaymentID is the unique identifier for this payment intent
+        type: string
+      provider_data:
+        description: |-
+          ProviderData contains the raw provider response for debugging/logging
+          This should not be used by frontend for business logic
+      redirect_url:
+        description: RedirectURL is populated when Type is "redirect" - frontend should
+          redirect here
+        type: string
+      success:
+        description: Success indicates if the operation was successful
+        type: boolean
+      type:
+        allOf:
+        - $ref: '#/definitions/constant.PaymentResponseType'
+        description: Type indicates how the frontend should handle this response
+    type: object
   dto.PaymentProviderConfig:
     properties:
       config: {}
@@ -3070,6 +3105,75 @@ definitions:
       updatedAt:
         type: string
     type: object
+  dto.PaymentRequest:
+    properties:
+      amount:
+        description: Financial details
+        example: 150.5
+        type: number
+      cancel_reason:
+        example: Request no longer needed
+        type: string
+      created_at:
+        description: Lifecycle timestamps
+        example: "2024-10-12T15:00:00Z"
+        type: string
+      currency:
+        $ref: '#/definitions/dto.Currency'
+      currency_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      decline_reason:
+        example: Unable to pay at this time
+        type: string
+      expires_at:
+        example: "2024-10-19T15:00:00Z"
+        type: string
+      id:
+        description: Core identification
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      note:
+        example: Dinner bill split from Restaurant ABC
+        type: string
+      payer:
+        $ref: '#/definitions/dto.UserInfo'
+      payer_id:
+        example: user_123456
+        type: string
+      requester:
+        allOf:
+        - $ref: '#/definitions/dto.UserInfo'
+        description: Related entities (populated based on context)
+      requester_id:
+        example: user_789012
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/dto.PaymentRequestStatus'
+        example: PENDING
+      updated_at:
+        example: "2024-10-12T15:00:00Z"
+        type: string
+    type: object
+  dto.PaymentRequestStatus:
+    enum:
+    - PENDING
+    - ACCEPTED
+    - DECLINED
+    - PAID
+    - EXPIRED
+    - CANCELED
+    - FAILED
+    type: string
+    x-enum-varnames:
+    - PaymentRequestStatusPending
+    - PaymentRequestStatusAccepted
+    - PaymentRequestStatusDeclined
+    - PaymentRequestStatusPaid
+    - PaymentRequestStatusExpired
+    - PaymentRequestStatusCanceled
+    - PaymentRequestStatusFailed
   dto.PaymentTypeSummary:
     properties:
       biller_pct:
@@ -5501,7 +5605,7 @@ paths:
         name: cancel
         required: true
         schema:
-          $ref: '#/definitions/dto.DeclineMoneyRequest'
+          $ref: '#/definitions/dto.DeclineBillRequest'
       produces:
       - application/json
       responses:
@@ -5548,7 +5652,7 @@ paths:
         name: decline
         required: true
         schema:
-          $ref: '#/definitions/dto.DeclineMoneyRequest'
+          $ref: '#/definitions/dto.DeclineBillRequest'
       produces:
       - application/json
       responses:
@@ -5631,6 +5735,31 @@ paths:
       consumes:
       - application/json
       description: Retrieve bill share requests for the authenticated user (as participant)
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -5644,7 +5773,8 @@ paths:
                   items:
                     $ref: '#/definitions/dto.BillShareRequest'
                   type: array
-                meta_data: {}
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
               type: object
         "400":
           description: bad request
@@ -6614,7 +6744,7 @@ paths:
             - $ref: '#/definitions/doc.SuccessResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.InitDepositResponse'
+                  $ref: '#/definitions/dto.PaymentProcessResponse'
                 meta_data: {}
               type: object
         "400":
@@ -12594,276 +12724,6 @@ paths:
       summary: Get Merchant Details by Code
       tags:
       - merchants
-  /money-requests:
-    get:
-      consumes:
-      - application/json
-      description: List all money requests for the authenticated user
-      parameters:
-      - in: query
-        name: end_date
-        type: string
-      - in: query
-        name: limit
-        type: integer
-      - in: query
-        name: offset
-        type: integer
-      - in: query
-        name: start_date
-        type: string
-      - enum:
-        - PENDING
-        - ACTIVE
-        - INACTIVE
-        - FAILED
-        - SUCCEEDED
-        - PROCESSING
-        - EXPIRED
-        - CANCELED
-        - CANCELLING
-        - PASSDUE
-        - ACC_TX_PENDING
-        - WEBHOOK_PENDING
-        - ARCHIVED
-        - DECLINED
-        - COMPLETED
-        in: query
-        name: status
-        type: string
-        x-enum-varnames:
-        - StatusPending
-        - StatusActive
-        - StatusInactive
-        - StatusFailed
-        - StatusSucceeded
-        - StatusProcessing
-        - StatusExpired
-        - StatusCanceled
-        - StatusCancelling
-        - StatusPassDue
-        - StatusAccountingTransactionPending
-        - StatusWebHookPending
-        - StatusArchieved
-        - StatusDeclined
-        - StatusCompleted
-      - enum:
-        - Requester
-        - FromUser
-        in: query
-        name: user_type
-        type: string
-        x-enum-varnames:
-        - Requester
-        - FromUser
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/dto.MoneyRequest'
-                  type: array
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: List User Money Requests
-      tags:
-      - money-request
-    post:
-      consumes:
-      - application/json
-      description: Create a P2P money request
-      parameters:
-      - description: money request details
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.CreateMoneyRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.MoneyRequest'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Create Money Request
-      tags:
-      - money-request
-  /money-requests/{id}:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve a money request by ID
-      parameters:
-      - description: request ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.MoneyRequest'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get Money Request
-      tags:
-      - money-request
-  /money-requests/{id}/cancel:
-    post:
-      consumes:
-      - application/json
-      description: Cancel a money request (by requester)
-      parameters:
-      - description: request ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: cancel details
-        in: body
-        name: cancel
-        required: true
-        schema:
-          $ref: '#/definitions/dto.DeclineMoneyRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.MoneyRequest'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Cancel Money Request
-      tags:
-      - money-request
-  /money-requests/{id}/decline:
-    post:
-      consumes:
-      - application/json
-      description: Decline a money request (by fromUser)
-      parameters:
-      - description: request ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: decline details
-        in: body
-        name: decline
-        required: true
-        schema:
-          $ref: '#/definitions/dto.DeclineMoneyRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/doc.SuccessResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/dto.MoneyRequest'
-                meta_data: {}
-              type: object
-        "400":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "401":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-        "500":
-          description: bad request
-          schema:
-            $ref: '#/definitions/doc.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Decline Money Request
-      tags:
-      - money-request
   /p2p/pay:
     post:
       consumes:
@@ -13091,6 +12951,293 @@ paths:
       summary: Get List of payment methods
       tags:
       - payment-methods
+  /payment-requests:
+    get:
+      consumes:
+      - application/json
+      description: List all payment requests for the authenticated user (sent and
+        received)
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PaymentRequest'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List Payment Requests
+      tags:
+      - payment-request
+    post:
+      consumes:
+      - application/json
+      description: Create a new payment request to request payment from another user
+      parameters:
+      - description: payment request details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentRequest'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create Payment Request
+      tags:
+      - payment-request
+  /payment-requests/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a payment request by ID
+      parameters:
+      - description: payment request ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentRequest'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Payment Request
+      tags:
+      - payment-request
+  /payment-requests/{id}/accept:
+    post:
+      consumes:
+      - application/json
+      description: Accept a payment request and create a payment intent
+      parameters:
+      - description: payment request ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: accept payment request details
+        in: body
+        name: accept
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AcceptPaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentIntent'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Accept Payment Request
+      tags:
+      - payment-request
+  /payment-requests/{id}/cancel:
+    post:
+      consumes:
+      - application/json
+      description: Cancel a payment request (by requester)
+      parameters:
+      - description: payment request ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: cancel details
+        in: body
+        name: cancel
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CancelPaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentRequest'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cancel Payment Request
+      tags:
+      - payment-request
+  /payment-requests/{id}/decline:
+    post:
+      consumes:
+      - application/json
+      description: Decline a payment request (by payer)
+      parameters:
+      - description: payment request ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: decline details
+        in: body
+        name: decline
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DeclinePaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PaymentRequest'
+                meta_data: {}
+              type: object
+        "400":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: bad request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Decline Payment Request
+      tags:
+      - payment-request
   /subscriptions:
     get:
       consumes:

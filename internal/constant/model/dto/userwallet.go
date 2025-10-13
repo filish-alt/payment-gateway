@@ -27,7 +27,7 @@ type Deposit struct {
 	// Status indicates the current state of the deposit transaction.
 	Status constant.Status `json:"status,omitempty"`
 	// PaymentReason indicates the reason for the deposit (e.g., WALLET_TOPUP).
-	PaymentReason constant.PaymentReason `json:"payment_reason,omitempty"`
+	PaymentReason string `json:"payment_reason,omitempty"`
 	// ReasonFailed is an optional description of why the deposit failed, if applicable.
 	ReasonFailed string `json:"reason_failed,omitempty"`
 	// Extra contains any additional metadata or custom data related to the deposit.
@@ -66,7 +66,7 @@ type UpdateTopupPaymentIntent struct {
 	Status constant.Status `json:"status"`
 	// ReasonFailed is an optional description of why the top-up payment intent failed, if applicable
 	Amount        decimal.Decimal `json:"amount,omitempty"`
-	PaymentReason constant.PaymentReason
+	PaymentReason string
 	// ProviderID is the identifier from external payment processors.
 	ProviderID string `json:"provider_id,omitempty"`
 	// Extra contains any additional metadata or custom data related to the top-up payment intent.
@@ -105,9 +105,4 @@ func (c InitDeposit) Validate() error {
 			),
 		),
 	)
-}
-
-type InitDepositResponse struct {
-	ID  uuid.UUID   `json:"id"`
-	URL interface{} `json:"url"`
 }
