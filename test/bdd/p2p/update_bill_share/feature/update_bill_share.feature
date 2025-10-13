@@ -94,5 +94,5 @@ Feature: Update Bill Share
             | status  |
             | INVALID |
         Then the request should fail with status code 400
-        And I should get field error message "status must be ACTIVE, COMPLETED, or CANCELED"
+        And I should get field error message "status must be ACTIVE, COMPLETED, PARTIALLY_PAID, or CANCELED"
 

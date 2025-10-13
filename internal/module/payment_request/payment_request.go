@@ -170,6 +170,11 @@ func (p *paymentRequestModule) AcceptPaymentRequest(
 		return nil, err
 	}
 
+	if err := param.Validate(); err != nil {
+		p.logger.Error(ctx, "invalid payment request acceptance data", zap.Error(err))
+		return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid payment request acceptance data")
+	}
+
 	requestUUID, err := uuid.Parse(requestID)
 	if err != nil {
 		p.logger.Error(ctx, "invalid request id", zap.String("request-id", requestID), zap.Error(err))

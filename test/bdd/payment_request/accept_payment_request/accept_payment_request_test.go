@@ -495,7 +495,7 @@ func (a *acceptPaymentRequestTest) iShouldGetErrorMessage(expectedMessage string
 }
 
 func (a *acceptPaymentRequestTest) iShouldGetFieldErrorMessage(expectedMessage string) error {
-	return a.apiTest.AssertStringValueOnPathInResponse("error.message", expectedMessage)
+	return a.apiTest.AssertStringValueOnPathInResponse("error.field_error.0.description", expectedMessage)
 }
 
 func (a *acceptPaymentRequestTest) iShouldGetAPaymentIntent() error {
