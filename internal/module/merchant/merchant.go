@@ -145,6 +145,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			if err != nil {
 				err = errors.ErrInternalServerError.Wrap(err, "unable to create merchant tenant")
 				m.logger.Error(ctx, "Invalid Input", zap.Error(err))
+
 				return nil, err
 			}
 
@@ -179,6 +180,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 				}); err != nil {
 					return nil, err
 				}
+
 				return userID, nil
 			},
 			OnSuccess: func(_ context.Context, _ any) error {
@@ -209,6 +211,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			}, []uuid.UUID{}); err != nil {
 				return err
 			}
+
 			return nil
 		},
 	})
@@ -305,6 +308,7 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 
 			m.AccountRegister(ctx, accounts, createdAccounts, "")
 			m.wg.Wait()
+
 			return &dto.CreateAccountsParams{
 				MerchantID:              merchant.ID,
 				AssetAccountID:          createdAccounts["asset"],
@@ -330,7 +334,9 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 				return errors.ErrUnableToCreate.Wrap(err,
 					"Incomplete account creation params")
 			}
+
 			_, err := m.account.CreateAccount(ctx, *account)
+
 			return err
 		},
 	})

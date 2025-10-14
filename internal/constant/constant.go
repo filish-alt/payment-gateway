@@ -177,13 +177,6 @@ const (
 	DurationEnumRepeating Duration = "REPEATING"
 )
 
-type PaymentPlatform string
-
-const (
-	PaymentPlatformWEB PaymentPlatform = "WEB"
-	PaymentPlatformSDK PaymentPlatform = "SDK"
-)
-
 type InvitationType string
 
 const (
@@ -286,17 +279,6 @@ const (
 	EventCallbackExpired EventType = "callback_key_expired"
 )
 
-type PaymentReason string
-
-const (
-	PaymentReasonWALLETTOPUP     PaymentReason = "WALLET_TOPUP"
-	PaymentReasonMERCHANTPAYMENT PaymentReason = "MERCHANT_PAYMENT"
-	PaymentReasonP2PTRANSFER     PaymentReason = "P2P_TRANSFER"
-	PaymentReasonSUBSCRIPTION    PaymentReason = "SUBSCRIPTION"
-	PaymentReasonREFUND          PaymentReason = "REFUND"
-	PaymentReasonBONUS           PaymentReason = "BONUS"
-)
-
 // Redis key patterns
 const (
 	UserSessionKeyPattern    = "user:%s:session:%s"      // user:ssoID:session:token
@@ -336,4 +318,28 @@ type ChallengeType string
 const (
 	ChallengeTypeEnroll ChallengeType = "enroll"
 	ChallengeTypeLogin  ChallengeType = "login"
+)
+
+// PaymentResponseType defines how the frontend should handle the payment response
+type PaymentResponseType string
+
+const (
+	// PaymentResponseTypeRedirect - Frontend should redirect user to the provided URL
+	PaymentResponseTypeRedirect PaymentResponseType = "redirect"
+	// PaymentResponseTypeConfirmation - Payment was processed immediately, show confirmation
+	PaymentResponseTypeConfirmation PaymentResponseType = "confirmation"
+	// PaymentResponseTypePending - Payment initiated, waiting for async confirmation
+	PaymentResponseTypePending PaymentResponseType = "pending"
+)
+
+// SubscriptionResponseType defines how the frontend should handle the subscription response
+type SubscriptionResponseType string
+
+const (
+	// SubscriptionResponseTypeRedirect - Frontend should redirect user to the provided URL
+	SubscriptionResponseTypeRedirect SubscriptionResponseType = "redirect"
+	// SubscriptionResponseTypeConfirmation - Subscription was processed immediately
+	SubscriptionResponseTypeConfirmation SubscriptionResponseType = "confirmation"
+	// SubscriptionResponseTypePending - Subscription initiated, waiting for async confirmation
+	SubscriptionResponseTypePending SubscriptionResponseType = "pending"
 )

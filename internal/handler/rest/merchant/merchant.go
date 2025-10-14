@@ -166,9 +166,9 @@ func (m merchant) GetMerchant(c *gin.Context) {
 //	@Tags			merchants
 //	@Accept			json
 //	@Produce		json
-//	@param			merchant_code		path		string		true	"merchant code"
+//	@param			merchant_code	path		string															true	"merchant code"
 //	@Success		200				{object}	doc.SuccessResponse{data=dto.Merchant,meta_data=interface{}}	"Merchant detail"
-//	@Failure		400,401,404,500	{object}	doc.ErrorResponse	"bad request"
+//	@Failure		400,401,404,500	{object}	doc.ErrorResponse												"bad request"
 //	@Router			/merchants/code/{merchant_code} [get]
 //	@security		BearerAuth
 func (m merchant) GetMerchantByCode(c *gin.Context) {

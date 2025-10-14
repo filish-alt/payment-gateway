@@ -13,7 +13,7 @@ import (
 )
 
 func (s *userSubscription) CheckoutSubscription(ctx context.Context,
-	id string, param dto.CheckoutSubscription) (interface{}, error) {
+	id string, param dto.CheckoutSubscription) (*dto.SubscriptionProcessResponse, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid checkout subscription data")
 		s.logger.Error(ctx, "invalid checkout subscription data",
@@ -165,7 +165,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		subscription dto.UserSubscription,
 		// flat discount value
 		discountValue decimal.Decimal,
-	) (interface{}, error){
+	) (*dto.SubscriptionProcessResponse, error){
 		constant.EnatBank: s.enatBankCheckout,
 		constant.Telebirr: s.telebirrCheckout,
 		constant.EtSwitch: s.etSwitchCheckout,
@@ -201,7 +201,12 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 		return nil, err
 	}
 
-	return py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
+	standardizedResponse, err := py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
+	if err != nil {
+		return nil, err
+	}
+
+	return standardizedResponse, nil
 }
 func (s *userSubscription) calculateDiscountesubscription(ctx context.Context,
 	discountCode string, paymentMethodID uuid.UUID,

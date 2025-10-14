@@ -51,7 +51,7 @@ func (u *userSubscriptionPersistence) CreateUserSubscription(ctx context.Context
 		db.CreateUserSubscriptionParams{
 			CustomerID:        param.Customer.ID,
 			PriceID:           param.PriceID,
-			ThirdPartyID:      param.ThirdPartyID,
+			ThirdPartyID:      sql.StringOrNull(param.ThirdPartyID),
 			CallBackUrl:       param.CallBackURL,
 			ReturnUrl:         param.ReturnURL,
 			Extra:             utils.MapJSONOrNull(extra),
@@ -110,7 +110,7 @@ func (u *userSubscriptionPersistence) CreateUserSubscription(ctx context.Context
 			SurchargeMerchant:      constant.StatusBool(createdUserSubscription.PriceSurchargeMerchant.StatusBool),
 			ServiceID:              createdUserSubscription.PriceServiceID.String,
 		},
-		ThirdPartyID:      createdUserSubscription.ThirdPartyID,
+		ThirdPartyID:      createdUserSubscription.ThirdPartyID.String,
 		Status:            constant.Status(createdUserSubscription.Status),
 		CreatedAt:         createdUserSubscription.CreatedAt,
 		UpdatedAt:         createdUserSubscription.UpdatedAt,
@@ -123,7 +123,10 @@ func (u *userSubscriptionPersistence) CreateUserSubscription(ctx context.Context
 
 func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Context,
 	req dto.GetUserSubscriptionByIDParams) (*dto.UserSubscription, error) {
-	userSubscription, err := u.persistenceQueries.GetUserSubscriptionByID(ctx, db.GetUserSubscriptionByIDParams(req))
+	userSubscription, err := u.persistenceQueries.GetUserSubscriptionByID(ctx, db.GetUserSubscriptionByIDParams{
+		ThirdPartyID: sql.StringOrNull(req.ThirdPartyID),
+		ID:           req.ID,
+	})
 	if err != nil {
 		if sqlcerr.Is(err, sqlcerr.ErrNoRows) {
 			err := errors.ErrNoRecordFound.Wrap(err, "user subscription not found")
@@ -212,7 +215,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByID(ctx context.Contex
 			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 			ServiceID:              userSubscription.PriceServiceID.String,
 		},
-		ThirdPartyID:        userSubscription.ThirdPartyID,
+		ThirdPartyID:        userSubscription.ThirdPartyID.String,
 		Status:              constant.Status(userSubscription.Status),
 		CreatedAt:           userSubscription.CreatedAt,
 		UpdatedAt:           userSubscription.UpdatedAt,
@@ -391,7 +394,7 @@ func (u *userSubscriptionPersistence) GetActiveUserSubscriptionsWithMaxRetries(
 				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 				ServiceID:              userSubscription.PriceServiceID.String,
 			},
-			ThirdPartyID:        userSubscription.ThirdPartyID,
+			ThirdPartyID:        userSubscription.ThirdPartyID.String,
 			Status:              constant.Status(userSubscription.Status),
 			CreatedAt:           userSubscription.CreatedAt,
 			UpdatedAt:           userSubscription.UpdatedAt,
@@ -498,7 +501,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsToBeCancelled(ctx cont
 				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 				ServiceID:              userSubscription.PriceServiceID.String,
 			},
-			ThirdPartyID:        userSubscription.ThirdPartyID,
+			ThirdPartyID:        userSubscription.ThirdPartyID.String,
 			Status:              constant.Status(userSubscription.Status),
 			CreatedAt:           userSubscription.CreatedAt,
 			UpdatedAt:           userSubscription.UpdatedAt,
@@ -640,7 +643,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 	return &dto.UserSubscriptionDetail{
 		ID:           sub.ID,
 		Price:        prices,
-		ThirdPartyID: sub.ThirdPartyID,
+		ThirdPartyID: sub.ThirdPartyID.String,
 		Status:       constant.Status(sub.Status),
 		CreatedAt:    sub.CreatedAt,
 		Currency:     currency,
@@ -710,7 +713,7 @@ func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 			PaymentMethod: v.PaymentMethod,
 			UserSubscriptionDetail: dto.UserSubscriptionDetail{
 				ID:                  v.ID,
-				ThirdPartyID:        v.ThirdPartyID,
+				ThirdPartyID:        v.ThirdPartyID.String,
 				Status:              constant.Status(v.Status),
 				LastPaid:            v.LastPaid.Time,
 				NextPaymentExpected: v.NextPaymentExpected.Time,
@@ -824,7 +827,7 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveSubscription(ctx contex
 			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 			ServiceID:              userSubscription.PriceServiceID.String,
 		},
-		ThirdPartyID:        userSubscription.ThirdPartyID,
+		ThirdPartyID:        userSubscription.ThirdPartyID.String,
 		Status:              constant.Status(userSubscription.Status),
 		CreatedAt:           userSubscription.CreatedAt,
 		UpdatedAt:           userSubscription.UpdatedAt,
@@ -954,7 +957,7 @@ func (u *userSubscriptionPersistence) GetCancellingUserSubscriptions(
 				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 				ServiceID:              userSubscription.PriceServiceID.String,
 			},
-			ThirdPartyID:        userSubscription.ThirdPartyID,
+			ThirdPartyID:        userSubscription.ThirdPartyID.String,
 			Status:              constant.Status(userSubscription.Status),
 			CreatedAt:           userSubscription.CreatedAt,
 			UpdatedAt:           userSubscription.UpdatedAt,
@@ -1127,7 +1130,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionByStatus(ctx context.Co
 			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 			ServiceID:              userSubscription.PriceServiceID.String,
 		},
-		ThirdPartyID:        userSubscription.ThirdPartyID,
+		ThirdPartyID:        userSubscription.ThirdPartyID.String,
 		Status:              constant.Status(userSubscription.Status),
 		CreatedAt:           userSubscription.CreatedAt,
 		UpdatedAt:           userSubscription.UpdatedAt,
@@ -1230,7 +1233,7 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionsWithStatusPending(
 				SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 				ServiceID:              userSubscription.PriceServiceID.String,
 			},
-			ThirdPartyID:        userSubscription.ThirdPartyID,
+			ThirdPartyID:        userSubscription.ThirdPartyID.String,
 			Status:              constant.Status(userSubscription.Status),
 			CreatedAt:           userSubscription.CreatedAt,
 			UpdatedAt:           userSubscription.UpdatedAt,
@@ -1341,7 +1344,7 @@ func (u *userSubscriptionPersistence) CheckIfCustomerHaveActiveSubscription(ctx 
 			SurchargeMerchant:      constant.StatusBool(userSubscription.PriceSurchargeMerchant.StatusBool),
 			ServiceID:              userSubscription.PriceServiceID.String,
 		},
-		ThirdPartyID:        userSubscription.ThirdPartyID,
+		ThirdPartyID:        userSubscription.ThirdPartyID.String,
 		Status:              constant.Status(userSubscription.Status),
 		CreatedAt:           userSubscription.CreatedAt,
 		UpdatedAt:           userSubscription.UpdatedAt,

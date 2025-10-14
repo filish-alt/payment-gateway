@@ -53,6 +53,11 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 	p.participant_user_id,
 	p.bill_share_id,
 	p.participant_id,
+	p.payment_request_id,
+	p.provider_trans_id,
+    p.payment_method_id,
+    p.trans_time,
+    p.acc_transaction_id,
     jsonb_build_object(
         'id', cu.id, 
         'full_name', cu.full_name,
@@ -172,6 +177,11 @@ func (q *PersistenceDB) GetPaymentList(ctx context.Context,
 			&i.ParticipantUserID,
 			&i.BillShareID,
 			&i.ParticipantID,
+			&i.ProviderTransID,
+			&i.PaymentMethodID,
+			&i.TransTime,
+			&i.AccTransactionID,
+			&i.PaymentRequestID,
 			&i.Customer,
 			&i.Currency,
 			&i.Merchant,
@@ -225,6 +235,11 @@ type GetPaymentListRow struct {
 	ParticipantID            uuid.NullUUID
 	Channel                  db.NullPaymentChannel
 	PaymentLinkID            uuid.NullUUID
+	PaymentRequestID         uuid.NullUUID
+	ProviderTransID          sql.NullString
+	PaymentMethodID          uuid.NullUUID
+	TransTime                sql.NullString
+	AccTransactionID         uuid.NullUUID
 }
 
 // ListPaymentIntentsWithDetails provides comprehensive payment intent listing with related entities
@@ -329,6 +344,7 @@ SELECT
     p.payment_method_id,
     p.trans_time,
     p.acc_transaction_id,
+    p.payment_request_id,
      CASE 
      WHEN cu.id IS NOT NULL 
 	 THEN jsonb_build_object(
@@ -552,6 +568,7 @@ WHERE p.deleted_at IS NULL
 			&i.PaymentMethodID,
 			&i.TransTime,
 			&i.AccTransactionID,
+			&i.PaymentRequestID,
 			&i.Customer,
 			&i.Merchant,
 			&i.PaymentMethod,
@@ -609,6 +626,7 @@ type PaymentIntentWithDetailsRow struct {
 	PaymentMethodID          uuid.NullUUID
 	TransTime                sql.NullString
 	AccTransactionID         uuid.NullUUID
+	PaymentRequestID         uuid.NullUUID
 	// Related entity JSON objects
 	Customer        pgtype.JSONB
 	Merchant        pgtype.JSONB
@@ -661,7 +679,7 @@ func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,
 		}
 	}
 
-	if err = tx.Commit(ctx); err != nil {
+	if err := tx.Commit(ctx); err != nil {
 		return db.PaymentIntent{}, errors.ErrUnableToCreate.Wrap(err, "error committing transaction")
 	}
 

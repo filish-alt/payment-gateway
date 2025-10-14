@@ -44,11 +44,14 @@ func (j *Job) getCronJobRoutine(option jobsOption) promise.Routine {
 				log.Error(ctx, "error locking cron lock",
 					zap.Error(err),
 					zap.String("cron-name", option.name))
+
 				return
 			}
+
 			if !locked {
 				log.Info(ctx, "cron job is already running",
 					zap.String("cron-name", option.name))
+
 				return
 			}
 

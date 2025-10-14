@@ -31,11 +31,6 @@ stages:
         displayName: Linting check with golangci
         container: golangci/golangci-lint:v2.2.2
         steps:
-          # - task: Cache@2
-          #   displayName: Fetch go mod cache
-          #   inputs:
-          #     key: go.mod
-          #     path: $(goPath)/pkg/mod
           - bash: |
               mkdir -p $(goPath) && \
               go env -w GOPRIVATE="dev.azure.com" && \
@@ -67,11 +62,6 @@ stages:
           db: db
           redis: redis
         steps:
-          # - task: Cache@2
-          #   displayName: Fetch go mod cache
-          #   inputs:
-          #     key: go.mod
-          #     path: $(goPath)/pkg/mod
           - task: InstallSSHKey@0
             displayName: Setup private key
             inputs:
@@ -86,7 +76,7 @@ stages:
               GOPATH: $(goPath)
             displayName: Setup private repository access
           - bash: |
-              $(goPath)/bin/gotestsum --format testname --junitfile test_report.xml -- -p 24 ./...
+              $(goPath)/bin/gotestsum --format testname --junitfile test_report.xml -- -p $(testMaxConcurrency) ./...
             displayName: Run BDD tests with go test
             env:
               CONFIG_NAME: $(configName)

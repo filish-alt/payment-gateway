@@ -406,7 +406,7 @@ func (t *TestAirtimeSubscription) mASentsSubscriptionDataSyncAndTheUserSubscript
 		db.CreateUserSubscriptionParams{
 			CustomerID:   cus.ID,
 			PriceID:      t.price[0].ID,
-			ThirdPartyID: uuid.NewString(),
+			ThirdPartyID: sql.StringOrNull(uuid.NewString()),
 			CallBackUrl:  t.merchant.CallbackURL,
 			ReturnUrl:    t.merchant.ReturnURL,
 			Extra:        utils.MapJSONOrNull(nil),

@@ -93,9 +93,9 @@ func (p *paymentIntent) InitPaymentIntent(c *gin.Context) {
 //	@Tags			payments
 //	@Accept			json
 //	@Produce		json
-//	@param			payment_intent	body		dto.InitUserPaymentIntent	true	"User Payment Intent Details"
+//	@param			payment_intent	body		dto.InitUserPaymentIntent											true	"User Payment Intent Details"
 //	@Success		201				{object}	doc.SuccessResponse{data=dto.PaymentIntent,meta_data=interface{}}	"Payment Intent Details"
-//	@Failure		400,401,500	{object}	doc.ErrorResponse	"bad request"
+//	@Failure		400,401,500		{object}	doc.ErrorResponse													"bad request"
 //	@Router			/payment-intents [post]
 //	@security		BearerAuth
 func (p *paymentIntent) InitPaymentIntentForUser(c *gin.Context) {
@@ -201,9 +201,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(c *gin.Context) {
 		return
 	}
 
-	response.SendSuccessResponse(c, http.StatusOK, map[string]interface{}{
-		"url": paymentConfirmation,
-	}, nil)
+	response.SendSuccessResponse(c, http.StatusOK, paymentConfirmation, nil)
 }
 
 // GetPaymentIntentDetailByID
@@ -527,8 +525,8 @@ func (p *paymentIntent) GetSplitDashboard(c *gin.Context) {
 //	@Tags			payments
 //	@Accept			xml
 //	@Produce		json
-//	@param			payload	body	ussdpush.USSDPushResult	true	"USSD Push SOAP callback payload"
-//	@Success		200	{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
+//	@param			payload			body		telebirr.USSDPushResult	true	"USSD Push SOAP callback payload"
+//	@Success		200				{object}	doc.SuccessResponse{data=interface{},meta_data=interface{}}
 //	@Failure		400,401,500,404	{object}	doc.ErrorResponse
 //	@Router			/ussdpush/callback [post]
 func (p *paymentIntent) USSDPushCallbackNotification(c *gin.Context) {

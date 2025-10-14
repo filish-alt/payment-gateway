@@ -2,6 +2,7 @@ package usersubscription
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"paymentgateway/internal/constant/errors"
@@ -44,7 +45,18 @@ func (s *userSubscription) CreateUserSubscription(c *gin.Context) {
 		return
 	}
 
-	data, err := s.module.CreateUserSubscription(ctx, userSubscription)
+	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
+	if !ok {
+		err := errors.ErrInternalServerError.New("unable to parse merchant")
+
+		s.logger.Error(ctx, "unable to parse merchant")
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, err := s.module.CreateUserSubscription(ctx, merchant.ID, userSubscription)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -308,4 +320,60 @@ func (s *userSubscription) GetListOfCustomerSubscriptions(c *gin.Context) {
 	}
 
 	response.SendSuccessResponse(c, http.StatusOK, result, metadata)
+}
+
+// CreateInAppSubscription
+//
+//	@Summary		Create In-App Subscription
+//	@Description	Create a new subscription initiated from the mobile app.
+//	@Tags			user-subscriptions
+//	@Accept			json
+//	@Produce		json
+//	@Param			subscription	body		dto.CreateInAppSubscription	true	"Subscription details"
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.UserSubscription,meta_data=interface{}}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse	"Bad Request / Unauthorized / Internal Server Error"
+//	@Router			/subscriptions/in-app [post]
+//	@Security		BearerAuth
+func (s *userSubscription) CreateInAppSubscription(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), s.contextTimeout)
+	defer cancel()
+
+	userSubscription := dto.CreateInAppSubscription{}
+
+	err := c.ShouldBind(&userSubscription)
+	if err != nil {
+		er := errors.ErrInvalidUserInput.Wrap(err, "invalid user input")
+		s.logger.Error(ctx, "unable to bind user subscription data", zap.Error(err))
+
+		_ = c.Error(er)
+
+		return
+	}
+
+	// Get user info from context
+	userInfo, ok := utils.GetUserFromContext(ctx)
+	if !ok {
+		er := errors.ErrAuthError.New("user not authenticated")
+		s.logger.Error(ctx, "user not authenticated for user-initiated payment", zap.Error(er))
+		_ = c.Error(er)
+
+		return
+	}
+
+	data, err := s.module.CreateUserSubscription(ctx, userSubscription.MerchantID, dto.CreateUserSubscription{
+		ReturnURL: userSubscription.ReturnURL,
+		PriceID:   userSubscription.PriceID,
+		Extra:     userSubscription.Extra,
+		Customer: dto.Customer{
+			FullName:    fmt.Sprintf("%s %s", userInfo.FirstName, userInfo.LastName),
+			PhoneNumber: userInfo.Phone,
+			Email:       userInfo.Email,
+		},
+	})
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+
+	response.SendSuccessResponse(c, http.StatusCreated, data, nil)
 }

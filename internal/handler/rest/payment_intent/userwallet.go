@@ -19,7 +19,7 @@ import (
 //	@Accept			json
 //	@Produce		json
 //	@Param			depositRequest	body		dto.InitDeposit	true	"Deposit request payload"
-//	@Success		201				{object}	doc.SuccessResponse{data=dto.InitDepositResponse,meta_data=interface{}}
+//	@Success		201				{object}	doc.SuccessResponse{data=dto.PaymentProcessResponse,meta_data=interface{}}
 //	@Failure		400				{object}	doc.ErrorResponse	"Invalid request format or missing fields"
 //	@Failure		401				{object}	doc.ErrorResponse	"Unauthorized - user is not authenticated"
 //	@Failure		500				{object}	doc.ErrorResponse	"Internal server error"

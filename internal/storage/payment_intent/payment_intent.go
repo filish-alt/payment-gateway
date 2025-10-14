@@ -76,6 +76,7 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		ParticipantUserID: sql.StringOrNull(param.ParticipantUserID),
 		BillShareID:       sql.UUIDOrNull(param.BillShareID),
 		ParticipantID:     sql.UUIDOrNull(param.ParticipantID),
+		PaymentRequestID:  sql.UUIDOrNull(param.PaymentRequestID),
 	}, param.SplitPaymentRules)
 	if err != nil {
 		err = errors.ErrUnableToCreate.Wrap(err, "unable to create payment intent")
@@ -128,6 +129,7 @@ func (p *paymentIntentPersistence) CreatePaymentIntent(ctx context.Context,
 		ParticipantUserID:        paymentIntent.ParticipantUserID.String,
 		BillShareID:              paymentIntent.BillShareID.UUID,
 		ParticipantID:            paymentIntent.ParticipantID.UUID,
+		PaymentRequestID:         paymentIntent.PaymentRequestID.UUID,
 	}, nil
 }
 
@@ -297,6 +299,7 @@ func (p *paymentIntentPersistence) GetPaymentIntentDetail(ctx context.Context,
 		PaymentMethodID:  paymentIntent.PaymentMethodID.UUID,
 		TransTime:        paymentIntent.TransTime.String,
 		AccTransactionID: paymentIntent.AccTransactionID.UUID,
+		PaymentRequestID: paymentIntent.PaymentRequestID.UUID,
 	}, nil
 }
 
@@ -360,7 +363,7 @@ func (p *paymentIntentPersistence) GetPaymentList(
 		}
 
 		wallet := dto.Wallet{}
-		if payment.Extra.Bytes != nil {
+		if payment.Wallet.Bytes != nil {
 			if err := json.Unmarshal(payment.Wallet.Bytes, &wallet); err != nil {
 				err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal wallet fields")
 				p.logger.Error(ctx,
@@ -405,6 +408,11 @@ func (p *paymentIntentPersistence) GetPaymentList(
 			ParticipantUserID:        payment.ParticipantUserID.String,
 			BillShareID:              payment.BillShareID.UUID,
 			ParticipantID:            payment.ParticipantID.UUID,
+			PaymentRequestID:         payment.PaymentRequestID.UUID,
+			ProviderTransID:          payment.ProviderTransID.String,
+			PaymentMethodID:          payment.PaymentMethodID.UUID,
+			TransTime:                payment.TransTime.String,
+			AccTransactionID:         payment.AccTransactionID.UUID,
 		})
 	}
 
@@ -635,93 +643,6 @@ func (p *paymentIntentPersistence) GetSplitDashboard(
 	}, nil
 }
 
-// ListUserMoneyRequests gets P2P transfers for a user with filtering
-func (p *paymentIntentPersistence) ListUserMoneyRequests(
-	ctx context.Context,
-	userID string,
-	query dto.ListMoneyRequestsQuery,
-) ([]dto.MoneyRequest, error) {
-	limit := 50
-	if query.Limit > 0 {
-		limit = query.Limit
-	}
-
-	params := db.ListUserMoneyRequestsParams{
-		UserID:    sql.StringOrNull(userID),
-		Limit:     limit,
-		Offset:    query.Offset,
-		UserType:  sql.StringOrNull(string(query.UserType)),
-		Status:    utils.PaymentStatusOrNull(string(query.Status)),
-		StartDate: sql.TimeOrNull(query.StartDate),
-		EndDate:   sql.TimeOrNull(query.EndDate),
-	}
-
-	rows, err := p.persistenceQueries.ListUserMoneyRequests(ctx, params)
-	if err != nil {
-		err = errors.ErrUnableToGet.Wrap(err, "unable to get user P2P transfers")
-		p.logger.Error(ctx, "unable to get user P2P transfers", zap.Error(err))
-
-		return nil, err
-	}
-
-	result := make([]dto.MoneyRequest, 0, len(rows))
-
-	for _, row := range rows {
-		p, err := p.convertPaymentIntentToMoneyRequest(ctx, row)
-		if err != nil {
-			return nil, err
-		}
-
-		result = append(result, *p)
-	}
-
-	return result, nil
-}
-
-func (p *paymentIntentPersistence) convertPaymentIntentToMoneyRequest(
-	ctx context.Context,
-	pi db.PaymentIntent,
-) (*dto.MoneyRequest, error) {
-	senderUser, err := p.persistenceQueries.GetUserByID(ctx, pi.ParticipantUserID.String)
-	if err != nil {
-		return nil, err
-	}
-
-	recipientUser, err := p.persistenceQueries.GetUserByID(ctx, pi.PayerUserID.String)
-	if err != nil {
-		return nil, err
-	}
-
-	return &dto.MoneyRequest{
-		ID:          pi.ID,
-		RequesterID: pi.ParticipantUserID.String,
-		FromUserID:  pi.PayerUserID.String,
-		Amount:      pi.Amount,
-		Note:        pi.Description.String,
-		Status:      constant.Status(pi.Status),
-		CreatedAt:   pi.CreatedAt,
-		UpdatedAt:   pi.UpdatedAt,
-		Requester: &dto.UserInfo{
-			ID:             senderUser.SsoID,
-			FirstName:      senderUser.FirstName.String,
-			MiddleName:     senderUser.MiddleName.String,
-			LastName:       senderUser.LastName.String,
-			Phone:          senderUser.Phone.String,
-			Email:          senderUser.Email.String,
-			ProfilePicture: senderUser.ProfilePicture.String,
-		},
-		FromUser: &dto.UserInfo{
-			ID:             recipientUser.SsoID,
-			FirstName:      recipientUser.FirstName.String,
-			LastName:       recipientUser.LastName.String,
-			MiddleName:     recipientUser.MiddleName.String,
-			Phone:          recipientUser.Phone.String,
-			Email:          recipientUser.Email.String,
-			ProfilePicture: recipientUser.ProfilePicture.String,
-		},
-	}, nil
-}
-
 func (p *paymentIntentPersistence) CheckTransactionExists(ctx context.Context,
 	providerTransID string, paymentMethodID uuid.UUID) (bool, error) {
 	exists, err := p.persistenceQueries.CheckTransactionExists(ctx, db.CheckTransactionExistsParams{
@@ -900,9 +821,11 @@ func (p *paymentIntentPersistence) convertPaymentIntentWithDetailsRow(
 				if merchant != nil {
 					return *merchant
 				}
+
 				return dto.Merchant{}
 			}(),
-			Customer: customer,
+			Customer:         customer,
+			PaymentRequestID: row.PaymentRequestID.UUID,
 		},
 		PaymentMethod:   paymentMethod,
 		Subscription:    subscription,

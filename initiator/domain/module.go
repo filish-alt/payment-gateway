@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/module/activitylog"
 	"paymentgateway/internal/module/asset"
 	"paymentgateway/internal/module/auth"
+	"paymentgateway/internal/module/bill_share"
 	"paymentgateway/internal/module/biller"
 	"paymentgateway/internal/module/callback"
 	"paymentgateway/internal/module/config"
@@ -16,9 +17,9 @@ import (
 	"paymentgateway/internal/module/customer"
 	"paymentgateway/internal/module/discount"
 	"paymentgateway/internal/module/merchant"
-	"paymentgateway/internal/module/p2p"
 	paymentprovider "paymentgateway/internal/module/paymentProvider"
 	paymentintent "paymentgateway/internal/module/payment_intent"
+	paymentrequest "paymentgateway/internal/module/payment_request"
 	"paymentgateway/internal/module/paymentlink"
 	"paymentgateway/internal/module/wallet"
 
@@ -67,7 +68,8 @@ type Module struct {
 	Wallet           module.Wallet
 	ActivityLog      module.ActivityLog
 	PaymentLink      module.PaymentLink
-	p2p              module.P2P
+	billShare        module.BillShare
+	PaymentRequest   module.PaymentRequest
 	ephemeralQR      module.EphemeralQR
 	userEphemeralQR  module.UserEphemeralQR
 }
@@ -216,10 +218,11 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			persistence.config,
 			persistence.accounts,
 			persistence.wallet,
-			persistence.p2p,
+			persistence.billShare,
 			viper.GetString("ride_plus.pg_call_back_url"),
 			viper.GetString("ride_plus.portal_checkout_url"),
 			platform.Awash,
+			persistence.paymentRequest,
 		),
 		asset: asset.Init(log.Named("asset-module"), platform.Asset, state.UploadParams),
 		transfer: transfer.Init(
@@ -283,12 +286,21 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
 			redisClient,
 		),
-		p2p: p2p.Init(
+		billShare: bill_share.Init(
 			log.Named("bill-sharing-module"),
 			platform.SSO,
 			persistence.PaymentIntent,
 			persistence.wallet,
-			persistence.p2p,
+			persistence.billShare,
+			persistence.config,
+			persistence.Users,
+			persistence.currency,
+		),
+		PaymentRequest: paymentrequest.Init(
+			log.Named("payment-request-module"),
+			platform.SSO,
+			persistence.PaymentIntent,
+			persistence.paymentRequest,
 			persistence.config,
 			persistence.Users,
 			persistence.currency,
@@ -306,14 +318,12 @@ func InitModule(persistence PersistenceLayer, manager nexus.NexusManager,
 			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
 			redisClient,
 		),
-		userEphemeralQR: p2p.NewUserEphemeralQRService(
+		userEphemeralQR: bill_share.NewUserEphemeralQRService(
 			log.Named("user-ephemeralQR-module"),
 			persistence.PaymentMethod,
 			persistence.PaymentIntent,
 			persistence.config,
 			persistence.currency,
-			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.ephemeral_link_page"),
-			viper.GetString("platforms.checkout_base_url")+viper.GetString("platforms.one_time_checkout_page"),
 			redisClient,
 		),
 	}
