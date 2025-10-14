@@ -25,7 +25,6 @@ func (a *authMiddleware) AddPaymentVerificationID() gin.HandlerFunc {
 		}
 
 		_, err = a.subscription.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
-			ThirdPartyID: "",
 			ID:           ID,
 		})
 		if err != nil {

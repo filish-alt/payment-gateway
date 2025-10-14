@@ -22,7 +22,7 @@ func (p *paymentIntent) confirmPaymentWithTeleBirr(
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	paymentMethod dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	p.logger.Info(ctx, "Confirm payment with tele birr",
 		zap.Any("Payment Data:", paymentIntent))
 
@@ -57,7 +57,7 @@ func (p *paymentIntent) confirmPaymentWithTeleBirr(
 		return nil, err
 	}
 
-	res, err := p.telebirrPlatform.C2BWebPayment(ctx, telebirr.C2BCreateOrderRequest{
+	paymentURL, err := p.telebirrPlatform.C2BWebPayment(ctx, telebirr.C2BCreateOrderRequest{
 		NonceStr: uuid.NewString(),
 		BizContent: telebirr.BizContent{
 			MerchOrderID: hash,
@@ -72,7 +72,15 @@ func (p *paymentIntent) confirmPaymentWithTeleBirr(
 		return nil, err
 	}
 
-	return res, nil
+	// Create standardized response for Telebirr (URL redirect type)
+	return &dto.PaymentProcessResponse{
+		PaymentID:    paymentIntent.ID,
+		Type:         constant.PaymentResponseTypeRedirect,
+		RedirectURL:  &paymentURL,
+		Message:      "Please complete payment on Telebirr's website",
+		ProviderData: paymentURL,
+		Success:      true,
+	}, nil
 }
 
 func (p *paymentIntent) TeleBirrWebNotification(ctx context.Context, payload telebirr.C2BNotification) error {

@@ -102,12 +102,14 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 			updateParam := &dto.UpdateAccountsParams{
 				ID: account.ID,
 			}
+
 			in, err := p.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
 				ParentID: account.BankIn, AccountHolder: merchant.ID.String(),
 				Name: fmt.Sprintf("%v_%v_cash_in", merchant.Name, paymentMethod.Name), Balance: decimal.Zero})
 			if err != nil {
 				return nil, err
 			}
+
 			out, err := p.acc.CreateAccount(ctx, accounting_client.CreateAccountRequest{
 				ParentID: account.BankOut, AccountHolder: merchant.ID.String(),
 				Name: fmt.Sprintf("%v_%v_cash_out", merchant.Name, paymentMethod.Name), Balance: decimal.Zero})
@@ -136,12 +138,14 @@ func (p *PaymentProvider) CreatePaymentProvider(ctx context.Context, merchantID,
 			case constant.CBEMobile:
 				updateParam.CbeAccountCbeMobileCashIn = in.Data.ID
 			}
+
 			return updateParam, nil
 		},
 		OnSuccess: func(ctx context.Context, account *dto.UpdateAccountsParams) error {
 			if _, err := p.account.UpdateAccount(ctx, *account); err != nil {
 				return err
 			}
+
 			return nil
 		},
 	})

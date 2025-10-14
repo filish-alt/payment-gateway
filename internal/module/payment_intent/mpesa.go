@@ -20,7 +20,7 @@ func (p *paymentIntent) confirmPaymentWithMpesa(
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	_ dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
 
@@ -29,7 +29,7 @@ func (p *paymentIntent) confirmPaymentWithMpesa(
 		return nil, err
 	}
 
-	return p.mpesaPlatform.InitiateOC(ctx, dto.MpesaOcInitiate{
+	response, err := p.mpesaPlatform.InitiateOC(ctx, dto.MpesaOcInitiate{
 		Amount:           paymentIntent.Amount.Sub(discount),
 		PartyA:           paymentIntent.Customer.PhoneNumber,
 		PhoneNumber:      paymentIntent.Customer.PhoneNumber,
@@ -37,6 +37,19 @@ func (p *paymentIntent) confirmPaymentWithMpesa(
 		TransactionDesc:  utils.SanitizePaymentDescription(paymentIntent.Description),
 	},
 		paymentIntent.ID.String())
+	if err != nil {
+		return nil, err
+	}
+
+	// Create standardized response for MPesa (pending type - awaiting callback)
+	return &dto.PaymentProcessResponse{
+		PaymentID:        paymentIntent.ID,
+		Type:             constant.PaymentResponseTypePending,
+		ConfirmationData: response,
+		Message:          "Payment initiated. Please complete payment on your mobile device.",
+		ProviderData:     response,
+		Success:          response.ResponseCode == "0",
+	}, nil
 }
 
 func (p *paymentIntent) Validate(ctx context.Context, param dto.ValidationTransaction) error {

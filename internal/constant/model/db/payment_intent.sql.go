@@ -115,10 +115,7 @@ INSERT INTO
     "participant_user_id",
     "bill_share_id",
     "participant_id",
-    "provider_trans_id",
-    "payment_method_id",
-    "trans_time",
-    "acc_transaction_id"
+    "payment_request_id"
   )
 VALUES (
     $1,
@@ -147,12 +144,9 @@ VALUES (
     $24,
     $25,
     $26,
-    $27,
-    $28,
-    $29,
-    $30
+    $27
   )
-RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, payment_method_id, trans_time, acc_transaction_id
+RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, payment_method_id, trans_time, acc_transaction_id, payment_request_id
 `
 
 type CreatePaymentIntentParams struct {
@@ -182,10 +176,7 @@ type CreatePaymentIntentParams struct {
 	ParticipantUserID        sql.NullString
 	BillShareID              uuid.NullUUID
 	ParticipantID            uuid.NullUUID
-	ProviderTransID          sql.NullString
-	PaymentMethodID          uuid.NullUUID
-	TransTime                sql.NullString
-	AccTransactionID         uuid.NullUUID
+	PaymentRequestID         uuid.NullUUID
 }
 
 func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentIntentParams) (PaymentIntent, error) {
@@ -216,10 +207,7 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		arg.ParticipantUserID,
 		arg.BillShareID,
 		arg.ParticipantID,
-		arg.ProviderTransID,
-		arg.PaymentMethodID,
-		arg.TransTime,
-		arg.AccTransactionID,
+		arg.PaymentRequestID,
 	)
 	var i PaymentIntent
 	err := row.Scan(
@@ -259,13 +247,14 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 		&i.PaymentMethodID,
 		&i.TransTime,
 		&i.AccTransactionID,
+		&i.PaymentRequestID,
 	)
 	return i, err
 }
 
 const getPaymentIntentDetail = `-- name: GetPaymentIntentDetail :one
 SELECT
-  p.id, p.third_party_payment_id, p.payment_type, p.amount, p.reason_failed, p.currency_id, p.callback_url, p.return_url, p.branch_id, p.description, p.extra, p.status, p.split_bill, p.bill_ref_no, p.created_at, p.updated_at, p.deleted_at, p.expire_at, p.user_subscription_method_id, p.customer_id, p.merchant_id, p.discount_id, p.config_version, p.provider_cut, p.payment_method_list, p.wallet_id, p.channel, p.payment_link_id, p.payer_user_id, p.participant_user_id, p.bill_share_id, p.participant_id, p.provider_trans_id, p.payment_method_id, p.trans_time, p.acc_transaction_id,
+  p.id, p.third_party_payment_id, p.payment_type, p.amount, p.reason_failed, p.currency_id, p.callback_url, p.return_url, p.branch_id, p.description, p.extra, p.status, p.split_bill, p.bill_ref_no, p.created_at, p.updated_at, p.deleted_at, p.expire_at, p.user_subscription_method_id, p.customer_id, p.merchant_id, p.discount_id, p.config_version, p.provider_cut, p.payment_method_list, p.wallet_id, p.channel, p.payment_link_id, p.payer_user_id, p.participant_user_id, p.bill_share_id, p.participant_id, p.provider_trans_id, p.payment_method_id, p.trans_time, p.acc_transaction_id, p.payment_request_id,
   json_build_object(
     'id', cu.id,
     'full_name', cu.full_name,
@@ -389,6 +378,7 @@ type GetPaymentIntentDetailRow struct {
 	PaymentMethodID          uuid.NullUUID
 	TransTime                sql.NullString
 	AccTransactionID         uuid.NullUUID
+	PaymentRequestID         uuid.NullUUID
 	Customer                 pgtype.JSON
 	Currency                 pgtype.JSON
 	Merchant                 pgtype.JSON
@@ -436,6 +426,7 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 		&i.PaymentMethodID,
 		&i.TransTime,
 		&i.AccTransactionID,
+		&i.PaymentRequestID,
 		&i.Customer,
 		&i.Currency,
 		&i.Merchant,
@@ -446,7 +437,7 @@ func (q *Queries) GetPaymentIntentDetail(ctx context.Context, arg GetPaymentInte
 }
 
 const getPaymentIntentsByUserSubscriptionID = `-- name: GetPaymentIntentsByUserSubscriptionID :many
-SELECT pi.id, third_party_payment_id, payment_type, amount, pi.reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, pi.status, split_bill, bill_ref_no, pi.created_at, pi.updated_at, pi.deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, pi.payment_method_id, trans_time, acc_transaction_id, uspm.id, user_subscription_id, uspm.payment_method_id, uspm.status, uspm.created_at, uspm.updated_at, uspm.deleted_at, uspm.reason_failed, total_cycles_paid, failed_attempts, last_failed_at, next_retry_at
+SELECT pi.id, third_party_payment_id, payment_type, amount, pi.reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, pi.status, split_bill, bill_ref_no, pi.created_at, pi.updated_at, pi.deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, pi.payment_method_id, trans_time, acc_transaction_id, payment_request_id, uspm.id, user_subscription_id, uspm.payment_method_id, uspm.status, uspm.created_at, uspm.updated_at, uspm.deleted_at, uspm.reason_failed, total_cycles_paid, failed_attempts, last_failed_at, next_retry_at
 FROM payment_intents pi
 JOIN user_subscription_payment_methods uspm ON pi.user_subscription_method_id = uspm.id
 WHERE uspm.user_subscription_id = $1
@@ -491,6 +482,7 @@ type GetPaymentIntentsByUserSubscriptionIDRow struct {
 	PaymentMethodID          uuid.NullUUID
 	TransTime                sql.NullString
 	AccTransactionID         uuid.NullUUID
+	PaymentRequestID         uuid.NullUUID
 	ID_2                     uuid.UUID
 	UserSubscriptionID       uuid.UUID
 	PaymentMethodID_2        uuid.UUID
@@ -551,6 +543,7 @@ func (q *Queries) GetPaymentIntentsByUserSubscriptionID(ctx context.Context, use
 			&i.PaymentMethodID,
 			&i.TransTime,
 			&i.AccTransactionID,
+			&i.PaymentRequestID,
 			&i.ID_2,
 			&i.UserSubscriptionID,
 			&i.PaymentMethodID_2,
@@ -639,100 +632,6 @@ func (q *Queries) GetTransactionSummaryWithPeriod(ctx context.Context, arg GetTr
 	return items, nil
 }
 
-const listUserMoneyRequests = `-- name: ListUserMoneyRequests :many
-SELECT 
-  p.id, p.third_party_payment_id, p.payment_type, p.amount, p.reason_failed, p.currency_id, p.callback_url, p.return_url, p.branch_id, p.description, p.extra, p.status, p.split_bill, p.bill_ref_no, p.created_at, p.updated_at, p.deleted_at, p.expire_at, p.user_subscription_method_id, p.customer_id, p.merchant_id, p.discount_id, p.config_version, p.provider_cut, p.payment_method_list, p.wallet_id, p.channel, p.payment_link_id, p.payer_user_id, p.participant_user_id, p.bill_share_id, p.participant_id, p.provider_trans_id, p.payment_method_id, p.trans_time, p.acc_transaction_id
-FROM payment_intents p
-WHERE p.payment_type = 'P2P' 
-  AND p.deleted_at IS NULL
-  AND (
-    ($1::text = 'FromUser' AND p.payer_user_id = $2)
-    OR ($1::text = 'Requester' AND p.participant_user_id = $2)
-    OR ($1::text IS NULL AND (p.payer_user_id = $2 OR p.participant_user_id = $2))
-  )
-  AND ($3::payment_status IS NULL OR p.status = $3::payment_status)
-  AND ($4::timestamptz IS NULL OR p.created_at >= $4::timestamptz)
-  AND ($5::timestamptz IS NULL OR p.created_at <= $5::timestamptz)
-ORDER BY p.created_at DESC
-LIMIT COALESCE($7, 50)
-OFFSET COALESCE($6, 0)
-`
-
-type ListUserMoneyRequestsParams struct {
-	UserType  sql.NullString
-	UserID    sql.NullString
-	Status    NullPaymentStatus
-	StartDate sql.NullTime
-	EndDate   sql.NullTime
-	Offset    interface{}
-	Limit     interface{}
-}
-
-func (q *Queries) ListUserMoneyRequests(ctx context.Context, arg ListUserMoneyRequestsParams) ([]PaymentIntent, error) {
-	rows, err := q.db.Query(ctx, listUserMoneyRequests,
-		arg.UserType,
-		arg.UserID,
-		arg.Status,
-		arg.StartDate,
-		arg.EndDate,
-		arg.Offset,
-		arg.Limit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []PaymentIntent
-	for rows.Next() {
-		var i PaymentIntent
-		if err := rows.Scan(
-			&i.ID,
-			&i.ThirdPartyPaymentID,
-			&i.PaymentType,
-			&i.Amount,
-			&i.ReasonFailed,
-			&i.CurrencyID,
-			&i.CallbackUrl,
-			&i.ReturnUrl,
-			&i.BranchID,
-			&i.Description,
-			&i.Extra,
-			&i.Status,
-			&i.SplitBill,
-			&i.BillRefNo,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.DeletedAt,
-			&i.ExpireAt,
-			&i.UserSubscriptionMethodID,
-			&i.CustomerID,
-			&i.MerchantID,
-			&i.DiscountID,
-			&i.ConfigVersion,
-			&i.ProviderCut,
-			&i.PaymentMethodList,
-			&i.WalletID,
-			&i.Channel,
-			&i.PaymentLinkID,
-			&i.PayerUserID,
-			&i.ParticipantUserID,
-			&i.BillShareID,
-			&i.ParticipantID,
-			&i.ProviderTransID,
-			&i.PaymentMethodID,
-			&i.TransTime,
-			&i.AccTransactionID,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const updatePaymentIntent = `-- name: UpdatePaymentIntent :one
 UPDATE
   "payment_intents"
@@ -752,7 +651,7 @@ SET
   "updated_at" = now()
 WHERE
   id = $1
-  and deleted_at is null RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, payment_method_id, trans_time, acc_transaction_id
+  and deleted_at is null RETURNING id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, payment_method_id, trans_time, acc_transaction_id, payment_request_id
 `
 
 type UpdatePaymentIntentParams struct {
@@ -825,6 +724,7 @@ func (q *Queries) UpdatePaymentIntent(ctx context.Context, arg UpdatePaymentInte
 		&i.PaymentMethodID,
 		&i.TransTime,
 		&i.AccTransactionID,
+		&i.PaymentRequestID,
 	)
 	return i, err
 }

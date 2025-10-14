@@ -89,6 +89,24 @@ func (c CreateBillShare) Validate(payer UserDetail) error {
 			validation.In(BillShareTypeEqual, BillShareTypeCustom).Error("share type must be EQUAL or CUSTOM")),
 		validation.Field(&c.Participants, validation.Required.Error("participants are required"),
 			validation.Length(1, 20).Error("must have between 1 and 20 participants"),
+			// Validate unique participant user IDs
+			validation.By(func(value interface{}) error {
+				participants, ok := value.([]CreateBillShareParticipant)
+				if !ok {
+					return fmt.Errorf("invalid participants data")
+				}
+
+				userIDs := make(map[string]bool)
+				for _, p := range participants {
+					if userIDs[p.UserID] {
+						return fmt.Errorf("duplicate participant user ID: %s", p.UserID)
+					}
+
+					userIDs[p.UserID] = true
+				}
+
+				return nil
+			}),
 			validation.Each(validation.By(func(value interface{}) error {
 				participant, ok := value.(CreateBillShareParticipant)
 				if !ok {
@@ -177,8 +195,8 @@ func (u UpdateBillShare) Validate() error {
 	return validation.ValidateStruct(&u,
 		validation.Field(&u.Status, validation.When(u.Status != "",
 			validation.In(
-				BillShareStatusActive, BillShareStatusCompleted, BillShareStatusCanceled).
-				Error("status must be ACTIVE, COMPLETED, or CANCELED"))),
+				BillShareStatusActive, BillShareStatusCompleted, BillShareStatusPartiallyPaid, BillShareStatusCanceled).
+				Error("status must be ACTIVE, COMPLETED, PARTIALLY_PAID, or CANCELED"))),
 	)
 }
 
@@ -194,67 +212,15 @@ const (
 type BillShareStatus string
 
 const (
-	BillShareStatusActive    BillShareStatus = "ACTIVE"
-	BillShareStatusCompleted BillShareStatus = "COMPLETED"
-	BillShareStatusCanceled  BillShareStatus = "CANCELED"
+	BillShareStatusActive        BillShareStatus = "ACTIVE"
+	BillShareStatusCompleted     BillShareStatus = "COMPLETED"
+	BillShareStatusPartiallyPaid BillShareStatus = "PARTIALLY_PAID"
+	BillShareStatusCanceled      BillShareStatus = "CANCELED"
 )
 
-// CreateMoneyRequest represents a request to create a money request
-type CreateMoneyRequest struct {
-	FromUserID string          `json:"from_user_id,omitempty"` // User who will pay (recipient of the request)
-	Amount     decimal.Decimal `json:"amount,omitempty"`
-	Note       string          `json:"note,omitempty"` // Optional personal note
-	ReturnURL  string          `json:"return_url,omitempty"`
-}
-
-func (c CreateMoneyRequest) Validate() error {
-	return validation.ValidateStruct(&c,
-		validation.Field(&c.FromUserID, validation.Required.Error("from user id is required")),
-		validation.Field(&c.Amount, validation.Required.Error("amount is required"),
-			validation.By(ValidateDecimalMin(decimal.NewFromFloat(0.01),
-				"amount must be greater than 0"))),
-		validation.Field(&c.ReturnURL,
-			validation.Required.Error("return url is required"),
-			is.URL.Error("invalid return url provided"),
-		),
-	)
-}
-
-// MoneyRequest represents a money request between users
-type MoneyRequest struct {
-	ID          uuid.UUID       `json:"id"`
-	RequesterID string          `json:"requester_id"` // User requesting the money
-	FromUserID  string          `json:"from_user_id"` // User who will pay the money
-	Amount      decimal.Decimal `json:"amount"`
-	Note        string          `json:"note,omitempty"`
-	Status      constant.Status `json:"status"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
-	// User details for display purposes
-	Requester *UserInfo `json:"requester,omitempty"` // Person requesting money
-	FromUser  *UserInfo `json:"from_user,omitempty"` // Person who will pay
-}
-
-type MoneyRequestUserType string
-
-const (
-	Requester MoneyRequestUserType = "Requester"
-	FromUser  MoneyRequestUserType = "FromUser"
-)
-
-// ListMoneyRequestsQuery represents query parameters for listing money requests
-type ListMoneyRequestsQuery struct {
-	Status    constant.Status      `form:"status,omitempty" json:"status,omitempty"`
-	UserType  MoneyRequestUserType `form:"user_type,omitempty" json:"user_type,omitempty"`
-	Limit     int                  `form:"limit,omitempty" json:"limit,omitempty"`
-	Offset    int                  `form:"offset,omitempty" json:"offset,omitempty"`
-	StartDate time.Time            `form:"start_date,omitempty" json:"start_date,omitempty"`
-	EndDate   time.Time            `form:"end_date,omitempty" json:"end_date,omitempty"`
-}
-
-// DeclineMoneyRequest represents declining a money request
-type DeclineMoneyRequest struct {
-	Reason string `json:"reason,omitempty"` // Reason for declining
+// DeclineBillRequest represents declining a bill request (used for both bill sharing and cancellation)
+type DeclineBillRequest struct {
+	Reason string `json:"reason,omitempty"` // Reason for declining/canceling
 }
 
 // InitUserP2PPayment represents a direct payment from one user to another

@@ -62,6 +62,9 @@ type PaymentIntent struct {
 	PaymentMethodID  uuid.UUID `json:"payment_method_id,omitempty"`  // Actual payment method used (vs. allowed methods)
 	TransTime        string    `json:"trans_time,omitempty"`         // Transaction timestamp
 	AccTransactionID uuid.UUID `json:"acc_transaction_id,omitempty"` // Accounting transaction reference
+	// Payment Request relationship
+	// Reference to payment request if this intent originated from a P2P request
+	PaymentRequestID uuid.UUID `json:"payment_request_id,omitempty"`
 }
 
 type CreateSplitPaymentRule struct {
@@ -134,6 +137,9 @@ type CreatePaymentIntent struct {
 	PaymentMethodID  uuid.UUID `json:"payment_method_id,omitempty"`  // Actual payment method used
 	TransTime        string    `json:"trans_time,omitempty"`         // Transaction timestamp
 	AccTransactionID uuid.UUID `json:"acc_transaction_id,omitempty"` // Accounting transaction reference
+	// Payment Request relationship
+	// Reference to payment request if this intent originated from a P2P request
+	PaymentRequestID uuid.UUID `json:"payment_request_id,omitempty"`
 }
 
 type InitPaymentIntent struct {
@@ -635,4 +641,24 @@ func (s *SplitDashboardQuery) Validate() error {
 			}),
 		),
 	)
+}
+
+// PaymentProcessResponse provides a consistent, production-ready response structure
+// for all payment confirmation methods, ensuring clear frontend handling instructions
+type PaymentProcessResponse struct {
+	// PaymentID is the unique identifier for this payment intent
+	PaymentID uuid.UUID `json:"payment_id"`
+	// Type indicates how the frontend should handle this response
+	Type constant.PaymentResponseType `json:"type"`
+	// RedirectURL is populated when Type is "redirect" - frontend should redirect here
+	RedirectURL *string `json:"redirect_url,omitempty"`
+	// ConfirmationData contains payment confirmation details when Type is "confirmation"
+	ConfirmationData interface{} `json:"confirmation_data,omitempty"`
+	// Message provides human-readable information for the frontend
+	Message string `json:"message"`
+	// ProviderData contains the raw provider response for debugging/logging
+	// This should not be used by frontend for business logic
+	ProviderData interface{} `json:"provider_data,omitempty"`
+	// Success indicates if the operation was successful
+	Success bool `json:"success"`
 }

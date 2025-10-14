@@ -23,7 +23,7 @@ func (u *userSubscription) etSwitchCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	_ decimal.Decimal,
-) (interface{}, error) {
+) (*dto.SubscriptionProcessResponse, error) {
 	u.logger.Info(ctx, "Checkout subscription with et switch",
 		zap.Any("Subscription Data:", subscription))
 
@@ -165,9 +165,12 @@ func (u *userSubscription) etSwitchCheckout(
 				if err != nil {
 					return nil, err
 				}
+
 				if res.OrderStatus == 1 || res.OrderStatus == 0 {
 					err := errors.ErrEtSwitchClient.New("order is not done")
+
 					u.logger.Error(ctx, "order is not done")
+
 					return nil, err
 				} else if res.ErrorCode != "0" {
 					sc.PaymentSucceeded = constant.StatusBoolNO
@@ -188,17 +191,35 @@ func (u *userSubscription) etSwitchCheckout(
 				}
 
 				_, err := u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
+
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
 				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, paymentProviderConfig, Ok)
+
 				return err
 			},
 		})
 
-	return map[string]string{"url": res.FormURL}, nil
+	// Create standardized response for ETSwitch subscription checkout
+	response := &dto.SubscriptionProcessResponse{
+		SubscriptionID: subscription.ID,
+		Type:           constant.SubscriptionResponseTypeRedirect,
+		RedirectURL:    &res.FormURL,
+		Message:        "Please complete your subscription setup on ETSwitch's secure page",
+		ProviderData:   res,
+		Success:        true,
+	}
+
+	u.logger.Info(ctx, "ETSwitch subscription checkout completed",
+		zap.String("subscription_id", subscription.ID.String()),
+		zap.String("provider", "etswitch"),
+		zap.String("response_type", string(response.Type)),
+		zap.Bool("success", response.Success))
+
+	return response, nil
 }
 
 func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
@@ -251,12 +272,14 @@ func (u *userSubscription) InitiateRecurringPaymentsWithETSwitch(
 
 				sc.UniqueRefNo = tr.MdOrder
 				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
+
 				return err
 			},
 			OnFailure: func(ctx context.Context, err error) error {
 				sc.ReasonFailed = err.Error()
 				sc.PaymentSucceeded = constant.StatusBoolNO
 				_, err = u.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, config, custom)
+
 				return err
 			},
 		})

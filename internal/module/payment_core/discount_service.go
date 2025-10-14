@@ -11,7 +11,6 @@ import (
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
-	"go.uber.org/zap"
 )
 
 // DiscountSvc is the concrete DiscountService implementation that reuses existing storage logic.
@@ -39,12 +38,10 @@ func (s *DiscountSvc) Calculate(
 	})
 	if err != nil {
 		return decimal.Zero, err
-	} 
+	}
 
 	if !ok {
 		err := errors.ErrInvalidUserInput.New("The discount is not currently active")
-		s.logger.Error(ctx, "The discount is not currently active",
-			zap.Error(err), zap.String("discount_code", discountCode))
 
 		return decimal.Zero, err
 	}

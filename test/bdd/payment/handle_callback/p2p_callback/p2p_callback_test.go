@@ -32,6 +32,7 @@ type p2pCallbackTest struct {
 	apiTest         src.ApiTest
 	pgxSeeder       seed.DB
 	users           map[string]dto.UserDetail
+	paymentRequest  *dto.PaymentRequest
 	paymentIntent   *dto.PaymentIntent
 	currency        dto.Currency
 	paymentMethod   dto.PaymentMethod
@@ -210,6 +211,7 @@ func (pc *p2pCallbackTest) usersHaveBeenRegisteredInTheSystem(usersTable *godog.
 				if status, ok := userData["status"].(string); ok {
 					return constant.Status(status)
 				}
+
 				return constant.StatusActive
 			}(),
 		}
@@ -304,7 +306,7 @@ func (pc *p2pCallbackTest) usersHaveBeenRegisteredInTheSystem(usersTable *godog.
 	return nil
 }
 
-func (pc *p2pCallbackTest) thereIsAMoneyRequestPaymentIntent(paymentTable *godog.Table) error {
+func (pc *p2pCallbackTest) thereIsAPaymentRequestPaymentIntent(paymentTable *godog.Table) error {
 	body, err := pc.apiTest.ReadRow(paymentTable, nil, true)
 	if err != nil {
 		return err
@@ -337,48 +339,72 @@ func (pc *p2pCallbackTest) thereIsAMoneyRequestPaymentIntent(paymentTable *godog
 		return fmt.Errorf("invalid participant_user_id type")
 	}
 
-	pc.paymentIntent = &dto.PaymentIntent{
-		ID:          uuid.New(),
-		PaymentType: constant.PaymentTypeP2P,
-		Status:      constant.StatusProcessing,
-		Amount:      amount,
-		CurrencyID:  pc.currency.ID,
-		Description: func() string {
-			if desc, ok := paymentData["note"].(string); ok {
-				return desc
-			}
-			return ""
-		}(),
-		PayerUserID:       payerUserID,
-		ParticipantUserID: participantUserID,
-		BillRefNO:         uuid.NewString(),
-		ConfigVersion:     pc.config.Version,
-		CreatedAt:         time.Now(),
-		UpdatedAt:         time.Now(),
+	note := "Payment request"
+	if desc, ok := paymentData["note"].(string); ok {
+		note = desc
 	}
 
-	// Seed payment intent
+	// Step 1: Create a payment request
+	pc.paymentRequest = &dto.PaymentRequest{
+		ID:          uuid.New(),
+		RequesterID: participantUserID,
+		PayerID:     payerUserID,
+		Amount:      amount,
+		CurrencyID:  pc.currency.ID,
+		Note:        note,
+		Status:      dto.PaymentRequestStatusPending,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+
+	// Seed payment request
 	err = pc.pgxSeeder.Feed(test.PgxSeederTable{
-		TableName:      "payment_intents",
+		TableName:      "payment_requests",
 		PrimaryKeyName: "id",
 		Data: map[string]any{
-			"id":                  pc.paymentIntent.ID,
-			"payment_type":        pc.paymentIntent.PaymentType,
-			"status":              pc.paymentIntent.Status,
-			"amount":              pc.paymentIntent.Amount,
-			"currency_id":         pc.paymentIntent.CurrencyID,
-			"description":         pc.paymentIntent.Description,
-			"payer_user_id":       pc.paymentIntent.PayerUserID,
-			"participant_user_id": pc.paymentIntent.ParticipantUserID,
-			"bill_ref_no":         pc.paymentIntent.BillRefNO,
-			"config_version":      pc.paymentIntent.ConfigVersion,
-			"split_bill":          constant.StatusBoolNO,
+			"id":           pc.paymentRequest.ID,
+			"requester_id": pc.paymentRequest.RequesterID,
+			"payer_id":     pc.paymentRequest.PayerID,
+			"amount":       pc.paymentRequest.Amount,
+			"currency_id":  pc.paymentRequest.CurrencyID,
+			"note":         pc.paymentRequest.Note,
+			"status":       string(pc.paymentRequest.Status),
+			"created_at":   pc.paymentRequest.CreatedAt,
+			"updated_at":   pc.paymentRequest.UpdatedAt,
 		},
 	})
 	if err != nil {
-		pc.Logger.Error(context.Background(),
-			"error unable to seed payment intent", zap.Error(err))
+		return err
+	}
 
+	payerUser := pc.users[payerUserID]
+
+	var ctx = context.WithValue(
+		context.Background(),
+		constant.ContextKey("x-user"),
+		&payerUser,
+	)
+
+	// Accept the payment request (this will create the payment intent)
+	paymentIntent, err := pc.Module.PaymentRequest.AcceptPaymentRequest(
+		ctx,
+		pc.paymentRequest.ID.String(), dto.AcceptPaymentRequest{
+			ReturnURL: "http://localhost:3000/callback",
+		})
+	if err != nil {
+		pc.Logger.Error(context.Background(),
+			"error accepting payment request", zap.Error(err))
+
+		return err
+	}
+
+	pc.paymentIntent = paymentIntent
+
+	if _, err := pc.PersistDB.UpdatePaymentIntent(ctx, db.UpdatePaymentIntentParams{
+		ID:     paymentIntent.ID,
+		Status: db.NullPaymentStatus{PaymentStatus: db.PaymentStatusPROCESSING, Valid: true},
+		Extra:  utils.MapJSONOrNull(nil),
+	}); err != nil {
 		return err
 	}
 
@@ -411,12 +437,14 @@ func (pc *p2pCallbackTest) thereIsABillShareRequest(billTable *godog.Table) erro
 			if desc, ok := billData["note"].(string); ok {
 				return desc
 			}
+
 			return ""
 		}(),
 		ShareType: func() dto.BillShareType {
 			if shareType, ok := billData["share_type"].(string); ok {
 				return dto.BillShareType(shareType)
 			}
+
 			return dto.BillShareType("EQUAL")
 		}(),
 		Status:    dto.BillShareStatusActive,
@@ -582,7 +610,7 @@ func (pc *p2pCallbackTest) thereIsABillSharePaymentIntent(paymentTable *godog.Ta
 	return nil
 }
 
-func (pc *p2pCallbackTest) thePaymentProviderSendsSuccessfulP2PCallbackForMoneyRequest() error {
+func (pc *p2pCallbackTest) thePaymentProviderSendsSuccessfulP2PCallbackForPaymentRequest() error {
 	// Create successful callback confirmation
 	confirmation := dto.WebPaymentConfirmation{
 		PaymentID:              pc.paymentIntent.ID,
@@ -599,7 +627,7 @@ func (pc *p2pCallbackTest) thePaymentProviderSendsSuccessfulP2PCallbackForMoneyR
 	return err
 }
 
-func (pc *p2pCallbackTest) thePaymentProviderSendsFailedP2PCallbackForMoneyRequest() error {
+func (pc *p2pCallbackTest) thePaymentProviderSendsFailedP2PCallbackForPaymentRequest() error {
 	// Create failed callback confirmation
 	confirmation := dto.WebPaymentConfirmation{
 		PaymentID:              pc.paymentIntent.ID,
@@ -618,11 +646,11 @@ func (pc *p2pCallbackTest) thePaymentProviderSendsFailedP2PCallbackForMoneyReque
 }
 
 func (pc *p2pCallbackTest) thePaymentProviderSendsSuccessfulP2PCallbackForBillShare() error {
-	return pc.thePaymentProviderSendsSuccessfulP2PCallbackForMoneyRequest()
+	return pc.thePaymentProviderSendsSuccessfulP2PCallbackForPaymentRequest()
 }
 
 func (pc *p2pCallbackTest) thePaymentProviderSendsSuccessfulP2PCallbackForFinalPayment() error {
-	return pc.thePaymentProviderSendsSuccessfulP2PCallbackForMoneyRequest()
+	return pc.thePaymentProviderSendsSuccessfulP2PCallbackForPaymentRequest()
 }
 
 func (pc *p2pCallbackTest) theP2PCallbackShouldBeProcessedSuccessfully() error {
@@ -673,7 +701,7 @@ func (pc *p2pCallbackTest) thePaymentIntentStatusShouldBe(expectedStatus string)
 }
 
 func (pc *p2pCallbackTest) theParticipantWalletShouldBeCreditedWithTheAmount() error {
-	// For money requests, the participant (requester) should receive the money
+	// For payment requests, the participant (requester) should receive the money
 	transaction, err := pc.PersistDB.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         pc.paymentIntent.ID,
 		MerchantID: uuid.NullUUID{Valid: false},
@@ -700,7 +728,7 @@ func (pc *p2pCallbackTest) thePayerWalletShouldBeCreditedWithTheAmount() error {
 }
 
 func (pc *p2pCallbackTest) noWalletShouldBeCredited() error {
-	// For money requests, the participant (requester) should receive the money
+	// For payment requests, the participant (requester) should receive the money
 	transaction, err := pc.PersistDB.GetPaymentIntentDetail(context.Background(), db.GetPaymentIntentDetailParams{
 		ID:         pc.paymentIntent.ID,
 		MerchantID: uuid.NullUUID{Valid: false},
@@ -774,8 +802,8 @@ func (pc *p2pCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.Step(`^users have been registered in the system:$`,
 		pc.usersHaveBeenRegisteredInTheSystem)
-	ctx.Step(`^there is a money request payment intent:$`,
-		pc.thereIsAMoneyRequestPaymentIntent)
+	ctx.Step(`^there is a payment request payment intent:$`,
+		pc.thereIsAPaymentRequestPaymentIntent)
 	ctx.Step(`^there is a bill share request:$`,
 		pc.thereIsABillShareRequest)
 	ctx.Step(`^a participant has been added to the bill share:$`,
@@ -788,10 +816,10 @@ func (pc *p2pCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		pc.participantsHaveBeenAddedToTheBillShare)
 	ctx.Step(`^there is a final bill share payment intent:$`,
 		pc.thereIsAFinalBillSharePaymentIntent)
-	ctx.Step(`^the payment provider sends successful P2P callback for money request$`,
-		pc.thePaymentProviderSendsSuccessfulP2PCallbackForMoneyRequest)
-	ctx.Step(`^the payment provider sends failed P2P callback for money request$`,
-		pc.thePaymentProviderSendsFailedP2PCallbackForMoneyRequest)
+	ctx.Step(`^the payment provider sends successful P2P callback for payment request$`,
+		pc.thePaymentProviderSendsSuccessfulP2PCallbackForPaymentRequest)
+	ctx.Step(`^the payment provider sends failed P2P callback for payment request$`,
+		pc.thePaymentProviderSendsFailedP2PCallbackForPaymentRequest)
 	ctx.Step(`^the payment provider sends successful P2P callback for bill share$`,
 		pc.thePaymentProviderSendsSuccessfulP2PCallbackForBillShare)
 	ctx.Step(`^the payment provider sends successful P2P callback for final payment$`,
@@ -815,7 +843,7 @@ func (pc *p2pCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := pc.PersistDB.TruncateTable(context.Background(), pc.Logger,
-			[]string{"payment_intents", "bill_share_participants",
+			[]string{"payment_intents", "payment_requests", "bill_share_participants",
 				"bill_shares", "currencies", "payment_methods", "users", "configs"})
 		if err != nil {
 			pc.Logger.Error(ctx, "error while truncating tables")
@@ -823,6 +851,7 @@ func (pc *p2pCallbackTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		}
 
 		// Reset state
+		pc.paymentRequest = nil
 		pc.paymentIntent = nil
 		pc.billShare = nil
 		pc.billParticipant = nil

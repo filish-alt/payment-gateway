@@ -16,7 +16,7 @@ func (p *paymentIntent) confirmPaymentWithAmharaBank(
 	param dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	paymentMethod dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	p.logger.Info(ctx, "Confirm payment with mpesa",
 		zap.Any("Payment Data:", paymentIntent))
 
@@ -59,7 +59,20 @@ func (p *paymentIntent) confirmPaymentWithAmharaBank(
 		sc.MerchantProviderAccount = account.AmharaBankAccountIn
 	}
 
-	return p.ProcessProviderCallback(ctx, sc)
+	confirmation, err := p.ProcessProviderCallback(ctx, sc)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create standardized response for Amhara Bank (confirmation type)
+	return &dto.PaymentProcessResponse{
+		PaymentID:        paymentIntent.ID,
+		Type:             constant.PaymentResponseTypeConfirmation,
+		ConfirmationData: confirmation,
+		Message:          "Payment completed successfully via Amhara Bank",
+		ProviderData:     paymentResult,
+		Success:          sc.PaymentSucceeded == constant.StatusBoolYes,
+	}, nil
 }
 
 func (p *paymentIntent) validateAmharaBankCustomer(ctx context.Context,

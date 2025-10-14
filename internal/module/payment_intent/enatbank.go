@@ -21,7 +21,7 @@ func (p *paymentIntent) confirmPaymentWithEnatBank(
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	paymentMethod dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	// get provider config
 	providerConfig, ok, err := p.paymentProvider.CheckPaymentProvider(ctx,
 		dto.CheckMerchantProviderConfig{
@@ -68,7 +68,20 @@ func (p *paymentIntent) confirmPaymentWithEnatBank(
 		Status:          string(paymentIntent.Status),
 	}
 
-	return p.enatBankPlatform.WebPay(ctx, param, config)
+	response, err := p.enatBankPlatform.WebPay(ctx, param, config)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create standardized response for EnatBank (URL redirect type)
+	return &dto.PaymentProcessResponse{
+		PaymentID:    paymentIntent.ID,
+		Type:         constant.PaymentResponseTypeRedirect,
+		RedirectURL:  &response.URL,
+		Message:      "Please complete payment on EnatBank's website",
+		ProviderData: response,
+		Success:      response.ErrorCode == 0,
+	}, nil
 }
 
 func (p *paymentIntent) EnatbankCallBackNotification(ctx context.Context,

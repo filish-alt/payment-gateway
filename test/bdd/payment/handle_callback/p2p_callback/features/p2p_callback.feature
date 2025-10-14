@@ -9,22 +9,22 @@ Feature: Handle P2P Payment Callbacks
       | 550e8400-e29b-41d4-a716-446655440000 | Alice      | Smith     | 251900123456 | alice.smith@test.com | 1000-550e8400-e29b-41d4-a716-446655440000 | ACTIVE |
       | 660e8400-e29b-41d4-a716-446655440001 | Bob        | Jones     | 251900123457 | bob.jones@test.com   | 1000-660e8400-e29b-41d4-a716-446655440001 | ACTIVE |
 
-  @money_request
-  Scenario: Successfully process money request callback
-    Given there is a money request payment intent:
-      | amount | currency | payment_type | status     | payer_user_id                        | participant_user_id                  | payment_method | note          |
-      | 50     | ETB      | P2P          | PROCESSING | 660e8400-e29b-41d4-a716-446655440001 | 550e8400-e29b-41d4-a716-446655440000 | TELEBIRR       | Money request |
-    When the payment provider sends successful P2P callback for money request
+  @payment_request
+  Scenario: Successfully process payment request callback
+    Given there is a payment request payment intent:
+      | amount | currency | payment_type | status     | payer_user_id                        | participant_user_id                  | payment_method | note            |
+      | 50     | ETB      | P2P          | PROCESSING | 660e8400-e29b-41d4-a716-446655440001 | 550e8400-e29b-41d4-a716-446655440000 | TELEBIRR       | Payment request |
+    When the payment provider sends successful P2P callback for payment request
     Then the P2P callback should be processed successfully
     And the payment intent status should be "SUCCEEDED"
     And the participant wallet should be credited with the amount
 
-  @money_request_failed
-  Scenario: Process failed money request callback
-    Given there is a money request payment intent:
-      | amount | currency | payment_type | status     | payer_user_id                        | participant_user_id                  | payment_method | note          |
-      | 50     | ETB      | P2P          | PROCESSING | 660e8400-e29b-41d4-a716-446655440001 | 550e8400-e29b-41d4-a716-446655440000 | TELEBIRR       | Money request |
-    When the payment provider sends failed P2P callback for money request
+  @payment_request_failed
+  Scenario: Process failed payment request callback
+    Given there is a payment request payment intent:
+      | amount | currency | payment_type | status     | payer_user_id                        | participant_user_id                  | payment_method | note            |
+      | 50     | ETB      | P2P          | PROCESSING | 660e8400-e29b-41d4-a716-446655440001 | 550e8400-e29b-41d4-a716-446655440000 | TELEBIRR       | Payment request |
+    When the payment provider sends failed P2P callback for payment request
     Then the P2P callback should be processed for failure
     And the payment intent status should be "FAILED"
     And no wallet should be credited

@@ -14,18 +14,24 @@ import (
 )
 
 func (p *paymentIntent) handleFailedPayment(ctx context.Context,
-	sc dto.WebPaymentConfirmation) (*dto.PaymentIntent, error) {
+	paymentID uuid.UUID, reasonFailed string) (*dto.PaymentIntent, error) {
 	payment, err := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
-		ID:           sc.PaymentID,
+		ID:           paymentID,
 		Status:       constant.StatusFailed,
-		ReasonFailed: sc.ReasonFailed,
+		ReasonFailed: reasonFailed,
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	p.sendWebsocketMessage(ctx, payment.ID, constant.StatusFailed)
-	// Todo: send failed callback
+
+	if err := p.handleFailurePostProcessing(ctx, payment); err != nil {
+		p.logger.Error(ctx, "failure post-processing failed",
+			zap.String("payment_id", payment.ID.String()),
+			zap.Error(err))
+	}
+
 	return payment, nil
 }
 

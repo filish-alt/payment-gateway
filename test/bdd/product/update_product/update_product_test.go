@@ -141,7 +141,13 @@ func (c *updateProduct) aProductHasBeenRegisteredInTheSystem(product *godog.Tabl
 	return c.pgxSeeder.Feed(test.PgxSeederTable{
 		TableName:      "products",
 		PrimaryKeyName: "id",
-		Data:           c.product,
+		Data: map[string]any{
+			"id":          c.product.ID,
+			"name":        c.product.Name,
+			"status":      c.product.Status,
+			"description": c.product.Description,
+			"merchant_id": c.product.MerchantID,
+		},
 	})
 }
 

@@ -17,7 +17,7 @@ func (p *paymentIntent) ConfirmPaymentWithWallet(ctx context.Context,
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	paymentMethod dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	user, exists := utils.GetUserFromContext(ctx)
 	if !exists {
 		err := errors.ErrAuthError.New("user not authenticated")
@@ -53,7 +53,20 @@ func (p *paymentIntent) ConfirmPaymentWithWallet(ctx context.Context,
 		UniqueRefNo:            hash,
 	}
 
-	return p.ProcessProviderCallback(ctx, sc)
+	confirmation, err := p.ProcessProviderCallback(ctx, sc)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create standardized response for Wallet (confirmation type)
+	return &dto.PaymentProcessResponse{
+		PaymentID:        payment.ID,
+		Type:             constant.PaymentResponseTypeConfirmation,
+		ConfirmationData: confirmation,
+		Message:          "Payment completed successfully using wallet",
+		ProviderData:     sc,
+		Success:          true,
+	}, nil
 }
 
 // userHavesufficientBalance checks if user has sufficient balance for the payment

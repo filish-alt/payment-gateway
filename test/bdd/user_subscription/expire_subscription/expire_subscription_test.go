@@ -149,8 +149,7 @@ func (e *expireUserSubscriptionTest) aCustomerHaveSubscriptionsOnProcess() error
 
 func (e *expireUserSubscriptionTest) subscriptionStatusShouldBe(status string) error {
 	us, err := e.PersistDB.GetUserSubscriptionByID(context.Background(), db.GetUserSubscriptionByIDParams{
-		ThirdPartyID: "",
-		ID:           e.userSubscription.ID,
+		ID: e.userSubscription.ID,
 	})
 	if err != nil {
 		return err

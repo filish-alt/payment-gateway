@@ -56,17 +56,17 @@ type paymentIntent struct {
 		DriverPhone string
 		Amount      float64
 	}
-	discount               storage.Discount
-	topayURL               string
-	etSwitch               platform.EtSwitch
-	manager                nexus.NexusManager
-	pubsub                 platform.PubSub
-	paymentProvider        storage.PaymentProvider
-	account                storage.Accounts
-	config                 storage.Config
-	wallet                 storage.Wallet
-	billSharingPersistence storage.P2P
-
+	discount                  storage.Discount
+	topayURL                  string
+	etSwitch                  platform.EtSwitch
+	manager                   nexus.NexusManager
+	pubsub                    platform.PubSub
+	paymentProvider           storage.PaymentProvider
+	account                   storage.Accounts
+	config                    storage.Config
+	wallet                    storage.Wallet
+	billSharingPersistence    storage.BillShare
+	paymentRequestPersistence storage.PaymentRequest
 	// ride food
 	pgCallBackURL     string
 	portalCheckoutURL string
@@ -101,10 +101,12 @@ func Init(logger logit.Logger,
 	config storage.Config,
 	account storage.Accounts,
 	wallet storage.Wallet,
-	billSharingPersistence storage.P2P,
+	billSharingPersistence storage.BillShare,
 	pgCallBackURL string,
 	portalCheckoutURL string,
 	awashPlatform platform.Awash,
+	paymentRequestPersistence storage.PaymentRequest,
+
 ) module.PaymentIntent {
 	return &paymentIntent{
 		logger:                   logger,
@@ -118,28 +120,29 @@ func Init(logger logit.Logger,
 		sso:                      sso,
 		userPersistence:          userPersistence,
 
-		acc:                    acc,
-		telebirrPlatform:       telebirrPlatform,
-		accountingParams:       accountingParams,
-		ahmaraBankPlatform:     ahmaraBankPlatform,
-		zemenBankPlatform:      zemenBankPlatform,
-		merchantPersistence:    merchantPersistence,
-		callBack:               callBack,
-		httpClient:             httpClient,
-		mpesaParams:            mpesaParams,
-		topayURL:               topayURL,
-		discount:               discount,
-		etSwitch:               etSwitch,
-		manager:                manager,
-		pubsub:                 pubsub,
-		paymentProvider:        paymenProvider,
-		config:                 config,
-		account:                account,
-		wallet:                 wallet,
-		pgCallBackURL:          pgCallBackURL,
-		portalCheckoutURL:      portalCheckoutURL,
-		billSharingPersistence: billSharingPersistence,
-		awashPlatform:          awashPlatform,
+		acc:                       acc,
+		telebirrPlatform:          telebirrPlatform,
+		accountingParams:          accountingParams,
+		ahmaraBankPlatform:        ahmaraBankPlatform,
+		zemenBankPlatform:         zemenBankPlatform,
+		merchantPersistence:       merchantPersistence,
+		callBack:                  callBack,
+		httpClient:                httpClient,
+		mpesaParams:               mpesaParams,
+		topayURL:                  topayURL,
+		discount:                  discount,
+		etSwitch:                  etSwitch,
+		manager:                   manager,
+		pubsub:                    pubsub,
+		paymentProvider:           paymenProvider,
+		config:                    config,
+		account:                   account,
+		wallet:                    wallet,
+		pgCallBackURL:             pgCallBackURL,
+		portalCheckoutURL:         portalCheckoutURL,
+		billSharingPersistence:    billSharingPersistence,
+		awashPlatform:             awashPlatform,
+		paymentRequestPersistence: paymentRequestPersistence,
 	}
 }
 
@@ -254,6 +257,7 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 			if len(param.SplitPaymentRules) > 0 {
 				return constant.StatusBoolYes
 			}
+
 			return constant.StatusBoolNO
 		}(),
 		CurrencyID:        param.CurrencyID,
@@ -313,7 +317,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 	ctx context.Context,
 	paymentID string,
 	param dto.ConfirmPaymentIntent,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	pmID, err := uuid.Parse(param.PaymentMethod)
 	if err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid payment method id")
@@ -382,7 +386,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 		arg dto.ConfirmPaymentIntent,
 		discountValue decimal.Decimal,
 		method dto.PaymentMethod,
-	) (interface{}, error){
+	) (*dto.PaymentProcessResponse, error){
 		constant.EnatBank:   p.confirmPaymentWithEnatBank,
 		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
 		constant.Zemen:      p.confirmPaymentWithZemenBank,
@@ -404,6 +408,10 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 
 	fn, ok := confirmRegistry[method.Name]
 	if !ok {
+		if _, err := p.handleFailedPayment(ctx, intent.ID, "unsupported payment method provided"); err != nil {
+			return nil, err
+		}
+
 		p.logger.Error(ctx, "unsupported payment method provided",
 			zap.Any("Payment Method:", method))
 
@@ -420,14 +428,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 
 	res, err := fn(ctx, *intent, param, dv, *method)
 	if err != nil {
-		if _, err := p.paymentPersistence.UpdatePaymentIntent(
-			ctx,
-			dto.CreatePaymentIntent{
-				ID:           intent.ID,
-				Status:       constant.StatusFailed,
-				ReasonFailed: err.Error(),
-			},
-		); err != nil {
+		if _, err := p.handleFailedPayment(ctx, intent.ID, err.Error()); err != nil {
 			return nil, err
 		}
 
@@ -440,7 +441,7 @@ func (p *paymentIntent) ConfirmPaymentIntent(
 func (p *paymentIntent) InitWalletTopUpIntent(
 	ctx context.Context,
 	param dto.InitDeposit,
-) (*dto.InitDepositResponse, error) {
+) (*dto.PaymentProcessResponse, error) {
 	if err := param.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid input")
 		p.logger.Error(ctx, "invalid Input", zap.Error(err))
@@ -496,12 +497,16 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
+	if param.PaymentReason == "" {
+		param.PaymentReason = ""
+	}
+
 	// Create the payment intent with TOPUP type
 	pay, err := p.paymentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		PaymentType:   constant.PaymentTypeTopUp,
 		Status:        constant.StatusProcessing,
 		Amount:        param.Amount,
-		Description:   string(constant.PaymentReasonWALLETTOPUP),
+		Description:   param.PaymentReason,
 		CurrencyID:    param.CurrencyID,
 		ConfigVersion: config.Version,
 		BillRefNO:     ref,
@@ -525,7 +530,7 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 		arg dto.ConfirmPaymentIntent,
 		discountValue decimal.Decimal,
 		method dto.PaymentMethod,
-	) (interface{}, error){
+	) (*dto.PaymentProcessResponse, error){
 		constant.EnatBank:   p.confirmPaymentWithEnatBank,
 		constant.Telebirr:   p.confirmPaymentWithTeleBirr,
 		constant.Zemen:      p.confirmPaymentWithZemenBank,
@@ -556,7 +561,7 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 	// Call payment provider with empty confirmation params (for topup initiation)
 	emptyConfirm := dto.ConfirmPaymentIntent{}
 
-	providerResp, err := providerFn(ctx, *pay, emptyConfirm, decimal.Zero, *paymentMethod)
+	standardizedResponse, err := providerFn(ctx, *pay, emptyConfirm, decimal.Zero, *paymentMethod)
 	if err != nil {
 		// Update payment intent status to failed
 		if _, updateErr := p.paymentPersistence.UpdatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -570,10 +575,7 @@ func (p *paymentIntent) InitWalletTopUpIntent(
 		return nil, err
 	}
 
-	return &dto.InitDepositResponse{
-		ID:  pay.ID,
-		URL: providerResp,
-	}, nil
+	return standardizedResponse, nil
 }
 
 func (p *paymentIntent) ValidateCustomer(ctx context.Context,
@@ -683,6 +685,12 @@ func (p *paymentIntent) GetPaymentList(
 			Name:          "currency_id",
 			Type:          pagewave.String,
 			DBName:        "p.currency_id",
+			DisableSearch: true,
+		},
+		{
+			Name:          "payment_request_id",
+			Type:          pagewave.String,
+			DBName:        "p.payment_request_id",
 			DisableSearch: true,
 		},
 		{
@@ -1095,7 +1103,7 @@ func (p *paymentIntent) ProcessProviderCallback(
 	sc dto.WebPaymentConfirmation,
 ) (*dto.PaymentIntent, error) {
 	if sc.PaymentSucceeded != constant.StatusBoolYes {
-		return p.handleFailedPayment(ctx, sc)
+		return p.handleFailedPayment(ctx, sc.PaymentID, sc.ReasonFailed)
 	}
 
 	intent, err := p.paymentPersistence.GetPaymentIntentDetail(ctx, sc.PaymentID, uuid.Nil)
@@ -1352,6 +1360,18 @@ func (p *paymentIntent) ListPaymentIntentsWithDetails(
 			Type:   pagewave.String,
 			DBName: "pl.code",
 		},
+		{
+			Name:          "payment_request_id",
+			Type:          pagewave.String,
+			DBName:        "p.payment_request_id",
+			DisableSearch: true,
+		},
+		{
+			Name:          "channel",
+			Type:          pagewave.String,
+			DBName:        "p.channel",
+			DisableSearch: true,
+		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{
 			{
@@ -1483,6 +1503,23 @@ func (p *paymentIntent) handlePostProcessing(
 		return nil
 	default:
 		p.logger.Warn(ctx, "unknown payment type for post-processing",
+			zap.String("payment_type", string(intent.PaymentType)))
+
+		return nil
+	}
+}
+
+func (p *paymentIntent) handleFailurePostProcessing(
+	ctx context.Context,
+	intent *dto.PaymentIntent,
+) error {
+	switch intent.PaymentType {
+	case constant.PaymentTypeP2P:
+		return p.handleP2PFailurePostProcessing(ctx, *intent)
+	case constant.PaymentTypeOneTime, constant.PaymentTypeTopUp:
+		return nil
+	default:
+		p.logger.Warn(ctx, "unknown payment type for failure post-processing",
 			zap.String("payment_type", string(intent.PaymentType)))
 
 		return nil

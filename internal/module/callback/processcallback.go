@@ -243,8 +243,10 @@ func (s *callback) SendWebhookEvent(
 			if err != nil {
 				err := errors.ErrHashError.Wrap(err, "unable to create for the event")
 				s.logger.Error(ctx, "error during writing payload to hmac", zap.Error(err))
+
 				return nil, err
 			}
+
 			s.logger.Info(ctx, "webhook-event", zap.String("payload", string(payload)),
 				zap.String("time", fmt.Sprintf("t=%d", ht.Unix())),
 				zap.String("signature", h), zap.String("key", m.WebhookSecret))
@@ -282,6 +284,7 @@ func (s *callback) SendWebhookEvent(
 					Code: http.StatusServiceUnavailable,
 					Err:  err,
 				}
+
 				return nil, webhookError
 			} else if res.StatusCode != http.StatusOK {
 				err := errors.ErrWebHookRejectedByMerchant.New(
@@ -294,15 +297,18 @@ func (s *callback) SendWebhookEvent(
 					Code: res.StatusCode,
 					Err:  err,
 				}
+
 				return nil, webhookError
 			}
 
 			success := string(constant.StatusSucceeded)
+
 			return &success, nil
 		},
 
 		OnSuccess: func(ctx context.Context, result *string) error {
 			cb.Trials++
+
 			_, err := s.callBack.UpdateCallBack(ctx, dto.CallBack{
 				Trials:           cb.Trials,
 				ID:               cb.ID,
@@ -315,6 +321,7 @@ func (s *callback) SendWebhookEvent(
 			}
 
 			retryCount := int64(1)
+
 			lastCBHistory, err := s.callBack.GetLastCallbackHistory(ctx, cb.ID)
 			if err == nil {
 				retryCount = lastCBHistory.RetryCount + 1
@@ -331,6 +338,7 @@ func (s *callback) SendWebhookEvent(
 					zap.Error(err),
 					zap.String("callback-id", cb.ID.String()))
 			}
+
 			return nil
 		},
 
@@ -339,7 +347,9 @@ func (s *callback) SendWebhookEvent(
 			if err != nil {
 				return err
 			}
+
 			cb.Trials++
+
 			nextRetryAt := response.CalculateRedisExpiryTime(cb.Trials, s.callBackConfig)
 			if time.Since(cb.CreatedAt) > 30*24*time.Hour {
 				_, err := s.callBack.UpdateCallBack(ctx, dto.CallBack{
@@ -362,8 +372,10 @@ func (s *callback) SendWebhookEvent(
 					"unable to set retry time in redis",
 					zap.Error(err),
 					zap.String("callback-id", cb.ID.String()))
+
 				return err
 			}
+
 			_, err = s.callBack.UpdateCallBack(ctx, dto.CallBack{
 				ID:               cb.ID,
 				Status:           string(constant.StatusFailed),
@@ -382,7 +394,9 @@ func (s *callback) SendWebhookEvent(
 			if whErr, ok := er.(*response.WebhookError); ok {
 				responseCode = whErr.Code
 			}
+
 			retryCount := int64(1)
+
 			lastCBHistory, err := s.callBack.GetLastCallbackHistory(ctx, cb.ID)
 			if err == nil {
 				retryCount = lastCBHistory.RetryCount + 1
