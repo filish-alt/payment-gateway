@@ -22,7 +22,7 @@ func (p *paymentIntent) confirmPaymentWithUSSDPush(
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	paymentMethod dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	p.logger.Info(ctx, "Confirm payment with USSD Push",
 		zap.Any("Payment Data:", paymentIntent))
 
@@ -52,9 +52,33 @@ func (p *paymentIntent) confirmPaymentWithUSSDPush(
 		}
 	}
 
+	var payerPhone string
+
+	switch paymentIntent.PaymentType {
+	case constant.PaymentTypeP2P, constant.PaymentTypeTopUp:
+		user, err := p.userPersistence.GetUserByID(ctx, paymentIntent.PayerUserID)
+		if err != nil {
+			return nil, err
+		}
+
+		payerPhone = user.Phone
+	case constant.PaymentTypeOneTime:
+		payerPhone = paymentIntent.Customer.PhoneNumber
+	}
+
+	if payerPhone == "" {
+		err = errors.ErrInvalidUserInput.New("payer phone number is required for USSD Push payment")
+		p.logger.Error(ctx, "missing payer phone number for USSD Push payment",
+			zap.String("payment_intent_id", paymentIntent.ID.String()),
+			zap.Error(err),
+		)
+
+		return nil, err
+	}
+	
 	// Prepare USSD Push payment request
 	ussdPushRequest := telebirr.CreateUSSDPushPaymentRequest{
-		CustomerPhone:            "251955111111",
+		CustomerPhone:            payerPhone,
 		Amount:                   paymentIntent.Amount.Sub(discount),
 		Currency:                 string(constant.ETB),
 		OriginatorConversationID: paymentIntent.ID.String(),
@@ -71,13 +95,7 @@ func (p *paymentIntent) confirmPaymentWithUSSDPush(
 	// Initiate USSD Push payment
 	response, err := p.telebirrPlatform.InitiateUSSDPush(ctx, ussdPushRequest, config)
 	if err != nil {
-		p.logger.Error(ctx, "Failed to initiate USSD Push payment",
-			zap.Error(err),
-			zap.String("payment_intent_id", paymentIntent.ID.String()),
-			zap.String("customer_phone", paymentIntent.Customer.PhoneNumber),
-		)
-
-		return nil, errors.ErrBadRequest.Wrap(err, "failed to initiate USSD Push payment")
+		return nil, err
 	}
 
 	// Check if the initial request was successful
@@ -93,17 +111,23 @@ func (p *paymentIntent) confirmPaymentWithUSSDPush(
 		return nil, err
 	}
 
-	// Return success response with conversation details
-	return map[string]interface{}{
-		"success":                    true,
-		"message":                    "USSD Push payment initiated. Please check your phone for payment confirmation.",
+	// Create standardized response for USSD Push (pending type - awaiting callback)
+	responseData := map[string]interface{}{
 		"conversation_id":            response.ConversationID,
 		"originator_conversation_id": paymentIntent.ID.String(),
-		"payment_intent_id":          paymentIntent.ID.String(),
 		"amount":                     paymentIntent.Amount.Sub(discount).String(),
 		"currency":                   string(constant.ETB),
-		"customer_phone":             paymentIntent.Customer.PhoneNumber,
+		"payer_phone":                payerPhone,
 		"expected_callback_time":     "2-5 minutes",
+	}
+
+	return &dto.PaymentProcessResponse{
+		PaymentID:        paymentIntent.ID,
+		Type:             constant.PaymentResponseTypePending,
+		ConfirmationData: responseData,
+		Message:          "USSD Push payment initiated. Please check your phone for payment confirmation.",
+		ProviderData:     response,
+		Success:          true,
 	}, nil
 }
 
