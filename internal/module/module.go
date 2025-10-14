@@ -23,13 +23,14 @@ import (
 )
 
 type UserSubscription interface {
-	CreateUserSubscription(ctx context.Context,
+	CreateUserSubscription(
+		ctx context.Context,
+		merchantID uuid.UUID,
 		param dto.CreateUserSubscription) (*dto.UserSubscription, error)
 	ConfirmCallBack(ctx context.Context,
 		param enatbank.SubscriptionConfirmationResponse) (*enatbank.EBSubscriptionConfirmationForSystem, error)
-
 	CheckoutSubscription(ctx context.Context,
-		id string, param dto.CheckoutSubscription) (interface{}, error)
+		id string, param dto.CheckoutSubscription) (*dto.SubscriptionProcessResponse, error)
 	GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error)
 	ConfirmCreateDDMCallback(ctx context.Context, cDDM telebirr.Result) error
 	ConfirmInitTransDDMCallback(ctx context.Context, res *telebirr.InitTransactionResult) error
@@ -246,7 +247,7 @@ type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, merchantID string, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
 	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
-		param dto.ConfirmPaymentIntent) (interface{}, error)
+		param dto.ConfirmPaymentIntent) (*dto.PaymentProcessResponse, error)
 	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
 	ListPaymentIntentsWithDetails(
 		ctx context.Context,
@@ -279,7 +280,7 @@ type PaymentIntent interface {
 	InitWalletTopUpIntent(
 		ctx context.Context,
 		param dto.InitDeposit,
-	) (*dto.InitDepositResponse, error)
+	) (*dto.PaymentProcessResponse, error)
 	ProcessProviderCallback(
 		ctx context.Context,
 		sc dto.WebPaymentConfirmation,
@@ -364,7 +365,7 @@ type ActivityLog interface {
 		*response.MetaData, error)
 }
 
-type P2P interface {
+type BillShare interface {
 	// Bill sharing functionality
 	CreateBillShare(ctx context.Context, param dto.CreateBillShare) (*dto.BillShare, error)
 	GetBillShare(ctx context.Context, shareID string) (*dto.BillShare, error)
@@ -373,19 +374,13 @@ type P2P interface {
 	PayBillShare(ctx context.Context, shareID string, param dto.PayBillShare) (*dto.PaymentIntent, error)
 	ListPayerBillShares(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.BillShare, *response.MetaData, error)
 	// For participants: Get incoming bill share requests where they need to pay
-	GetUserBillShareRequests(ctx context.Context, userID string) ([]dto.BillShareRequest, error)
+	GetUserBillShareRequests(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.BillShareRequest, *response.MetaData, error)
 	// Cancel bill share request (by payer)
-	CancelBillShare(ctx context.Context, shareID string, param dto.DeclineMoneyRequest) (*dto.BillShare, error)
+	CancelBillShare(ctx context.Context, shareID string, param dto.DeclineBillRequest) (*dto.BillShare, error)
 	// Decline bill share request (by participant)
-	DeclineBillShareRequest(ctx context.Context, shareID string, param dto.DeclineMoneyRequest) (*dto.BillShare, error)
-
-	// Money request (P2P) functionality
-	CreateMoneyRequest(ctx context.Context, param dto.CreateMoneyRequest) (*dto.MoneyRequest, error)
-	GetMoneyRequest(ctx context.Context, requestID string) (*dto.MoneyRequest, error)
-	ListUserMoneyRequests(ctx context.Context, query dto.ListMoneyRequestsQuery) ([]dto.MoneyRequest, error)
-	DeclineMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
-	// Cancel money request (by requester)
-	CancelMoneyRequest(ctx context.Context, requestID string, param dto.DeclineMoneyRequest) (*dto.MoneyRequest, error)
+	DeclineBillShareRequest(ctx context.Context, shareID string, param dto.DeclineBillRequest) (*dto.BillShare, error)
 
 	// Direct P2P payment functionality
 	InitiateUserP2PPayment(ctx context.Context, param dto.InitUserP2PPayment) (*dto.PaymentIntent, error)
@@ -415,4 +410,22 @@ type UserEphemeralQR interface {
 		ctx context.Context,
 		qrData string,
 	) (*dto.UserEphemeralQRScanResponse, error)
+}
+
+type PaymentRequest interface {
+	// Core payment request operations
+	CreatePaymentRequest(ctx context.Context, param dto.CreatePaymentRequest) (*dto.PaymentRequest, error)
+	GetPaymentRequest(ctx context.Context, requestID string) (*dto.PaymentRequest, error)
+	AcceptPaymentRequest(ctx context.Context, requestID string, param dto.AcceptPaymentRequest) (*dto.PaymentIntent, error)
+	DeclinePaymentRequest(
+		ctx context.Context,
+		requestID string,
+		param dto.DeclinePaymentRequest) (*dto.PaymentRequest, error)
+	CancelPaymentRequest(
+		ctx context.Context,
+		requestID string,
+		param dto.CancelPaymentRequest) (*dto.PaymentRequest, error)
+	ListPaymentRequests(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams) ([]dto.PaymentRequest, *response.MetaData, error)
 }

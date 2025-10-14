@@ -27,10 +27,7 @@ INSERT INTO
     "participant_user_id",
     "bill_share_id",
     "participant_id",
-    "provider_trans_id",
-    "payment_method_id",
-    "trans_time",
-    "acc_transaction_id"
+    "payment_request_id"
   )
 VALUES (
     $1,
@@ -59,10 +56,7 @@ VALUES (
     $24,
     $25,
     $26,
-    $27,
-    $28,
-    $29,
-    $30
+    $27
   )
 RETURNING *;
 -- name: UpdatePaymentIntent :one
@@ -276,24 +270,6 @@ SELECT
 FROM time_periods
 GROUP BY period
 ORDER BY period desc;
-
--- name: ListUserMoneyRequests :many
-SELECT 
-  p.*
-FROM payment_intents p
-WHERE p.payment_type = 'P2P' 
-  AND p.deleted_at IS NULL
-  AND (
-    (sqlc.narg('user_type')::text = 'FromUser' AND p.payer_user_id = sqlc.arg('user_id'))
-    OR (sqlc.narg('user_type')::text = 'Requester' AND p.participant_user_id = sqlc.arg('user_id'))
-    OR (sqlc.narg('user_type')::text IS NULL AND (p.payer_user_id = sqlc.arg('user_id') OR p.participant_user_id = sqlc.arg('user_id')))
-  )
-  AND (sqlc.narg('status')::payment_status IS NULL OR p.status = sqlc.narg('status')::payment_status)
-  AND (sqlc.narg('start_date')::timestamptz IS NULL OR p.created_at >= sqlc.narg('start_date')::timestamptz)
-  AND (sqlc.narg('end_date')::timestamptz IS NULL OR p.created_at <= sqlc.narg('end_date')::timestamptz)
-ORDER BY p.created_at DESC
-LIMIT COALESCE(sqlc.narg('limit'), 50)
-OFFSET COALESCE(sqlc.narg('offset'), 0);
 
 -- name: CheckTransactionExists :one
 SELECT EXISTS (

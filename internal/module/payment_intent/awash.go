@@ -20,7 +20,7 @@ func (p *paymentIntent) confirmPaymentWithAwashBank(
 	_ dto.ConfirmPaymentIntent,
 	discount decimal.Decimal,
 	paymentMethod dto.PaymentMethod,
-) (interface{}, error) {
+) (*dto.PaymentProcessResponse, error) {
 	// get provider config
 	providerConfig, ok, err := p.paymentProvider.CheckPaymentProvider(ctx,
 		dto.CheckMerchantProviderConfig{
@@ -58,7 +58,20 @@ func (p *paymentIntent) confirmPaymentWithAwashBank(
 		},
 	}
 
-	return p.awashPlatform.MerchantCustomerDebitRequest(ctx, param, config)
+	response, err := p.awashPlatform.MerchantCustomerDebitRequest(ctx, param, config)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create standardized response for Awash Bank (pending type - awaiting callback)
+	return &dto.PaymentProcessResponse{
+		PaymentID:        paymentIntent.ID,
+		Type:             constant.PaymentResponseTypePending,
+		ConfirmationData: response,
+		Message:          "Payment initiated. Please complete payment on your device.",
+		ProviderData:     response,
+		Success:          true,
+	}, nil
 }
 
 func (p *paymentIntent) AwashbankCallBackNotification(ctx context.Context,

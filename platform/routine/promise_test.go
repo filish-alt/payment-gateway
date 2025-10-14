@@ -26,6 +26,7 @@ func TestExecuteRoutine_Success(t *testing.T) {
 		Name: "test-routine",
 		Operation: func(ctx context.Context, log logit.Logger) {
 			defer wg.Done()
+
 			log.Info(ctx, "operation completed")
 		},
 	}, logger)
@@ -51,6 +52,7 @@ func TestExecuteRoutine_Timeout(t *testing.T) {
 		},
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			cleanupCalled = true
+
 			log.Info(ctx, "cleanup completed")
 		},
 	}, logger)
@@ -81,6 +83,7 @@ func TestPushJob_RetrySuccess(t *testing.T) {
 			if attempts < 3 {
 				return "", errors.New("transient error")
 			}
+
 			return "success", nil
 		},
 		OnSuccess: func(ctx context.Context, result string) error {
@@ -138,6 +141,7 @@ func TestContextCancel(t *testing.T) {
 		},
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			cleanupCalled = true
+
 			log.Info(ctx, "context cancelled cleanup") // Generic message from new handler
 		},
 	}, logger)
@@ -343,7 +347,9 @@ func TestWorkerPoolSaturation(t *testing.T) {
 		Name: "blocking-routine",
 		Operation: func(_ context.Context, _ logit.Logger) {
 			mutex.Lock()
+
 			executionOrder = append(executionOrder, 1)
+
 			mutex.Unlock()
 
 			// Block the worker
@@ -361,7 +367,9 @@ func TestWorkerPoolSaturation(t *testing.T) {
 		Name: "queued-routine-1",
 		Operation: func(_ context.Context, _ logit.Logger) {
 			mutex.Lock()
+
 			executionOrder = append(executionOrder, 2)
+
 			mutex.Unlock()
 			wg.Done()
 		},
@@ -372,7 +380,9 @@ func TestWorkerPoolSaturation(t *testing.T) {
 		Name: "queued-routine-2",
 		Operation: func(_ context.Context, _ logit.Logger) {
 			mutex.Lock()
+
 			executionOrder = append(executionOrder, 3)
+
 			mutex.Unlock()
 			wg.Done()
 		},
@@ -397,6 +407,7 @@ func TestRoutineSuccess(t *testing.T) {
 		Name: "success-routine",
 		Operation: func(ctx context.Context, log logit.Logger) {
 			defer wg.Done()
+
 			log.Info(ctx, "operation completed successfully")
 		},
 	}, logger)
@@ -433,6 +444,7 @@ func TestRoutineTimeout(t *testing.T) {
 		},
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			cleanupCalled = true
+
 			log.Info(ctx, "cleanup after timeout")
 		},
 	}, logger)
@@ -482,6 +494,7 @@ func TestContextCancellation(t *testing.T) {
 		Name: "cancellable-routine",
 		Operation: func(ctx context.Context, log logit.Logger) {
 			defer close(routineDone)
+
 			select {
 			case <-time.After(1 * time.Second):
 				log.Info(ctx, "routine completed")
@@ -491,6 +504,7 @@ func TestContextCancellation(t *testing.T) {
 		},
 		OnCancelled: func(ctx context.Context, log logit.Logger) {
 			cleanupCalled = true
+
 			log.Info(ctx, "cleanup after cancellation")
 		},
 	}, logger)
@@ -526,7 +540,9 @@ func TestNoWaitRoutine(t *testing.T) {
 			defer wg.Done()
 			// Long operation
 			time.Sleep(300 * time.Millisecond)
+
 			executed = true
+
 			log.Info(ctx, "no-wait operation completed")
 		},
 	}, logger)
@@ -552,6 +568,7 @@ func TestOnCancelledPanic(t *testing.T) {
 		Name: "cleanup-panic-routine",
 		Operation: func(ctx context.Context, _ logit.Logger) {
 			defer wg.Done()
+
 			<-ctx.Done()
 		},
 		OnCancelled: func(_ context.Context, _ logit.Logger) {

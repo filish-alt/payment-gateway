@@ -59,8 +59,8 @@ func Init(clientconfig state.HTTPTransport,
 	// Configure TLS with proper security settings
 	t.TLSClientConfig = &tls.Config{
 		// InsecureSkipVerify should NEVER be true in production
-		InsecureSkipVerify: false,
-		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify:       false,
+		MinVersion:               tls.VersionTLS12,
 		PreferServerCipherSuites: true,
 		CipherSuites: []uint16{
 			tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
@@ -120,6 +120,7 @@ func (c *client) getOrCreateBreaker(ctx context.Context, host string) *gobreaker
 				zap.Uint32("total_successes", counts.TotalSuccesses),
 				zap.Uint32("total_failures", counts.TotalFailures),
 			)
+
 			return isTripped
 		},
 		OnStateChange: func(name string, from, to gobreaker.State) {

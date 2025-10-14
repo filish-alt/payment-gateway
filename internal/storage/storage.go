@@ -183,8 +183,7 @@ type PaymentIntent interface {
 		merchantID uuid.UUID,
 		q dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
-	ListUserMoneyRequests(ctx context.Context, userID string, query dto.ListMoneyRequestsQuery) ([]dto.MoneyRequest, error)
-	GetExpiredPaymentIntents(ctx context.Context, timeoutMinutes int32) ([]dto.PaymentIntent, error)
+	GetExpiredPaymentIntents(ctx context.Context, timeoutDays int32) ([]dto.PaymentIntent, error)
 }
 
 type Product interface {
@@ -358,7 +357,33 @@ type ActivityLog interface {
 		param pagewave.FilterParams) ([]dto.ActivityLog, *response.MetaData, error)
 }
 
-type P2P interface {
+type PaymentRequest interface {
+	CreatePaymentRequest(ctx context.Context,
+		param dto.CreatePaymentRequest,
+		requesterID string) (*dto.PaymentRequest, error)
+	GetPaymentRequestByID(ctx context.Context,
+		id uuid.UUID) (*dto.PaymentRequest, error)
+	DeletePaymentRequest(ctx context.Context,
+		id uuid.UUID) error
+	AcceptPaymentRequest(ctx context.Context,
+		id uuid.UUID) (*dto.PaymentRequest, error)
+	DeclinePaymentRequest(ctx context.Context,
+		id uuid.UUID,
+		reason string) (*dto.PaymentRequest, error)
+	CancelPaymentRequest(ctx context.Context,
+		id uuid.UUID,
+		reason string) (*dto.PaymentRequest, error)
+	ListPaymentRequests(ctx context.Context,
+		payerID string,
+		filter pagewave.FilterParams) ([]dto.PaymentRequest, *response.MetaData, error)
+	UpdatePaymentRequestStatus(
+		ctx context.Context,
+		id uuid.UUID,
+		status dto.PaymentRequestStatus,
+	) (*dto.PaymentRequest, error)
+}
+
+type BillShare interface {
 	CreateBillShare(ctx context.Context, req dto.CreateBillShare, payerID string) (*dto.BillShare, error)
 	GetBillShareByID(ctx context.Context, shareID uuid.UUID) (*dto.BillShare, error)
 	UpdateBillShare(ctx context.Context, shareID uuid.UUID, updates dto.UpdateBillShare) (*dto.BillShare, error)
@@ -380,5 +405,8 @@ type P2P interface {
 		param pagewave.FilterParams,
 	) ([]dto.BillShare, *response.MetaData, error)
 	// For participants: Get incoming bill share requests
-	GetUserBillShareRequests(ctx context.Context, userID string) ([]dto.BillShareRequest, error)
+	GetUserBillShareRequests(
+		ctx context.Context,
+		userID string,
+		param pagewave.FilterParams) ([]dto.BillShareRequest, *response.MetaData, error)
 }

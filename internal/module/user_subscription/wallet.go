@@ -18,7 +18,7 @@ func (s *userSubscription) walletCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	_ decimal.Decimal,
-) (interface{}, error) {
+) (*dto.SubscriptionProcessResponse, error) {
 	s.logger.Info(ctx, "Checkout subscription with wallet",
 		zap.Any("Subscription ID:", subscription.ID),
 		zap.String("Customer ID:", subscription.Customer.ID.String()))
@@ -126,13 +126,19 @@ func (s *userSubscription) walletCheckout(
 		UniqueRefNo:            hash,
 	}
 
-	_, err = s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, nil, false)
+	confirmation, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, nil, false)
 	if err != nil {
 		return nil, err
 	}
 
-	return map[string]bool{
-		"success": true,
+	// Create standardized response for Wallet subscription (confirmation type)
+	return &dto.SubscriptionProcessResponse{
+		SubscriptionID:   subscription.ID,
+		Type:             constant.SubscriptionResponseTypeConfirmation,
+		ConfirmationData: confirmation,
+		Message:          "Subscription activated successfully using wallet",
+		ProviderData:     sc,
+		Success:          true,
 	}, nil
 }
 

@@ -213,7 +213,7 @@ func (s *userSubscription) enatBankCheckout(
 	subscription dto.UserSubscription,
 	// flat discount value
 	discountValue decimal.Decimal,
-) (interface{}, error) {
+) (*dto.SubscriptionProcessResponse, error) {
 	// get provider config
 	providerConfig, ok, err := s.paymentProvider.CheckPaymentProvider(ctx, dto.CheckMerchantProviderConfig{
 		MerchantID:        subscription.Customer.MerchantID,
@@ -319,5 +319,13 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 
-	return result, nil
+	// Create standardized response for EnatBank subscription (pending type - awaiting callback)
+	return &dto.SubscriptionProcessResponse{
+		SubscriptionID:   subscription.ID,
+		Type:             constant.SubscriptionResponseTypePending,
+		ConfirmationData: result,
+		Message:          "Subscription setup initiated. Please complete on your device.",
+		ProviderData:     result,
+		Success:          true,
+	}, nil
 }

@@ -231,9 +231,6 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 				return ValidatePhone(customer.PhoneNumber)
 			}),
 		),
-		validation.Field(&c.ThirdPartyID,
-			validation.Required.Error("third party is required"),
-		),
 		validation.Field(&c.PaymentMethodList, validation.By(func(value interface{}) error {
 			v, ok := value.([]uuid.UUID)
 			if !ok {
@@ -342,4 +339,69 @@ type UserSubscriptionPaymentMethod struct {
 type GetUserSubscriptionsStatus struct {
 	CustomerID uuid.UUID `json:"customer_id"`
 	PriceID    uuid.UUID `json:"price_id"`
+}
+
+// CreateMobileSubscription represents the parameters for creating a user subscription from mobile.
+type CreateInAppSubscription struct {
+	// Unique identifier for the price associated with the subscription.
+	PriceID uuid.UUID `json:"price_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	// Unique identifier for the merchant associated with the price
+	MerchantID uuid.UUID `json:"merchant_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440003" format:"uuid"`
+	// Return URL for the subscription.
+	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	// Additional extra information associated with the subscription.
+	Extra map[string]interface{} `json:"extra,omitempty"`
+}
+
+func (c CreateInAppSubscription) Validate() error {
+	return validation.ValidateStruct(&c,
+		validation.Field(&c.PriceID,
+			validation.Required.Error("price id is required"),
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("price id cannot be a null")
+				}
+
+				return nil
+			}),
+		),
+		validation.Field(&c.MerchantID,
+			validation.Required.Error("merchant id is required"),
+			validation.By(func(value interface{}) error {
+				// Check if the value is a null UUID
+				if v, ok := value.(uuid.UUID); !ok || v == uuid.Nil {
+					return errors.New("merchant id cannot be a null")
+				}
+
+				return nil
+			}),
+		),
+	)
+}
+
+// SubscriptionProcessResponse provides a consistent, production-ready response structure
+// for all subscription checkout methods, ensuring clear frontend handling instructions
+type SubscriptionProcessResponse struct {
+	// SubscriptionID is the unique identifier for this subscription
+	SubscriptionID uuid.UUID `json:"subscription_id"`
+
+	// Type indicates how the frontend should handle this response
+	Type constant.SubscriptionResponseType `json:"type"`
+
+	// RedirectURL is populated when Type is "redirect" - frontend should redirect here
+	RedirectURL *string `json:"redirect_url,omitempty"`
+
+	// ConfirmationData contains subscription confirmation details when Type is "confirmation"
+	ConfirmationData interface{} `json:"confirmation_data,omitempty"`
+
+	// Message provides human-readable information for the frontend
+	Message string `json:"message"`
+
+	// ProviderData contains the raw provider response for debugging/logging
+	// This should not be used by frontend for business logic
+	ProviderData interface{} `json:"provider_data,omitempty"`
+
+	// Success indicates if the operation was successful
+	Success bool `json:"success"`
 }

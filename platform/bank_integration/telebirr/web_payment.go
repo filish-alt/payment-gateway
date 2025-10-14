@@ -14,22 +14,6 @@ import (
 	"go.uber.org/zap"
 )
 
-func (t *TeleBirr) C2BWebPayment(ctx context.Context,
-	payload telebirr.C2BCreateOrderRequest,
-	providerConfig *state.TLConfig) (string, error) {
-	t.log.Info(ctx,
-		"payload sent to telebirr",
-		zap.String("payload-action", "ToTradeWeb"),
-		zap.String("payload-id", payload.BizContent.MerchOrderID),
-	)
-
-	if providerConfig == nil {
-		providerConfig = &t.paymentConfig
-	}
-
-	return t.CreateOrder(ctx, providerConfig, payload)
-}
-
 func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.TLConfig) (*telebirr.AuthResult, error) {
 	res := telebirr.AuthResult{}
 
@@ -69,9 +53,19 @@ func (t *TeleBirr) ApplyFabricToken(ctx context.Context, providerConfig *state.T
 	return &res, nil
 }
 
-func (t *TeleBirr) CreateOrder(ctx context.Context,
-	providerConfig *state.TLConfig,
-	payload telebirr.C2BCreateOrderRequest) (string, error) {
+func (t *TeleBirr) C2BWebPayment(ctx context.Context,
+	payload telebirr.C2BCreateOrderRequest,
+	providerConfig *state.TLConfig) (string, error) {
+	t.log.Info(ctx,
+		"payload sent to telebirr",
+		zap.String("payload-action", "ToTradeWeb"),
+		zap.String("payload-id", payload.BizContent.MerchOrderID),
+	)
+
+	if providerConfig == nil {
+		providerConfig = &t.paymentConfig
+	}
+
 	auth, err := t.ApplyFabricToken(ctx, providerConfig)
 	if err != nil {
 		return "", err

@@ -20,8 +20,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 	ctx context.Context,
 	userSub dto.UserSubscription,
 	feedback dto.FeedBack,
-) (
-	*dto.UserSubscription, error) {
+) (*dto.UserSubscription, error) {
 	userPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: userSub.ID,
@@ -159,7 +158,9 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		return nil, err
 	}
 
-	return us, nil
+	return s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
+		ID: userSub.ID,
+	})
 }
 
 func (s *userSubscription) CancelSubscription(

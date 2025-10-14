@@ -22,13 +22,10 @@ import (
 )
 
 func (s *userSubscription) CreateUserSubscription(ctx context.Context,
+	merchantID uuid.UUID,
 	param dto.CreateUserSubscription) (*dto.UserSubscription, error) {
-	merchant, ok := ctx.Value("x-merchant").(dto.Merchant)
-	if !ok {
-		err := errors.ErrInternalServerError.New("unable to parse merchant")
-
-		s.logger.Error(ctx, "unable to parse merchant")
-
+	merchant, err := s.merchantPersistence.GetMerchantByID(ctx, merchantID)
+	if err != nil {
 		return nil, err
 	}
 

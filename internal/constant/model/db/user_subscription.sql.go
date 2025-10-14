@@ -195,7 +195,7 @@ type CheckIfCustomerHaveActiveSubscriptionRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -356,7 +356,7 @@ FROM
 type CreateUserSubscriptionParams struct {
 	CustomerID        uuid.UUID
 	PriceID           uuid.UUID
-	ThirdPartyID      string
+	ThirdPartyID      sql.NullString
 	CallBackUrl       string
 	ReturnUrl         string
 	Extra             pgtype.JSON
@@ -378,7 +378,7 @@ type CreateUserSubscriptionRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -555,7 +555,7 @@ type GetActiveUserSubscriptionByCustomerIDandProductIDRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -712,7 +712,7 @@ type GetActiveUserSubscriptionsRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -858,7 +858,7 @@ WHERE (us."id" = $2 OR (us."third_party_id" = $1 AND $1 != '')) and pr.deleted_a
 `
 
 type GetUserSubscriptionByIDParams struct {
-	ThirdPartyID string
+	ThirdPartyID sql.NullString
 	ID           uuid.UUID
 }
 
@@ -877,7 +877,7 @@ type GetUserSubscriptionByIDRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -1042,7 +1042,7 @@ type GetUserSubscriptionByToCancelledRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -1239,7 +1239,7 @@ type GetUserSubscriptionDetailRow struct {
 	Status             SubscriptionStatus
 	CreatedAt          time.Time
 	Remark             sql.NullString
-	ThirdPartyID       string
+	ThirdPartyID       sql.NullString
 	CallBackUrl        string
 	ReturnUrl          string
 	Extra              pgtype.JSON
@@ -1341,7 +1341,7 @@ type GetUserSubscriptionsByMethodIDRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -1488,7 +1488,7 @@ type GetUserSubscriptionsToBeCancelledRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -1662,7 +1662,7 @@ type GetUserSubscriptionsWithStatusCancellingRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -1831,7 +1831,7 @@ type GetUserSubscriptionsWithStatusPendingRow struct {
 	CurrentPeriodStart          sql.NullTime
 	CurrentPeriodEnd            sql.NullTime
 	CancelledAt                 sql.NullTime
-	ThirdPartyID                string
+	ThirdPartyID                sql.NullString
 	CancelAtPeriodEnd           NullStatusBool
 	CreatedAt                   time.Time
 	UpdatedAt                   time.Time
@@ -2006,7 +2006,7 @@ type UpdateUserSubscriptionRow struct {
 	LastPaid            sql.NullTime
 	Status              SubscriptionStatus
 	NextPaymentExpected sql.NullTime
-	ThirdPartyID        string
+	ThirdPartyID        sql.NullString
 	TotalCyclesPaid     sql.NullInt64
 	Remark              sql.NullString
 	TrialStart          sql.NullTime

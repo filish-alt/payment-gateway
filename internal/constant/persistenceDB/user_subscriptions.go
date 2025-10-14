@@ -32,7 +32,7 @@ type UserSubscription struct {
 	CurrentPeriodStart  sql.NullTime
 	CurrentPeriodEnd    sql.NullTime
 	CancelledAt         sql.NullTime
-	ThirdPartyID        string
+	ThirdPartyID        sql.NullString
 	ReturnURL           sql.NullString
 	CallBackURL         sql.NullString
 	CancelAtPeriodEnd   db.NullStatusBool

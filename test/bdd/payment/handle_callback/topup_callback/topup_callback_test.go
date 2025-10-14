@@ -207,6 +207,7 @@ func (tc *topupCallbackTest) aUserHasBeenRegisteredInTheSystem(userTable *godog.
 			if status, ok := userData["status"].(string); ok {
 				return constant.Status(status)
 			}
+
 			return constant.StatusActive
 		}(),
 	}
@@ -321,7 +322,7 @@ func (tc *topupCallbackTest) thereIsATopupPaymentIntent(paymentTable *godog.Tabl
 		Status:        constant.StatusProcessing,
 		Amount:        amount,
 		CurrencyID:    tc.currency.ID,
-		Description:   string(constant.PaymentReasonWALLETTOPUP),
+		Description:   "wallet topup",
 		PayerUserID:   tc.user.SsoID,
 		BillRefNO:     uuid.NewString(),
 		ConfigVersion: tc.config.Version,

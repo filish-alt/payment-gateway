@@ -12,6 +12,7 @@ import (
 	"paymentgateway/internal/glue/routing/activitylog"
 	"paymentgateway/internal/glue/routing/asset"
 	"paymentgateway/internal/glue/routing/auth"
+	"paymentgateway/internal/glue/routing/bill_share"
 	"paymentgateway/internal/glue/routing/biller"
 	"paymentgateway/internal/glue/routing/callback"
 	"paymentgateway/internal/glue/routing/config"
@@ -20,10 +21,10 @@ import (
 	"paymentgateway/internal/glue/routing/deprecated"
 	"paymentgateway/internal/glue/routing/discount"
 	"paymentgateway/internal/glue/routing/merchant"
-	"paymentgateway/internal/glue/routing/p2p"
 	paymentprovider "paymentgateway/internal/glue/routing/paymentProvider"
 	paymentintent "paymentgateway/internal/glue/routing/payment_intent"
 	paymentmethod "paymentgateway/internal/glue/routing/payment_method"
+	paymentrequest "paymentgateway/internal/glue/routing/payment_request"
 	paymentverification "paymentgateway/internal/glue/routing/payment_verification"
 	"paymentgateway/internal/glue/routing/paymentlink"
 	"paymentgateway/internal/glue/routing/payout"
@@ -175,10 +176,16 @@ func InitRouter(
 	activitylog.InitRoute(group, handler.activityLog, log.Named("activity-log"),
 		state.AuthDomains, permissions, authMiddleware)
 
-	p2p.InitRoute(group,
-		handler.p2p,
+	bill_share.InitRoute(group,
+		handler.billShare,
 		handler.userEphemeralQR,
 		log.Named("bill-sharing"),
+		state.AuthDomains,
+		authMiddleware)
+
+	paymentrequest.InitRoute(group,
+		handler.paymentRequest,
+		log.Named("payment-request"),
 		state.AuthDomains,
 		authMiddleware)
 

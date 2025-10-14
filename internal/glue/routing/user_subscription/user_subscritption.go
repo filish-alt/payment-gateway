@@ -190,6 +190,16 @@ func InitRoute(grp *gin.RouterGroup,
 				authDomains.Provider,
 			},
 		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/subscriptions/in-app",
+			Handler: handler.CreateInAppSubscription,
+			Domain:  []state.Domain{authDomains.User},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.SessionTimeoutCheck(),
+			},
+		},
 	}
 	routing.RegisterRoute(grp, userSubscriptionRoutes, zapLogger, authDomains)
 }
