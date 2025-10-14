@@ -68,9 +68,6 @@ stages:
               knownHostsEntry: ssh.dev.azure.com
               sshKeySecureFile: "RepositoryAccessKey"
           - bash: |
-              curl -L https://github.com/golang-migrate/migrate/releases/download/v4.15.2/migrate.linux-amd64.tar.gz | tar xvz
-            displayName: migrator download
-          - bash: |
               mkdir -p $(goPath) && \
               go env -w GOPRIVATE="dev.azure.com" && \
               printf '[url "git@ssh.dev.azure.com:v3/2f-capital/"]\n\tinsteadOf = https://dev.azure.com/2f-capital/' > ~/.gitconfig && \
@@ -79,7 +76,7 @@ stages:
               GOPATH: $(goPath)
             displayName: Setup private repository access
           - bash: |
-              $(goPath)/bin/gotestsum --format testname --junitfile test_report.xml -- -p 24 ./...
+              $(goPath)/bin/gotestsum --format testname --junitfile test_report.xml -- -p 16 ./...
             displayName: Run BDD tests with go test
             env:
               CONFIG_NAME: $(configName)
