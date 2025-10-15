@@ -368,10 +368,11 @@ SELECT
         'status', m.status,
         'address', m.address,
         'merchant_name', m.merchant_name,
+        'merchant_code', m.merchant_code,
         'logo', m.logo,
         'created_at', m.created_at,
         'updated_at', m.updated_at
-    ) 
+    )
 	END AS merchant,
     CASE 
      WHEN pm.id IS NOT NULL 
