@@ -707,7 +707,7 @@ func (p *paymentIntent) GetPaymentList(
 		{
 			Name:   "split_bill",
 			Type:   pagewave.String,
-			DBName: "p.split_bill",
+			DBName: "p.split_bill::text",
 		},
 		{
 			Name: "status",

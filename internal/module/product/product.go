@@ -115,6 +115,11 @@ func (p *product) GetAllProducts(
 			DBName: "pr.name",
 		},
 		{
+			Name:   "service_id",
+			Type:   pagewave.String,
+			DBName: "pr.service_id",
+		},
+		{
 			Name:   "amount",
 			Type:   pagewave.Number,
 			DBName: "pr.amount",
@@ -190,6 +195,75 @@ func (p *product) GetAllProducts(
 			Type:          pagewave.String,
 			DBName:        "p.merchant_id",
 			DisableSearch: true,
+		},
+		{
+			Name: "product_type",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.ProductTypeOneTime),
+				string(constant.ProductTypeRecurring),
+			},
+			DBName: "p.type",
+		},
+		{
+			Name:   "merchant_name",
+			Type:   pagewave.String,
+			DBName: "m.merchant_name",
+		},
+		{
+			Name:   "merchant_email",
+			Type:   pagewave.String,
+			DBName: "m.email",
+		},
+		{
+			Name:   "branch_id",
+			Type:   pagewave.String,
+			DBName: "p.branch_id",
+		},
+		{
+			Name:   "product_amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name:   "picture_url",
+			Type:   pagewave.String,
+			DBName: "p.picture_url",
+		},
+		{
+			Name:   "merchant_phone",
+			Type:   pagewave.String,
+			DBName: "m.phone_number",
+		},
+		{
+			Name: "merchant_status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusActive),
+				string(constant.StatusInactive),
+				string(constant.StatusPending),
+			},
+			DBName: "m.status",
+		},
+		{
+			Name:   "merchant_address",
+			Type:   pagewave.String,
+			DBName: "m.address",
+		},
+		{
+			Name:   "merchant_tin_number",
+			Type:   pagewave.String,
+			DBName: "m.tin_number",
+		},
+		{
+			Name: "upgrade_policy",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.UpgradePolicyOverwrite),
+				string(constant.UpgradePolicyAdded),
+				string(constant.UpgradePolicyCanceled),
+			},
+			DBName: "p.upgrade_policy",
 		},
 	}, pagewave.Defaults{
 		Sort: []pagewave.Sort{

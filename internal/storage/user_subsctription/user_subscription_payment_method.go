@@ -37,6 +37,7 @@ func (s *userSubscriptionPersistence) CreateUserSubscriptionPaymentMethod(ctx co
 		UserSubscriptionID: userPaymentMethod.UserSubscriptionID,
 		PaymentMethodID:    userPaymentMethod.PaymentMethodID,
 		Status:             constant.Status(userPaymentMethod.Status),
+		TotalCyclesPaid:    userPaymentMethod.TotalCyclesPaid.Int64,
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil
@@ -71,6 +72,10 @@ func (s *userSubscriptionPersistence) UpdateUserSubscriptionPaymentMethod(ctx co
 		PaymentMethodID:    userPaymentMethod.PaymentMethodID,
 		Status:             constant.Status(userPaymentMethod.Status),
 		TotalCyclesPaid:    userPaymentMethod.TotalCyclesPaid.Int64,
+		FailedAttempts:     userPaymentMethod.FailedAttempts.Int32,
+		LastFailedAt:       userPaymentMethod.LastFailedAt.Time,
+		NextRetryAt:        userPaymentMethod.NextRetryAt.Time,
+		FailureReason:      userPaymentMethod.ReasonFailed.String,
 		CreatedAt:          userPaymentMethod.CreatedAt,
 		UpdatedAt:          userPaymentMethod.UpdatedAt,
 	}, nil

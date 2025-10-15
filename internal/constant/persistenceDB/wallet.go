@@ -124,10 +124,7 @@ type Wallet struct {
 func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 	param pagewave.FilterParams, merchantID uuid.UUID) ([]Wallet, *response.MetaData, error) {
 	filter := pagewave.GetFilterSQLWithCustomWhere(fmt.Sprintf(
-		`w.deleted_at IS NULL and
-		 w.merchant_id='%v' and
-		  wpc.deleted_at is null and
-		   pm.deleted_at is null`,
+		`w.deleted_at IS NULL and w.merchant_id='%v'`,
 		merchantID), param)
 	filter.GroupBy = "w.id,total_count"
 
@@ -179,7 +176,7 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 				Alias: "wpc",
 			},
 			JoinType: "LEFT JOIN",
-			On:       "wpc.wallet_id=w.id",
+			On:       "wpc.wallet_id=w.id AND wpc.deleted_at IS NULL",
 		},
 		{
 			Table: pagewave.Table{
@@ -187,7 +184,7 @@ func (q *PersistenceDB) GetMerchantWallets(ctx context.Context,
 				Alias: "pm",
 			},
 			JoinType: "LEFT JOIN",
-			On:       "wpc.payment_channel_id=pm.id",
+			On:       "wpc.payment_channel_id=pm.id AND pm.deleted_at IS NULL",
 		},
 		{
 			Table: pagewave.Table{

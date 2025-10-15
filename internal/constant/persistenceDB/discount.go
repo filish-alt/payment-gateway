@@ -83,7 +83,7 @@ func (q *PersistenceDB) GetAllDiscounts(
             	'created_at',pd.created_at,
             	'updated_at',pd.updated_at
              )
-	    ) filter (where pd.deleted_at is not null),'[]') AS plan_discounts
+	    ) filter (where pd.id is not null and pd.deleted_at is null),'[]') AS plan_discounts
 		`,
 	}, pagewave.Table{
 		Name:  "discount_codes",
