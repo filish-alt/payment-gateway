@@ -41,7 +41,6 @@ type Price struct {
 	CurrencyID             uuid.UUID         `json:"currency_id,omitempty"`
 	Description            sql.NullString    `json:"description,omitempty"`
 	Amount                 decimal.Decimal   `json:"amount,omitempty"`
-	Expiration             sql.NullTime      `json:"expiration,omitempty"`
 	Frequency              db.Frequency      `json:"frequency,omitempty"`
 	Status                 db.Status         `json:"status,omitempty"`
 	Currency               db.Currency       `json:"currency,omitempty"`
@@ -55,7 +54,6 @@ type Price struct {
 	Extra                  pgtype.JSON       `json:"extra,omitempty"`
 	CreatedAt              time.Time         `json:"created_at,omitempty"`
 	UpdatedAt              time.Time         `json:"updated_at,omitempty"`
-	DeletedAt              sql.NullTime      `json:"deleted_at,omitempty"`
 }
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
@@ -103,7 +101,6 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 					'currency_id',pr.currency_id,
 					'description',pr.description,
 					'amount',pr.amount,
-					'expiration',pr.expiration::TIMESTAMPTZ,
 					'frequency',pr.frequency,
 					'frequency_interval',pr.frequency_interval,
 					'status',pr.status,
