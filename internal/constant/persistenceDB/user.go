@@ -55,9 +55,7 @@ func (q *PersistenceDB) GetUsers(
 	param pagewave.FilterParams,
 ) ([]SystemUsers, *response.MetaData, error) {
 	filteredQuery := pagewave.GetFilterSQLWithCustomWhere(
-		fmt.Sprintf(
-			"t.tenant_name ='%s' and rl.deleted_at is null and t.deleted_at is null and tur.deleted_at is null", tenant,
-		),
+		fmt.Sprintf("t.tenant_name ='%s'", tenant),
 		param,
 	)
 	filteredQuery.GroupBy = `ssou.first_name,
@@ -87,7 +85,8 @@ func (q *PersistenceDB) GetUsers(
 		"us.created_at",
 		"us.updated_at",
 		`json_agg(
-			json_build_object('role_name', rl.name, 'status', tur.status, 'id', rl.id)) AS roles`,
+			json_build_object('role_name', rl.name, 'status', tur.status, 'id', rl.id)
+		) FILTER (WHERE rl.id IS NOT NULL AND rl.deleted_at IS NULL) AS roles`,
 	}, pagewave.Table{
 		Name:  fmt.Sprintf("%s.tenant_users_roles", q.options.AuthzDB),
 		Alias: "tur",
@@ -99,7 +98,7 @@ func (q *PersistenceDB) GetUsers(
 				Alias: "t",
 			},
 			JoinType: "INNER JOIN",
-			On:       "t.id = tur.tenant_id",
+			On:       "t.id = tur.tenant_id AND t.deleted_at IS NULL",
 		},
 		{
 			Table: pagewave.Table{
@@ -107,7 +106,7 @@ func (q *PersistenceDB) GetUsers(
 				Alias: "rl",
 			},
 			JoinType: "INNER JOIN",
-			On:       "rl.id = tur.role_id",
+			On:       "rl.id = tur.role_id AND rl.deleted_at IS NULL",
 		},
 		{
 			Table: pagewave.Table{

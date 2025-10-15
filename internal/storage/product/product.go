@@ -145,7 +145,20 @@ func (p *product) GetAllProducts(ctx context.Context,
 
 	for _, v := range products {
 		price := []dto.Price{}
+
 		for _, pr := range v.Prices {
+			extraMap := make(map[string]any)
+			if pr.Extra.Bytes != nil {
+				if err := json.Unmarshal(pr.Extra.Bytes, &extraMap); err != nil {
+					err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+					p.log.Error(ctx,
+						"unable to unmarshal extra fields", zap.Error(err),
+						zap.String("extra", string(pr.Extra.Bytes)))
+
+					return nil, nil, err
+				}
+			}
+
 			price = append(price, dto.Price{
 				ID:        pr.ID,
 				Name:      pr.Name,
@@ -168,23 +181,27 @@ func (p *product) GetAllProducts(ctx context.Context,
 				FrequencyInterval: pr.FrequencyInterval.Int64,
 				CreatedAt:         pr.CreatedAt,
 				UpdatedAt:         pr.UpdatedAt,
+				SurchargeMerchant: constant.StatusBool(pr.SurchargeMerchant.StatusBool),
+				ServiceID:         pr.ServiceID.String,
+				Extra:             extraMap,
 			})
 		}
 
 		productsResp = append(productsResp, dto.Product{
-			ID:          v.ID,
-			Name:        v.Name.String,
-			BranchID:    v.BranchID.UUID,
-			MerchantID:  v.MerchantID,
-			Merchant:    v.Merchant,
-			Description: v.Description.String,
-			Status:      constant.Status(v.Status),
-			PictureURL:  v.PictureURL.String,
-			CreatedAt:   v.CreatedAt,
-			UpdatedAt:   v.UpdatedAt,
-			ProductType: constant.ProductType(v.Type.ProductType),
-			Amount:      v.Amount.Decimal,
-			Prices:      price,
+			ID:            v.ID,
+			Name:          v.Name.String,
+			BranchID:      v.BranchID.UUID,
+			MerchantID:    v.MerchantID,
+			Merchant:      v.Merchant,
+			Description:   v.Description.String,
+			Status:        constant.Status(v.Status),
+			PictureURL:    v.PictureURL.String,
+			CreatedAt:     v.CreatedAt,
+			UpdatedAt:     v.UpdatedAt,
+			ProductType:   constant.ProductType(v.Type.ProductType),
+			Amount:        v.Amount.Decimal,
+			Prices:        price,
+			UpgradePolicy: constant.UpgradePolicy(v.UpgradePolicy),
 		})
 	}
 
@@ -229,6 +246,8 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 			RecurringCycle:         price.RecurringCycle.Int64,
 			GracePeriod:            price.GracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancelRequire),
+			SurchargeMerchant:      constant.StatusBool(price.SurchargeMerchant),
+			ServiceID:              price.ServiceID.String,
 			Extra:                  extraMap,
 			CreatedAt:              price.CreatedAt,
 			UpdatedAt:              price.UpdatedAt,
