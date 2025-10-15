@@ -34,27 +34,27 @@ type Product struct {
 	Prices        []Price
 }
 type Price struct {
-	ID                     uuid.UUID
-	Name                   string
-	ProductID              uuid.UUID
-	CurrencyID             uuid.UUID
-	Description            string
-	Amount                 decimal.NullDecimal
-	Expiration             time.Time
-	Frequency              db.Frequency
-	Status                 db.Status
-	Currency               db.Currency
-	Product                db.Product
-	RecurringCycle         sql.NullInt64
-	FrequencyInterval      sql.NullInt64
-	GracePeriod            sql.NullString
-	ImmediateCancelRequire db.StatusBool
-	SurchargeMerchant      db.NullStatusBool
-	ServiceID              sql.NullString
-	Extra                  pgtype.JSON
-	CreatedAt              time.Time
-	UpdatedAt              time.Time
-	DeletedAt              sql.NullTime
+	ID                     uuid.UUID           `json:"id,omitempty"`
+	Name                   string              `json:"name,omitempty"`
+	ProductID              uuid.UUID           `json:"product_id,omitempty"`
+	CurrencyID             uuid.UUID           `json:"currency_id,omitempty"`
+	Description            string              `json:"description,omitempty"`
+	Amount                 decimal.NullDecimal `json:"amount,omitempty"`
+	Expiration             time.Time           `json:"expiration,omitempty"`
+	Frequency              db.Frequency        `json:"frequency,omitempty"`
+	Status                 db.Status           `json:"status,omitempty"`
+	Currency               db.Currency         `json:"currency,omitempty"`
+	Product                db.Product          `json:"product,omitempty"`
+	RecurringCycle         sql.NullInt64       `json:"recurring_cycle,omitempty"`
+	FrequencyInterval      sql.NullInt64       `json:"frequency_interval,omitempty"`
+	GracePeriod            sql.NullString      `json:"grace_period,omitempty"`
+	ImmediateCancelRequire db.StatusBool       `json:"immediate_cancel_require,omitempty"`
+	SurchargeMerchant      db.NullStatusBool   `json:"surcharge_merchant,omitempty"`
+	ServiceID              sql.NullString      `json:"service_id,omitempty"`
+	Extra                  pgtype.JSON         `json:"extra,omitempty"`
+	CreatedAt              time.Time           `json:"created_at,omitempty"`
+	UpdatedAt              time.Time           `json:"updated_at,omitempty"`
+	DeletedAt              sql.NullTime        `json:"deleted_at,omitempty"`
 }
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
