@@ -39,7 +39,7 @@ type Price struct {
 	Name                   string            `json:"name,omitempty"`
 	ProductID              uuid.UUID         `json:"product_id,omitempty"`
 	CurrencyID             uuid.UUID         `json:"currency_id,omitempty"`
-	Description            sql.NullString    `json:"description,omitempty"`
+	Description            string            `json:"description,omitempty"`
 	Amount                 decimal.Decimal   `json:"amount,omitempty"`
 	Frequency              db.Frequency      `json:"frequency,omitempty"`
 	Status                 db.Status         `json:"status,omitempty"`
@@ -49,8 +49,7 @@ type Price struct {
 	FrequencyInterval      int64             `json:"frequency_interval,omitempty"`
 	GracePeriod            string            `json:"grace_period,omitempty"`
 	ImmediateCancelRequire db.StatusBool     `json:"immediate_cancel_require,omitempty"`
-	SurchargeMerchant      db.NullStatusBool `json:"surcharge_merchant,omitempty"`
-	ServiceID              sql.NullString    `json:"service_id,omitempty"`
+	ServiceID              string            `json:"service_id,omitempty"`
 	Extra                  pgtype.JSON       `json:"extra,omitempty"`
 	CreatedAt              time.Time         `json:"created_at,omitempty"`
 	UpdatedAt              time.Time         `json:"updated_at,omitempty"`
@@ -107,7 +106,6 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 					'recurring_cycle',pr.recurring_cycle,
 					'grace_period',pr.grace_period::string,
 					'immediate_cancel_require',pr.immediate_cancel_require,
-					'surcharge_merchant',pr.surcharge_merchant,
 					'service_id',pr.service_id,
 					'extra',pr.extra,
 					'created_at',pr.created_at,
