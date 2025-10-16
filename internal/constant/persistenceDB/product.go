@@ -35,25 +35,24 @@ type Product struct {
 }
 
 type Price struct {
-	ID                     uuid.UUID         `json:"id,omitempty"`
-	Name                   string            `json:"name,omitempty"`
-	ProductID              uuid.UUID         `json:"product_id,omitempty"`
-	CurrencyID             uuid.UUID         `json:"currency_id,omitempty"`
-	Description            sql.NullString    `json:"description,omitempty"`
-	Amount                 decimal.Decimal   `json:"amount,omitempty"`
-	Frequency              db.Frequency      `json:"frequency,omitempty"`
-	Status                 db.Status         `json:"status,omitempty"`
-	Currency               db.Currency       `json:"currency,omitempty"`
-	Product                db.Product        `json:"product,omitempty"`
-	RecurringCycle         int64             `json:"recurring_cycle,omitempty"`
-	FrequencyInterval      int64             `json:"frequency_interval,omitempty"`
-	GracePeriod            string            `json:"grace_period,omitempty"`
-	ImmediateCancelRequire db.StatusBool     `json:"immediate_cancel_require,omitempty"`
-	SurchargeMerchant      db.NullStatusBool `json:"surcharge_merchant,omitempty"`
-	ServiceID              sql.NullString    `json:"service_id,omitempty"`
-	Extra                  pgtype.JSON       `json:"extra,omitempty"`
-	CreatedAt              time.Time         `json:"created_at,omitempty"`
-	UpdatedAt              time.Time         `json:"updated_at,omitempty"`
+	ID                     uuid.UUID       `json:"id,omitempty"`
+	Name                   string          `json:"name,omitempty"`
+	ProductID              uuid.UUID       `json:"product_id,omitempty"`
+	CurrencyID             uuid.UUID       `json:"currency_id,omitempty"`
+	Description            string          `json:"description,omitempty"`
+	Amount                 decimal.Decimal `json:"amount,omitempty"`
+	Frequency              db.Frequency    `json:"frequency,omitempty"`
+	Status                 db.Status       `json:"status,omitempty"`
+	Currency               db.Currency     `json:"currency,omitempty"`
+	Product                db.Product      `json:"product,omitempty"`
+	RecurringCycle         int64           `json:"recurring_cycle,omitempty"`
+	FrequencyInterval      int64           `json:"frequency_interval,omitempty"`
+	GracePeriod            string          `json:"grace_period,omitempty"`
+	ImmediateCancelRequire db.StatusBool   `json:"immediate_cancel_require,omitempty"`
+	ServiceID              string          `json:"service_id,omitempty"`
+	Extra                  pgtype.JSON     `json:"extra,omitempty"`
+	CreatedAt              time.Time       `json:"created_at,omitempty"`
+	UpdatedAt              time.Time       `json:"updated_at,omitempty"`
 }
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
