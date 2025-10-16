@@ -33,34 +33,32 @@ type Product struct {
 	DeletedAt     sql.NullTime
 	Prices        []Price
 }
+
 type Price struct {
-	ID                     uuid.UUID
-	Name                   string
-	ProductID              uuid.UUID
-	CurrencyID             uuid.UUID
-	Description            string
-	Amount                 decimal.NullDecimal
-	Expiration             time.Time
-	Frequency              db.Frequency
-	Status                 db.Status
-	Currency               db.Currency
-	Product                db.Product
-	RecurringCycle         sql.NullInt64
-	FrequencyInterval      sql.NullInt64
-	GracePeriod            sql.NullString
-	ImmediateCancelRequire db.StatusBool
-	SurchargeMerchant      db.NullStatusBool
-	ServiceID              sql.NullString
-	Extra                  pgtype.JSON
-	CreatedAt              time.Time
-	UpdatedAt              time.Time
-	DeletedAt              sql.NullTime
+	ID                     uuid.UUID         `json:"id,omitempty"`
+	Name                   string            `json:"name,omitempty"`
+	ProductID              uuid.UUID         `json:"product_id,omitempty"`
+	CurrencyID             uuid.UUID         `json:"currency_id,omitempty"`
+	Description            string            `json:"description,omitempty"`
+	Amount                 decimal.Decimal   `json:"amount,omitempty"`
+	Frequency              db.Frequency      `json:"frequency,omitempty"`
+	Status                 db.Status         `json:"status,omitempty"`
+	Currency               db.Currency       `json:"currency,omitempty"`
+	Product                db.Product        `json:"product,omitempty"`
+	RecurringCycle         int64             `json:"recurring_cycle,omitempty"`
+	FrequencyInterval      int64             `json:"frequency_interval,omitempty"`
+	GracePeriod            string            `json:"grace_period,omitempty"`
+	ImmediateCancelRequire db.StatusBool     `json:"immediate_cancel_require,omitempty"`
+	ServiceID              string            `json:"service_id,omitempty"`
+	Extra                  pgtype.JSON       `json:"extra,omitempty"`
+	CreatedAt              time.Time         `json:"created_at,omitempty"`
+	UpdatedAt              time.Time         `json:"updated_at,omitempty"`
 }
 
 func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 	param pagewave.FilterParams) ([]Product, *response.MetaData, error) {
 	//filter := pagewave.GetFilterSQLWithCustomWhere(query, param)
-		filterParam := pagewave.GetFilterSQLWithCustomWhere("p.deleted_at IS NULL", param)
+	filterParam := pagewave.GetFilterSQLWithCustomWhere("p.deleted_at IS NULL", param)
 	filterParam.GroupBy = `p.id,m.id,total_count`
 
 	sql := pagewave.GetSelectColumnsQueryWithJoins([]string{
@@ -102,14 +100,12 @@ func (q *PersistenceDB) GetAllProducts(ctx context.Context,
 					'currency_id',pr.currency_id,
 					'description',pr.description,
 					'amount',pr.amount,
-					'expiration',pr.expiration,
 					'frequency',pr.frequency,
 					'frequency_interval',pr.frequency_interval,
 					'status',pr.status,
 					'recurring_cycle',pr.recurring_cycle,
 					'grace_period',pr.grace_period::string,
 					'immediate_cancel_require',pr.immediate_cancel_require,
-					'surcharge_merchant',pr.surcharge_merchant,
 					'service_id',pr.service_id,
 					'extra',pr.extra,
 					'created_at',pr.created_at,
