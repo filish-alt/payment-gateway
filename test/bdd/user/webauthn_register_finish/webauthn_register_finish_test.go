@@ -564,7 +564,7 @@ func (w *webauthnRegisterFinishTest) iSubmitTheCredentialCreationResponseWithout
 }
 
 func (w *webauthnRegisterFinishTest) iShouldReceiveAValidationError(expectedError string) error {
-	if err := w.apiTest.AssertStatusCode(http.StatusUnauthorized); err != nil {
+	if err := w.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
 		return err
 	}
 
