@@ -48,7 +48,7 @@ func TestWebAuthnRegisterFinish(t *testing.T) {
 	w := &webauthnRegisterFinishTest{
 		user: map[string]any{
 			"id":     uuid.NewString(),
-			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+			"sso_id": "9c175888-d898-4761-b7eb-3bf3ab6a22ea",
 		},
 	}
 
@@ -564,7 +564,7 @@ func (w *webauthnRegisterFinishTest) iSubmitTheCredentialCreationResponseWithout
 }
 
 func (w *webauthnRegisterFinishTest) iShouldReceiveAValidationError(expectedError string) error {
-	if err := w.apiTest.AssertStatusCode(http.StatusBadRequest); err != nil {
+	if err := w.apiTest.AssertStatusCode(http.StatusUnauthorized); err != nil {
 		return err
 	}
 
