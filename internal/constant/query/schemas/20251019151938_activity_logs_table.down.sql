@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.activity_logs;
+DROP TABLE IF EXISTS activity_logs;

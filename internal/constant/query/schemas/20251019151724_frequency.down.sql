@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.frequency;
+DROP TYPE IF EXISTS frequency;

@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.payment_request_status_enum;
+DROP TYPE IF EXISTS payment_request_status_enum;

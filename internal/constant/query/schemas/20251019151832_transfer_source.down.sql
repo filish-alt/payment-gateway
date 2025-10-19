@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.transfer_source;
+DROP TYPE IF EXISTS transfer_source;

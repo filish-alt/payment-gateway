@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.qr_codes_type;
+DROP TYPE IF EXISTS qr_codes_type;

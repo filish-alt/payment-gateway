@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.upgrade_policy;
+DROP TYPE IF EXISTS upgrade_policy;

@@ -166,7 +166,7 @@ func (b *getUserBillShareRequestsTest) iAmRegisteredOnTheSystem(users *godog.Tab
 			Gender:     "UNSPECIFIED",
 			UserName:   userID,
 			Password:   fmt.Sprintf("password_for_%s", userID),
-		}, b.Logger); err != nil {
+		}, b.Logger, fmt.Sprintf("sso_%s", b.DBName)); err != nil {
 			return err
 		}
 

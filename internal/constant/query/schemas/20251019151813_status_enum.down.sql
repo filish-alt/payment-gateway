@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public."status";
+DROP TYPE IF EXISTS "status";

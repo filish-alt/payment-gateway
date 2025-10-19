@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.bill_share_participant_status;
+DROP TYPE IF EXISTS bill_share_participant_status;

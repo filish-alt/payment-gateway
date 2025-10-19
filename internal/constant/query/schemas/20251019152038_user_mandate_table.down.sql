@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.user_mandate;
+DROP TABLE IF EXISTS user_mandate;

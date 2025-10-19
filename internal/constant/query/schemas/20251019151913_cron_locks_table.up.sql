@@ -1,4 +1,4 @@
-CREATE TABLE public.cron_locks (
+CREATE TABLE cron_locks (
 	name TEXT NOT NULL,
 	locked BOOLEAN NOT NULL DEFAULT false,
 	updated_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,

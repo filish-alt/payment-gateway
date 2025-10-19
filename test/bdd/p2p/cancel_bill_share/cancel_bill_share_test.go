@@ -165,7 +165,7 @@ func (c *cancelBillShareTest) iAmRegisteredOnTheSystem(users *godog.Table) error
 			Gender:     "UNSPECIFIED",
 			UserName:   userID,
 			Password:   fmt.Sprintf("password_for_%s", userID),
-		}, c.Logger); err != nil {
+		}, c.Logger, fmt.Sprintf("sso_%s", c.DBName)); err != nil {
 			return err
 		}
 

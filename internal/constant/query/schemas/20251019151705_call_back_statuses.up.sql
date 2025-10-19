@@ -1,4 +1,4 @@
-CREATE TYPE public.call_back_statuses AS ENUM (
+CREATE TYPE call_back_statuses AS ENUM (
 	'PROCESSING',
 	'SUCCEEDED',
 	'FAILED',

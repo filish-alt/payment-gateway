@@ -1,1 +1,1 @@
-DROP SEQUENCE IF EXISTS public.configs_version_seq;
+DROP SEQUENCE IF EXISTS configs_version_seq;

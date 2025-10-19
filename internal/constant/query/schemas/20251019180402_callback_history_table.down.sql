@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.callback_history;
+DROP TABLE IF EXISTS callback_history;

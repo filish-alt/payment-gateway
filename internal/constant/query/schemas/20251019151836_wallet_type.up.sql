@@ -1,3 +1,3 @@
-CREATE TYPE public.wallet_type AS ENUM (
+CREATE TYPE wallet_type AS ENUM (
 	'MAIN',
 	'GIG');

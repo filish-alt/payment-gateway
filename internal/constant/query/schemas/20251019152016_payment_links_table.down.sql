@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.payment_links;
+DROP TABLE IF EXISTS payment_links;

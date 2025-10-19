@@ -1,3 +1,3 @@
-CREATE TYPE public.product_type AS ENUM (
+CREATE TYPE product_type AS ENUM (
 	'ONETIME',
 	'RECURRING');

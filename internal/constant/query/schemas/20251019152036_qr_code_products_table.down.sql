@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.qr_code_products;
+DROP TABLE IF EXISTS qr_code_products;

@@ -1,4 +1,4 @@
-CREATE TYPE public.payment_channel AS ENUM (
+CREATE TYPE payment_channel AS ENUM (
 	'QR',
 	'LINK',
 	'WEB',

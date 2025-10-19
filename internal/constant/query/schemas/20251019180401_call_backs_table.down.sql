@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.call_backs;
+DROP TABLE IF EXISTS call_backs;

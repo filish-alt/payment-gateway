@@ -1,3 +1,3 @@
-CREATE TYPE public.amount_type AS ENUM (
+CREATE TYPE amount_type AS ENUM (
 	'PERCENT',
 	'FLAT');

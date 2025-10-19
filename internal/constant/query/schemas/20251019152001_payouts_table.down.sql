@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.payouts;
+DROP TABLE IF EXISTS payouts;

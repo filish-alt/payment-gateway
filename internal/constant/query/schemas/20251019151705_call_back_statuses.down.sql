@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.call_back_statuses;
+DROP TYPE IF EXISTS call_back_statuses;

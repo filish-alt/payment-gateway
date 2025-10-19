@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.customers;
+DROP TABLE IF EXISTS customers;

@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.methods;
+DROP TYPE IF EXISTS methods;

@@ -1,3 +1,3 @@
-CREATE TYPE public.bill_share_type AS ENUM (
+CREATE TYPE bill_share_type AS ENUM (
 	'EQUAL',
 	'CUSTOM');

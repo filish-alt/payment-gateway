@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.split_payment_rules;
+DROP TABLE IF EXISTS split_payment_rules;

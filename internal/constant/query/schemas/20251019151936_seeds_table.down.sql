@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.seeds;
+DROP TABLE IF EXISTS seeds;

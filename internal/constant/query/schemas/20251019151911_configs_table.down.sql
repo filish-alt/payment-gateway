@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.configs;
+DROP TABLE IF EXISTS configs;

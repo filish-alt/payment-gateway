@@ -1,4 +1,4 @@
-CREATE TABLE public.accounts (
+CREATE TABLE accounts (
 	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 	merchant_id UUID NOT NULL,
 	asset_account_id VARCHAR(255) NOT NULL,

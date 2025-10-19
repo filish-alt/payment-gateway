@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.qr_payment_tokens;
+DROP TABLE IF EXISTS qr_payment_tokens;

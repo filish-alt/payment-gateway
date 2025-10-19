@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.bill_share_type;
+DROP TYPE IF EXISTS bill_share_type;

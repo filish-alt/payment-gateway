@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.product_type;
+DROP TYPE IF EXISTS product_type;

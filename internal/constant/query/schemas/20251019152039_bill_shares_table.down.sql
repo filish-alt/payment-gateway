@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.bill_shares;
+DROP TABLE IF EXISTS bill_shares;

@@ -1,4 +1,4 @@
-CREATE TYPE public.subscription_status AS ENUM (
+CREATE TYPE subscription_status AS ENUM (
 	'PENDING',
 	'CANCELED',
 	'EXPIRED',

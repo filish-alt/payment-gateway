@@ -1,3 +1,3 @@
-CREATE TYPE public.transfer_source AS ENUM (
+CREATE TYPE transfer_source AS ENUM (
 	'INTERNAL',
 	'EXTERNAL');

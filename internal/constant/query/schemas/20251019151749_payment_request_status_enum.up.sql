@@ -1,4 +1,4 @@
-CREATE TYPE public.payment_request_status_enum AS ENUM (
+CREATE TYPE payment_request_status_enum AS ENUM (
 	'PENDING',
 	'ACCEPTED',
 	'DECLINED',

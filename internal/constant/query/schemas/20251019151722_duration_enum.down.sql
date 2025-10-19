@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.duration_enum;
+DROP TYPE IF EXISTS duration_enum;

@@ -1,3 +1,3 @@
-CREATE TYPE public.status_bool AS ENUM (
+CREATE TYPE status_bool AS ENUM (
 	'YES',
 	'NO');

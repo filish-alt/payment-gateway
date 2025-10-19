@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.user_pin_history;
+DROP TABLE IF EXISTS user_pin_history;

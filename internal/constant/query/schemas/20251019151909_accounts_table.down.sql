@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.accounts;
+DROP TABLE IF EXISTS accounts;

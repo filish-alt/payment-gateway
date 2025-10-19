@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.merchant_bank_accounts;
+DROP TABLE IF EXISTS merchant_bank_accounts;

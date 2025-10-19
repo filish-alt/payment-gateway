@@ -1,4 +1,4 @@
-CREATE TYPE public.methods AS ENUM (
+CREATE TYPE methods AS ENUM (
 	'POST',
 	'PUT',
 	'PATCH');

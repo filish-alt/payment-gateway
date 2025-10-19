@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.partner_merchants;
+DROP TABLE IF EXISTS partner_merchants;

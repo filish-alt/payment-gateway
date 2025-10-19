@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.status_bool;
+DROP TYPE IF EXISTS status_bool;

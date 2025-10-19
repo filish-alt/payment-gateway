@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.wallet_transfers;
+DROP TABLE IF EXISTS wallet_transfers;

@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.cron_locks;
+DROP TABLE IF EXISTS cron_locks;

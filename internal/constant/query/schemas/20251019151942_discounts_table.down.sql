@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.discounts;
+DROP TABLE IF EXISTS discounts;

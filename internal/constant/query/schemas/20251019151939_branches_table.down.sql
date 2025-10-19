@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.branches;
+DROP TABLE IF EXISTS branches;

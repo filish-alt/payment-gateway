@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.wallet_type;
+DROP TYPE IF EXISTS wallet_type;

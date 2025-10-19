@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.currencies;
+DROP TABLE IF EXISTS currencies;

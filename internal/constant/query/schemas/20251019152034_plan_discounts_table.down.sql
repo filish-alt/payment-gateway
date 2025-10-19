@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.plan_discounts;
+DROP TABLE IF EXISTS plan_discounts;

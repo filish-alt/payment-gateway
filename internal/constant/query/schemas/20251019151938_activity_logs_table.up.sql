@@ -1,4 +1,4 @@
-CREATE TABLE public.activity_logs (
+CREATE TABLE activity_logs (
 	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 	merchant_id UUID NULL,
 	domain TEXT NOT NULL,
@@ -19,8 +19,8 @@ CREATE TABLE public.activity_logs (
 	app_version TEXT NULL,
 	created_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
 	updated_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
-	CONSTRAINT activity_logs_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id) ON DELETE SET NULL,
-	CONSTRAINT activity_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(sso_id) ON DELETE SET NULL,
+	CONSTRAINT activity_logs_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES merchants(id) ON DELETE SET NULL,
+	CONSTRAINT activity_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(sso_id) ON DELETE SET NULL,
 	CONSTRAINT check_action CHECK (action IN ('GET'::STRING, 'POST'::STRING, 'PUT'::STRING, 'PATCH'::STRING, 'DELETE'::STRING, 'HEAD'::STRING, 'OPTIONS'::STRING)),
 	CONSTRAINT check_status CHECK (status IN ('success'::STRING, 'failed'::STRING))
 );

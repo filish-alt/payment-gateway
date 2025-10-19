@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.merchant_payment_keys;
+DROP TABLE IF EXISTS merchant_payment_keys;

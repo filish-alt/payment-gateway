@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.merchants;
+DROP TABLE IF EXISTS merchants;

@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.payment_status;
+DROP TYPE IF EXISTS payment_status;

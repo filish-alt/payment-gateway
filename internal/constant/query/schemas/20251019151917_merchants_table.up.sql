@@ -1,4 +1,4 @@
-CREATE TABLE public.merchants (
+CREATE TABLE merchants (
 	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 	name TEXT NOT NULL,
 	email TEXT NOT NULL,
@@ -14,7 +14,7 @@ CREATE TABLE public.merchants (
 	detail TEXT NULL,
 	return_url TEXT NULL,
 	callback_url TEXT NULL,
-	status public.status NOT NULL DEFAULT 'PENDING'::public.status,
+	status status NOT NULL DEFAULT 'PENDING'::status,
 	created_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
 	updated_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
 	deleted_at TIMESTAMPTZ NULL,
@@ -23,5 +23,5 @@ CREATE TABLE public.merchants (
 	merchant_code VARCHAR(255) NULL
 );
 
-CREATE UNIQUE INDEX unique_tin_number_not_deleted ON public.merchants (tin_number) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX merchants_merchant_code_key ON public.merchants (merchant_code) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX unique_tin_number_not_deleted ON merchants (tin_number) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX merchants_merchant_code_key ON merchants (merchant_code) WHERE deleted_at IS NULL;

@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.amount_type;
+DROP TYPE IF EXISTS amount_type;

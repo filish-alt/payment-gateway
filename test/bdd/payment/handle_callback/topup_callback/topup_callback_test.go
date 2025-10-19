@@ -179,7 +179,7 @@ func (tc *topupCallbackTest) aUserHasBeenRegisteredInTheSystem(userTable *godog.
 		Gender:     "UNSPECIFIED",
 		UserName:   uID.String(),
 		Password:   fmt.Sprintf("password_for_%s", uID.String()),
-	}, tc.Logger); err != nil {
+	}, tc.Logger, fmt.Sprintf("sso_%s", tc.DBName)); err != nil {
 		return err
 	}
 

@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.user_subscription_payment_methods;
+DROP TABLE IF EXISTS user_subscription_payment_methods;

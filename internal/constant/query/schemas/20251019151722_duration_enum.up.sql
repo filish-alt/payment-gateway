@@ -1,4 +1,4 @@
-CREATE TYPE public.duration_enum AS ENUM (
+CREATE TYPE duration_enum AS ENUM (
 	'FOREVER',
 	'ONCE',
 	'REPEATING');

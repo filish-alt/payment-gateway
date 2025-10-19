@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.user_biometric_devices;
+DROP TABLE IF EXISTS user_biometric_devices;

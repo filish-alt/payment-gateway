@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.payment_provider_configs;
+DROP TABLE IF EXISTS payment_provider_configs;

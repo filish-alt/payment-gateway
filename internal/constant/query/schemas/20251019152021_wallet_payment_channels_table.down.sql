@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.wallet_payment_channels;
+DROP TABLE IF EXISTS wallet_payment_channels;

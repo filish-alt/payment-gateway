@@ -1,4 +1,4 @@
-CREATE TYPE public.payment_type AS ENUM (
+CREATE TYPE payment_type AS ENUM (
 	'ONETIME',
 	'RECURRING',
 	'BILLER',

@@ -1,1 +1,1 @@
-DROP TYPE IF EXISTS public.subscription_status;
+DROP TYPE IF EXISTS subscription_status;

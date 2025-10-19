@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS public.user_subscriptions;
+DROP TABLE IF EXISTS user_subscriptions;
