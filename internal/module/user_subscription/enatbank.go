@@ -141,6 +141,7 @@ func (s *userSubscription) ConfirmCallBack(
 		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
 		Description:              subscription.Price.Description,
 		WalletID:                 wallet.ID,
+		BillRefNO:                param.BillRefNo,
 	})
 	if err != nil {
 		return nil, err
@@ -241,6 +242,11 @@ func (s *userSubscription) enatBankCheckout(
 		}
 	}
 
+	// Check service health before making external API calls
+	if err := s.checkServiceHealth(ctx, pConfig.BaseURL+"/"+pConfig.SubscriptionPath); err != nil {
+		return nil, err
+	}
+
 	s.logger.Info(ctx, "Checkout subscription with enat bank",
 		zap.Any("Subscription Data:", subscription))
 	// get price config
@@ -304,27 +310,15 @@ func (s *userSubscription) enatBankCheckout(
 
 	result, err := s.enatBankPlatform.CreateMandate(ctx, param, pConfig)
 	if err != nil {
-		if err := s.RevertUserSubscriptionStatus(ctx,
-			subscriptionMethod.ID,
-			subscription,
-			err.Error(),
-			constant.EnatBank,
-			subscriptionMethod.PaymentMethodID,
-			subscription.Customer.MerchantID,
-			subscription.Customer.PhoneNumber,
-		); err != nil {
-			return nil, err
-		}
-
 		return nil, err
 	}
 
-	// Create standardized response for EnatBank subscription (pending type - awaiting callback)
 	return &dto.SubscriptionProcessResponse{
 		SubscriptionID:   subscription.ID,
-		Type:             constant.SubscriptionResponseTypePending,
+		Type:             constant.SubscriptionResponseTypeRedirect,
 		ConfirmationData: result,
-		Message:          "Subscription setup initiated. Please complete on your device.",
+		RedirectURL:      &result.URL,
+		Message:          "Please complete your subscription setup on Enat Bank's secure page",
 		ProviderData:     result,
 		Success:          true,
 	}, nil

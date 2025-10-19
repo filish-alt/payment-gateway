@@ -1,1 +1,0 @@
-Alter table user_subscriptions drop column payment_method_list;

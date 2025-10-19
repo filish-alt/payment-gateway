@@ -551,10 +551,17 @@ func (p *paymentIntent) USSDPushCallbackNotification(c *gin.Context) {
 		ResultDesc:               soapCallback.Body.Result.Body.ResultDesc,
 		TransactionID:            soapCallback.Body.Result.Body.TransactionResult.TransactionID,
 	})
+
+	var soapResponse *telebirr.USSDPushCallbackAck
+
 	if err != nil {
-		_ = c.Error(err)
-		return
+		p.logger.Error(ctx, "USSD Push callback processing failed", zap.Error(err))
+
+		soapResponse = telebirr.BuildFailureCallbackAck()
+	} else {
+		soapResponse = telebirr.BuildSuccessCallbackAck()
 	}
 
-	response.SendSuccessResponse(c, http.StatusOK, map[string]string{"status": "success"}, nil)
+	c.Header("Content-Type", "text/xml; charset=utf-8")
+	c.XML(http.StatusOK, soapResponse)
 }

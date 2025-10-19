@@ -1,0 +1,3 @@
+CREATE TYPE product_type AS ENUM (
+	'ONETIME',
+	'RECURRING');

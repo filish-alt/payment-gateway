@@ -165,7 +165,7 @@ func (pc *p2pCallbackTest) usersHaveBeenRegisteredInTheSystem(usersTable *godog.
 			Gender:     "UNSPECIFIED",
 			UserName:   userID,
 			Password:   fmt.Sprintf("password_for_%s", userID),
-		}, pc.Logger); err != nil {
+		}, pc.Logger, fmt.Sprintf("sso_%s", pc.DBName)); err != nil {
 			return err
 		}
 

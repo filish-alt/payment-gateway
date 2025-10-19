@@ -261,3 +261,37 @@ func (r USSDPushCallbackRequest) Validate() error {
 			validation.Required.Error("result desc is required")),
 	)
 }
+
+// USSDPushCallbackAck represents the SOAP acknowledgment response for USSD Push callback
+type USSDPushCallbackAck struct {
+	XMLName xml.Name                   `xml:"soapenv:Envelope"`
+	SoapEnv string                     `xml:"xmlns:soapenv,attr"`
+	API     string                     `xml:"xmlns:api,attr"`
+	Header  struct{}                   `xml:"soapenv:Header"`
+	Body    USSDPushCallbackAckBody    `xml:"soapenv:Body"`
+}
+
+type USSDPushCallbackAckBody struct {
+	Response string `xml:"api:Response"`
+}
+
+// BuildCallbackAckResponse creates a callback acknowledgment response
+func BuildCallbackAckResponse(responseCode string) *USSDPushCallbackAck {
+	return &USSDPushCallbackAck{
+		SoapEnv: "http://schemas.xmlsoap.org/soap/envelope/",
+		API:     "http://cps.huawei.com/cpsinterface/api_resultmgr",
+		Body: USSDPushCallbackAckBody{
+			Response: responseCode,
+		},
+	}
+}
+
+// BuildSuccessCallbackAck creates a successful callback acknowledgment (responseCode = "0")
+func BuildSuccessCallbackAck() *USSDPushCallbackAck {
+	return BuildCallbackAckResponse("0")
+}
+
+// BuildFailureCallbackAck creates a failure callback acknowledgment (responseCode = "1")
+func BuildFailureCallbackAck() *USSDPushCallbackAck {
+	return BuildCallbackAckResponse("1")
+}

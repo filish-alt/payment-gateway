@@ -12,7 +12,6 @@ import (
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
-	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
 	"paymentgateway/test"
 
 	"dev.azure.com/2f-capital/go-packages/utils.git/sql"
@@ -342,7 +341,7 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 		return err
 	}
 
-	subscriptionResponse := enatbank.EBSubscriptionRespone{}
+	subscriptionResponse := dto.SubscriptionProcessResponse{}
 
 	err := s.apiTest.UnmarshalResponseBodyPath("data", &subscriptionResponse)
 	if err != nil {
@@ -354,7 +353,12 @@ func (s *enatbankSubscriptionTest) theSystemShouldReturnTopayURLForTheUser() err
 		return err
 	}
 
-	err = s.apiTest.AssertEqual(subscriptionResponse.ErrorCode, 0)
+	err = s.apiTest.AssertEqual(subscriptionResponse.Success, true)
+	if err != nil {
+		return err
+	}
+
+	err = s.apiTest.AssertEqual(subscriptionResponse.Type, constant.SubscriptionResponseTypeRedirect)
 	if err != nil {
 		return err
 	}

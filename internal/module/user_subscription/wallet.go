@@ -8,6 +8,7 @@ import (
 	"paymentgateway/platform/utils"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -69,18 +70,6 @@ func (s *userSubscription) walletCheckout(
 		user.WalletID,
 		subscription.Price.Amount.Add(surCharge),
 	); err != nil {
-		if err := s.RevertUserSubscriptionStatus(ctx,
-			subscriptionMethod.ID,
-			subscription,
-			err.Error(),
-			constant.Wallet,
-			subscriptionMethod.PaymentMethodID,
-			subscription.Customer.MerchantID,
-			subscription.Customer.PhoneNumber,
-		); err != nil {
-			return nil, err
-		}
-
 		return nil, err
 	}
 
@@ -88,6 +77,13 @@ func (s *userSubscription) walletCheckout(
 	merchantWallet, err := s.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
+	}
+
+	// Generate unique bill reference
+	ref, err := utils.GenerateHash(uuid.NewString()+subscriptionMethod.ID.String()+time.Now().String(), 8)
+	if err != nil {
+		s.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
 	// Create payment intent for the subscription
@@ -107,12 +103,8 @@ func (s *userSubscription) walletCheckout(
 		ConfigVersion:            config.Version,
 		Description:              subscription.Price.Description,
 		WalletID:                 merchantWallet.ID,
+		BillRefNO:                ref,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	hash, err := utils.GenerateHash(subscriptionMethod.ID.String(), 12)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +115,7 @@ func (s *userSubscription) walletCheckout(
 		PaymentProviderAccount: user.WalletID,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
-		UniqueRefNo:            hash,
+		UniqueRefNo:            ref,
 	}
 
 	confirmation, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, nil, false)

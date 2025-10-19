@@ -174,10 +174,6 @@ func (w *webauthnAuthFinishTest) iHaveAValidUserAccount() error {
 	w.accessToken = accessToken
 	w.hasValidToken = true
 
-	_, err = w.Module.Auth.HandleSession(context.Background(), w.ssoID, dto.ClientInfo{
-		DeviceFingerprint: w.deviceFingerprint,
-	})
-
 	return err
 }
 
@@ -477,10 +473,6 @@ func (w *webauthnAuthFinishTest) theSessionShouldBeAssociatedWithTheCorrectUserA
 }
 
 func (w *webauthnAuthFinishTest) resetTestState(ctx context.Context) error {
-	// Clear any cached sessions
-	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf("user_session:%s*", w.ssoID)); err != nil {
-		return err
-	}
-
-	return w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf("webauthn_auth_session:%s*", w.ssoID))
+	return w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserWebAuthnAuthenticationSession,
+		w.ssoID, "*"))
 }

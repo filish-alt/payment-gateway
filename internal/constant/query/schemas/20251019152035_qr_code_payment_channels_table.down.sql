@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS qr_code_payment_channels;

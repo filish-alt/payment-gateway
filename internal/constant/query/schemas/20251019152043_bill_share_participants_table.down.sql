@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS bill_share_participants;

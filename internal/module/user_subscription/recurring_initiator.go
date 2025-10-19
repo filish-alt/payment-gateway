@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/url"
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
@@ -101,11 +102,13 @@ func (s *userSubscription) processSubscription(
 	subscription dto.UserSubscription,
 	logger logit.Logger) error {
 	// Get active payment method for this subscription
-	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(ctx,
+	userSubscriptionPaymentMethod, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
+		ctx,
 		dto.GetusersubscriptionMethodsParams{
 			UserSubscriptionID: subscription.ID,
 			Status:             constant.StatusActive,
-		})
+		},
+	)
 	if err != nil {
 		return err
 	}
@@ -235,17 +238,46 @@ func (s *userSubscription) processSubscription(
 			)
 		}
 
-		return s.handleUnsupportedProvider(ctx, paymentMethod, userSubscriptionPaymentMethod, logger)
+		errMsg := fmt.Sprintf("Unsupported payment provider: %s", paymentMethod.Name)
+		logger.Error(ctx, errMsg)
+
+		if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
+			userSubscriptionPaymentMethod.ID, errMsg); err != nil {
+			logger.Error(ctx, "Failed to update retry mechanism after unsupported provider error", zap.Error(err))
+		}
+
+		return errors.ErrBadRequest.New(errMsg)
 	}
 }
 
-func (s *userSubscription) checkServiceHealth(ctx context.Context, host string) error {
+func (s *userSubscription) checkServiceHealth(ctx context.Context, serviceURL string) error {
+	// Extract hostname from URL for circuit breaker health check
+	parsedURL, err := url.Parse(serviceURL)
+	if err != nil {
+		s.logger.Warn(ctx, "failed to parse URL for health check",
+			zap.String("url", serviceURL),
+			zap.Error(err))
+
+		return errors.ErrInternalServerError.Wrap(err, "invalid service URL for health check")
+	}
+
+	host := parsedURL.Host
 	if err := s.httpClient.CheckHealth(ctx, host); err != nil {
 		if cbErr, ok := err.(*httpclient.CircuitBreakerError); ok {
+			s.logger.Warn(ctx, "circuit breaker is open for service",
+				zap.String("host", host),
+				zap.String("url", serviceURL),
+				zap.String("state", cbErr.State))
+
 			return errors.ErrServiceUnavailable.New("payment service is temporarily unavailable " + cbErr.Error())
 		}
 
-		return err
+		s.logger.Error(ctx, "health check failed for service",
+			zap.String("host", host),
+			zap.String("url", serviceURL),
+			zap.Error(err))
+
+		return errors.ErrServiceUnavailable.Wrap(err, "service unavailable")
 	}
 
 	return nil
@@ -260,12 +292,6 @@ func (s *userSubscription) initiatePayment(ctx context.Context,
 	wallet *dto.Wallet,
 	providerCut decimal.Decimal,
 ) (*dto.PaymentIntent, error) {
-	ref, err := utils.GenerateHash(utils.SmallLetters+utils.CapitalLetters+utils.Digits, 10)
-	if err != nil {
-		s.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
-		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
-	}
-
 	// Create payment intent
 	return s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      subscription.ThirdPartyID,
@@ -285,7 +311,13 @@ func (s *userSubscription) initiatePayment(ctx context.Context,
 		ProviderCut:              providerCut,
 		Description:              subscription.Price.Description,
 		WalletID:                 wallet.ID,
-		BillRefNO:                ref,
+		BillRefNO: utils.GenerateCustomRandomString(
+			utils.SmallLetters+
+				utils.CapitalLetters+
+				utils.Digits+
+				time.Now().String(),
+			10,
+		),
 	})
 }
 
@@ -721,21 +753,4 @@ func (s *userSubscription) processAirtimePayment(
 	s.InitiateRecurringPaymentsWithAirtime(ctx, subscription, *paymentIntent, c, isCustom, logger)
 
 	return nil
-}
-
-// handleUnsupportedProvider handles unsupported payment providers
-func (s *userSubscription) handleUnsupportedProvider(
-	ctx context.Context,
-	paymentMethod *dto.PaymentMethod,
-	userSubscriptionPaymentMethod *dto.UserSubscriptionPaymentMethod,
-	logger logit.Logger) error {
-	errMsg := fmt.Sprintf("Unsupported payment provider: %s", paymentMethod.Name)
-	logger.Error(ctx, errMsg)
-
-	if err := s.updateRetryMechanismAfterFailure(ctx, userSubscriptionPaymentMethod.FailedAttempts,
-		userSubscriptionPaymentMethod.ID, errMsg); err != nil {
-		logger.Error(ctx, "Failed to update retry mechanism after unsupported provider error", zap.Error(err))
-	}
-
-	return errors.ErrBadRequest.New(errMsg)
 }

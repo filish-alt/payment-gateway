@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +55,7 @@ type walletSubscriptionInitialTest struct {
 	accessToken string
 	ssoID       string
 	pin         string
+	callBackURL string
 }
 
 func TestWalletSubscriptionInitial(t *testing.T) {
@@ -72,6 +75,19 @@ func TestWalletSubscriptionInitial(t *testing.T) {
 	p.pgxSeeder = &test.PgxSeeder{
 		DB: p.Conn,
 	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch strings.TrimSpace(r.URL.Path) {
+		case "/v1/callbacks":
+			p.verifyCallbacks(w, r)
+		default:
+			http.NotFoundHandler().ServeHTTP(w, r)
+		}
+	}))
+
+	defer server.Close()
+
+	p.callBackURL = server.URL + "/v1/callbacks"
 	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "wallet subscription initial test",
 		&src.TestOptions{
@@ -87,6 +103,10 @@ func TestWalletSubscriptionInitial(t *testing.T) {
 				}
 			})
 		})
+}
+
+func (w *walletSubscriptionInitialTest) verifyCallbacks(wr http.ResponseWriter, _ *http.Request) {
+	wr.WriteHeader(http.StatusOK)
 }
 
 func (w *walletSubscriptionInitialTest) aMerchantWithAnActiveWalletSystem() error {
@@ -106,7 +126,7 @@ func (w *walletSubscriptionInitialTest) aMerchantWithAnActiveWalletSystem() erro
 		Recurring:       "wallettest.com",
 		Detail:          "wallet subscription test merchant",
 		ReturnURL:       "https://wallettest.com/return",
-		CallbackURL:     "https://wallettest.com/callback",
+		CallbackURL:     w.callBackURL,
 		Status:          constant.StatusActive,
 		ServiceFee:      decimal.NewFromFloat(2.5), // 2.5% service fee
 	}
@@ -915,6 +935,19 @@ func (w *walletSubscriptionInitialTest) aCustomerHasAnActiveSubscriptionFor(plan
 		return err
 	}
 
+	err := w.pgxSeeder.Feed(test.PgxSeederTable{
+		TableName:      "user_subscription_payment_methods",
+		PrimaryKeyName: "id",
+		Data: map[string]interface{}{
+			"user_subscription_id": existingSubscription.ID,
+			"payment_method_id":    w.walletPaymentMethod.ID,
+			"status":               constant.StatusActive,
+		},
+	})
+	if err != nil {
+		return err
+	}
+
 	w.existingSubscription = &existingSubscription
 
 	return nil
@@ -999,7 +1032,7 @@ func (w *walletSubscriptionInitialTest) theOldSubscriptionShouldBeAutomaticallyC
 		return err
 	}
 
-	if subscription.Status != db.SubscriptionStatusCANCELLING {
+	if constant.StatusBool(subscription.CancelAtPeriodEnd.StatusBool) != constant.StatusBoolYes {
 		return fmt.Errorf("expected old subscription to be CANCELLING but got %s", subscription.Status)
 	}
 
@@ -1008,25 +1041,6 @@ func (w *walletSubscriptionInitialTest) theOldSubscriptionShouldBeAutomaticallyC
 
 func (w *walletSubscriptionInitialTest) theNewSubscriptionStatusShouldBe(expectedStatus string) error {
 	return w.theSubscriptionStatusShouldBe(expectedStatus)
-}
-
-func (w *walletSubscriptionInitialTest) theOldSubscriptionStatusShouldBe(expectedStatus string) error {
-	if w.existingSubscription == nil {
-		return fmt.Errorf("no existing subscription to check")
-	}
-
-	subscription, err := w.PersistDB.GetUserSubscriptionByID(context.Background(),
-		db.GetUserSubscriptionByIDParams{ID: w.existingSubscription.ID})
-	if err != nil {
-		return err
-	}
-
-	if string(subscription.Status) != expectedStatus {
-		return fmt.Errorf("expected old subscription status %s but got %s",
-			expectedStatus, subscription.Status)
-	}
-
-	return nil
 }
 
 func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioContext) {
@@ -1086,7 +1100,6 @@ func (w *walletSubscriptionInitialTest) InitializeScenario(ctx *godog.ScenarioCo
 	ctx.Step(`^the old subscription should be automatically cancelled$`,
 		w.theOldSubscriptionShouldBeAutomaticallyCancelled)
 	ctx.Step(`^the new subscription status should be "([^"]*)"$`, w.theNewSubscriptionStatusShouldBe)
-	ctx.Step(`^the old subscription status should be "([^"]*)"$`, w.theOldSubscriptionStatusShouldBe)
 
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		err := w.PersistDB.TruncateTable(context.Background(), w.Logger,

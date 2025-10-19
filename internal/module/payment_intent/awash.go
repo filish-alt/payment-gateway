@@ -54,7 +54,7 @@ func (p *paymentIntent) confirmPaymentWithAwashBank(
 			PayerPhone:        paymentIntent.Customer.PhoneNumber,
 			Reason:            paymentIntent.Description,
 			Amount:            paymentIntent.Amount.Sub(discount).String(),
-			ExternalReference: paymentIntent.ID.String(),
+			ExternalReference: paymentIntent.BillRefNO,
 		},
 	}
 

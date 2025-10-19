@@ -56,7 +56,7 @@ func TestDeclinePaymentRequest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to load private key: %v", err)
 	}
-  
+
 	p.privateKey = privateKey
 	p.apiTest.InitializeServer(p.Server)
 	p.apiTest.RunTest(t, "decline-payment-request-test",
@@ -146,7 +146,7 @@ func (b *declinePaymentRequestTest) iAmRegisteredOnTheSystem(users *godog.Table)
 			Phone:      phone,
 			UserName:   userID,
 			Password:   fmt.Sprintf("password_for_%s", userID),
-		}, b.Logger); err != nil {
+		}, b.Logger, fmt.Sprintf("sso_%s", b.DBName)); err != nil {
 			return err
 		}
 

@@ -1,1 +1,0 @@
-ALTER TABLE prices ADD COLUMN surcharge_merchant status_bool DEFAULT 'YES';

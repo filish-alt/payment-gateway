@@ -41,7 +41,13 @@ func SeedDB(db *pgxpool.Pool, DBNames []string, logger logit.Logger) error {
 		if v != "" {
 			_, err := db.Exec(context.Background(), fmt.Sprintf("%s%s", "create database if not exists ", v))
 			if err != nil {
-				logger.Error(context.Background(), "unable to seed database", zap.Error(err), zap.Any("Database Name", v))
+				logger.Error(
+					context.Background(),
+					"unable to seed database",
+					zap.Error(err),
+					zap.Any("Database Name", v),
+				)
+
 				return err
 			}
 		}
@@ -50,62 +56,72 @@ func SeedDB(db *pgxpool.Pool, DBNames []string, logger logit.Logger) error {
 	return nil
 }
 
-func CreateTable(db *pgxpool.Pool, log logit.Logger) error {
+func CreateTable(db *pgxpool.Pool, log logit.Logger, schemaPrefix string) error {
 	var err error
 
-	_, err = db.Exec(context.Background(), createSSODBStatement)
+	// Create SSO schema and table
+	ssoSchema := fmt.Sprintf("sso_%s", schemaPrefix)
+
+	_, err = db.Exec(context.Background(), fmt.Sprintf(createSSODBStatement, ssoSchema))
 	if err != nil {
 		log.Error(context.Background(), "unable to create users table on sso", zap.Error(err))
-		return nil
+		return err
 	}
 
-	_, err = db.Exec(context.Background(), AuthzService)
+	// Create Authz schema and tables
+	authzSchema := fmt.Sprintf("authz_%s", schemaPrefix)
+
+	_, err = db.Exec(context.Background(), fmt.Sprintf(AuthzService, authzSchema))
 	if err != nil {
 		log.Error(context.Background(), "unable to create services table on authz", zap.Error(err))
-		return nil
+		return err
 	}
 
-	_, err = db.Exec(context.Background(), AuthzTenant)
+	_, err = db.Exec(context.Background(), fmt.Sprintf(AuthzTenant, authzSchema))
 	if err != nil {
 		log.Error(context.Background(), "unable to create tenants table on authz", zap.Error(err))
-		return nil
+		return err
 	}
 
-	_, err = db.Exec(context.Background(), AuthzUsers)
+	_, err = db.Exec(context.Background(), fmt.Sprintf(AuthzUsers, authzSchema))
 	if err != nil {
 		log.Error(context.Background(), "unable to create users table on authz", zap.Error(err))
-		return nil
+		return err
 	}
 
-	_, err = db.Exec(context.Background(), AuthzRole)
+	_, err = db.Exec(context.Background(), fmt.Sprintf(AuthzRole, authzSchema))
 	if err != nil {
 		log.Error(context.Background(), "unable to create role table on authz", zap.Error(err))
-		return nil
+		return err
 	}
 
-	_, err = db.Exec(context.Background(), AuthzPermission)
+	_, err = db.Exec(context.Background(), fmt.Sprintf(AuthzPermission, authzSchema))
 	if err != nil {
 		log.Error(context.Background(), "unable to create permission table on authz", zap.Error(err))
-		return nil
+		return err
 	}
 
-	_, err = db.Exec(context.Background(), AuthzTenantUserRole)
+	_, err = db.Exec(
+		context.Background(),
+		fmt.Sprintf(AuthzTenantUserRole, authzSchema),
+	)
 	if err != nil {
 		log.Error(context.Background(), "unable to create users role table on authz", zap.Error(err))
-		return nil
+		return err
 	}
 
-	_, err = db.Exec(context.Background(), AuthzRolePermissions)
+	_, err = db.Exec(context.Background(), fmt.Sprintf(AuthzRolePermissions, authzSchema))
 	if err != nil {
 		log.Error(context.Background(), "unable to create role permission table on authz", zap.Error(err))
-		return nil
+		return err
 	}
 
 	return nil
 }
 
 // seed sso users
-func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
+func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger, schemaPrefix string) error {
+	ssoSchema := fmt.Sprintf("sso_%s", schemaPrefix)
 	users := []UserInfo{
 		{
 			ID:             uuid.MustParse("cef6dd6d-9a45-4f76-b43c-db73561e6a14"), // Keep static for test consistency
@@ -182,9 +198,9 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 	}
 
 	for _, v := range users {
-		err := CreateUsers(db, v, log)
+		err := CreateUsers(db, v, log, ssoSchema)
 		if err != nil {
-			log.Error(context.Background(), "unable to create accounts table", zap.Error(err))
+			log.Error(context.Background(), "unable to seed users table", zap.Error(err))
 			return nil
 		}
 	}
@@ -204,12 +220,12 @@ func SeeSSOUsers(db *pgxpool.Pool, log logit.Logger) error {
 	return nil
 }
 
-func CreateUsers(db *pgxpool.Pool, user UserInfo, log logit.Logger) error {
+func CreateUsers(db *pgxpool.Pool, user UserInfo, log logit.Logger, ssoSchema string) error {
 	// First, check if a user exists with the same email or phone
 	var existingID string
 
 	err := db.QueryRow(context.Background(),
-		`SELECT id FROM sso.users WHERE email = $1 OR phone = $2 LIMIT 1`,
+		fmt.Sprintf(`SELECT id FROM %s.users WHERE email = $1 OR phone = $2 LIMIT 1`, ssoSchema),
 		user.Email, user.Phone).Scan(&existingID)
 	if err != nil && err != pgx.ErrNoRows {
 		log.Error(context.Background(), "error checking for existing user", zap.Error(err))
@@ -219,19 +235,19 @@ func CreateUsers(db *pgxpool.Pool, user UserInfo, log logit.Logger) error {
 	// If a user exists with same email or phone, update that record with the new ID
 	if existingID != "" {
 		_, err = db.Exec(context.Background(),
-			`UPDATE sso.users SET
+			fmt.Sprintf(`UPDATE %s.users SET
 				id = $1
-			WHERE id = $2`,
+			WHERE id = $2`, ssoSchema),
 			user.ID,
 			existingID,
 		)
 	} else {
 		// No existing user found, try to insert using UPSERT
 		_, err = db.Exec(context.Background(),
-			`INSERT INTO sso.users (
+			fmt.Sprintf(`INSERT INTO %s.users (
 				id, first_name, middle_name, last_name, user_name, 
 				phone, email, gender, profile_picture, status, password
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)	ON CONFLICT (id) DO NOTHING`,
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)	ON CONFLICT (id) DO NOTHING`, ssoSchema),
 			user.ID,
 			user.FirstName,
 			user.MiddleName,
@@ -271,7 +287,7 @@ func AddConfig(db *pgxpool.Pool, param *dto.CreateConfig) error {
 	return err
 }
 
-const createSSODBStatement = `CREATE TABLE IF NOT EXISTS sso.users(
+const createSSODBStatement = `CREATE TABLE IF NOT EXISTS %s.users(
 	id UUID NOT NULL DEFAULT gen_random_uuid(),
 	first_name VARCHAR NOT NULL,
 	middle_name VARCHAR NOT NULL,
@@ -290,7 +306,7 @@ const createSSODBStatement = `CREATE TABLE IF NOT EXISTS sso.users(
 	UNIQUE INDEX users_phone_key (phone ASC));`
 
 const AuthzService = `
-CREATE TABLE IF NOT EXISTS authz.services (
+CREATE TABLE IF NOT EXISTS %s.services (
                   id UUID NOT NULL DEFAULT gen_random_uuid(),
                   status varchar NOT NULL DEFAULT 'PENDING',
                   name VARCHAR NOT NULL,
@@ -303,7 +319,7 @@ CREATE TABLE IF NOT EXISTS authz.services (
 `
 
 const AuthzRole = `
-CREATE TABLE IF NOT EXISTS authz.roles (
+CREATE TABLE IF NOT EXISTS %s.roles (
                   id UUID NOT NULL DEFAULT gen_random_uuid(),
                   status varchar NOT NULL DEFAULT 'ACTIVE',
                   name VARCHAR NOT NULL,
@@ -313,11 +329,11 @@ CREATE TABLE IF NOT EXISTS authz.roles (
                   updated_at TIMESTAMPTZ NOT NULL DEFAULT now():::TIMESTAMPTZ,
                   CONSTRAINT "primary" PRIMARY KEY (id ASC),
                   CONSTRAINT fk_tenant_id_ref_tenants FOREIGN KEY (tenant_id)
-				   REFERENCES authz.tenants(id) ON DELETE CASCADE
+				   REFERENCES %[1]s.tenants(id) ON DELETE CASCADE
               );`
 
 const AuthzTenant = `
-			  CREATE TABLE IF NOT EXISTS authz.tenants (
+			  CREATE TABLE IF NOT EXISTS %s.tenants (
                   id UUID NOT NULL DEFAULT gen_random_uuid(),
                   status varchar NOT NULL DEFAULT 'ACTIVE',
                   tenant_name VARCHAR NOT NULL,
@@ -328,12 +344,12 @@ const AuthzTenant = `
                   inherit BOOL NOT NULL DEFAULT true,
                   CONSTRAINT "primary" PRIMARY KEY (id ASC),
                   CONSTRAINT fk_service_id_ref_services FOREIGN KEY (service_id)
-				   REFERENCES authz.services(id) ON DELETE CASCADE
+				   REFERENCES %[1]s.services(id) ON DELETE CASCADE
               );
 			  `
 
 const AuthzPermission = `
-			  CREATE TABLE IF NOT EXISTS authz.permissions (
+			  CREATE TABLE IF NOT EXISTS %s.permissions (
                    id UUID NOT NULL DEFAULT gen_random_uuid(),
                    status varchar NOT NULL DEFAULT 'ACTIVE',
                    name VARCHAR NOT NULL,
@@ -347,14 +363,14 @@ const AuthzPermission = `
                    delete_or_update BOOL NOT NULL DEFAULT false,
                    CONSTRAINT "primary" PRIMARY KEY (id ASC),
                    CONSTRAINT fk_service_id_ref_services FOREIGN KEY (service_id)
-				    REFERENCES authz.services(id) ON DELETE CASCADE,
+				    REFERENCES %[1]s.services(id) ON DELETE CASCADE,
                    CONSTRAINT fk_tenant_id_ref_tenants FOREIGN KEY (tenant_id)
-				    REFERENCES authz.tenants(id) ON DELETE CASCADE
+				    REFERENCES %[1]s.tenants(id) ON DELETE CASCADE
                );
 			  `
 
 const AuthzTenantUserRole = `
-			  CREATE TABLE IF NOT EXISTS authz.tenant_users_roles (
+			  CREATE TABLE IF NOT EXISTS %s.tenant_users_roles (
                           id UUID NOT NULL DEFAULT gen_random_uuid(),
                           tenant_id UUID NOT NULL,
                           user_id UUID NOT NULL,
@@ -365,16 +381,16 @@ const AuthzTenantUserRole = `
                           updated_at TIMESTAMPTZ NOT NULL DEFAULT now():::TIMESTAMPTZ,
                           CONSTRAINT "primary" PRIMARY KEY (id ASC),
                           CONSTRAINT fk_tenant_id_ref_tenants FOREIGN KEY (tenant_id)
-						   REFERENCES authz.tenants(id) ON DELETE CASCADE,
+					   REFERENCES %[1]s.tenants(id) ON DELETE CASCADE,
                           CONSTRAINT fk_user_id_ref_users FOREIGN KEY (user_id) 
-						  REFERENCES authz.users(id) ON DELETE CASCADE,
+					  REFERENCES %[1]s.users(id) ON DELETE CASCADE,
                           CONSTRAINT fk_role_id_ref_roles FOREIGN KEY (role_id) 
-						  REFERENCES authz.roles(id) ON DELETE CASCADE
+					  REFERENCES %[1]s.roles(id) ON DELETE CASCADE
                       );
 			  `
 
 const AuthzRolePermissions = `
-			 CREATE TABLE IF NOT EXISTS authz.role_permissions (
+			 CREATE TABLE IF NOT EXISTS %s.role_permissions (
                      id UUID NOT NULL DEFAULT gen_random_uuid(),
                      permission_id UUID NOT NULL,
                      role_id UUID NOT NULL,
@@ -382,14 +398,14 @@ const AuthzRolePermissions = `
                      updated_at TIMESTAMPTZ NOT NULL DEFAULT now():::TIMESTAMPTZ,
                      CONSTRAINT "primary" PRIMARY KEY (id ASC),
                      CONSTRAINT fk_role_id_ref_roles FOREIGN KEY (role_id) 
-					 REFERENCES authz.roles(id) ON DELETE CASCADE,
+					 REFERENCES %[1]s.roles(id) ON DELETE CASCADE,
                      CONSTRAINT fk_permission_id_ref_permissions FOREIGN KEY (permission_id)
-					  REFERENCES authz.permissions(id) ON DELETE CASCADE
+					  REFERENCES %[1]s.permissions(id) ON DELETE CASCADE
                  );
 			  `
 
 const AuthzUsers = `
-			 CREATE TABLE IF NOT EXISTS authz.users (
+			 CREATE TABLE IF NOT EXISTS %s.users (
                  id UUID NOT NULL DEFAULT gen_random_uuid(),
                  user_id UUID NOT NULL,
                  status varchar NOT NULL DEFAULT 'ACTIVE',
@@ -399,6 +415,6 @@ const AuthzUsers = `
                  service_id UUID NOT NULL,
                  CONSTRAINT "primary" PRIMARY KEY (id ASC),
                  CONSTRAINT fk_service_id_ref_services FOREIGN KEY (service_id) 
-				 REFERENCES authz.services(id) ON DELETE CASCADE
+				 REFERENCES %[1]s.services(id) ON DELETE CASCADE
              ); 
 			 `

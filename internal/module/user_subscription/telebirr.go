@@ -8,6 +8,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/internal/constant/model/dto/BankIntegration/telebirr"
 	"paymentgateway/internal/constant/state"
+	"paymentgateway/platform/utils"
 	"time"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
@@ -62,21 +63,13 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 			return err
 		}
 
-		if err := s.RevertUserSubscriptionStatus(ctx, mandate.PaymentMethodID,
+		return s.RevertUserSubscriptionStatus(ctx, mandate.PaymentMethodID,
 			*us, cDDM.Body.ResultDesc,
-			constant.Telebirr,
-			uspm.PaymentMethodID,
-			us.Customer.MerchantID,
-			us.Customer.PhoneNumber,
-		); err != nil {
-			return err
-		}
-		// err = errors.ErrTelebirrError.New(cDDM.Body.ResultDesc)
-		// s.logger.Error(ctx,
-		// 	cDDM.Body.ResultDesc,
-		// 	zap.Error(err),
-		// 	zap.String("subscription-method-id", mandate.PaymentMethodID.String()))
-		return nil
+			dto.PaymentMethod{
+				Name: constant.Telebirr,
+				ID:   uspm.PaymentMethodID,
+			},
+		)
 	}
 	/*
 		************************************************************************************************
@@ -142,6 +135,13 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 	if err != nil {
 		return err
 	}
+	// Generate unique bill reference
+	ref, err := utils.GenerateHash(uuid.NewString()+mandate.PaymentMethodID.String()+time.Now().String(), 8)
+	if err != nil {
+		s.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
+	}
+
 	//Create payment intent with pending status
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID:      us.ThirdPartyID,
@@ -160,6 +160,7 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		ProviderCut:              decimal.NewFromInt(providerConfig.RecurringCut),
 		ConfigVersion:            config.Version,
 		WalletID:                 wallet.ID,
+		BillRefNO:                ref,
 	})
 	if err != nil {
 		return err
@@ -202,11 +203,11 @@ func (s *userSubscription) ConfirmCreateDDMCallback(ctx context.Context, cDDM te
 		}
 
 		if err := s.RevertUserSubscriptionStatus(ctx, mandate.PaymentMethodID,
-			*us, cDDM.Body.ResultDesc,
-			constant.Telebirr,
-			uspm.PaymentMethodID,
-			us.Customer.MerchantID,
-			us.Customer.PhoneNumber); err != nil {
+			*us, errT.Error(),
+			dto.PaymentMethod{
+				Name: constant.Telebirr,
+				ID:   uspm.PaymentMethodID,
+			}); err != nil {
 			return err
 		}
 
@@ -550,6 +551,12 @@ func (s *userSubscription) telebirrCheckout(
 			return nil, err
 		}
 	}
+
+	// Check service health before making external API calls
+	if err := s.checkServiceHealth(ctx, config.DDMUrl.DDMURL); err != nil {
+		return nil, err
+	}
+
 	//Create mandate
 	mandate, err := s.userSubscriptionPersistence.CreateUserMandate(ctx, dto.Mandate{
 		PaymentMethodID: subscriptionMethod.ID,
@@ -575,16 +582,6 @@ func (s *userSubscription) telebirrCheckout(
 			ID:     mandate.ID,
 			Status: constant.StatusFailed,
 		}); err != nil {
-			return nil, err
-		}
-
-		if err := s.RevertUserSubscriptionStatus(ctx, subscriptionMethod.ID,
-			subscription,
-			err.Error(),
-			constant.Telebirr,
-			subscriptionMethod.PaymentMethodID,
-			subscription.Customer.MerchantID,
-			subscription.Customer.PhoneNumber); err != nil {
 			return nil, err
 		}
 

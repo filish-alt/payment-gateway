@@ -93,17 +93,8 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 
 		return nil, err
 	}
-	//check if there is existing subscripition
-	exisrtst, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, customer.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	if exisrtst {
-		err := errors.ErrBadRequest.New("you have subscription in progres")
-		s.logger.Warn(ctx, "userSubscription is on process",
-			zap.Any("customer-id", customer.ID), zap.Error(err))
-
+	//check if there is existing subscription with comprehensive duplicate detection
+	if err := s.checkForDuplicateSubscriptions(ctx, customer.ID, param.PriceID); err != nil {
 		return nil, err
 	}
 
@@ -117,6 +108,35 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	sub.TopayURL = fmt.Sprintf(s.topayURL, sub.ID.String())
 
 	return sub, nil
+}
+
+// checkForDuplicateSubscriptions performs comprehensive duplicate detection
+func (s *userSubscription) checkForDuplicateSubscriptions(
+	ctx context.Context,
+	customerID uuid.UUID,
+	priceID uuid.UUID,
+) error {
+	// Check for PROCESSING subscriptions
+	processingExists, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, customerID)
+	if err != nil {
+		return err
+	}
+
+	if processingExists {
+		return errors.ErrBadRequest.New("you have a subscription in progress")
+	}
+
+	// Check for ACTIVE subscriptions
+	activeSub, exists, err := s.userSubscriptionPersistence.CheckIfCustomerHaveActiveSubscription(ctx, customerID)
+	if err != nil {
+		return err
+	}
+
+	if exists && activeSub.Price.ID == priceID {
+		return errors.ErrBadRequest.New("you already have an active subscription for this plan")
+	}
+
+	return nil
 }
 
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error) {
@@ -428,10 +448,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			if err = s.RevertUserSubscriptionStatus(ctx,
 				sc.Payment.UserSubscriptionMethodID,
 				*us, sc.ReasonFailed,
-				sc.PaymentMethodName,
-				uspm.PaymentMethodID,
-				us.Customer.MerchantID,
-				us.Customer.PhoneNumber,
+				*pm,
 			); err != nil {
 				return nil, err
 			}
@@ -480,6 +497,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			s.logger.Error(ctx,
 				"cancel user subscription for upgrade or downgrade failed",
 				zap.String("existing-subscription", existingSubscription.ID.String()),
+				zap.Error(err),
 			)
 		}
 	}
@@ -906,10 +924,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	usmID uuid.UUID,
 	us dto.UserSubscription,
 	reasonFailed string,
-	paymentProviderName constant.PaymentProvider,
-	paymentProviderID,
-	merchantID uuid.UUID,
-	customerPhoneNumber string) error {
+	pm dto.PaymentMethod) error {
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:            usmID,
@@ -927,7 +942,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 			return err
 		}
 
-		if paymentProviderName == constant.Telebirr || paymentProviderName == constant.EtSwitch {
+		if pm.Name == constant.Telebirr || pm.Name == constant.EtSwitch {
 			mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx, usmID)
 			if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
 				return err
@@ -935,11 +950,11 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 
 			if mandate != nil && mandate.Status == constant.StatusActive {
 				if err := s.cancelMandate(ctx,
-					paymentProviderName,
-					paymentProviderID,
+					pm.Name,
+					pm.ID,
 					usmID,
-					merchantID,
-					customerPhoneNumber); err != nil {
+					us.Customer.MerchantID,
+					us.Customer.PhoneNumber); err != nil {
 					return err
 				}
 			}

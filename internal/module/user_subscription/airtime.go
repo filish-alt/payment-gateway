@@ -92,7 +92,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	}
 
 	if exists {
-		err := errors.ErrBadRequest.New("you have subscription in progres")
+		err := errors.ErrBadRequest.New("you have a subscription in progress")
 		s.logger.Error(ctx, "userSubscription is on process",
 			zap.Any("customer-id", cu.ID), zap.Error(err))
 
@@ -335,6 +335,13 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 		return err
 	}
 
+	// Generate unique bill reference
+	ref, err := utils.GenerateHash(uuid.NewString()+uspm.ID.String()+time.Now().String(), 8)
+	if err != nil {
+		s.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
+	}
+
 	paymentIntent, err := s.paymentIntent.CreatePaymentIntent(ctx,
 		dto.CreatePaymentIntent{
 			ThirdPartyPaymentID:      us.ThirdPartyID,
@@ -353,6 +360,7 @@ func (s *userSubscription) AirtimeFirstPaymentInitiator(ctx context.Context,
 			ProviderCut:              decimal.NewFromInt(providerConfig.RecurringCut),
 			ConfigVersion:            config.Version,
 			WalletID:                 wallet.ID,
+			BillRefNO:                ref,
 		})
 	if err != nil {
 		return err

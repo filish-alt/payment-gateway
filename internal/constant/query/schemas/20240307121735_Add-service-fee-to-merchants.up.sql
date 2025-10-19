@@ -1,1 +1,0 @@
-Alter table merchants add column service_fee DECIMAL;

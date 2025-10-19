@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS user_subscription_payment_methods;
