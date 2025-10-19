@@ -22,7 +22,7 @@ resources:
     - container: redis
       image: redis:7.0.11
 
-pool: Default
+pool: rp2
 stages:
   - stage: Testing
     condition: and(not(or(failed(), canceled())), not(in(variables['Build.SourceBranchName'],'staging','production')))
