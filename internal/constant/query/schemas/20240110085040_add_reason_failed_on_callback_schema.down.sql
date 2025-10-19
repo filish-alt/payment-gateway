@@ -1,1 +1,0 @@
-ALTER TABLE call_backs DROP COlUMN reason_failed;

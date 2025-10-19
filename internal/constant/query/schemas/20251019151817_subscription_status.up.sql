@@ -1,0 +1,9 @@
+CREATE TYPE public.subscription_status AS ENUM (
+	'PENDING',
+	'CANCELED',
+	'EXPIRED',
+	'ACTIVE',
+	'PROCESSING',
+	'FAILED',
+	'CANCELLING',
+	'PASSDUE');

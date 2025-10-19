@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS public.merchant_bank_accounts;

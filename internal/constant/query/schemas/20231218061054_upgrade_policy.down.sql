@@ -1,1 +1,0 @@
-DROP TYPE upgrade_policy;

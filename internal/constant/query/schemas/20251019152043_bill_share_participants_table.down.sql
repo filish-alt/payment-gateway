@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS public.bill_share_participants;

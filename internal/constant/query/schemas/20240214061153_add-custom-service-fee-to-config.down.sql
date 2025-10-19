@@ -1,1 +1,0 @@
-Alter table configs drop column custom_service_fee;

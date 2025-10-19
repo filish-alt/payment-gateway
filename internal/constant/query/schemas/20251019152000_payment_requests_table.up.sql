@@ -1,0 +1,21 @@
+CREATE TABLE public.payment_requests (
+	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	requester_id TEXT NOT NULL,
+	payer_id TEXT NOT NULL,
+	amount DECIMAL(15,2) NOT NULL,
+	currency_id UUID NOT NULL,
+	note TEXT NOT NULL,
+	decline_reason TEXT NULL,
+	cancel_reason TEXT NULL,
+	status public.payment_request_status_enum NOT NULL DEFAULT 'PENDING'::public.payment_request_status_enum,
+	expires_at TIMESTAMPTZ NULL,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
+	deleted_at TIMESTAMPTZ NULL,
+	CONSTRAINT fk_payment_requests_requester FOREIGN KEY (requester_id) REFERENCES public.users(sso_id) ON DELETE CASCADE,
+	CONSTRAINT fk_payment_requests_payer FOREIGN KEY (payer_id) REFERENCES public.users(sso_id) ON DELETE CASCADE,
+	CONSTRAINT fk_payment_requests_currency FOREIGN KEY (currency_id) REFERENCES public.currencies(id) ON DELETE RESTRICT,
+	CONSTRAINT chk_payment_requests_different_users CHECK (requester_id != payer_id),
+	CONSTRAINT chk_payment_requests_valid_expiry CHECK ((expires_at IS NULL) OR (expires_at > created_at)),
+	CONSTRAINT check_amount CHECK (amount > 0::DECIMAL)
+);

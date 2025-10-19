@@ -1,1 +1,0 @@
-Alter TABLE payment_intents drop column payment_method_list;

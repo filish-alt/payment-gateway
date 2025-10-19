@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS public.user_pin_history;

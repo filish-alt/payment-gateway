@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS public.qr_code_products;

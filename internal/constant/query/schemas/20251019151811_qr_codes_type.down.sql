@@ -1,0 +1,1 @@
+DROP TYPE IF EXISTS public.qr_codes_type;

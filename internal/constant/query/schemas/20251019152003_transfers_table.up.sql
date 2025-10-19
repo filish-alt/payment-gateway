@@ -1,0 +1,23 @@
+CREATE TABLE public.transfers (
+	id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+	recipient_name TEXT NOT NULL,
+	recipient_account TEXT NOT NULL,
+	transfer_amount DECIMAL NOT NULL,
+	payment_reference TEXT NOT NULL,
+	transfer_source public.transfer_source NOT NULL DEFAULT 'EXTERNAL'::public.transfer_source,
+	bank_identifier UUID NOT NULL,
+	extra JSON NULL,
+	return_url TEXT NOT NULL,
+	merchant_id UUID NOT NULL,
+	call_back_url TEXT NOT NULL,
+	reason_failed TEXT NULL,
+	transaction_id UUID NULL,
+	provider_trans_id VARCHAR NULL,
+	status public.payment_status NOT NULL DEFAULT 'PENDING'::public.payment_status,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT now()::TIMESTAMPTZ,
+	deleted_at TIMESTAMPTZ NULL,
+	remark VARCHAR NULL,
+	CONSTRAINT transfers_bank_identifier_fkey FOREIGN KEY (bank_identifier) REFERENCES public.payment_methods(id) ON DELETE CASCADE NOT VALID,
+	CONSTRAINT transfers_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id) ON DELETE CASCADE NOT VALID
+);

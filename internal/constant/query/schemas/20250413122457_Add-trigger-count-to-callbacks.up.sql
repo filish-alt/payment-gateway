@@ -1,2 +1,0 @@
-ALTER TABLE call_backs
-ADD COLUMN trigger_count INT8 NOT NULL DEFAULT 0;

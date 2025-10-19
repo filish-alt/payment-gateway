@@ -1,1 +1,0 @@
-DROP INDEX user_subscriptions_unique_customer_price

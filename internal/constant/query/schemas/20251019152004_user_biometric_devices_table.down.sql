@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS public.user_biometric_devices;

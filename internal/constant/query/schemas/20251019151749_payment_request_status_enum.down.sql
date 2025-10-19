@@ -1,0 +1,1 @@
+DROP TYPE IF EXISTS public.payment_request_status_enum;
