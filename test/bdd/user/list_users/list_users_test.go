@@ -64,7 +64,7 @@ func TestListUsers(t *testing.T) {
 		cntx.BeforeSuite(func() {
 			id, err := seeds.CreateService(context.Background(), l.Conn, seeds.Service{
 				Name: "payment-gateway",
-			})
+			}, fmt.Sprintf("authz_%s", l.DBName))
 			if err != nil {
 				t.Error(err)
 			}
@@ -105,7 +105,7 @@ func (l *listUsers) aMerchantIsRegistered(merchant *godog.Table) error {
 	l.tenant, err = seeds.CreateTenent(context.Background(), l.Conn, seeds.CreateTenentParams{
 		TenantName: m.ID.String(),
 		ServiceID:  l.serviceID,
-	})
+	}, fmt.Sprintf("authz_%s", l.DBName))
 	if err != nil {
 		return err
 	}
@@ -267,7 +267,7 @@ func (l *listUsers) theFollowingRolesExistInCompany(r *godog.Table) error {
 				Description: permissions,
 				ServiceID:   l.serviceID,
 				Tenant:      l.tenant,
-			})
+			}, fmt.Sprintf("authz_%s", l.DBName))
 			if err != nil {
 				return err
 			}
@@ -280,7 +280,7 @@ func (l *listUsers) theFollowingRolesExistInCompany(r *godog.Table) error {
 			Name:       role.Role,
 			ServiceID:  l.serviceID,
 			Column4:    perm,
-		})
+		}, fmt.Sprintf("authz_%s", l.DBName))
 		if err != nil {
 			return err
 		}
@@ -380,7 +380,7 @@ func (l *listUsers) theUsersHasRole(user, role string) error {
 			UserID:     userID,
 			TenantName: merchant.ID.String(),
 			ServiceID:  l.serviceID,
-		}); err != nil {
+		}, fmt.Sprintf("authz_%s", l.DBName)); err != nil {
 			return err
 		}
 	}
@@ -396,7 +396,13 @@ func (l *listUsers) InitializeScenario(ctx *godog.ScenarioContext) {
 		err = l.PersistDB.TruncateTable(
 			context.Background(),
 			l.Logger,
-			[]string{"authz.users", "authz.permissions", "authz.roles", "authz.tenants", "authz.services"},
+			[]string{
+				fmt.Sprintf("authz_%s.users", l.DBName),
+				fmt.Sprintf("authz_%s.permissions", l.DBName),
+				fmt.Sprintf("authz_%s.roles", l.DBName),
+				fmt.Sprintf("authz_%s.tenants", l.DBName),
+				fmt.Sprintf("authz_%s.services", l.DBName),
+			},
 		)
 		if err != nil {
 			l.Logger.Error(ctx, "error while truncating tables")
