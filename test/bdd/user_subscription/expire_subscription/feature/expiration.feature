@@ -16,4 +16,4 @@ So that I can minimize merchant side hassle and get new merchants
     Scenario: System should reject createing subscription if it has already subscription in process  
         And a customer have subscriptions on process
         When the customer trys to create a new subscription
-        Then there must be error with message "you have subscription in progres"
+        Then there must be error with message "you have a subscription in progress"

@@ -313,12 +313,12 @@ func (s *userSubscription) enatBankCheckout(
 		return nil, err
 	}
 
-	// Create standardized response for EnatBank subscription (pending type - awaiting callback)
 	return &dto.SubscriptionProcessResponse{
 		SubscriptionID:   subscription.ID,
-		Type:             constant.SubscriptionResponseTypePending,
+		Type:             constant.SubscriptionResponseTypeRedirect,
 		ConfirmationData: result,
-		Message:          "Subscription setup initiated. Please complete on your device.",
+		RedirectURL:      &result.URL,
+		Message:          "Please complete your subscription setup on Enat Bank's secure page",
 		ProviderData:     result,
 		Success:          true,
 	}, nil

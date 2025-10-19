@@ -40,8 +40,6 @@ type merchant struct {
 	opa                    opa.Client
 	opaConfig              state.AuthDomains
 	account                storage.Accounts
-	wg                     *sync.WaitGroup
-	mu                     *sync.Mutex
 	wallet                 storage.Wallet
 	sms                    platform.SMS
 	partnerMerchantConfigs state.PartnerMerchantConfigs
@@ -73,8 +71,6 @@ func InitMerchant(
 		opa:                    opa,
 		opaConfig:              opaConfig,
 		account:                account,
-		wg:                     &sync.WaitGroup{},
-		mu:                     &sync.Mutex{},
 		wallet:                 wallet,
 		sms:                    sms,
 		partnerMerchantConfigs: partnerMerchantConfigs,
@@ -215,11 +211,10 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			return nil
 		},
 	})
-
 	promise.PushJob(ctx, m.logger, promise.SetParams(promise.RetryParams{
 		InitialInterval: 1 * time.Minute,
 	}), promise.Job[*dto.CreateAccountsParams]{
-		Name: fmt.Sprintf("create-merchant-wallet-%v", merchant.ID),
+		Name: fmt.Sprintf("create-merchant-custom-wallet-%v", merchant.ID),
 		Operation: func(ctx context.Context) (*dto.CreateAccountsParams, error) {
 			accounts := map[string]AccountRequest{
 				"asset": {
@@ -306,8 +301,11 @@ func (m *merchant) CreateMerchant(ctx context.Context,
 			}
 			createdAccounts := make(map[string]string)
 
-			m.AccountRegister(ctx, accounts, createdAccounts, "")
-			m.wg.Wait()
+			// Use dedicated waitgroup for this account creation to avoid race conditions
+			wg := &sync.WaitGroup{}
+			mu := &sync.Mutex{}
+			m.createAccountsRecursive(ctx, accounts, createdAccounts, "", wg, mu)
+			wg.Wait()
 
 			return &dto.CreateAccountsParams{
 				MerchantID:              merchant.ID,
@@ -432,17 +430,20 @@ func (m *merchant) RevokeMerchantKey(ctx context.Context, merchantID string) err
 	return nil
 }
 
-func (m *merchant) AccountRegister(
+// createAccountsRecursive creates accounts recursively using a dedicated waitgroup
+func (m *merchant) createAccountsRecursive(
 	ctx context.Context,
 	accounts map[string]AccountRequest,
 	createdAccounts map[string]string,
 	parentID string,
+	wg *sync.WaitGroup,
+	mu *sync.Mutex,
 ) {
 	for i := range accounts {
-		m.wg.Add(1)
+		wg.Add(1)
 
 		go func(i string) {
-			defer m.wg.Done()
+			defer wg.Done()
 
 			acc := accounts[i].ParentID
 			if acc == "" {
@@ -456,14 +457,24 @@ func (m *merchant) AccountRegister(
 				Balance:       decimal.Zero,
 			})
 			if err != nil {
+				m.logger.Error(ctx, "failed to create account during merchant setup",
+					zap.String("account_name", accounts[i].Name),
+					zap.String("account_type", i),
+					zap.Error(err))
+
 				return
 			}
 
-			m.mu.Lock()
-			defer m.mu.Unlock()
+			mu.Lock()
 
 			createdAccounts[i] = account.Data.ID
-			m.AccountRegister(ctx, accounts[i].ChildAccounts, createdAccounts, account.Data.ID)
+
+			mu.Unlock()
+
+			// Process child accounts recursively
+			if len(accounts[i].ChildAccounts) > 0 {
+				m.createAccountsRecursive(ctx, accounts[i].ChildAccounts, createdAccounts, account.Data.ID, wg, mu)
+			}
 		}(i)
 	}
 }

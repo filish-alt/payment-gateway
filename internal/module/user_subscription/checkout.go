@@ -83,7 +83,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 
 	if userSubscription.TotalCyclesPaid != 0 {
-		uspm, err = s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
+		uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 			ctx,
 			dto.GetusersubscriptionMethodsParams{
 				UserSubscriptionID: userSubscription.ID,
@@ -205,7 +205,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	if err != nil {
 		if err := s.RevertUserSubscriptionStatus(
 			ctx,
-			uspm.ID,
+			userSubscriptionPaymentMethod.ID,
 			*userSubscription,
 			err.Error(),
 			*paymentMethod,

@@ -109,18 +109,13 @@ func (s *userSubscription) walletCheckout(
 		return nil, err
 	}
 
-	hash, err := utils.GenerateHash(subscriptionMethod.ID.String(), 12)
-	if err != nil {
-		return nil, err
-	}
-
 	sc := dto.SubscriptionPaymentConfirmation{
 		Payment:                *paymentIntent,
 		PaymentMethodName:      constant.Wallet,
 		PaymentProviderAccount: user.WalletID,
 		PaymentSucceeded:       constant.StatusBoolYes,
 		TransTime:              time.Now().Format(time.RFC3339),
-		UniqueRefNo:            hash,
+		UniqueRefNo:            ref,
 	}
 
 	confirmation, err := s.ConfirmUserSubscriptionPaymentCallBack(ctx, sc, nil, false)

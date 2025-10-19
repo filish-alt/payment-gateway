@@ -92,7 +92,7 @@ func (s *userSubscription) AirtimeSubscribe(ctx context.Context,
 	}
 
 	if exists {
-		err := errors.ErrBadRequest.New("you have subscription in progres")
+		err := errors.ErrBadRequest.New("you have a subscription in progress")
 		s.logger.Error(ctx, "userSubscription is on process",
 			zap.Any("customer-id", cu.ID), zap.Error(err))
 

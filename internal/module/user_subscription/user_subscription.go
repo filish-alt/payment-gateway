@@ -93,17 +93,8 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 
 		return nil, err
 	}
-	//check if there is existing subscripition
-	exisrtst, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, customer.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	if exisrtst {
-		err := errors.ErrBadRequest.New("you have subscription in progres")
-		s.logger.Warn(ctx, "userSubscription is on process",
-			zap.Any("customer-id", customer.ID), zap.Error(err))
-
+	//check if there is existing subscription with comprehensive duplicate detection
+	if err := s.checkForDuplicateSubscriptions(ctx, customer.ID, param.PriceID); err != nil {
 		return nil, err
 	}
 
@@ -117,6 +108,35 @@ func (s *userSubscription) CreateUserSubscription(ctx context.Context,
 	sub.TopayURL = fmt.Sprintf(s.topayURL, sub.ID.String())
 
 	return sub, nil
+}
+
+// checkForDuplicateSubscriptions performs comprehensive duplicate detection
+func (s *userSubscription) checkForDuplicateSubscriptions(
+	ctx context.Context,
+	customerID uuid.UUID,
+	priceID uuid.UUID,
+) error {
+	// Check for PROCESSING subscriptions
+	processingExists, err := s.userSubscriptionPersistence.CheckIfCustomerHaveInProcessSubscriptions(ctx, customerID)
+	if err != nil {
+		return err
+	}
+
+	if processingExists {
+		return errors.ErrBadRequest.New("you have a subscription in progress")
+	}
+
+	// Check for ACTIVE subscriptions
+	activeSub, exists, err := s.userSubscriptionPersistence.CheckIfCustomerHaveActiveSubscription(ctx, customerID)
+	if err != nil {
+		return err
+	}
+
+	if exists && activeSub.Price.ID == priceID {
+		return errors.ErrBadRequest.New("you already have an active subscription for this plan")
+	}
+
+	return nil
 }
 
 func (s *userSubscription) GetUserSubscription(ctx context.Context, id string) (*dto.UserSubscriptionResponse, error) {
@@ -477,6 +497,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			s.logger.Error(ctx,
 				"cancel user subscription for upgrade or downgrade failed",
 				zap.String("existing-subscription", existingSubscription.ID.String()),
+				zap.Error(err),
 			)
 		}
 	}
