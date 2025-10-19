@@ -428,10 +428,7 @@ func (s *userSubscription) ConfirmUserSubscriptionPaymentCallBack(
 			if err = s.RevertUserSubscriptionStatus(ctx,
 				sc.Payment.UserSubscriptionMethodID,
 				*us, sc.ReasonFailed,
-				sc.PaymentMethodName,
-				uspm.PaymentMethodID,
-				us.Customer.MerchantID,
-				us.Customer.PhoneNumber,
+				*pm,
 			); err != nil {
 				return nil, err
 			}
@@ -906,10 +903,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 	usmID uuid.UUID,
 	us dto.UserSubscription,
 	reasonFailed string,
-	paymentProviderName constant.PaymentProvider,
-	paymentProviderID,
-	merchantID uuid.UUID,
-	customerPhoneNumber string) error {
+	pm dto.PaymentMethod) error {
 	if _, err := s.userSubscriptionPersistence.UpdateUserSubscriptionPaymentMethod(ctx,
 		dto.UpdateUserSubscriptionMethodsParams{
 			ID:            usmID,
@@ -927,7 +921,7 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 			return err
 		}
 
-		if paymentProviderName == constant.Telebirr || paymentProviderName == constant.EtSwitch {
+		if pm.Name == constant.Telebirr || pm.Name == constant.EtSwitch {
 			mandate, err := s.userSubscriptionPersistence.GetUserMandateBySubscriptionPaymnetMethodID(ctx, usmID)
 			if err != nil && !errorx.IsOfType(err, errors.ErrNoRecordFound) {
 				return err
@@ -935,11 +929,11 @@ func (s *userSubscription) RevertUserSubscriptionStatus(
 
 			if mandate != nil && mandate.Status == constant.StatusActive {
 				if err := s.cancelMandate(ctx,
-					paymentProviderName,
-					paymentProviderID,
+					pm.Name,
+					pm.ID,
 					usmID,
-					merchantID,
-					customerPhoneNumber); err != nil {
+					us.Customer.MerchantID,
+					us.Customer.PhoneNumber); err != nil {
 					return err
 				}
 			}

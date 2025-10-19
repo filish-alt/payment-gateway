@@ -12,7 +12,7 @@ import (
 type WebPay struct {
 	MerchantCode    string          `json:"merchant_code"`
 	TransactionID   uuid.UUID       `json:"transaction_id" gorm:"default:gen_random_uuid()"`
-	OrderID         uuid.UUID       `json:"order_id"`
+	OrderID         string          `json:"order_id"`
 	PhoneNumber     string          `json:"phone_number"`
 	ConversationID  string          `json:"conversation_id"`
 	Amount          decimal.Decimal `json:"amount"`

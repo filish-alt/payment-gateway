@@ -203,6 +203,16 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	standardizedResponse, err := py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
 	if err != nil {
+		if err := s.RevertUserSubscriptionStatus(
+			ctx,
+			uspm.ID,
+			*userSubscription,
+			err.Error(),
+			*paymentMethod,
+		); err != nil {
+			return nil, err
+		}
+
 		return nil, err
 	}
 

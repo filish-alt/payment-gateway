@@ -87,7 +87,7 @@ func Init(clientconfig state.HTTPTransport,
 func (c *client) getOrCreateBreaker(ctx context.Context, host string) *gobreaker.CircuitBreaker {
 	if cb, ok := c.breakers.Load(host); ok {
 		cbInstance := cb.(*gobreaker.CircuitBreaker) //nolint:errcheck
-		c.log.Warn(ctx, "using existing circuit breaker for host",
+		c.log.Debug(ctx, "using existing circuit breaker for host",
 			zap.String("host", host),
 			zap.String("current_state", cbInstance.State().String()),
 			zap.Uint32("total_requests", cbInstance.Counts().Requests),
@@ -110,16 +110,17 @@ func (c *client) getOrCreateBreaker(ctx context.Context, host string) *gobreaker
 		Interval:    0,                     // No automatic reset interval
 		Timeout:     c.circuteOpenPeriod,   // Time in open state before allowing retries
 		ReadyToTrip: func(counts gobreaker.Counts) bool {
-			isTripped := counts.ConsecutiveFailures > c.maxConsecutiveFailures
-			c.log.Warn(ctx, "circuit breaker trip evaluation",
-				zap.String("host", host),
-				zap.Uint32("consecutive_failures", counts.ConsecutiveFailures),
-				zap.Uint32("max_failures_threshold", c.maxConsecutiveFailures),
-				zap.Bool("will_trip", isTripped),
-				zap.Uint32("total_requests", counts.Requests),
-				zap.Uint32("total_successes", counts.TotalSuccesses),
-				zap.Uint32("total_failures", counts.TotalFailures),
-			)
+			isTripped := counts.ConsecutiveFailures >= c.maxConsecutiveFailures
+			if isTripped {
+				c.log.Warn(ctx, "circuit breaker tripping due to consecutive failures",
+					zap.String("host", host),
+					zap.Uint32("consecutive_failures", counts.ConsecutiveFailures),
+					zap.Uint32("max_failures_threshold", c.maxConsecutiveFailures),
+					zap.Uint32("total_requests", counts.Requests),
+					zap.Uint32("total_successes", counts.TotalSuccesses),
+					zap.Uint32("total_failures", counts.TotalFailures),
+				)
+			}
 
 			return isTripped
 		},
@@ -137,38 +138,24 @@ func (c *client) getOrCreateBreaker(ctx context.Context, host string) *gobreaker
 	cb := gobreaker.NewCircuitBreaker(settings)
 	c.breakers.Store(host, cb)
 
-	c.log.Info(ctx, "circuit breaker created successfully",
-		zap.String("host", host),
-		zap.String("initial_state", cb.State().String()),
-	)
-
 	return cb
 }
 
 // CheckHealth checks if the circuit breaker for a given host is open
 func (c *client) CheckHealth(ctx context.Context, host string) error {
-	c.log.Warn(ctx, "performing circuit breaker health check",
-		zap.String("host", host),
-	)
-
 	cb := c.getOrCreateBreaker(ctx, host)
 	currentState := cb.State()
 	counts := cb.Counts()
 
-	c.log.Warn(ctx, "circuit breaker health check details",
-		zap.String("host", host),
-		zap.String("current_state", currentState.String()),
-		zap.Uint32("total_requests", counts.Requests),
-		zap.Uint32("consecutive_failures", counts.ConsecutiveFailures),
-		zap.Uint32("total_successes", counts.TotalSuccesses),
-		zap.Uint32("total_failures", counts.TotalFailures),
-	)
-
 	if currentState == gobreaker.StateOpen {
 		c.log.Warn(ctx, "circuit breaker health check failed - circuit is OPEN",
 			zap.String("host", host),
+			zap.String("current_state", currentState.String()),
 			zap.Uint32("consecutive_failures", counts.ConsecutiveFailures),
 			zap.Uint32("failure_threshold", c.maxConsecutiveFailures),
+			zap.Uint32("total_requests", counts.Requests),
+			zap.Uint32("total_successes", counts.TotalSuccesses),
+			zap.Uint32("total_failures", counts.TotalFailures),
 		)
 
 		return &CircuitBreakerError{
@@ -176,11 +163,6 @@ func (c *client) CheckHealth(ctx context.Context, host string) error {
 			State: "open",
 		}
 	}
-
-	c.log.Warn(ctx, "circuit breaker health check passed",
-		zap.String("host", host),
-		zap.String("state", currentState.String()),
-	)
 
 	return nil
 }
@@ -223,31 +205,13 @@ func (c *client) DoRequest(
 	if len(req.Header["Content-Type"]) < 1 {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	// Get circuit breaker for host
-	host := req.URL.String()
+	// Get circuit breaker for host (extract hostname from URL)
+	host := req.URL.Host
 	cb := c.getOrCreateBreaker(ctx, host)
-
-	// Log request details and circuit breaker state before execution
-	c.log.Warn(ctx, "starting HTTP request with circuit breaker",
-		zap.String("method", method),
-		zap.String("url", url),
-		zap.String("host", host),
-		zap.String("circuit_breaker_state", cb.State().String()),
-		zap.Uint32("cb_total_requests", cb.Counts().Requests),
-		zap.Uint32("cb_consecutive_failures", cb.Counts().ConsecutiveFailures),
-		zap.Uint32("cb_total_successes", cb.Counts().TotalSuccesses),
-		zap.Uint32("cb_total_failures", cb.Counts().TotalFailures),
-	)
 
 	var resp *http.Response
 
 	breakerResp, breakerErr := cb.Execute(func() (interface{}, error) {
-		c.log.Warn(ctx, "executing HTTP request through circuit breaker",
-			zap.String("host", host),
-			zap.String("method", method),
-			zap.String("url", url),
-		)
-
 		// Perform HTTP request
 		r, err := c.client.Do(req)
 		if err != nil {
@@ -258,15 +222,9 @@ func (c *client) DoRequest(
 				zap.Error(err),
 			)
 
+			// Network errors should trip the circuit breaker
 			return r, err
 		}
-
-		c.log.Warn(ctx, "HTTP request completed",
-			zap.String("host", host),
-			zap.String("method", method),
-			zap.String("url", url),
-			zap.Int("status_code", r.StatusCode),
-		)
 
 		// Treat 5xx responses as errors for circuit breaker
 		if r.StatusCode >= 500 {
@@ -280,24 +238,8 @@ func (c *client) DoRequest(
 			return r, &ServerError{StatusCode: r.StatusCode}
 		}
 
-		c.log.Warn(ctx, "HTTP request successful - circuit breaker will count as success",
-			zap.String("host", host),
-			zap.Int("status_code", r.StatusCode),
-		)
-
 		return r, nil
 	})
-
-	// Log circuit breaker execution completion
-	c.log.Warn(ctx, "circuit breaker execution completed",
-		zap.String("host", host),
-		zap.String("method", method),
-		zap.String("url", url),
-		zap.Bool("has_error", breakerErr != nil),
-		zap.String("cb_state_after", cb.State().String()),
-		zap.Uint32("cb_requests_after", cb.Counts().Requests),
-		zap.Uint32("cb_consecutive_failures_after", cb.Counts().ConsecutiveFailures),
-	)
 
 	// Handle circuit breaker results
 	switch {
@@ -339,7 +281,7 @@ func (c *client) DoRequest(
 		return nil, breakerErr
 	default:
 		// Successful request
-		c.log.Warn(ctx, "circuit breaker executed successfully",
+		c.log.Info(ctx, "circuit breaker executed successfully",
 			zap.String("host", host),
 			zap.String("method", method),
 			zap.String("url", url),

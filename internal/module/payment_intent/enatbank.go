@@ -57,7 +57,7 @@ func (p *paymentIntent) confirmPaymentWithEnatBank(
 
 	param := enatbank.WebPay{
 		TransactionID:   paymentIntent.ID,
-		OrderID:         paymentIntent.ID,
+		OrderID:         paymentIntent.BillRefNO,
 		PhoneNumber:     paymentIntent.Customer.PhoneNumber,
 		Amount:          paymentIntent.Amount.Sub(discount),
 		Currency:        currency.Code,
