@@ -1,0 +1,1 @@
+DROP TYPE IF EXISTS wallet_type;

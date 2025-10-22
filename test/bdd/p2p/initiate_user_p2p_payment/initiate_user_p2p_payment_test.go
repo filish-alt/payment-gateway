@@ -173,7 +173,7 @@ func (t *initiateUserP2PPaymentTest) usersHaveBeenRegisteredInTheSystem(usersTab
 			Gender:     "UNSPECIFIED",
 			UserName:   userID,
 			Password:   fmt.Sprintf("password_for_%s", userID),
-		}, t.Logger); err != nil {
+		}, t.Logger, fmt.Sprintf("sso_%s", t.DBName)); err != nil {
 			return err
 		}
 

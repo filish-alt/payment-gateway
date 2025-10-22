@@ -1,0 +1,1 @@
+DROP TYPE IF EXISTS bill_share_type;

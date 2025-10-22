@@ -83,7 +83,7 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 	}
 
 	if userSubscription.TotalCyclesPaid != 0 {
-		uspm, err = s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
+		uspm, err := s.userSubscriptionPersistence.GetUserSubscriptionMethodByUserSubIDandStatus(
 			ctx,
 			dto.GetusersubscriptionMethodsParams{
 				UserSubscriptionID: userSubscription.ID,
@@ -203,6 +203,16 @@ func (s *userSubscription) CheckoutSubscription(ctx context.Context,
 
 	standardizedResponse, err := py(ctx, *userSubscriptionPaymentMethod, *userSubscription, discountvalue)
 	if err != nil {
+		if err := s.RevertUserSubscriptionStatus(
+			ctx,
+			userSubscriptionPaymentMethod.ID,
+			*userSubscription,
+			err.Error(),
+			*paymentMethod,
+		); err != nil {
+			return nil, err
+		}
+
 		return nil, err
 	}
 

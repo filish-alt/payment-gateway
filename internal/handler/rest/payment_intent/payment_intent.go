@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/http/httputil"
 	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/dto"
 	enatbank "paymentgateway/internal/constant/model/dto/BankIntegration/enatBank"
@@ -533,13 +532,6 @@ func (p *paymentIntent) USSDPushCallbackNotification(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
 	defer cancel()
 
-	b, err := httputil.DumpRequest(c.Request, true)
-	if err != nil {
-		p.logger.Warn(c, err.Error())
-	}
-
-	p.logger.Info(ctx, "USSD Push callback received", zap.Any("request_body", string(b)))
-
 	// Parse SOAP XML callback
 	var soapCallback telebirr.USSDPushResult
 	if err := c.ShouldBindXML(&soapCallback); err != nil {
@@ -551,7 +543,7 @@ func (p *paymentIntent) USSDPushCallbackNotification(c *gin.Context) {
 		return
 	}
 
-	err = p.module.USSDPushCallbackNotification(ctx, telebirr.USSDPushCallbackRequest{
+	err := p.module.USSDPushCallbackNotification(ctx, telebirr.USSDPushCallbackRequest{
 		OriginatorConversationID: soapCallback.Body.Result.Header.OriginatorConversationID,
 		ConversationID:           soapCallback.Body.Result.Header.ConversationID,
 		ResultType:               soapCallback.Body.Result.Body.ResultType,
@@ -559,10 +551,17 @@ func (p *paymentIntent) USSDPushCallbackNotification(c *gin.Context) {
 		ResultDesc:               soapCallback.Body.Result.Body.ResultDesc,
 		TransactionID:            soapCallback.Body.Result.Body.TransactionResult.TransactionID,
 	})
+
+	var soapResponse *telebirr.USSDPushCallbackAck
+
 	if err != nil {
-		_ = c.Error(err)
-		return
+		p.logger.Error(ctx, "USSD Push callback processing failed", zap.Error(err))
+
+		soapResponse = telebirr.BuildFailureCallbackAck()
+	} else {
+		soapResponse = telebirr.BuildSuccessCallbackAck()
 	}
 
-	response.SendSuccessResponse(c, http.StatusOK, map[string]string{"status": "success"}, nil)
+	c.Header("Content-Type", "text/xml; charset=utf-8")
+	c.XML(http.StatusOK, soapResponse)
 }

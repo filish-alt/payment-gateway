@@ -1,0 +1,1 @@
+DROP TYPE IF EXISTS call_back_statuses;

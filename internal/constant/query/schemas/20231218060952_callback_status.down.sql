@@ -1,1 +1,0 @@
-DROP TYPE call_back_statuses;

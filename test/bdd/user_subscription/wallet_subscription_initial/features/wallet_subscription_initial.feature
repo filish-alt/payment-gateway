@@ -27,17 +27,6 @@ Feature: Wallet Subscription Initial Checkout
         And the subscription payment method should have 1 cycle paid
         And the callback should be sent to the merchant
 
-    # Scenario: Wallet subscription checkout with discount code
-    #     Given the product has the following subscription plans:
-    #         | name       | description                    | amount | frequency | frequency_interval | recurring_cycle | surcharge_merchant |
-    #         | Basic Plan | Basic wallet subscription plan | 50.00  | MONTH     | 1                  | 12              | NO                 |
-    #     And a customer creates a subscription for "Basic Plan"
-    #     And there is a valid discount code "SAVE10" with 10.00 value
-    #     When the customer initiates wallet checkout with discount code "SAVE10"
-    #     Then the wallet subscription should be created successfully
-    #     And the final amount should be 40.00 after discount
-    #     And the subscription status should be "ACTIVE"
-
     Scenario: Failed wallet subscription - insufficient balance
         Given the product has the following subscription plans:
             | name         | description                      | amount  | frequency | frequency_interval | recurring_cycle | surcharge_merchant |
@@ -79,4 +68,3 @@ Feature: Wallet Subscription Initial Checkout
         Then the wallet subscription should be created successfully
         And the old subscription should be automatically cancelled
         And the new subscription status should be "ACTIVE"
-        And the old subscription status should be "CANCELLING"

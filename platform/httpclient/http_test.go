@@ -16,6 +16,7 @@ import (
 	"paymentgateway/internal/constant/state"
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
+	"github.com/sony/gobreaker"
 	"go.uber.org/zap"
 )
 
@@ -169,29 +170,44 @@ func TestDoRequestServerError(t *testing.T) {
 	}
 }
 
-// func TestDoRequest_CircuitBreakerOpen(t *testing.T) {
-// 	// Simulate circuit breaker open by tripping it manually
-// 	c := newTestClient(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-// 		w.WriteHeader(http.StatusOK)
-// 	}))
-// 	host := "example.com"
-// 	cb := gobreaker.NewCircuitBreaker(gobreaker.Settings{
-// 		Name:        host,
-// 		MaxRequests: 1,
-// 		Timeout:     1 * time.Second,
-// 		ReadyToTrip: func(counts gobreaker.Counts) bool { return true },
-// 	})
-// 	// cb.
-// 	c.breakers.Store(host, cb)
-// 	var resp testResponse
-// 	httpResp, err := c.DoRequest(context.Background(), "GET", "http://example.com", "application/json", nil, nil, &resp)
-// 	if err == nil {
-// 		t.Fatal("expected error due to open circuit breaker, got nil")
-// 	}
-// 	if httpResp != nil {
-// 		t.Error("expected nil http response when circuit breaker is open")
-// 	}
-// }
+func TestDoRequest_CircuitBreakerOpen(t *testing.T) {
+	// Create a client with very low failure threshold
+	c := &client{
+		client: &http.Client{
+			Timeout: 1 * time.Second,
+		},
+		log:                    logit.New(zap.New(zap.L().Core(), zap.AddCaller()), logit.Options{}),
+		breakers:               &sync.Map{},
+		maxConsecutiveFailures: 1, // Trip after 1 failure
+		halfOpenMaxRequests:    1,
+		circuteOpenPeriod:      1 * time.Second,
+	}
+
+	// Create a server that always returns 500 errors
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer server.Close()
+
+	// First request should fail and trip the circuit breaker
+	var resp testResponse
+
+	_, err := c.DoRequest(context.Background(), "GET", server.URL, "application/json", nil, nil, &resp)
+	if err == nil {
+		t.Fatal("expected error from 500 response, got nil")
+	}
+
+	// Second request should be blocked by circuit breaker
+	_, err = c.DoRequest(context.Background(), "GET", server.URL, "application/json", nil, nil, &resp)
+	if err == nil {
+		t.Fatal("expected circuit breaker to block request, got nil error")
+	}
+
+	// Check if it's a circuit breaker open error
+	if !errors.Is(err, gobreaker.ErrOpenState) {
+		t.Fatalf("expected circuit breaker open error, got %T: %v", err, err)
+	}
+}
 
 func TestHandleResponseUnmarshalError(t *testing.T) {
 	c, _ := newTestClient(nil)

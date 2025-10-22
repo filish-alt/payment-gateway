@@ -162,7 +162,7 @@ func (b *createPaymentRequestTest) iAmRegisteredOnTheSystem(users *godog.Table) 
 			Gender:     "UNSPECIFIED",
 			UserName:   userID,
 			Password:   fmt.Sprintf("password_for_%s", userID),
-		}, b.Logger); err != nil {
+		}, b.Logger, fmt.Sprintf("sso_%s", b.DBName)); err != nil {
 			return err
 		}
 

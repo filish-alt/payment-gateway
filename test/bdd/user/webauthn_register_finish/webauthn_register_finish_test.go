@@ -48,7 +48,7 @@ func TestWebAuthnRegisterFinish(t *testing.T) {
 	w := &webauthnRegisterFinishTest{
 		user: map[string]any{
 			"id":     uuid.NewString(),
-			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+			"sso_id": "dffd558e-63c6-4f94-a9ce-03d85f3c462a",
 		},
 	}
 

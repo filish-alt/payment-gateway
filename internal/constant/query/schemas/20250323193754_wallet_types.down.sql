@@ -1,1 +1,0 @@
-DROP TYPE wallet_type;

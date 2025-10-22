@@ -834,6 +834,13 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 		pc = append(pc, p.ID)
 	}
 
+	// Generate unique bill reference
+	ref, err := utils.GenerateHash(uuid.NewString()+token+time.Now().String(), 8)
+	if err != nil {
+		w.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
+	}
+
 	pay, err := w.paymentIntentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
 		ThirdPartyPaymentID: token,
 		PaymentType:         constant.PaymentTypeOneTime,
@@ -849,6 +856,7 @@ func (w *wallet) QRPayment(ctx context.Context, token string, param dto.QRPaymen
 		ConfigVersion:       config.Version,
 		WalletID:            qr.WalletID,
 		PaymentMethodList:   pc,
+		BillRefNO:           ref,
 	})
 	if err != nil {
 		return nil, err

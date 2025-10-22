@@ -170,29 +170,33 @@ func Initiate(path string) (Instance, func() error) {
 		// Ensure database connection is ready before migration
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		
+
 		if err := testConn.Ping(ctx); err != nil {
 			log.Fatal(context.Background(), "test database connection failed", zap.Error(err))
 		}
-		
+
 		m := foundation.InitiateMigration(path+viper.GetString("migration.path"), testConnURL, log)
 		foundation.UpMigration(m, log)
 		log.Info(context.Background(), "migration initialized")
 	}
 
-	// seed databases for test
-	err = seeds.SeedDB(testConn, []string{"accounting", "sso", "authz"}, log)
+	// seed databases for test with schema prefixes
+	err = seeds.SeedDB(testConn, []string{
+		fmt.Sprintf("accounting_%s", dbName),
+		fmt.Sprintf("sso_%s", dbName),
+		fmt.Sprintf("authz_%s", dbName),
+	}, log)
 	if err != nil {
 		log.Fatal(context.Background(), "failed to setup sso", zap.Error(err))
 	}
 
-	// seed account table
-	err = seeds.CreateTable(testConn, log)
+	// seed account table with schema prefix
+	err = seeds.CreateTable(testConn, log, dbName)
 	if err != nil {
 		log.Fatal(context.Background(), "failed to create test tables", zap.Error(err))
 	}
-	// seed sso users data
-	err = seeds.SeeSSOUsers(testConn, log)
+	// seed sso users data with schema prefix
+	err = seeds.SeeSSOUsers(testConn, log, dbName)
 	if err != nil {
 		log.Error(context.Background(), "failed to seed sso mock data", zap.Error(err))
 	}
@@ -208,7 +212,11 @@ func Initiate(path string) (Instance, func() error) {
 	log.Info(context.Background(), "initialized platform")
 
 	log.Info(context.Background(), "initializing persistence layer")
-	persistDB := persistencedb.New(testConn, log, persistencedb.Options{})
+	persistDB := persistencedb.New(testConn, log, persistencedb.Options{
+		SSODB:        persistencedb.Sibling(fmt.Sprintf("sso_%s", dbName)),
+		AuthzDB:      persistencedb.Sibling(fmt.Sprintf("authz_%s", dbName)),
+		AccountingDB: persistencedb.Sibling(fmt.Sprintf("accounting_%s", dbName)),
+	})
 	persistence := domain.InitPersistence(persistDB, log)
 	log.Info(context.Background(), "persistence layer initialized")
 
@@ -266,13 +274,46 @@ func Initiate(path string) (Instance, func() error) {
 			Persistence: persistence,
 			RedisClient: redisClient,
 		}, func() error {
+			// Drop schemas first (optional, database drop will handle this)
+			ssoSchema := fmt.Sprintf("sso_%s", dbName)
+			authzSchema := fmt.Sprintf("authz_%s", dbName)
+			accountingSchema := fmt.Sprintf("accounting_%s", dbName)
+
+			// Try to drop schemas (ignore errors as database drop will handle cleanup)
+			if _, err := testConn.Exec(
+				context.Background(),
+				fmt.Sprintf("DROP SCHEMA IF EXISTS %s CASCADE", ssoSchema)); err != nil {
+				log.Error(context.Background(), "failed to drop sso schema", zap.Error(err))
+			}
+
+			if _, err := testConn.Exec(
+				context.Background(),
+				fmt.Sprintf("DROP SCHEMA IF EXISTS %s CASCADE", authzSchema)); err != nil {
+				log.Error(context.Background(), "failed to drop authz schema", zap.Error(err))
+			}
+
+			if _, err := testConn.Exec(
+				context.Background(),
+				fmt.Sprintf("DROP SCHEMA IF EXISTS %s CASCADE", accountingSchema)); err != nil {
+				log.Error(context.Background(), "failed to drop accounting schema", zap.Error(err))
+			}
+
+			// Drop the entire test database
 			_, err = pgxConn.Exec(context.Background(), fmt.Sprintf("DROP DATABASE %s cascade", dbName))
 			if err != nil {
 				return err
 			}
 
 			testConn.Close()
-			log.Info(context.Background(), fmt.Sprintf("dropped test database %s", dbName))
+			log.Info(
+				context.Background(),
+				fmt.Sprintf("dropped test database %s with schemas %s, %s, %s",
+					dbName,
+					ssoSchema,
+					authzSchema,
+					accountingSchema,
+				),
+			)
 
 			module.Auth.Close()
 

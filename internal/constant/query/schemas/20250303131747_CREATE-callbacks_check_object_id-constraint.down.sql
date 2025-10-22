@@ -1,1 +1,0 @@
-ALTER TABLE call_backs DROP CONSTRAINT check_object_id;

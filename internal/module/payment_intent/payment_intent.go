@@ -210,12 +210,6 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 		param.ReturnURL = merchant.ReturnURL
 	}
 
-	ref, err := utils.GenerateHash(uuid.NewString()+time.Now().String()+utils.CapitalLetters, 8)
-	if err != nil {
-		p.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
-		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
-	}
-
 	config, err := p.config.GetConfig(ctx)
 	if err != nil {
 		return nil, err
@@ -243,6 +237,12 @@ func (p *paymentIntent) InitPaymentIntent(ctx context.Context, mID string,
 		}
 
 		param.PaymentMethodList = pc
+	}
+
+	ref, err := utils.GenerateHash(uuid.NewString()+time.Now().String()+utils.CapitalLetters, 8)
+	if err != nil {
+		p.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
 	pay, err := p.paymentPersistence.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -711,7 +711,7 @@ func (p *paymentIntent) GetPaymentList(
 		{
 			Name:   "split_bill",
 			Type:   pagewave.String,
-			DBName: "p.split_bill",
+			DBName: "p.split_bill::text",
 		},
 		{
 			Name: "status",

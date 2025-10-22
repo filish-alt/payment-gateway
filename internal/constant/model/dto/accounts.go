@@ -123,22 +123,22 @@ type CreateAccountsParams struct {
 func (v CreateAccountsParams) Validate() error {
 	return validation.ValidateStruct(&v,
 		validation.Field(&v.MerchantID, validation.Required.Error("merchant ID is required")),
-		validation.Field(&v.AssetAccountID, validation.Required.Error("discount code is required")),
-		validation.Field(&v.LiabilityAccountID, validation.Required.Error("discount code is required")),
-		validation.Field(&v.EquityAccountID, validation.Required.Error("discount code is required")),
-		validation.Field(&v.RevenueAccountID, validation.Required.Error("discount code is required")),
-		validation.Field(&v.ExpenseAccountID, validation.Required.Error("discount code is required")),
-		validation.Field(&v.BankAccounts, validation.Required.Error("discount code is required")),
-		validation.Field(&v.BankIn, validation.Required.Error("discount code is required")),
-		validation.Field(&v.BankOut, validation.Required.Error("discount code is required")),
-		validation.Field(&v.ReceivableAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.VatAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.RetainedEarningsAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.MerchantRevenue, validation.Required.Error("discount code is required")),
-		validation.Field(&v.ReimbursementAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.GiftAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.OperationalCostAccount, validation.Required.Error("discount code is required")),
-		validation.Field(&v.PgPayable, validation.Required.Error("discount code is required")))
+		validation.Field(&v.AssetAccountID, validation.Required.Error("asset account id is required")),
+		validation.Field(&v.LiabilityAccountID, validation.Required.Error("liability account id is required")),
+		validation.Field(&v.EquityAccountID, validation.Required.Error("equity account id is required")),
+		validation.Field(&v.RevenueAccountID, validation.Required.Error("revenue account id is required")),
+		validation.Field(&v.ExpenseAccountID, validation.Required.Error("expense account id is required")),
+		validation.Field(&v.BankAccounts, validation.Required.Error("bank accounts are required")),
+		validation.Field(&v.BankIn, validation.Required.Error("bank in account is required")),
+		validation.Field(&v.BankOut, validation.Required.Error("bank out account is required")),
+		validation.Field(&v.ReceivableAccount, validation.Required.Error("receivable account is required")),
+		validation.Field(&v.VatAccount, validation.Required.Error("vat account is required")),
+		validation.Field(&v.RetainedEarningsAccount, validation.Required.Error("retained earnings account is required")),
+		validation.Field(&v.MerchantRevenue, validation.Required.Error("merchant revenue account is required")),
+		validation.Field(&v.ReimbursementAccount, validation.Required.Error("reimbursement account is required")),
+		validation.Field(&v.GiftAccount, validation.Required.Error("gift account is required")),
+		validation.Field(&v.OperationalCostAccount, validation.Required.Error("operational cost account is required")),
+		validation.Field(&v.PgPayable, validation.Required.Error("pg payable account is required")))
 }
 
 type UpdateAccountsParams struct {

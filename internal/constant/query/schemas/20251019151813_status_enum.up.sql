@@ -1,0 +1,5 @@
+CREATE TYPE "status" AS ENUM (
+	'ACTIVE',
+	'INACTIVE',
+	'PENDING',
+	'COMPLETED');

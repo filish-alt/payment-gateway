@@ -127,7 +127,6 @@ func InitRoute(
 			Handler: auth.BeginBiometricAuthentication,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
-				authMiddleware.SessionTimeoutCheck(),
 			},
 			Domain: []state.Domain{
 				authDomains.User,
@@ -139,7 +138,6 @@ func InitRoute(
 			Handler: auth.FinishBiometricAuthentication,
 			Middlewares: []gin.HandlerFunc{
 				authMiddleware.Authenticate(),
-				authMiddleware.SessionTimeoutCheck(),
 			},
 			Domain: []state.Domain{
 				authDomains.User,

@@ -86,14 +86,6 @@ func Init(
 			redisClient,
 			authConfig.PinOtpDuration,
 		),
-		// enrollBiometricChallenge: cache.NewCacheService[dto.EnrollBiometricChallenge](
-		// 	redisClient,
-		// 	biometricConfig.ChallengeTimeout,
-		// ),
-		// loginBiometricChallenge: cache.NewCacheService[dto.LoginBiometricChallenge](
-		// 	redisClient,
-		// 	biometricConfig.ChallengeTimeout,
-		// ),
 		sessionStore: cache.NewCacheService[webauthn.SessionData](
 			redisClient,
 			biometricConfig.ChallengeTimeout,

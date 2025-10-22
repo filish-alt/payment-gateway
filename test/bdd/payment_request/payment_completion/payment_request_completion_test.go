@@ -178,7 +178,7 @@ func (p *paymentRequestCompletionTest) iAmRegisteredOnTheSystem(users *godog.Tab
 			Gender:     "UNSPECIFIED",
 			UserName:   userID,
 			Password:   fmt.Sprintf("password_for_%s", userID),
-		}, p.Logger); err != nil {
+		}, p.Logger, fmt.Sprintf("sso_%s", p.DBName)); err != nil {
 			return err
 		}
 

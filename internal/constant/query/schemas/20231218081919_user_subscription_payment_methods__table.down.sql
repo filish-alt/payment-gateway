@@ -1,1 +1,0 @@
-DROP TABLE user_subscription_payment_methods;

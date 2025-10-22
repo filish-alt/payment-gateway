@@ -81,64 +81,64 @@ type USSDPushParameters struct {
 
 // USSDPushResponse represents the SOAP response for USSD Push API
 type USSDPushResponse struct {
-	XMLName xml.Name             `xml:"soapenv:Envelope"`
-	SoapEnv string               `xml:"xmlns:soapenv,attr"`
-	Body    USSDPushResponseBody `xml:"soapenv:Body"`
+	XMLName xml.Name             `xml:"Envelope"`
+	Body    USSDPushResponseBody `xml:"Body"`
 }
 
 type USSDPushResponseBody struct {
-	Response USSDPushAPIResponse `xml:"api:Response"`
+	Response USSDPushAPIResponse `xml:"Response"`
 }
 
 type USSDPushAPIResponse struct {
-	Header USSDPushResponseHeader `xml:"res:Header"`
-	Body   USSDPushResBody        `xml:"res:Body"`
+	XMLName xml.Name               `xml:"Response"`
+	Header  USSDPushResponseHeader `xml:"Header"`
+	Body    USSDPushResBody        `xml:"Body"`
 }
 
 type USSDPushResponseHeader struct {
-	Version                  string `xml:"res:Version"`
-	OriginatorConversationID string `xml:"res:OriginatorConversationID"`
-	ConversationID           string `xml:"res:ConversationID"`
+	Version                  string `xml:"Version"`
+	OriginatorConversationID string `xml:"OriginatorConversationID"`
+	ConversationID           string `xml:"ConversationID"`
 }
 
 type USSDPushResBody struct {
-	ResponseCode  string `xml:"res:ResponseCode"`
-	ResponseDesc  string `xml:"res:ResponseDesc"`
-	ServiceStatus string `xml:"res:ServiceStatus"`
+	ResponseCode  string `xml:"ResponseCode"`
+	ResponseDesc  string `xml:"ResponseDesc"`
+	ServiceStatus string `xml:"ServiceStatus"`
 }
 
 // USSDPushResult represents the asynchronous result callback
 type USSDPushResult struct {
-	XMLName xml.Name           `xml:"soapenv:Envelope"`
-	SoapEnv string             `xml:"xmlns:soapenv,attr"`
-	Body    USSDPushResultBody `xml:"soapenv:Body"`
+	XMLName xml.Name           `xml:"Envelope"`
+	SoapEnv string             `xml:"soapenv,attr"`
+	Body    USSDPushResultBody `xml:"Body"`
 }
 
 type USSDPushResultBody struct {
-	Result USSDPushAPIResult `xml:"api:Result"`
+	Result USSDPushAPIResult `xml:"Result"`
 }
 
 type USSDPushAPIResult struct {
-	Header USSDPushResultHeader  `xml:"res:Header"`
-	Body   USSDPushResultResBody `xml:"res:Body"`
+	Header USSDPushResultHeader  `xml:"Header"`
+	Body   USSDPushResultResBody `xml:"Body"`
 }
 
 type USSDPushResultHeader struct {
-	Version                  string `xml:"res:Version"`
-	OriginatorConversationID string `xml:"res:OriginatorConversationID"`
-	ConversationID           string `xml:"res:ConversationID"`
+	Version                  string `xml:"Version"`
+	OriginatorConversationID string `xml:"OriginatorConversationID"`
+	ConversationID           string `xml:"ConversationID"`
 }
 
 type USSDPushResultResBody struct {
-	ResultType        string                    `xml:"res:ResultType"`
-	ResultCode        string                    `xml:"res:ResultCode"`
-	ResultDesc        string                    `xml:"res:ResultDesc"`
-	TransactionResult USSDPushTransactionResult `xml:"res:TransactionResult"`
-	ReferenceData     string                    `xml:"res:ReferenceData"`
+	ResultType        string                    `xml:"ResultType"`
+	ResultCode        string                    `xml:"ResultCode"`
+	ResultDesc        string                    `xml:"ResultDesc"`
+	TransactionResult USSDPushTransactionResult `xml:"TransactionResult"`
+	ReferenceData     string                    `xml:"ReferenceData"`
 }
 
 type USSDPushTransactionResult struct {
-	TransactionID string `xml:"res:TransactionID"`
+	TransactionID string `xml:"TransactionID"`
 }
 
 // CreateUSSDPushPaymentRequest represents the request to initiate USSD Push payment
@@ -187,7 +187,7 @@ func (r CreateUSSDPushPaymentRequest) BuildUSSDPushRequest(tlconfig *state.TLCon
 						Password:     config.Password,
 						ResultURL:    config.ResultURL,
 					},
-					KeyOwner:  "1",
+					KeyOwner:  config.KeyOwner,
 					Timestamp: timestamp,
 				},
 				Body: USSDPushReqBody{
@@ -249,7 +249,7 @@ func (r *USSDPushCallbackRequest) IsPaymentSuccessful() bool {
 	return r.ResultCode == "0"
 }
 
-func (r *USSDPushCallbackRequest) Validate() error {
+func (r USSDPushCallbackRequest) Validate() error {
 	return validation.ValidateStruct(&r,
 		validation.Field(&r.OriginatorConversationID,
 			validation.Required.Error("originator conversation id is required")),
@@ -260,4 +260,38 @@ func (r *USSDPushCallbackRequest) Validate() error {
 		validation.Field(&r.ResultDesc,
 			validation.Required.Error("result desc is required")),
 	)
+}
+
+// USSDPushCallbackAck represents the SOAP acknowledgment response for USSD Push callback
+type USSDPushCallbackAck struct {
+	XMLName xml.Name                   `xml:"soapenv:Envelope"`
+	SoapEnv string                     `xml:"xmlns:soapenv,attr"`
+	API     string                     `xml:"xmlns:api,attr"`
+	Header  struct{}                   `xml:"soapenv:Header"`
+	Body    USSDPushCallbackAckBody    `xml:"soapenv:Body"`
+}
+
+type USSDPushCallbackAckBody struct {
+	Response string `xml:"api:Response"`
+}
+
+// BuildCallbackAckResponse creates a callback acknowledgment response
+func BuildCallbackAckResponse(responseCode string) *USSDPushCallbackAck {
+	return &USSDPushCallbackAck{
+		SoapEnv: "http://schemas.xmlsoap.org/soap/envelope/",
+		API:     "http://cps.huawei.com/cpsinterface/api_resultmgr",
+		Body: USSDPushCallbackAckBody{
+			Response: responseCode,
+		},
+	}
+}
+
+// BuildSuccessCallbackAck creates a successful callback acknowledgment (responseCode = "0")
+func BuildSuccessCallbackAck() *USSDPushCallbackAck {
+	return BuildCallbackAckResponse("0")
+}
+
+// BuildFailureCallbackAck creates a failure callback acknowledgment (responseCode = "1")
+func BuildFailureCallbackAck() *USSDPushCallbackAck {
+	return BuildCallbackAckResponse("1")
 }

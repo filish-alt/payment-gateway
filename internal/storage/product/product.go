@@ -145,7 +145,20 @@ func (p *product) GetAllProducts(ctx context.Context,
 
 	for _, v := range products {
 		price := []dto.Price{}
+
 		for _, pr := range v.Prices {
+			extraMap := make(map[string]any)
+			if pr.Extra.Bytes != nil {
+				if err := json.Unmarshal(pr.Extra.Bytes, &extraMap); err != nil {
+					err = errors.ErrBadRequest.Wrap(err, "unable to unmarshal extra fields")
+					p.log.Error(ctx,
+						"unable to unmarshal extra fields", zap.Error(err),
+						zap.String("extra", string(pr.Extra.Bytes)))
+
+					return nil, nil, err
+				}
+			}
+
 			price = append(price, dto.Price{
 				ID:        pr.ID,
 				Name:      pr.Name,
@@ -157,34 +170,37 @@ func (p *product) GetAllProducts(ctx context.Context,
 					Status:    constant.Status(pr.Currency.Status),
 					CreatedAt: pr.Currency.CreatedAt,
 					UpdatedAt: pr.Currency.UpdatedAt},
-				CurrencyID:        pr.Currency.ID,
-				Description:       pr.Description,
-				Amount:            pr.Amount.Decimal,
-				Expiration:        pr.Expiration,
-				Status:            constant.Status(pr.Status),
-				Frequency:         constant.Frequency(pr.Frequency),
-				RecurringCycle:    0,
-				GracePeriod:       pr.GracePeriod.String,
-				FrequencyInterval: pr.FrequencyInterval.Int64,
-				CreatedAt:         pr.CreatedAt,
-				UpdatedAt:         pr.UpdatedAt,
+				CurrencyID:             pr.Currency.ID,
+				Description:            pr.Description,
+				Amount:                 pr.Amount,
+				Status:                 constant.Status(pr.Status),
+				Frequency:              constant.Frequency(pr.Frequency),
+				RecurringCycle:         pr.RecurringCycle,
+				GracePeriod:            pr.GracePeriod,
+				FrequencyInterval:      pr.FrequencyInterval,
+				CreatedAt:              pr.CreatedAt,
+				UpdatedAt:              pr.UpdatedAt,
+				ServiceID:              pr.ServiceID,
+				Extra:                  extraMap,
+				ImmediateCancelRequire: constant.StatusBool(pr.ImmediateCancelRequire),
 			})
 		}
 
 		productsResp = append(productsResp, dto.Product{
-			ID:          v.ID,
-			Name:        v.Name.String,
-			BranchID:    v.BranchID.UUID,
-			MerchantID:  v.MerchantID,
-			Merchant:    v.Merchant,
-			Description: v.Description.String,
-			Status:      constant.Status(v.Status),
-			PictureURL:  v.PictureURL.String,
-			CreatedAt:   v.CreatedAt,
-			UpdatedAt:   v.UpdatedAt,
-			ProductType: constant.ProductType(v.Type.ProductType),
-			Amount:      v.Amount.Decimal,
-			Prices:      price,
+			ID:            v.ID,
+			Name:          v.Name.String,
+			BranchID:      v.BranchID.UUID,
+			MerchantID:    v.MerchantID,
+			Merchant:      v.Merchant,
+			Description:   v.Description.String,
+			Status:        constant.Status(v.Status),
+			PictureURL:    v.PictureURL.String,
+			CreatedAt:     v.CreatedAt,
+			UpdatedAt:     v.UpdatedAt,
+			ProductType:   constant.ProductType(v.Type.ProductType),
+			Amount:        v.Amount.Decimal,
+			Prices:        price,
+			UpgradePolicy: constant.UpgradePolicy(v.UpgradePolicy),
 		})
 	}
 
@@ -229,6 +245,8 @@ func (p *product) GetProductPricesList(ctx context.Context, param pagewave.Filte
 			RecurringCycle:         price.RecurringCycle.Int64,
 			GracePeriod:            price.GracePeriod,
 			ImmediateCancelRequire: constant.StatusBool(price.ImmediateCancelRequire),
+			SurchargeMerchant:      constant.StatusBool(price.SurchargeMerchant),
+			ServiceID:              price.ServiceID.String,
 			Extra:                  extraMap,
 			CreatedAt:              price.CreatedAt,
 			UpdatedAt:              price.UpdatedAt,

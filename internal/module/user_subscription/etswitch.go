@@ -13,6 +13,7 @@ import (
 
 	"dev.azure.com/2f-capital/go-packages/logit.git"
 	"dev.azure.com/2f-capital/go-packages/promise.git"
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 	"go.uber.org/zap"
 )
@@ -27,53 +28,8 @@ func (u *userSubscription) etSwitchCheckout(
 	u.logger.Info(ctx, "Checkout subscription with et switch",
 		zap.Any("Subscription Data:", subscription))
 
-	hash, err := utils.GenerateHash("1234567890"+utils.GenerateTimestamp(subscriptionMethod.CreatedAt), 12)
-	if err != nil {
-		return nil, err
-	}
-
-	config, err := u.config.GetConfig(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	merchant, err := u.merchantPersistence.GetMerchantByID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
-		return nil, err
-	}
-
-	serviceFee := config.ServiceFee
-	if !merchant.ServiceFee.IsZero() {
-		serviceFee = merchant.ServiceFee
-	}
-
-	surCharge := decimal.Zero
-	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
-		surCharge = subscription.Price.Amount.
-			Mul(serviceFee.
-				Div(decimal.NewFromInt(100)),
-			)
-	}
-
-	res, err := u.etswitch.InitPayment(ctx, etswitch.PaymentRequest{
-		OrderNumber: hash,
-		Amount:      subscription.Price.Amount.Add(surCharge),
-		Currency:    "230",
-		Description: subscription.Price.Description,
-		PaymentType: constant.PaymentTypeRecurring,
-	})
-	if err != nil {
-		if err := u.RevertUserSubscriptionStatus(ctx,
-			subscriptionMethod.ID,
-			subscription,
-			err.Error(),
-			constant.EtSwitch,
-			subscriptionMethod.PaymentMethodID,
-			subscription.Customer.MerchantID,
-			subscription.Customer.PhoneNumber); err != nil {
-			return nil, err
-		}
-
 		return nil, err
 	}
 
@@ -103,9 +59,57 @@ func (u *userSubscription) etSwitchCheckout(
 		}
 	}
 
+	// Check service health before making external API calls
+	if err := u.checkServiceHealth(ctx,
+		paymentProviderConfig.BaseURL+
+			paymentProviderConfig.RegisterOrderPath); err != nil {
+		return nil, err
+	}
+
+	hash, err := utils.GenerateHash("1234567890"+utils.GenerateTimestamp(subscriptionMethod.CreatedAt), 12)
+	if err != nil {
+		return nil, err
+	}
+
+	config, err := u.config.GetConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	serviceFee := config.ServiceFee
+	if !merchant.ServiceFee.IsZero() {
+		serviceFee = merchant.ServiceFee
+	}
+
+	surCharge := decimal.Zero
+	if subscription.Price.SurchargeMerchant == constant.StatusBoolNO {
+		surCharge = subscription.Price.Amount.
+			Mul(serviceFee.
+				Div(decimal.NewFromInt(100)),
+			)
+	}
+
+	res, err := u.etswitch.InitPayment(ctx, etswitch.PaymentRequest{
+		OrderNumber: hash,
+		Amount:      subscription.Price.Amount.Add(surCharge),
+		Currency:    "230",
+		Description: subscription.Price.Description,
+		PaymentType: constant.PaymentTypeRecurring,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	wallet, err := u.wallet.GetPrimaryWalletByMerchantID(ctx, subscription.Customer.MerchantID)
 	if err != nil {
 		return nil, err
+	}
+
+	// Generate unique bill reference
+	ref, err := utils.GenerateHash(uuid.NewString()+subscriptionMethod.ID.String()+time.Now().String(), 8)
+	if err != nil {
+		u.logger.Error(ctx, "failed to generate payment reference", zap.Error(err))
+		return nil, errors.ErrInternalServerError.Wrap(err, "failed to generate payment reference")
 	}
 
 	paymentIntent, err := u.paymentIntent.CreatePaymentIntent(ctx, dto.CreatePaymentIntent{
@@ -126,6 +130,7 @@ func (u *userSubscription) etSwitchCheckout(
 		ConfigVersion:            config.Version,
 		ProviderCut:              decimal.NewFromInt(paymentProviderConfig.RecurringCut),
 		WalletID:                 wallet.ID,
+		BillRefNO:                ref,
 	})
 	if err != nil {
 		return nil, err

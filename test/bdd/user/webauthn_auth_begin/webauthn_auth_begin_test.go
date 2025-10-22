@@ -340,7 +340,7 @@ func (w *webauthnAuthBeginTest) iRequestToBeginWebAuthnAuthenticationWithoutDevi
 }
 
 func (w *webauthnAuthBeginTest) iShouldReceiveAMissingHeaderError() error {
-	return w.apiTest.AssertStatusCode(http.StatusUnauthorized)
+	return w.apiTest.AssertStatusCode(http.StatusBadRequest)
 }
 
 // Multiple devices scenarios

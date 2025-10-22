@@ -118,6 +118,7 @@ WITH product_prices AS (
         'email', m.email,
         'phone_number', m.phone_number,
         'merchant_name', m.merchant_name,
+        'merchant_code', m.merchant_code,
         'callback_url', m.callback_url,
         'return_url', m.return_url,
         'status', m.status,
