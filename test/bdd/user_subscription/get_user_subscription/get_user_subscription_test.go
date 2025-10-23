@@ -346,15 +346,6 @@ func (s *createUserSubscriptionTest) theSystemShouldReturnTheSubscriptionDetails
 		return err
 	}
 
-	uspayment := []dto.UserSubscriptionPaymentMethod{}
-	if err := s.apiTest.UnmarshalResponseBodyPath("data.uspm", &uspayment); err != nil {
-		return err
-	}
-
-	if len(uspayment) != len(s.uspm) {
-		return fmt.Errorf("uspm must have equal length")
-	}
-
 	return s.apiTest.AssertStringValueOnPathInResponse("data.product.id", s.product.ID.String())
 }
 func (s *createUserSubscriptionTest) theResponseStatusCodeShouldBe(arg1 int) error {
@@ -397,7 +388,10 @@ func (s *createUserSubscriptionTest) InitializeScenario(ctx *godog.ScenarioConte
 	ctx.Step(`^the response status code should be (\d+) and error message should be "([^"]*)"$`,
 		s.theResponseStatusCodeShouldBeAndErrorMessageShouldBe)
 	ctx.Step(`^the response status code should be (\d+)$`, s.theResponseStatusCodeShouldBe)
-	ctx.Step(`^the user requests their subscription with the valid ID$`, s.theUserRequestsTheirSubscriptionWithTheValidID)
+	ctx.Step(
+		`^the user requests their subscription with the valid ID$`,
+		s.theUserRequestsTheirSubscriptionWithTheValidID,
+	)
 	ctx.Step(`^the user requests their subscription with an invalid ID: "([^"]*)"$`,
 		s.theUserRequestsTheirSubscriptionWithAnInvalid)
 	ctx.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {

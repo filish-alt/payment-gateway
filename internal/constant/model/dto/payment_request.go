@@ -104,21 +104,21 @@ func (c CreatePaymentRequest) Validate() error {
 // PaymentRequest represents a complete payment request entity with all tracking data
 type PaymentRequest struct {
 	// Core identification
-	ID          uuid.UUID `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	ID          uuid.UUID `json:"id"           example:"550e8400-e29b-41d4-a716-446655440000"`
 	RequesterID string    `json:"requester_id" example:"user_789012"`
-	PayerID     string    `json:"payer_id" example:"user_123456"`
+	PayerID     string    `json:"payer_id"     example:"user_123456"`
 
 	// Financial details
-	Amount        decimal.Decimal      `json:"amount" example:"150.50"`
-	CurrencyID    uuid.UUID            `json:"currency_id" example:"550e8400-e29b-41d4-a716-446655440001"`
-	Note          string               `json:"note" example:"Dinner bill split from Restaurant ABC"`
-	Status        PaymentRequestStatus `json:"status" example:"PENDING"`
+	Amount        decimal.Decimal      `json:"amount"                   example:"150.50"`
+	CurrencyID    uuid.UUID            `json:"currency_id"              example:"550e8400-e29b-41d4-a716-446655440001"`
+	Note          string               `json:"note"                     example:"Dinner bill split from Restaurant ABC"`
+	Status        PaymentRequestStatus `json:"status"                   example:"PENDING"`
 	DeclineReason string               `json:"decline_reason,omitempty" example:"Unable to pay at this time"`
-	CancelReason  string               `json:"cancel_reason,omitempty" example:"Request no longer needed"`
+	CancelReason  string               `json:"cancel_reason,omitempty"  example:"Request no longer needed"`
 
 	// Lifecycle timestamps
-	CreatedAt time.Time  `json:"created_at" example:"2024-10-12T15:00:00Z"`
-	UpdatedAt time.Time  `json:"updated_at" example:"2024-10-12T15:00:00Z"`
+	CreatedAt time.Time  `json:"created_at"           example:"2024-10-12T15:00:00Z"`
+	UpdatedAt time.Time  `json:"updated_at"           example:"2024-10-12T15:00:00Z"`
 	ExpiresAt *time.Time `json:"expires_at,omitempty" example:"2024-10-19T15:00:00Z"`
 	// Related entities (populated based on context)
 	Requester *UserInfo `json:"requester,omitempty"`

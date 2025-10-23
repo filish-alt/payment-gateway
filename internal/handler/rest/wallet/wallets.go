@@ -248,7 +248,7 @@ func (w *wallet) DeleteMerchantWallets(c *gin.Context) {
 //	@Router			/internal/wallets/transfer [post]
 //	@security		BearerAuth
 func (w *wallet) TransferBalance(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c, w.contextTimeout)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), w.contextTimeout)
 	defer cancel()
 
 	transferRequest := dto.CreateWalletTransfer{}

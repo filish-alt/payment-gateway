@@ -32,7 +32,7 @@ type CheckWebDiscountUsageParams struct {
 }
 type UserSubscriptionDetail struct {
 	// Unique identifier for the user subscription detail.
-	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	ID uuid.UUID `json:"id,omitempty"                  example:"550e8400-e29b-41d4-a716-446655440001"   format:"uuid"`
 	// Merchant associated with the subscription.
 	Merchant Merchant `json:"merchant,omitempty"`
 	// Price details for the subscription.
@@ -44,7 +44,7 @@ type UserSubscriptionDetail struct {
 	// Currency associated with the subscription.
 	Currency Currency `json:"currency,omitempty"`
 	// Third-party identifier for the subscription.
-	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
+	ThirdPartyID string `json:"third_party_id,omitempty"      example:"123456789"`
 	// Status of the subscription
 	// * PENDING
 	// * SUCCEEDED
@@ -52,46 +52,45 @@ type UserSubscriptionDetail struct {
 	// * FAILED
 	// * EXPIRED
 	// * CANCELLING
-	Status constant.Status `json:"status" example:"SUCCEEDED"`
+	Status constant.Status `json:"status"                        example:"SUCCEEDED"`
 	// Timestamp of the last payment.
-	LastPaid time.Time `json:"last_paid" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	LastPaid time.Time `json:"last_paid"                     example:"2023-09-11T14:30:00Z"                   format:"date-time"`
 	// Timestamp of the expected next payment.
-	NextPaymentExpected time.Time `json:"next_payment_expected" example:"2023-10-11T14:30:00Z" format:"date-time"`
+	NextPaymentExpected time.Time `json:"next_payment_expected"         example:"2023-10-11T14:30:00Z"                   format:"date-time"`
 	// Total cycles paid for the subscription.
-	TotalCyclesPaid int64 `json:"total_cycles_paid" example:"5"`
+	TotalCyclesPaid int64 `json:"total_cycles_paid"             example:"5"`
 	// Remark or notes for the subscription.
-	Remark string `json:"remark" example:"Subscription remarks"`
+	Remark string `json:"remark"                        example:"Subscription remarks"`
 	// Whether the subscription was initiated by the processor.
 	// * YES
 	// * NO
-	ProcessorInitiated constant.StatusBool `json:"processor_initiated" example:"false"`
+	ProcessorInitiated constant.StatusBool `json:"processor_initiated"           example:"false"`
 	// Start date of the trial period.
-	TrialStart time.Time `json:"trial_start" example:"2023-09-01T00:00:00Z" format:"date-time"`
+	TrialStart time.Time `json:"trial_start"                   example:"2023-09-01T00:00:00Z"                   format:"date-time"`
 	// End date of the trial period.
-	TrialEnd time.Time `json:"trial_end" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	TrialEnd time.Time `json:"trial_end"                     example:"2023-09-15T00:00:00Z"                   format:"date-time"`
 	// Start date of the current subscription period.
-	CurrentPeriodStart time.Time `json:"current_period_start" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	CurrentPeriodStart time.Time `json:"current_period_start"          example:"2023-09-15T00:00:00Z"                   format:"date-time"`
 	// End date of the current subscription period.
-	CurrentPeriodEnd time.Time `json:"current_period_end" example:"2023-10-15T00:00:00Z" format:"date-time"`
+	CurrentPeriodEnd time.Time `json:"current_period_end"            example:"2023-10-15T00:00:00Z"                   format:"date-time"`
 	// Timestamp when the subscription was cancelled.
-	CancelledAt time.Time `json:"cancelled_at" example:"2023-09-20T14:30:00Z" format:"date-time"`
+	CancelledAt time.Time `json:"cancelled_at"                  example:"2023-09-20T14:30:00Z"                   format:"date-time"`
 	// Whether to cancel the subscription at the end of the current period.
 	// * YES - if yes the subscription is cancled right after the user cancels the subscription
 	// * NO - if no the subscription is cancled after using the next payment expected date
-	CancelAtPeriodEnd constant.StatusBool `json:"cancel_at_period_end" example:"true"`
+	CancelAtPeriodEnd constant.StatusBool `json:"cancel_at_period_end"          example:"true"`
 	// Timestamp when the subscription was created.
-	CreatedAt time.Time `json:"created_at" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	CreatedAt time.Time `json:"created_at"                    example:"2023-09-11T14:30:00Z"                   format:"date-time"`
 	// Return URL for the subscription.
-	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	ReturnURL string `json:"return_url,omitempty"          example:"http://example.com/return"`
 	// Callback URL for the subscription.
-	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
+	CallBackURL string `json:"call_back_url,omitempty"       example:"http://example.com/callback"`
 	// Additional extra information associated with the subscription.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// Timestamp when the subscription was last updated.
-	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
+	UpdatedAt time.Time `json:"updated_at"                    example:"2023-09-25T10:00:00Z"                   format:"date-time"`
 	// Cancellation details from the user.
-	CancellationDetail FeedBack                        `json:"cancellation_detail,omitempty"`
-	USPM               []UserSubscriptionPaymentMethod `json:"uspm,omitempty"`
+	CancellationDetail FeedBack `json:"cancellation_detail,omitempty"`
 	// list of payment methods that are allowed to be used for this payment request.
 	//this overides the default payment methods of the merchant
 	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
@@ -100,13 +99,13 @@ type UserSubscriptionDetail struct {
 // UserSubscription represents a user's subscription details.
 type UserSubscription struct {
 	// Unique identifier for the subscription.
-	ID uuid.UUID `json:"id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	ID uuid.UUID `json:"id,omitempty"                  example:"550e8400-e29b-41d4-a716-446655440001"   format:"uuid"`
 	// Customer details for the subscription.
 	Customer Customer `json:"customer"`
 	// Price details for the subscription.
 	Price Price `json:"price"`
 	// Third-party identifier for the subscription.
-	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
+	ThirdPartyID string `json:"third_party_id,omitempty"      example:"123456789"`
 	// Status of the subscription
 	// * PENDING
 	// * SUCCEEDED
@@ -114,43 +113,43 @@ type UserSubscription struct {
 	// * FAILED
 	// * EXPIRED
 	// * CANCELLING
-	Status constant.Status `json:"status" example:"SUCCEEDED"`
+	Status constant.Status `json:"status"                        example:"SUCCEEDED"`
 	// Timestamp of the last payment.
-	LastPaid time.Time `json:"last_paid" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	LastPaid time.Time `json:"last_paid"                     example:"2023-09-11T14:30:00Z"                   format:"date-time"`
 	// Timestamp of the expected next payment.
-	NextPaymentExpected time.Time `json:"next_payment_expected" example:"2023-10-11T14:30:00Z" format:"date-time"`
+	NextPaymentExpected time.Time `json:"next_payment_expected"         example:"2023-10-11T14:30:00Z"                   format:"date-time"`
 	// Total cycles paid for the subscription.
-	TotalCyclesPaid int64 `json:"total_cycles_paid" example:"5"`
+	TotalCyclesPaid int64 `json:"total_cycles_paid"             example:"5"`
 	// Remark or notes for the subscription.
-	Remark string `json:"remark" example:"Subscription remarks"`
+	Remark string `json:"remark"                        example:"Subscription remarks"`
 	// Whether the subscription was initiated by the processor.
 	// * YES
 	// * NO
-	ProcessorInitiated constant.StatusBool `json:"processor_initiated" example:"false"`
+	ProcessorInitiated constant.StatusBool `json:"processor_initiated"           example:"false"`
 	// Start date of the trial period.
-	TrialStart time.Time `json:"trial_start" example:"2023-09-01T00:00:00Z" format:"date-time"`
+	TrialStart time.Time `json:"trial_start"                   example:"2023-09-01T00:00:00Z"                   format:"date-time"`
 	// End date of the trial period.
-	TrialEnd time.Time `json:"trial_end" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	TrialEnd time.Time `json:"trial_end"                     example:"2023-09-15T00:00:00Z"                   format:"date-time"`
 	// Start date of the current subscription period.
-	CurrentPeriodStart time.Time `json:"current_period_start" example:"2023-09-15T00:00:00Z" format:"date-time"`
+	CurrentPeriodStart time.Time `json:"current_period_start"          example:"2023-09-15T00:00:00Z"                   format:"date-time"`
 	// End date of the current subscription period.
-	CurrentPeriodEnd time.Time `json:"current_period_end" example:"2023-10-15T00:00:00Z" format:"date-time"`
+	CurrentPeriodEnd time.Time `json:"current_period_end"            example:"2023-10-15T00:00:00Z"                   format:"date-time"`
 	// Timestamp when the subscription was cancelled.
-	CancelledAt time.Time `json:"cancelled_at" example:"2023-09-20T14:30:00Z" format:"date-time"`
+	CancelledAt time.Time `json:"cancelled_at"                  example:"2023-09-20T14:30:00Z"                   format:"date-time"`
 	// Whether to cancel the subscription at the end of the current period.
 	// * YES - if yes the subscription is cancled right after the user cancels the subscription
 	// * NO - if no the subscription is cancled after using the next payment expected date
-	CancelAtPeriodEnd constant.StatusBool `json:"cancel_at_period_end" example:"true"`
+	CancelAtPeriodEnd constant.StatusBool `json:"cancel_at_period_end"          example:"true"`
 	// Timestamp when the subscription was created.
-	CreatedAt time.Time `json:"created_at" example:"2023-09-11T14:30:00Z" format:"date-time"`
+	CreatedAt time.Time `json:"created_at"                    example:"2023-09-11T14:30:00Z"                   format:"date-time"`
 	// Return URL for the subscription.
-	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	ReturnURL string `json:"return_url,omitempty"          example:"http://example.com/return"`
 	// Callback URL for the subscription.
-	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
+	CallBackURL string `json:"call_back_url,omitempty"       example:"http://example.com/callback"`
 	// Additional extra information associated with the subscription.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// Timestamp when the subscription was last updated.
-	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
+	UpdatedAt time.Time `json:"updated_at"                    example:"2023-09-25T10:00:00Z"                   format:"date-time"`
 	// Cancellation details from the user.
 	CancellationDetail FeedBack `json:"cancellation_detail,omitempty"`
 	// DiscountID is unique identifier for discounts
@@ -163,7 +162,7 @@ type UserSubscription struct {
 }
 type UserSubscriptionList struct {
 	UserSubscriptionDetail
-	PaymentMethod PaymentMethod
+	PaymentMethod PaymentMethod `json:"payment_method,omitempty"`
 }
 type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string
@@ -193,13 +192,13 @@ type CreateUserSubscription struct {
 	// Customer details for the subscription.
 	Customer Customer `json:"customer,omitempty"`
 	// Unique identifier for the price associated with the subscription.
-	PriceID uuid.UUID `json:"price_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	PriceID uuid.UUID `json:"price_id,omitempty"            example:"550e8400-e29b-41d4-a716-446655440001"   format:"uuid"`
 	// Third-party identifier for the subscription.
-	ThirdPartyID string `json:"third_party_id,omitempty" example:"123456789"`
+	ThirdPartyID string `json:"third_party_id,omitempty"      example:"123456789"`
 	// Return URL for the subscription.
-	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	ReturnURL string `json:"return_url,omitempty"          example:"http://example.com/return"`
 	// Callback URL for the subscription.
-	CallBackURL string `json:"call_back_url,omitempty" example:"http://example.com/callback"`
+	CallBackURL string `json:"call_back_url,omitempty"       example:"http://example.com/callback"`
 	// Additional extra information associated with the subscription.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 	// list of payment methods that are allowed to be used for this payment request.
@@ -251,9 +250,9 @@ func (c CreateUserSubscription) Validate(pm []PaymentMethod) error {
 // CheckoutSubscription represents the parameters for checking out a subscription.
 type CheckoutSubscription struct {
 	// Unique identifier for the selected payment method.
-	PaymentMethod string `json:"payment_method" form:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001"`
+	PaymentMethod string `json:"payment_method"          form:"payment_method" example:"550e8400-e29b-41d4-a716-446655440001"`
 	// DiscountCode a code to apply discount
-	DiscountCode string `json:"discount_code,omitempty" form:"discount_code" example:"seifu@2fcapital"`
+	DiscountCode string `json:"discount_code,omitempty" form:"discount_code"  example:"seifu@2fcapital"`
 }
 
 func (c CheckoutSubscription) Validate() error {
@@ -344,11 +343,11 @@ type GetUserSubscriptionsStatus struct {
 // CreateMobileSubscription represents the parameters for creating a user subscription from mobile.
 type CreateInAppSubscription struct {
 	// Unique identifier for the price associated with the subscription.
-	PriceID uuid.UUID `json:"price_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
+	PriceID uuid.UUID `json:"price_id,omitempty"    example:"550e8400-e29b-41d4-a716-446655440001" format:"uuid"`
 	// Unique identifier for the merchant associated with the price
 	MerchantID uuid.UUID `json:"merchant_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440003" format:"uuid"`
 	// Return URL for the subscription.
-	ReturnURL string `json:"return_url,omitempty" example:"http://example.com/return"`
+	ReturnURL string `json:"return_url,omitempty"  example:"http://example.com/return"`
 	// Additional extra information associated with the subscription.
 	Extra map[string]interface{} `json:"extra,omitempty"`
 }
