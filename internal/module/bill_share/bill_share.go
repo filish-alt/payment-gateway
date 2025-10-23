@@ -77,6 +77,7 @@ func (b billShareModule) CreateBillShare(
 	if intent.PaymentType != constant.PaymentTypeOneTime {
 		err := errors.ErrInvalidUserInput.New("bill sharing is only supported for one-time payments")
 		b.logger.Error(ctx, "payment intent is not a one time payment", zap.Error(err))
+
 		return nil, err
 	}
 

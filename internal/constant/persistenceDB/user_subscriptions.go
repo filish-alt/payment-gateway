@@ -71,6 +71,7 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 		for alias, replacement := range aliasMap {
 			result = strings.ReplaceAll(result, alias, replacement)
 		}
+
 		return result
 	}
 
@@ -90,6 +91,7 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 
 	// Build order by clause
 	orderBy := "ORDER BY created_at DESC"
+
 	if len(filterSQL.Sort) > 0 {
 		convertedSort := convertToCTEContext(filterSQL.Sort)
 		orderBy = fmt.Sprintf("ORDER BY %s", convertedSort)
@@ -160,6 +162,7 @@ func (q *PersistenceDB) GetAllUserSubscriptions(ctx context.Context,
 	defer rows.Close()
 
 	result := []UserSubscription{}
+
 	var totalCount int
 
 	for rows.Next() {
