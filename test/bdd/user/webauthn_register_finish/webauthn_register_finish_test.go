@@ -492,6 +492,7 @@ func (w *webauthnRegisterFinishTest) thePreviousDeviceStatusShouldBe(status stri
 // Error scenarios
 func (w *webauthnRegisterFinishTest) iDoNotHaveAValidRegistrationSession() error {
 	w.hasValidSession = false
+	w.Logger.Info(context.Background(), "Simulated invalid registration session by clearing registration options")
 	return nil
 }
 
