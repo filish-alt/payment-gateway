@@ -143,7 +143,7 @@ func (j *Job) InitiateCronJobsFromModule() error {
 		CleanUpExpiredMandates = "@every 30m"
 	}
 
-	var expirePaymentIntents = viper.GetString("cron.spec.expire_payment_intents")
+	var expirePaymentIntents = viper.GetString("cron.spec.expire_intent_timeout")
 	if expirePaymentIntents == "" {
 		expirePaymentIntents = "@every 30m"
 	}

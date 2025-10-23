@@ -837,13 +837,13 @@ func (p *paymentIntentPersistence) convertPaymentIntentWithDetailsRow(
 }
 
 func (p *paymentIntentPersistence) GetExpiredPaymentIntents(ctx context.Context,
-	timeoutDays int32) ([]dto.PaymentIntent, error) {
-	paymentIntents, err := p.persistenceQueries.GetExpiredPaymentIntents(ctx, timeoutDays)
+	timeoutMinutes int32) ([]dto.PaymentIntent, error) {
+	paymentIntents, err := p.persistenceQueries.GetExpiredPaymentIntents(ctx, timeoutMinutes)
 	if err != nil {
 		err = errors.ErrUnableToGet.Wrap(err, "unable to get expired payment intents")
 		p.logger.Error(ctx, "unable to get expired payment intents",
 			zap.Error(err),
-			zap.Int32("timeout_minutes", timeoutDays))
+			zap.Int32("timeout_minutes", timeoutMinutes))
 
 		return nil, err
 	}

@@ -123,6 +123,8 @@ cron:
       upper_limit: 1h
       lower_limit: 30m
       timer: "*/5 * * * *"
+    expire_intent_timeout: "@every 30m"
+    intent_timeout: 1440m
 cors:
   origin:
     - http://localhost:8000
@@ -370,6 +372,3 @@ biometric_config:
     - "https://localhost:3000"
     - "https://localhost:8080"
   challenge_timeout: 5m
-
-
-intent_timeout: 7

@@ -183,7 +183,7 @@ type PaymentIntent interface {
 		merchantID uuid.UUID,
 		q dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
-	GetExpiredPaymentIntents(ctx context.Context, timeoutDays int32) ([]dto.PaymentIntent, error)
+	GetExpiredPaymentIntents(ctx context.Context, timeoutMinutes int32) ([]dto.PaymentIntent, error)
 }
 
 type Product interface {

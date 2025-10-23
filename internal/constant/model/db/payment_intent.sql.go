@@ -253,15 +253,15 @@ func (q *Queries) CreatePaymentIntent(ctx context.Context, arg CreatePaymentInte
 }
 
 const getExpiredPaymentIntents = `-- name: GetExpiredPaymentIntents :many
-SELECT id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, payment_method_id, trans_time, acc_transaction_id
+SELECT id, third_party_payment_id, payment_type, amount, reason_failed, currency_id, callback_url, return_url, branch_id, description, extra, status, split_bill, bill_ref_no, created_at, updated_at, deleted_at, expire_at, user_subscription_method_id, customer_id, merchant_id, discount_id, config_version, provider_cut, payment_method_list, wallet_id, channel, payment_link_id, payer_user_id, participant_user_id, bill_share_id, participant_id, provider_trans_id, payment_method_id, trans_time, acc_transaction_id, payment_request_id
 FROM payment_intents
 WHERE status IN ('PENDING', 'PROCESSING')
   AND deleted_at IS NULL
-  AND created_at < NOW() - make_interval(days => $1)
+  AND created_at < NOW() - make_interval(mins => $1)
 `
 
-func (q *Queries) GetExpiredPaymentIntents(ctx context.Context, days int32) ([]PaymentIntent, error) {
-	rows, err := q.db.Query(ctx, getExpiredPaymentIntents, days)
+func (q *Queries) GetExpiredPaymentIntents(ctx context.Context, mins int32) ([]PaymentIntent, error) {
+	rows, err := q.db.Query(ctx, getExpiredPaymentIntents, mins)
 	if err != nil {
 		return nil, err
 	}
@@ -306,6 +306,7 @@ func (q *Queries) GetExpiredPaymentIntents(ctx context.Context, days int32) ([]P
 			&i.PaymentMethodID,
 			&i.TransTime,
 			&i.AccTransactionID,
+			&i.PaymentRequestID,
 		); err != nil {
 			return nil, err
 		}

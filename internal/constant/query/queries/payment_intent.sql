@@ -285,6 +285,5 @@ SELECT *
 FROM payment_intents
 WHERE status IN ('PENDING', 'PROCESSING')
   AND deleted_at IS NULL
-  AND created_at < NOW() - make_interval(days => $1);
-
+  AND created_at < NOW() - make_interval(mins => $1);
 

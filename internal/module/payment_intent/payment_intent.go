@@ -71,7 +71,7 @@ type paymentIntent struct {
 	// ride food
 	pgCallBackURL     string
 	portalCheckoutURL string
-	timeOut           int32
+	timeOut           time.Duration
 }
 
 func Init(logger logit.Logger,
@@ -106,7 +106,7 @@ func Init(logger logit.Logger,
 	billSharingPersistence storage.BillShare,
 	pgCallBackURL string,
 	portalCheckoutURL string,
-	timeOut int32,
+	timeOut time.Duration,
 	awashPlatform platform.Awash,
 	paymentRequestPersistence storage.PaymentRequest,
 
@@ -146,7 +146,7 @@ func Init(logger logit.Logger,
 		billSharingPersistence:    billSharingPersistence,
 		awashPlatform:             awashPlatform,
 		paymentRequestPersistence: paymentRequestPersistence,
-		timeOut:                timeOut,
+		timeOut:                   timeOut,
 	}
 }
 
@@ -1534,12 +1534,12 @@ func (p *paymentIntent) handleFailurePostProcessing(
 //
 //	that have been in PENDING or PROCESSING status for 7days
 func (p *paymentIntent) ExpirePaymentIntents(ctx context.Context) {
-
-	expiredIntents, err := p.paymentPersistence.GetExpiredPaymentIntents(ctx, p.timeOut)
+	timeoutMinutes := int32(p.timeOut.Minutes())
+	expiredIntents, err := p.paymentPersistence.GetExpiredPaymentIntents(ctx, timeoutMinutes)
 	if err != nil {
 		p.logger.Error(ctx, "failed to get expired payment intents",
 			zap.Error(err),
-			zap.Int32("timeout", p.timeOut))
+			zap.Int32("timeout",timeoutMinutes))
 		return
 	}
 
@@ -1571,7 +1571,7 @@ func (p *paymentIntent) ExpirePaymentIntents(ctx context.Context) {
 
 	p.logger.Info(ctx, "successfully expired payment intents",
 		zap.Int("count", len(expiredIntents)),
-		zap.Int32("timeout_minutes", p.timeOut))
+		zap.Int32("timeout_minutes", timeoutMinutes))
 }
 
 func (p *paymentIntent) expireIndividualPaymentIntent(ctx context.Context,
