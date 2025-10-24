@@ -53,9 +53,9 @@ func TestWebAuthnAuthFinish(t *testing.T) {
 	w := &webauthnAuthFinishTest{
 		user: map[string]any{
 			"id":     uuid.NewString(),
-			"sso_id": "cef6dd6d-9a45-4f76-b43c-db73561e6a14",
+			"sso_id": "63c01e0c-b4f8-4ec4-b67e-ef7fce6f9c5c",
 		},
-		deviceFingerprint:           "test-device-12345",
+		deviceFingerprint:           "test-device-12349",
 		shouldHaveDeviceFingerprint: true,
 		hasValidSession:             true,
 		hasValidAuthResponse:        true,
@@ -155,7 +155,7 @@ func (w *webauthnAuthFinishTest) InitializeScenario(ctx *godog.ScenarioContext) 
 		w.sessionKey = ""
 		w.hasValidSession = true
 		w.hasValidAuthResponse = true
-		w.deviceFingerprint = "test-device-12345"
+		w.deviceFingerprint = "test-device-12349"
 		w.shouldHaveDeviceFingerprint = true
 		w.sessionData = dto.SessionData{}
 		w.initialSignCount = 1

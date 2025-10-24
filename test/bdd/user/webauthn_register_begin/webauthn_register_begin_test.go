@@ -47,7 +47,7 @@ func TestWebAuthnRegisterBegin(t *testing.T) {
 	w := &webauthnRegisterBeginTest{
 		user: map[string]any{
 			"id":     uuid.NewString(),
-			"sso_id": "dffd558e-63c6-4f94-a9ce-03d85f3c462a",
+			"sso_id": "42f0ba99-e5c0-4292-a515-6ccc439372b0",
 		},
 	}
 
@@ -134,7 +134,7 @@ func (w *webauthnRegisterBeginTest) InitializeScenario(ctx *godog.ScenarioContex
 		w.accessToken = ""
 		w.hasValidToken = false
 		w.registrationOptions = nil
-		w.deviceFingerprint = ""
+		w.deviceFingerprint = "test-device-12348"
 
 		return ctx, w.resetTestState(ctx)
 	})

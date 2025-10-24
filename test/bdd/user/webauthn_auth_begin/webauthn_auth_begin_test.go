@@ -152,7 +152,7 @@ func (w *webauthnAuthBeginTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		w.additionalDevices = []dto.BiometricDevice{}
 		w.authenticationChallenge = protocol.CredentialAssertion{}
 		w.hasMultipleActiveDevices = false
-		w.deviceFingerprint = ""
+		w.deviceFingerprint = "test-device-12347"
 		w.shouldHaveDeviceFingerprint = true
 
 		return ctx, w.resetTestState(ctx)
