@@ -578,6 +578,7 @@ func (w *webauthnRegisterFinishTest) iDoNotHaveAValidRegistrationSession() error
 
 	// Verify the session was cleared
 	userSessionKey := fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)
+
 	sessionToken, err := w.Instance.RedisClient.Get(ctx, userSessionKey).Result()
 	if err != nil && err != redis9.Nil {
 		return fmt.Errorf("redis connection error: %w", err)
@@ -588,8 +589,15 @@ func (w *webauthnRegisterFinishTest) iDoNotHaveAValidRegistrationSession() error
 			zap.String("sso_id", w.ssoID))
 		// Force delete both session data and current session reference
 		sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, w.ssoID, sessionToken)
-		_ = w.sessionCache.Delete(ctx, sessionKey)
-		_ = w.Instance.RedisClient.Del(ctx, userSessionKey).Err()
+		if err := w.sessionCache.Delete(ctx, sessionKey); err != nil {
+			w.Logger.Warn(ctx, "Failed to delete user session",
+				zap.String("sso_id", w.ssoID))
+		}
+
+		if err := w.Instance.RedisClient.Del(ctx, userSessionKey).Err(); err != nil {
+			w.Logger.Warn(ctx, "Failed to delete user current session reference",
+				zap.String("sso_id", w.ssoID))
+		}
 	}
 
 	w.Logger.Info(ctx, "User session cleared for invalid session test",
