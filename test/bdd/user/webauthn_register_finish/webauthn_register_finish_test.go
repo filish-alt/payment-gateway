@@ -10,10 +10,12 @@ import (
 	"fmt"
 	"net/http"
 	"paymentgateway/internal/constant"
+	"paymentgateway/internal/constant/errors"
 	"paymentgateway/internal/constant/model/db"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/platform/hash"
+	"paymentgateway/platform/redis"
 	"paymentgateway/test"
 	"testing"
 	"time"
@@ -23,6 +25,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -42,6 +45,12 @@ type webauthnRegisterFinishTest struct {
 	registrationOptions        map[string]interface{}
 	hasValidSession            bool
 	deviceName                 string
+	cacheService               *redis.CacheService[dto.UpdatePinRequest]
+	lockCache                  *redis.CacheService[dto.LockData]
+	attemptsCache              *redis.CacheService[dto.AttemptData]
+	sessionCache               *redis.CacheService[dto.SessionData]
+	currentSession             *redis.CacheService[string]
+	webauthnSessionCache       *redis.CacheService[webauthn.SessionData]
 }
 
 func TestWebAuthnRegisterFinish(t *testing.T) {
@@ -65,6 +74,13 @@ func TestWebAuthnRegisterFinish(t *testing.T) {
 	w.pgxSeeder = &test.PgxSeeder{
 		DB: w.Conn,
 	}
+
+	w.cacheService = redis.NewCacheService[dto.UpdatePinRequest](w.RedisClient, 5*time.Minute)
+	w.lockCache = redis.NewCacheService[dto.LockData](w.RedisClient, 5*time.Minute)
+	w.attemptsCache = redis.NewCacheService[dto.AttemptData](w.RedisClient, 30*time.Minute)
+	w.sessionCache = redis.NewCacheService[dto.SessionData](w.RedisClient, 30*time.Minute)
+	w.currentSession = redis.NewCacheService[string](w.RedisClient, 15*time.Minute)
+	w.webauthnSessionCache = redis.NewCacheService[webauthn.SessionData](w.RedisClient, 30*time.Minute)
 	w.apiTest.InitializeServer(w.Server)
 	w.apiTest.RunTest(t, "WebAuthn register finish test",
 		&src.TestOptions{
@@ -110,7 +126,6 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 
 	// Error scenarios
 	ctx.Step(`^I do not have a valid registration session$`, w.iDoNotHaveAValidRegistrationSession)
-	ctx.Step(`^I have a credential creation response$`, w.iHaveACredentialCreationResponse)
 	ctx.Step(`^I should receive a session expired error$`, w.iShouldReceiveASessionExpiredError)
 	ctx.Step(`^I should receive a credential verification error$`, w.iShouldReceiveACredentialVerificationError)
 	ctx.Step(`^I submit the credential creation response without device name$`,
@@ -144,8 +159,56 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 		w.deviceName = ""
 		w.deviceFingerprint = "test-device-12345"
 
-		return ctx, nil
+		return ctx, w.resetTestState(ctx)
 	})
+}
+
+func (w *webauthnRegisterFinishTest) resetTestState(ctx context.Context) error {
+	if err := w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserWebAuthnRegistrationSession,
+		w.ssoID, "*")); err != nil {
+		return err
+	}
+
+	if err := w.cacheService.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.ResetPinOtpCacheKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	if err := w.attemptsCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserAttemptsKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.currentSession.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Also clear the current session reference to ensure session is completely invalidated
+	if err := w.currentSession.Delete(ctx, fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Clear all session-related patterns
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionSearchPattern,
+		w.ssoID),
+	); err != nil {
+		return err
+	}
+
+	return w.lockCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserLockKeyPattern, w.ssoID, "*"))
 }
 
 // Background step implementations
@@ -492,39 +555,31 @@ func (w *webauthnRegisterFinishTest) thePreviousDeviceStatusShouldBe(status stri
 // Error scenarios
 func (w *webauthnRegisterFinishTest) iDoNotHaveAValidRegistrationSession() error {
 	w.hasValidSession = false
-	w.Logger.Info(context.Background(), "Simulated invalid registration session by clearing registration options")
-	return nil
-}
+	userSessionKey := fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)
 
-func (w *webauthnRegisterFinishTest) iHaveACredentialCreationResponse() error {
-	// Create valid authenticator data with proper structure
-	authData := w.createValidAuthenticatorData()
-
-	// Create a mock credential creation response with the actual challenge
-	w.credentialCreationResponse = protocol.ParsedCredentialCreationData{
-		ParsedPublicKeyCredential: protocol.ParsedPublicKeyCredential{
-			ParsedCredential: protocol.ParsedCredential{
-				ID:   "test-credential-id",
-				Type: "public-key",
-			},
-			RawID: []byte("test-credential-id"),
-		},
-		Response: protocol.ParsedAttestationResponse{
-			CollectedClientData: protocol.CollectedClientData{
-				Type:      protocol.CreateCeremony,
-				Challenge: "test biometric challenge",
-				Origin:    w.State.BiometricConfig.RPOrigins[0],
-			},
-			AttestationObject: protocol.AttestationObject{
-				Format:       "none",
-				RawAuthData:  authData,
-				AttStatement: make(map[string]any),
-			},
-			Transports: []protocol.AuthenticatorTransport{protocol.Internal},
-		},
+	sessionToken, err := w.Instance.RedisClient.Get(context.Background(), userSessionKey).Result()
+	if err != nil {
+		return errors.ErrAuthError.Wrap(err, "Authorization error")
 	}
 
-	return nil
+	if sessionToken == "" {
+		return fmt.Errorf("session not found")
+	}
+
+	// Check session expiration
+	sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, w.ssoID, sessionToken)
+
+	if err := w.sessionCache.Delete(context.Background(), sessionKey); err != nil {
+		err := errors.ErrInternalServerError.Wrap(err, "failed to clear session")
+		w.Logger.Error(context.Background(),
+			"Failed to clear session",
+			zap.String("sso_id", w.ssoID),
+			zap.String("session_token", sessionToken), zap.Error(err),
+		)
+		return err
+	}
+
+	return w.Instance.RedisClient.Del(context.Background(), fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)).Err()
 }
 
 func (w *webauthnRegisterFinishTest) iShouldReceiveASessionExpiredError() error {

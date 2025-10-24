@@ -41,7 +41,11 @@ type webauthnAuthFinishTest struct {
 	shouldHaveDeviceFingerprint bool
 	sessionData                 dto.SessionData
 	initialSignCount            int32
+	cacheService                *redis.CacheService[dto.UpdatePinRequest]
+	lockCache                   *redis.CacheService[dto.LockData]
+	attemptsCache               *redis.CacheService[dto.AttemptData]
 	sessionCache                *redis.CacheService[dto.SessionData]
+	currentSession              *redis.CacheService[string]
 	webauthnSessionCache        *redis.CacheService[webauthn.SessionData]
 }
 
@@ -72,7 +76,11 @@ func TestWebAuthnAuthFinish(t *testing.T) {
 		DB: w.Conn,
 	}
 
+	w.cacheService = redis.NewCacheService[dto.UpdatePinRequest](w.RedisClient, 5*time.Minute)
+	w.lockCache = redis.NewCacheService[dto.LockData](w.RedisClient, 5*time.Minute)
+	w.attemptsCache = redis.NewCacheService[dto.AttemptData](w.RedisClient, 30*time.Minute)
 	w.sessionCache = redis.NewCacheService[dto.SessionData](w.RedisClient, 30*time.Minute)
+	w.currentSession = redis.NewCacheService[string](w.RedisClient, 15*time.Minute)
 	w.webauthnSessionCache = redis.NewCacheService[webauthn.SessionData](w.RedisClient, 30*time.Minute)
 	w.apiTest.InitializeServer(w.Server)
 	w.apiTest.RunTest(t, "WebAuthn authentication finish test",
@@ -473,6 +481,49 @@ func (w *webauthnAuthFinishTest) theSessionShouldBeAssociatedWithTheCorrectUserA
 }
 
 func (w *webauthnAuthFinishTest) resetTestState(ctx context.Context) error {
-	return w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserWebAuthnAuthenticationSession,
-		w.ssoID, "*"))
+	if err := w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserWebAuthnAuthenticationSession,
+		w.ssoID, "*")); err != nil {
+		return err
+	}
+
+	if err := w.cacheService.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.ResetPinOtpCacheKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	if err := w.attemptsCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserAttemptsKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.currentSession.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Also clear the current session reference to ensure session is completely invalidated
+	if err := w.currentSession.Delete(ctx, fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Clear all session-related patterns
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionSearchPattern,
+		w.ssoID),
+	); err != nil {
+		return err
+	}
+
+	return w.lockCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserLockKeyPattern, w.ssoID, "*"))
 }

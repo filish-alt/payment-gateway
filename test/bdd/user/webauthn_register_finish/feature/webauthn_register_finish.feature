@@ -31,7 +31,8 @@ Feature: WebAuthn Biometric Registration Finish
 
   Scenario: Fail to finish WebAuthn registration with invalid session
     Given I do not have a valid registration session
-    And I have a credential creation response
+    And I have started a WebAuthn registration session
+    And I have a valid credential creation response
     When I submit the credential creation response with device name "Test Device"
     Then I should receive a session expired error
 

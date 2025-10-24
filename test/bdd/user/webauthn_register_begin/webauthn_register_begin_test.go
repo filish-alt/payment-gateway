@@ -20,25 +20,27 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src"
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
 type webauthnRegisterBeginTest struct {
 	test.Instance
-	apiTest             src.ApiTest
-	pgxSeeder           seed.DB
-	user                map[string]any
-	accessToken         string
-	hasValidToken       bool
-	deviceFingerprint   string
-	registrationOptions map[string]interface{}
-	ssoID               string
-	cacheService        *redis.CacheService[dto.UpdatePinRequest]
-	lockCache           *redis.CacheService[dto.LockData]
-	attemptsCache       *redis.CacheService[dto.AttemptData]
-	sessionCache        *redis.CacheService[dto.SessionData]
-	currentSession      *redis.CacheService[string]
+	apiTest              src.ApiTest
+	pgxSeeder            seed.DB
+	user                 map[string]any
+	accessToken          string
+	hasValidToken        bool
+	deviceFingerprint    string
+	registrationOptions  map[string]interface{}
+	ssoID                string
+	cacheService         *redis.CacheService[dto.UpdatePinRequest]
+	lockCache            *redis.CacheService[dto.LockData]
+	attemptsCache        *redis.CacheService[dto.AttemptData]
+	sessionCache         *redis.CacheService[dto.SessionData]
+	currentSession       *redis.CacheService[string]
+	webauthnSessionCache *redis.CacheService[webauthn.SessionData]
 }
 
 func TestWebAuthnRegisterBegin(t *testing.T) {
@@ -68,6 +70,7 @@ func TestWebAuthnRegisterBegin(t *testing.T) {
 	w.attemptsCache = redis.NewCacheService[dto.AttemptData](w.RedisClient, 30*time.Minute)
 	w.sessionCache = redis.NewCacheService[dto.SessionData](w.RedisClient, 30*time.Minute)
 	w.currentSession = redis.NewCacheService[string](w.RedisClient, 15*time.Minute)
+	w.webauthnSessionCache = redis.NewCacheService[webauthn.SessionData](w.RedisClient, 30*time.Minute)
 	w.apiTest.InitializeServer(w.Server)
 	w.apiTest.RunTest(t, "WebAuthn register begin test",
 		&src.TestOptions{
@@ -446,6 +449,11 @@ func (w *webauthnRegisterBeginTest) theRegistrationOptionsShouldIncludeRelyingPa
 }
 
 func (w *webauthnRegisterBeginTest) resetTestState(ctx context.Context) error {
+	if err := w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserWebAuthnRegistrationSession,
+		w.ssoID, "*")); err != nil {
+		return err
+	}
+
 	if err := w.cacheService.InvalidateByPattern(ctx,
 		fmt.Sprintf(constant.ResetPinOtpCacheKey, w.ssoID)); err != nil {
 		return err

@@ -9,6 +9,7 @@ import (
 	"paymentgateway/internal/constant"
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/mock/platform/sso"
+	"paymentgateway/platform/redis"
 	"paymentgateway/test"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -35,6 +37,12 @@ type webauthnAuthBeginTest struct {
 	authenticationChallenge     protocol.CredentialAssertion
 	hasMultipleActiveDevices    bool
 	shouldHaveDeviceFingerprint bool
+	cacheService                *redis.CacheService[dto.UpdatePinRequest]
+	lockCache                   *redis.CacheService[dto.LockData]
+	attemptsCache               *redis.CacheService[dto.AttemptData]
+	sessionCache                *redis.CacheService[dto.SessionData]
+	currentSession              *redis.CacheService[string]
+	webauthnSessionCache        *redis.CacheService[webauthn.SessionData]
 }
 
 func TestWebAuthnAuthBegin(t *testing.T) {
@@ -58,6 +66,13 @@ func TestWebAuthnAuthBegin(t *testing.T) {
 	w.pgxSeeder = &test.PgxSeeder{
 		DB: w.Conn,
 	}
+
+	w.cacheService = redis.NewCacheService[dto.UpdatePinRequest](w.RedisClient, 5*time.Minute)
+	w.lockCache = redis.NewCacheService[dto.LockData](w.RedisClient, 5*time.Minute)
+	w.attemptsCache = redis.NewCacheService[dto.AttemptData](w.RedisClient, 30*time.Minute)
+	w.sessionCache = redis.NewCacheService[dto.SessionData](w.RedisClient, 30*time.Minute)
+	w.currentSession = redis.NewCacheService[string](w.RedisClient, 15*time.Minute)
+	w.webauthnSessionCache = redis.NewCacheService[webauthn.SessionData](w.RedisClient, 30*time.Minute)
 	w.apiTest.InitializeServer(w.Server)
 	w.apiTest.RunTest(t, "WebAuthn authentication begin test",
 		&src.TestOptions{
@@ -140,8 +155,56 @@ func (w *webauthnAuthBeginTest) InitializeScenario(ctx *godog.ScenarioContext) {
 		w.deviceFingerprint = ""
 		w.shouldHaveDeviceFingerprint = true
 
-		return ctx, nil
+		return ctx, w.resetTestState(ctx)
 	})
+}
+
+func (w *webauthnAuthBeginTest) resetTestState(ctx context.Context) error {
+	if err := w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserWebAuthnAuthenticationSession,
+		w.ssoID, "*")); err != nil {
+		return err
+	}
+
+	if err := w.cacheService.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.ResetPinOtpCacheKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	if err := w.attemptsCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserAttemptsKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.currentSession.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Also clear the current session reference to ensure session is completely invalidated
+	if err := w.currentSession.Delete(ctx, fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Clear all session-related patterns
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionSearchPattern,
+		w.ssoID),
+	); err != nil {
+		return err
+	}
+
+	return w.lockCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserLockKeyPattern, w.ssoID, "*"))
 }
 
 // Background step implementations
