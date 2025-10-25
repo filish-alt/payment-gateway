@@ -5,7 +5,7 @@ Feature: WebAuthn Biometric Authentication Begin
 
   Background:
     Given I have a valid user account
-    And I have a valid device fingerprint "test-device-12345"
+    And I have a valid device fingerprint "test-device-12347"
     And I am authenticated with a valid JWT token
     And I have an active biometric device registered
 

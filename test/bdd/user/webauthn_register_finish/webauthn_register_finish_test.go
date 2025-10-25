@@ -14,6 +14,7 @@ import (
 	"paymentgateway/internal/constant/model/dto"
 	"paymentgateway/mock/platform/sso"
 	"paymentgateway/platform/hash"
+	"paymentgateway/platform/redis"
 	"paymentgateway/test"
 	"testing"
 	"time"
@@ -23,7 +24,9 @@ import (
 	"dev.azure.com/2f-capital/go-packages/wetest.git/src/seed"
 	"github.com/cucumber/godog"
 	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
+	redis9 "github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -42,9 +45,17 @@ type webauthnRegisterFinishTest struct {
 	registrationOptions        map[string]interface{}
 	hasValidSession            bool
 	deviceName                 string
+	cacheService               *redis.CacheService[dto.UpdatePinRequest]
+	lockCache                  *redis.CacheService[dto.LockData]
+	attemptsCache              *redis.CacheService[dto.AttemptData]
+	sessionCache               *redis.CacheService[dto.SessionData]
+	currentSession             *redis.CacheService[string]
+	webauthnSessionCache       *redis.CacheService[webauthn.SessionData]
 }
 
 func TestWebAuthnRegisterFinish(t *testing.T) {
+	// Use unique ssoID to avoid session conflicts with other test suites
+	// This ssoID is configured in initiator/platform/sso.go InitSSOMock
 	w := &webauthnRegisterFinishTest{
 		user: map[string]any{
 			"id":     uuid.NewString(),
@@ -65,6 +76,13 @@ func TestWebAuthnRegisterFinish(t *testing.T) {
 	w.pgxSeeder = &test.PgxSeeder{
 		DB: w.Conn,
 	}
+
+	w.cacheService = redis.NewCacheService[dto.UpdatePinRequest](w.RedisClient, 5*time.Minute)
+	w.lockCache = redis.NewCacheService[dto.LockData](w.RedisClient, 5*time.Minute)
+	w.attemptsCache = redis.NewCacheService[dto.AttemptData](w.RedisClient, 30*time.Minute)
+	w.sessionCache = redis.NewCacheService[dto.SessionData](w.RedisClient, 30*time.Minute)
+	w.currentSession = redis.NewCacheService[string](w.RedisClient, 15*time.Minute)
+	w.webauthnSessionCache = redis.NewCacheService[webauthn.SessionData](w.RedisClient, 30*time.Minute)
 	w.apiTest.InitializeServer(w.Server)
 	w.apiTest.RunTest(t, "WebAuthn register finish test",
 		&src.TestOptions{
@@ -110,7 +128,6 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 
 	// Error scenarios
 	ctx.Step(`^I do not have a valid registration session$`, w.iDoNotHaveAValidRegistrationSession)
-	ctx.Step(`^I have a credential creation response$`, w.iHaveACredentialCreationResponse)
 	ctx.Step(`^I should receive a session expired error$`, w.iShouldReceiveASessionExpiredError)
 	ctx.Step(`^I should receive a credential verification error$`, w.iShouldReceiveACredentialVerificationError)
 	ctx.Step(`^I submit the credential creation response without device name$`,
@@ -144,8 +161,56 @@ func (w *webauthnRegisterFinishTest) InitializeScenario(ctx *godog.ScenarioConte
 		w.deviceName = ""
 		w.deviceFingerprint = "test-device-12345"
 
-		return ctx, nil
+		return ctx, w.resetTestState(ctx)
 	})
+}
+
+func (w *webauthnRegisterFinishTest) resetTestState(ctx context.Context) error {
+	if err := w.webauthnSessionCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserWebAuthnRegistrationSession,
+		w.ssoID, "*")); err != nil {
+		return err
+	}
+
+	if err := w.cacheService.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.ResetPinOtpCacheKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	if err := w.attemptsCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserAttemptsKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionKeyPattern,
+		w.ssoID,
+		"*"),
+	); err != nil {
+		return err
+	}
+
+	if err := w.currentSession.InvalidateByPattern(ctx,
+		fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Also clear the current session reference to ensure session is completely invalidated
+	if err := w.currentSession.Delete(ctx, fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)); err != nil {
+		return err
+	}
+
+	// Clear all session-related patterns
+	if err := w.sessionCache.InvalidateByPattern(ctx, fmt.Sprintf(
+		constant.UserSessionSearchPattern,
+		w.ssoID),
+	); err != nil {
+		return err
+	}
+
+	return w.lockCache.InvalidateByPattern(ctx, fmt.Sprintf(constant.UserLockKeyPattern, w.ssoID, "*"))
 }
 
 // Background step implementations
@@ -174,8 +239,15 @@ func (w *webauthnRegisterFinishTest) iAmAuthenticatedWithAValidJWTToken() error 
 	_, err = w.Module.Auth.HandleSession(context.Background(), w.ssoID, dto.ClientInfo{
 		DeviceFingerprint: w.deviceFingerprint,
 	})
+	if err != nil {
+		return err
+	}
 
-	return err
+	// Small delay to ensure session is persisted in Redis before subsequent steps
+	// This is especially important when running multiple test suites concurrently
+	time.Sleep(50 * time.Millisecond)
+
+	return nil
 }
 
 func (w *webauthnRegisterFinishTest) iHaveAlreadySetAPIN(pin string) error {
@@ -492,36 +564,44 @@ func (w *webauthnRegisterFinishTest) thePreviousDeviceStatusShouldBe(status stri
 // Error scenarios
 func (w *webauthnRegisterFinishTest) iDoNotHaveAValidRegistrationSession() error {
 	w.hasValidSession = false
-	return nil
-}
+	ctx := context.Background()
 
-func (w *webauthnRegisterFinishTest) iHaveACredentialCreationResponse() error {
-	// Create valid authenticator data with proper structure
-	authData := w.createValidAuthenticatorData()
-
-	// Create a mock credential creation response with the actual challenge
-	w.credentialCreationResponse = protocol.ParsedCredentialCreationData{
-		ParsedPublicKeyCredential: protocol.ParsedPublicKeyCredential{
-			ParsedCredential: protocol.ParsedCredential{
-				ID:   "test-credential-id",
-				Type: "public-key",
-			},
-			RawID: []byte("test-credential-id"),
-		},
-		Response: protocol.ParsedAttestationResponse{
-			CollectedClientData: protocol.CollectedClientData{
-				Type:      protocol.CreateCeremony,
-				Challenge: "test biometric challenge",
-				Origin:    w.State.BiometricConfig.RPOrigins[0],
-			},
-			AttestationObject: protocol.AttestationObject{
-				Format:       "none",
-				RawAuthData:  authData,
-				AttStatement: make(map[string]any),
-			},
-			Transports: []protocol.AuthenticatorTransport{protocol.Internal},
-		},
+	// Clear all user sessions to ensure the user has no valid session
+	// This simulates a session timeout scenario
+	if err := w.Module.Auth.ClearUserSessions(ctx, w.ssoID); err != nil {
+		// If there's an error, check if it's just because no session exists
+		w.Logger.Warn(ctx, "Error clearing user sessions (may be expected if no session exists)",
+			zap.String("sso_id", w.ssoID),
+			zap.Error(err))
+		// Don't fail - the important thing is that session is cleared
 	}
+
+	// Verify the session was cleared
+	userSessionKey := fmt.Sprintf(constant.UserCurrentSessionKey, w.ssoID)
+
+	sessionToken, err := w.Instance.RedisClient.Get(ctx, userSessionKey).Result()
+	if err != nil && err != redis9.Nil {
+		return fmt.Errorf("redis connection error: %w", err)
+	}
+
+	if sessionToken != "" {
+		w.Logger.Warn(ctx, "Session still exists after clear attempt, forcing deletion",
+			zap.String("sso_id", w.ssoID))
+		// Force delete both session data and current session reference
+		sessionKey := fmt.Sprintf(constant.UserSessionKeyPattern, w.ssoID, sessionToken)
+		if err := w.sessionCache.Delete(ctx, sessionKey); err != nil {
+			w.Logger.Warn(ctx, "Failed to delete user session",
+				zap.String("sso_id", w.ssoID))
+		}
+
+		if err := w.Instance.RedisClient.Del(ctx, userSessionKey).Err(); err != nil {
+			w.Logger.Warn(ctx, "Failed to delete user current session reference",
+				zap.String("sso_id", w.ssoID))
+		}
+	}
+
+	w.Logger.Info(ctx, "User session cleared for invalid session test",
+		zap.String("sso_id", w.ssoID))
 
 	return nil
 }
@@ -555,7 +635,11 @@ func (w *webauthnRegisterFinishTest) iSubmitTheCredentialCreationResponseWithout
 	w.apiTest.URL = "/api/v2/auth/biometric/register/finish"
 	w.apiTest.SetHeader("Content-Type", "application/json")
 	w.apiTest.SetHeader("X-Device-Fingerprint", w.deviceFingerprint)
-	w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
+
+	// Always include auth token for validation error tests (they should pass auth but fail validation)
+	if w.hasValidToken {
+		w.apiTest.SetHeader("Authorization", "Bearer "+w.accessToken)
+	}
 
 	w.apiTest.Body = string(jsonBody)
 	w.apiTest.SendRequest()

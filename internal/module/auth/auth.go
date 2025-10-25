@@ -29,8 +29,6 @@ type auth struct {
 	attemptsCache   *cache.CacheService[dto.AttemptData]
 	lockCache       *cache.CacheService[dto.LockData]
 	pinCache        *cache.CacheService[dto.UpdatePinRequest]
-	// enrollBiometricChallenge *cache.CacheService[dto.EnrollBiometricChallenge]
-	// loginBiometricChallenge  *cache.CacheService[dto.LoginBiometricChallenge]
 	sessionStore    *cache.CacheService[webauthn.SessionData]
 	webAuthn        platform.WebAuthn
 	cleanupTicker   *time.Ticker
