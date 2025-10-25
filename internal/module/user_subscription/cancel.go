@@ -158,9 +158,7 @@ func (s *userSubscription) CancelUserSubscriptionByID(
 		return nil, err
 	}
 
-	return s.userSubscriptionPersistence.GetUserSubscriptionByID(ctx, dto.GetUserSubscriptionByIDParams{
-		ID: userSub.ID,
-	})
+	return us, nil
 }
 
 func (s *userSubscription) CancelSubscription(
@@ -169,7 +167,7 @@ func (s *userSubscription) CancelSubscription(
 	id string,
 	mID string,
 	domain string,
-) (*dto.UserSubscription, error) {
+) (*dto.UserSubscriptionDetail, error) {
 	var err error
 	if err := req.Validate(); err != nil {
 		err := errors.ErrInvalidUserInput.Wrap(err, "invalid Cancel subscription request data")
@@ -237,10 +235,14 @@ func (s *userSubscription) CancelSubscription(
 		return nil, err
 	}
 
-	return s.CancelUserSubscriptionByID(ctx, *userSub, dto.FeedBack{
+	if _, err := s.CancelUserSubscriptionByID(ctx, *userSub, dto.FeedBack{
 		Feedback: req.FeedBack,
 		Reason:   req.CancellationReason,
-	})
+	}); err != nil {
+		return nil, err
+	}
+
+	return s.userSubscriptionPersistence.GetUserSubscriptionDetailByID(ctx, userSub.ID)
 }
 
 func (s *userSubscription) cancelDuplicatedSubscriptions(

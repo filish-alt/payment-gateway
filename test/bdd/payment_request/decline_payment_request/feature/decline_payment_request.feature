@@ -33,7 +33,7 @@ Feature: Decline Payment Request
     And I decline the payment request with empty reason
     Then the request should succeed with status code 200
     And the payment request should have status "DECLINED"
-    And the payment request should have decline reason "Declinend by requester"
+    And the payment request should have decline reason "Declined by requester"
 
   @error @decline-non-existent-request
   Scenario: Fail to decline non-existent payment request

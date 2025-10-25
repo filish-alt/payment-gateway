@@ -602,19 +602,6 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 			return nil, err
 		}
 	}
-	//bind prices data to dto
-	uspm := []dto.UserSubscriptionPaymentMethod{}
-	if sub.Uspm.Bytes != nil {
-		err = json.Unmarshal(sub.Uspm.Bytes, &uspm)
-		if err != nil {
-			err = errors.ErrUnableToGet.Wrap(err,
-				"unable to bind uspm json to currency dto")
-			u.logger.Error(ctx,
-				"unable to bind uspm json to array of uspm dto", zap.Error(err))
-
-			return nil, err
-		}
-	}
 
 	extraMap := make(map[string]any)
 	if sub.Extra.Bytes != nil {
@@ -664,7 +651,6 @@ func (u *userSubscriptionPersistence) GetUserSubscriptionDetailByID(
 		ReturnURL:          sub.ReturnUrl,
 		Extra:              extraMap,
 		CancellationDetail: cancellationDetailMap,
-		USPM:               uspm,
 		PaymentMethodList:  sub.PaymentMethodList,
 	}, nil
 }
@@ -695,19 +681,6 @@ func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 				return nil, nil, err
 			}
 		}
-		//bind prices data to dto
-		uspm := []dto.UserSubscriptionPaymentMethod{}
-		if v.Uspm.Bytes != nil {
-			err = json.Unmarshal(v.Uspm.Bytes, &uspm)
-			if err != nil {
-				err = errors.ErrUnableToGet.Wrap(err,
-					"unable to bind uspm json to currency dto")
-				u.logger.Error(ctx,
-					"unable to bind uspm json to array of uspm dto", zap.Error(err))
-
-				return nil, nil, err
-			}
-		}
 
 		userSubscriptionList = append(userSubscriptionList, dto.UserSubscriptionList{
 			PaymentMethod: v.PaymentMethod,
@@ -733,7 +706,6 @@ func (u *userSubscriptionPersistence) GetListOfUserSubscriptions(
 				Price:               v.Price,
 				Customer:            v.Customer,
 				Currency:            v.Currency,
-				USPM:                uspm,
 				PaymentMethodList:   v.PaymentMethodList,
 			},
 		},

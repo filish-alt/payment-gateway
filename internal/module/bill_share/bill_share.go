@@ -74,6 +74,13 @@ func (b billShareModule) CreateBillShare(
 		return nil, err
 	}
 
+	if intent.PaymentType != constant.PaymentTypeOneTime {
+		err := errors.ErrInvalidUserInput.New("bill sharing is only supported for one-time payments")
+		b.logger.Error(ctx, "payment intent is not a one time payment", zap.Error(err))
+
+		return nil, err
+	}
+
 	if intent.Customer.PhoneNumber != payerUser.Phone {
 		b.logger.Error(ctx, "payment intent does not belong to the payer",
 			zap.String("intent_customer_phone", intent.Customer.PhoneNumber),
@@ -128,7 +135,9 @@ func (b billShareModule) CreateBillShare(
 				zap.String("participant_user_id", p.UserID),
 				zap.String("status", string(participantUser.Status)))
 
-			return nil, errors.ErrInvalidUserInput.New(fmt.Sprintf("participant %s is not active", participantUser.FirstName))
+			return nil, errors.ErrInvalidUserInput.New(
+				fmt.Sprintf("participant %s is not active", participantUser.FirstName),
+			)
 		}
 	}
 
@@ -377,7 +386,11 @@ func (b billShareModule) PayBillShare(
 		return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid share ID")
 	}
 
-	billShare, participant, err := b.billSharingStorage.GetBillShareWithParticipant(ctx, shareUUID, participantUser.SsoID)
+	billShare, participant, err := b.billSharingStorage.GetBillShareWithParticipant(
+		ctx,
+		shareUUID,
+		participantUser.SsoID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -437,8 +450,8 @@ func (b billShareModule) PayBillShare(
 		Description:       param.Note,
 		BillRefNO:         ref,
 		ConfigVersion:     config.Version,
-		PayerUserID:       billShare.PayerID,
-		ParticipantUserID: participantUser.SsoID,
+		ParticipantUserID: billShare.PayerID,
+		PayerUserID:       participantUser.SsoID,
 		BillShareID:       billShare.ID,
 		ParticipantID:     participant.ID,
 		ReturnURL:         param.ReturnURL,
@@ -798,7 +811,11 @@ func (b billShareModule) DeclineBillShareRequest(
 		return nil, errors.ErrInvalidUserInput.Wrap(err, "invalid share ID")
 	}
 
-	billShare, participant, err := b.billSharingStorage.GetBillShareWithParticipant(ctx, shareUUID, participantUser.SsoID)
+	billShare, participant, err := b.billSharingStorage.GetBillShareWithParticipant(
+		ctx,
+		shareUUID,
+		participantUser.SsoID,
+	)
 	if err != nil {
 		return nil, err
 	}

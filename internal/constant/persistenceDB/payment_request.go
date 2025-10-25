@@ -76,9 +76,12 @@ func (q *PersistenceDB) ListUserPaymentRequestsWithFilter(
 			'profile_picture', payer_u.profile_picture
 		) AS payer_user,
 		jsonb_build_object(
-			'id', c.id,
-			'name', c.name,
-			'code', c.code
+			'id', c.id, 
+			'name', c.name, 
+			'code', c.code, 
+			'status', c.status, 
+			'created_at',c.created_at,
+			'updated_at',c.updated_at
 		) AS currency`,
 	}, pagewave.Table{
 		Name:  "payment_requests",

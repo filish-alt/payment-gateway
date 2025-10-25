@@ -90,8 +90,7 @@ type UserSubscriptionDetail struct {
 	// Timestamp when the subscription was last updated.
 	UpdatedAt time.Time `json:"updated_at" example:"2023-09-25T10:00:00Z" format:"date-time"`
 	// Cancellation details from the user.
-	CancellationDetail FeedBack                        `json:"cancellation_detail,omitempty"`
-	USPM               []UserSubscriptionPaymentMethod `json:"uspm,omitempty"`
+	CancellationDetail FeedBack `json:"cancellation_detail,omitempty"`
 	// list of payment methods that are allowed to be used for this payment request.
 	//this overides the default payment methods of the merchant
 	PaymentMethodList []uuid.UUID `json:"payment_method_list,omitempty" example:"[550e8400-e29b-41d4-a716-446655440001]"`
@@ -163,7 +162,7 @@ type UserSubscription struct {
 }
 type UserSubscriptionList struct {
 	UserSubscriptionDetail
-	PaymentMethod PaymentMethod
+	PaymentMethod PaymentMethod `json:"payment_method,omitempty"`
 }
 type GetUserSubscriptionByIDParams struct {
 	ThirdPartyID string

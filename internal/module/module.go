@@ -42,7 +42,7 @@ type UserSubscription interface {
 		mID string,
 		id string,
 		domain string,
-	) (*dto.UserSubscription, error)
+	) (*dto.UserSubscriptionDetail, error)
 	GetListOfUserSubscriptions(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.UserSubscriptionList, *response.MetaData, error)
 	ConfirmUserSubscriptionPaymentCallBack(
@@ -131,7 +131,11 @@ type Merchant interface {
 	GetMerchantByCode(ctx context.Context, code string) (*dto.Merchant, error)
 	GetListOfMerchants(ctx context.Context,
 		param pagewave.PgnFltQueryParams) ([]dto.Merchant, *response.MetaData, error)
-	AddMerchantBankAccount(ctx context.Context, param dto.CreateBankAccount, mID string) (*dto.MerchantBankAccount, error)
+	AddMerchantBankAccount(
+		ctx context.Context,
+		param dto.CreateBankAccount,
+		mID string,
+	) (*dto.MerchantBankAccount, error)
 	UpdateMerchantBankAccount(
 		ctx context.Context,
 		id string,
@@ -245,10 +249,16 @@ type Permission interface {
 
 type PaymentIntent interface {
 	InitPaymentIntent(ctx context.Context, merchantID string, param dto.InitPaymentIntent) (*dto.PaymentIntent, error)
-	GetPaymentIntentDetailByID(ctx context.Context, paymentIntentID, merchantID string) (*dto.PaymentIntentDetail, error)
+	GetPaymentIntentDetailByID(
+		ctx context.Context,
+		paymentIntentID, merchantID string,
+	) (*dto.PaymentIntentDetail, error)
 	ConfirmPaymentIntent(ctx context.Context, paymentID string,
 		param dto.ConfirmPaymentIntent) (*dto.PaymentProcessResponse, error)
-	GetPaymentList(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.PaymentIntent, *response.MetaData, error)
+	GetPaymentList(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.PaymentIntent, *response.MetaData, error)
 	ListPaymentIntentsWithDetails(
 		ctx context.Context,
 		param pagewave.PgnFltQueryParams,
@@ -367,10 +377,18 @@ type BillShare interface {
 	// Bill sharing functionality
 	CreateBillShare(ctx context.Context, param dto.CreateBillShare) (*dto.BillShare, error)
 	GetBillShare(ctx context.Context, shareID string) (*dto.BillShare, error)
-	UpdateBillShare(ctx context.Context, shareID string, payerID string, param dto.UpdateBillShare) (*dto.BillShare, error)
+	UpdateBillShare(
+		ctx context.Context,
+		shareID string,
+		payerID string,
+		param dto.UpdateBillShare,
+	) (*dto.BillShare, error)
 	DeleteBillShare(ctx context.Context, shareID string, payerID string) (*dto.BillShare, error)
 	PayBillShare(ctx context.Context, shareID string, param dto.PayBillShare) (*dto.PaymentIntent, error)
-	ListPayerBillShares(ctx context.Context, param pagewave.PgnFltQueryParams) ([]dto.BillShare, *response.MetaData, error)
+	ListPayerBillShares(
+		ctx context.Context,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.BillShare, *response.MetaData, error)
 	// For participants: Get incoming bill share requests where they need to pay
 	GetUserBillShareRequests(
 		ctx context.Context,
@@ -414,7 +432,11 @@ type PaymentRequest interface {
 	// Core payment request operations
 	CreatePaymentRequest(ctx context.Context, param dto.CreatePaymentRequest) (*dto.PaymentRequest, error)
 	GetPaymentRequest(ctx context.Context, requestID string) (*dto.PaymentRequest, error)
-	AcceptPaymentRequest(ctx context.Context, requestID string, param dto.AcceptPaymentRequest) (*dto.PaymentIntent, error)
+	AcceptPaymentRequest(
+		ctx context.Context,
+		requestID string,
+		param dto.AcceptPaymentRequest,
+	) (*dto.PaymentIntent, error)
 	DeclinePaymentRequest(
 		ctx context.Context,
 		requestID string,
