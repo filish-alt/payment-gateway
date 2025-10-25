@@ -5,7 +5,7 @@ Feature: List Subscription Plans
 
   Background:
     Given I have a valid user account
-    And I have a valid device fingerprint "test-device-12345"
+    And I have a valid device fingerprint "test-device-123"
     And I am authenticated with a valid JWT token
 
   Scenario: User lists subscription plans successfully
