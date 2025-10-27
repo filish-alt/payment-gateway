@@ -293,7 +293,7 @@ func (p *paymentRequestModule) DeclinePaymentRequest(
 	}
 
 	if param.Reason == "" {
-		param.Reason = "Declinend by requester"
+		param.Reason = "Declined by requester"
 	}
 
 	requesterUser, err := p.userPersistence.GetUserByID(ctx, paymentRequest.RequesterID)

@@ -34,7 +34,10 @@ type UserSubscription interface {
 	GetUserMandateBySubscriptionPaymnetMethodID(ctx context.Context, subscriptionPaymentMethodID uuid.UUID) (
 		*dto.Mandate, error)
 	GetActiveUserSubscriptions(ctx context.Context) ([]dto.UserSubscription, error)
-	GetActiveUserSubscriptionsWithMaxRetries(ctx context.Context, maxRetryAttempts int32) ([]dto.UserSubscription, error)
+	GetActiveUserSubscriptionsWithMaxRetries(
+		ctx context.Context,
+		maxRetryAttempts int32,
+	) ([]dto.UserSubscription, error)
 	GetListOfUserSubscriptions(
 		ctx context.Context,
 		param pagewave.FilterParams,
@@ -114,7 +117,10 @@ type Merchant interface {
 	UpdateIsApproved(ctx context.Context, isApproved constant.StatusBool, id uuid.UUID) error
 	GetPartnershipByIDAndPartnerID(
 		ctx context.Context, id, partnerID uuid.UUID) (*dto.PartnerMerchant, error)
-	GetPartnerMerchantByPartnerAndParent(ctx context.Context, partnerID, parentID uuid.UUID) (*dto.PartnerMerchant, error)
+	GetPartnerMerchantByPartnerAndParent(
+		ctx context.Context,
+		partnerID, parentID uuid.UUID,
+	) (*dto.PartnerMerchant, error)
 	GenerateMerchantKey(ctx context.Context,
 		req dto.CreateMerchantKeyParams) error
 	GetMerchantByTinNumber(ctx context.Context,
@@ -132,7 +138,10 @@ type Merchant interface {
 		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantKey, *response.MetaData, error)
 	GetListOfMerchantPaymentKeys(ctx context.Context,
 		merchantID uuid.UUID, param pagewave.FilterParams) ([]dto.MerchantPaymentKey, *response.MetaData, error)
-	DeleteMerchantKey(ctx context.Context, merchantID, merchantKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
+	DeleteMerchantKey(
+		ctx context.Context,
+		merchantID, merchantKeyID uuid.UUID,
+	) (*dto.DeleteMerchantKeyConfirmation, error)
 	DeleteMerchantPaymentKey(ctx context.Context,
 		merchantID, merchantPaymentKeyID uuid.UUID) (*dto.DeleteMerchantKeyConfirmation, error)
 	GetMerchantByCode(ctx context.Context, code string) (*dto.Merchant, error)
@@ -343,7 +352,11 @@ type Wallet interface {
 	ValidateDiscountRedemption(ctx context.Context,
 		req dto.ValidateDiscountRedemption,
 		discountID, merchantID uuid.UUID) (bool, error)
-	TransferBalance(ctx context.Context, fromMerchantID uuid.UUID, param dto.WalletTransfer) (*dto.WalletTransfer, error)
+	TransferBalance(
+		ctx context.Context,
+		fromMerchantID uuid.UUID,
+		param dto.WalletTransfer,
+	) (*dto.WalletTransfer, error)
 	UpdateWalletTransfer(ctx context.Context, param dto.WalletTransfer) (*dto.WalletTransfer, error)
 	// QR Payment Token management
 	CreateQRPaymentToken(ctx context.Context, param dto.CreateQRPaymentToken) (*dto.QrPaymentToken, error)

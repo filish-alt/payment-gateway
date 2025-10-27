@@ -5,7 +5,7 @@ Feature: WebAuthn Biometric Registration Begin
 
   Background:
     Given I have a valid user account
-    And I have a valid device fingerprint "test-device-12345"
+    And I have a valid device fingerprint "test-device-12348"
     And I am authenticated with a valid JWT token
     And I have already set a PIN "1359"
 

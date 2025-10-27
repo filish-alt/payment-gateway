@@ -1012,6 +1012,14 @@ func (w *wallet) ValidateDiscountRedemption(ctx context.Context,
 func (w *wallet) TransferBalance(ctx context.Context,
 	fromMerchantID string,
 	param dto.CreateWalletTransfer) (*dto.WalletTransfer, error) {
+	// Validate the transfer parameters
+	if err := param.Validate(); err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid transfer parameters")
+		w.logger.Error(ctx, "invalid transfer parameters", zap.Error(err))
+
+		return nil, err
+	}
+
 	// Parse fromMerchantID
 	fromMerchantUUID, err := uuid.Parse(fromMerchantID)
 	if err != nil {
@@ -1071,14 +1079,6 @@ func (w *wallet) TransferBalance(ctx context.Context,
 
 	if param.AmountType == "" {
 		param.AmountType = partnership.AmountType
-	}
-
-	// Validate the transfer parameters
-	if err := param.Validate(); err != nil {
-		err = errors.ErrInvalidUserInput.Wrap(err, "invalid transfer parameters")
-		w.logger.Error(ctx, "invalid transfer parameters", zap.Error(err))
-
-		return nil, err
 	}
 
 	// Get source merchant to validate existence
