@@ -223,6 +223,7 @@ type PaymentLink interface {
 	CheckShortCodeExists(ctx context.Context, shortCode string) (bool, error)
 	CountSuccessfulPaymentsByPaymentLink(ctx context.Context,
 		paymentLinkID uuid.UUID) (int64, error)
+	DeletePaymentLink(ctx context.Context,id uuid.UUID,merchantID uuid.UUID) error
 }
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)

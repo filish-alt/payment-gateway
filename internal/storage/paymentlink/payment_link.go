@@ -470,3 +470,19 @@ func (p *paymentLinkPersistence) CountSuccessfulPaymentsByPaymentLink(ctx contex
 
 	return count, nil
 }
+
+func (p *paymentLinkPersistence) DeletePaymentLink(ctx context.Context,
+	id uuid.UUID,
+	merchantID uuid.UUID) error {
+	err := p.persistenceQueries.DeletePaymentLink(ctx, db.DeletePaymentLinkParams{
+		ID:         id,			
+		MerchantID: merchantID,
+	})	
+	if err != nil {		err = errors.ErrUnableToUpdate.Wrap(err, "unable to delete payment link")
+		p.logger.Error(ctx, "unable to delete payment link",
+			zap.Error(err), zap.String("payment_link_id", id.String()))	
+    return err
+	}	
+
+	return nil
+}	
