@@ -4695,35 +4695,6 @@ definitions:
         example: "2023-09-25T10:00:00Z"
         format: date-time
         type: string
-      uspm:
-        items:
-          $ref: '#/definitions/dto.UserSubscriptionPaymentMethod'
-        type: array
-    type: object
-  dto.UserSubscriptionPaymentMethod:
-    properties:
-      created_at:
-        type: string
-      failed_attempts:
-        type: integer
-      failure_reason:
-        type: string
-      id:
-        type: string
-      last_failed_at:
-        type: string
-      next_retry_at:
-        type: string
-      payment_method_id:
-        type: string
-      status:
-        $ref: '#/definitions/constant.Status'
-      total_cycles_paid:
-        type: integer
-      updated_at:
-        type: string
-      user_subscription_id:
-        type: string
     type: object
   dto.ValidateCustomerConsent:
     properties:
@@ -7517,6 +7488,70 @@ paths:
       summary: Create Gig Wallet
       tags:
       - wallets
+  /internal/list/transactions:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of payment intents with all related entities (merchant
+        view)
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PaymentIntentWithDetails'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payment intents with comprehensive details for a merchant
+      tags:
+      - payments
   /internal/merchant_detail:
     get:
       consumes:
@@ -10011,6 +10046,74 @@ paths:
       summary: Create Gig Wallet
       tags:
       - wallets
+  /merchants/{merchant_id}/list/transactions:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of payment intents with all related entities (merchant
+        view)
+      parameters:
+      - description: merchant id
+        in: path
+        name: merchant_id
+        type: string
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PaymentIntentWithDetails'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payment intents with comprehensive details for a merchant
+      tags:
+      - payments
   /merchants/{merchant_id}/merchant_keys:
     get:
       description: Retrieve the list of merchant keys.
@@ -14159,6 +14262,70 @@ paths:
       summary: Get List of Discounts
       tags:
       - discounts
+  /system/list/transactions:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a list of payment intents with all related entities (merchant
+        view)
+      parameters:
+      - description: Filter holds an array of object of type Filter
+        in: query
+        name: filter
+        type: string
+      - description: LinkOperator is the operator used to link multiple filters
+        in: query
+        name: link_operator
+        type: string
+      - description: Page is the page number to return
+        in: query
+        name: page
+        type: integer
+      - description: PerPage is the number of values per page
+        in: query
+        name: per_page
+        type: integer
+      - description: Search holds a search string
+        in: query
+        name: search
+        type: string
+      - description: Sort holds an object string of type Sort
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/doc.SuccessResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.PaymentIntentWithDetails'
+                  type: array
+                meta_data:
+                  $ref: '#/definitions/doc.MetaData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/doc.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get payment intents with comprehensive details for a merchant
+      tags:
+      - payments
   /system/merchants:
     get:
       consumes:

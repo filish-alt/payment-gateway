@@ -565,3 +565,63 @@ func (p *paymentIntent) USSDPushCallbackNotification(c *gin.Context) {
 	c.Header("Content-Type", "text/xml; charset=utf-8")
 	c.XML(http.StatusOK, soapResponse)
 }
+
+// ListPaymentIntentsWithDetails
+//
+//	@Summary		Get payment intents with comprehensive details for a merchant
+//	@Description	Retrieve a list of payment intents with all related entities (merchant view)
+//	@Tags			payments
+//	@Accept			json
+//	@Produce		json
+//	@param			merchant_id		path		string					false	"merchant id"
+//	@param			filter_param	query		doc.PgnFltQueryParams	false	"filters"
+//	@Success		200				{object}	doc.SuccessResponse{data=[]dto.PaymentIntentWithDetails,meta_data=doc.MetaData}
+//	@Failure		400,401,500		{object}	doc.ErrorResponse
+//	@Router			/merchants/{merchant_id}/list/transactions [get]
+//	@Router			/system/list/transactions [get]
+//	@Router			/internal/list/transactions [get]
+//	@security		BearerAuth
+func (p *paymentIntent) ListPaymentIntentsWithDetailsMerchant(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), p.contextTimeout)
+	defer cancel()
+
+	param := pagewave.PgnFltQueryParams{}
+
+	err := c.ShouldBindQuery(&param)
+	if err != nil {
+		er := errors.ErrBadRequest.Wrap(err, "unable to bind payment filter param data")
+		p.logger.Error(ctx, "unable to bind payment filter param data", zap.Error(err))
+		_ = c.Error(er)
+
+		return
+	}
+
+	mID, domain, err := utils.GetMerchantIDFromContext(c, p.contextTimeout)
+	if err != nil {
+		p.logger.Error(ctx, "unable to get merchant id from context", zap.Error(err))
+		_ = c.Error(err)
+
+		return
+	}
+
+	param, err = utils.AddMerchantFilterToParam(param, mID, domain,
+		utils.FilterableFlags{
+			Merchant: true,
+			Internal: true,
+		})
+	if err != nil {
+		p.logger.Error(ctx, "unable to add merchant filter to param",
+			zap.Error(err))
+
+		_ = c.Error(err)
+
+		return
+	}
+
+	data, metadata, err := p.module.ListPaymentIntentsWithDetailsMerchant(ctx, mID, param)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	response.SendSuccessResponse(c, http.StatusOK, data, metadata)
+}

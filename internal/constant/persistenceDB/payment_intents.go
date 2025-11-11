@@ -686,3 +686,185 @@ func (q *PersistenceDB) CreatePaymentIntent(ctx context.Context,
 
 	return pay, nil
 }
+
+// ListPaymentIntentsWithDetails provides comprehensive payment intent listing with related entities
+// This serves as an alternative to the transactions API for merchant-centric transaction views
+func (q *PersistenceDB) ListPaymentIntentsWithDetailsMerchant(
+	ctx context.Context,
+	merchantID uuid.UUID,
+	param pagewave.FilterParams,
+) ([]PaymentIntentWithDetailsRow, *response.MetaData, error) {
+
+	baseWhere := "p.deleted_at IS NULL AND p.merchant_id = $1 AND p.payment_type IN ('ONETIME','RECURRING')"
+
+	filterParam := pagewave.GetFilterSQLWithCustomWhere(baseWhere, param)
+
+	where := ""
+	if len(filterParam.Where) > 0 {
+		where = fmt.Sprintf("AND (%s)", filterParam.Where)
+	}
+	if len(filterParam.Search) > 0 {
+		where += fmt.Sprintf(" AND (%s)", filterParam.Search)
+	}
+
+	orderBy := "ORDER BY p.created_at DESC"
+	if len(filterParam.Sort) > 0 {
+		orderBy = "ORDER BY " + filterParam.Sort
+	}
+
+	limitOffset := ""
+	if filterParam.Limit > 0 {
+		limitOffset = fmt.Sprintf("LIMIT %d OFFSET %d", filterParam.Limit, filterParam.Offset)
+	}
+
+	query := fmt.Sprintf(`
+	WITH total_count AS (
+		SELECT COUNT(*) AS cnt
+		FROM payment_intents p
+		LEFT JOIN customers cu ON p.customer_id = cu.id
+		LEFT JOIN payment_links pl ON p.payment_link_id = pl.id
+		WHERE %s %s
+	)
+	SELECT
+		p.id,
+		p.third_party_payment_id,
+		p.user_subscription_method_id,
+		p.payment_type,
+		p.amount,
+		p.status,
+		p.reason_failed,
+		p.currency_id,
+		p.callback_url,
+		p.return_url,
+		p.branch_id,
+		p.description,
+		p.extra,
+		p.split_bill,
+		p.bill_ref_no,
+		p.merchant_id,
+		p.created_at,
+		p.updated_at,
+		p.provider_cut,
+		p.config_version,
+		p.payment_method_list,
+		p.wallet_id,
+		p.channel,
+		p.payment_link_id,
+		p.payer_user_id,
+		p.participant_user_id,
+		p.bill_share_id,
+		p.participant_id,
+		p.provider_trans_id,
+		p.payment_method_id,
+		p.trans_time,
+		p.acc_transaction_id,
+		p.payment_request_id,
+
+		-- Customer JSON
+		CASE WHEN cu.id IS NOT NULL THEN jsonb_build_object(
+			'id', cu.id,
+			'full_name', cu.full_name,
+			'phone_number', cu.phone_number,
+			'email', cu.email
+		) END AS customer,
+
+		-- Payment Method JSON
+		CASE WHEN pm.id IS NOT NULL THEN jsonb_build_object(
+			'id', pm.id,
+			'name', pm.name,
+			'label', pm.label,
+			'logo', pm.logo
+		) END AS payment_method,
+
+		-- Subscription JSON
+		CASE WHEN us.id IS NOT NULL THEN jsonb_build_object(
+			'id', us.id,
+			'status', us.status,
+			'next_payment_expected', us.next_payment_expected
+		) END AS subscription,
+
+		-- Payment link JSON
+		CASE WHEN pl.id IS NOT NULL THEN jsonb_build_object(
+			'id', pl.id,
+			'title', pl.title,
+			'code', pl.code,
+			'total_amount', pl.total_amount
+		) END AS payment_link,
+
+		(SELECT cnt FROM total_count) AS total_count
+
+	FROM payment_intents p
+	LEFT JOIN customers cu ON p.customer_id = cu.id
+	LEFT JOIN user_subscription_payment_methods uspm ON p.user_subscription_method_id = uspm.id
+	LEFT JOIN user_subscriptions us ON uspm.user_subscription_id = us.id
+	LEFT JOIN payment_methods pm ON p.payment_method_id = pm.id
+	LEFT JOIN payment_links pl ON p.payment_link_id = pl.id
+
+	WHERE %s %s %s %s;
+	`, baseWhere, where, baseWhere, where, orderBy, limitOffset)
+
+	// Execute query safely (merchantID passed as parameter)
+	rows, err := q.Pool.Query(ctx, query, merchantID)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+
+	var (
+		items []PaymentIntentWithDetailsRow
+		count int
+	)
+
+	for rows.Next() {
+		var i PaymentIntentWithDetailsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ThirdPartyPaymentID,
+			&i.UserSubscriptionMethodID,
+			&i.PaymentType,
+			&i.Amount,
+			&i.Status,
+			&i.ReasonFailed,
+			&i.CurrencyID,
+			&i.CallbackURL,
+			&i.ReturnURL,
+			&i.BranchID,
+			&i.Description,
+			&i.Extra,
+			&i.SplitBill,
+			&i.BillRefNo,
+			&i.MerchantID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ProviderCut,
+			&i.ConfigVersion,
+			&i.PaymentMethodList,
+			&i.WalletID,
+			&i.Channel,
+			&i.PaymentLinkID,
+			&i.PayerUserID,
+			&i.ParticipantUserID,
+			&i.BillShareID,
+			&i.ParticipantID,
+			&i.ProviderTransID,
+			&i.PaymentMethodID,
+			&i.TransTime,
+			&i.AccTransactionID,
+			&i.PaymentRequestID,
+			&i.Customer,
+			&i.PaymentMethod,
+			&i.Subscription,
+			&i.PaymentLink,
+			&count,
+		); err != nil {
+			return nil, nil, err
+		}
+		items = append(items, i)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	return items, &response.MetaData{Total: count, FilterParams: param}, nil
+}

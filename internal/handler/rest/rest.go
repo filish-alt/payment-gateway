@@ -151,6 +151,7 @@ type PaymentIntent interface {
 	Deposit(c *gin.Context)
 	AwashbankCallBackNotification(c *gin.Context)
 	USSDPushCallbackNotification(c *gin.Context)
+	ListPaymentIntentsWithDetailsMerchant(c *gin.Context)
 }
 
 type Asset interface {

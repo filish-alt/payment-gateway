@@ -193,6 +193,10 @@ type PaymentIntent interface {
 		q dto.SplitDashboardQuery,
 	) (*dto.SplitDashboardResponse, error)
 	GetExpiredPaymentIntents(ctx context.Context, timeoutMinutes int32) ([]dto.PaymentIntent, error)
+	ListPaymentIntentsWithDetailsMerchant(ctx context.Context,
+		merchantID uuid.UUID,
+		param pagewave.FilterParams,
+	) ([]dto.PaymentIntentWithDetails, *response.MetaData, error)
 }
 
 type Product interface {
@@ -223,7 +227,7 @@ type PaymentLink interface {
 	CheckShortCodeExists(ctx context.Context, shortCode string) (bool, error)
 	CountSuccessfulPaymentsByPaymentLink(ctx context.Context,
 		paymentLinkID uuid.UUID) (int64, error)
-	DeletePaymentLink(ctx context.Context,id uuid.UUID,merchantID uuid.UUID) error
+	DeletePaymentLink(ctx context.Context, id uuid.UUID, merchantID uuid.UUID) error
 }
 type Currency interface {
 	GetCurrenciesByID(ctx context.Context, id uuid.UUID) (*dto.Currency, error)

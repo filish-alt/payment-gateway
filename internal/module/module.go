@@ -299,6 +299,9 @@ type PaymentIntent interface {
 	USSDPushCallbackNotification(ctx context.Context, param telebirr.USSDPushCallbackRequest) error
 
 	ExpirePaymentIntents(ctx context.Context)
+	ListPaymentIntentsWithDetailsMerchant(ctx context.Context, merchantID string,
+		param pagewave.PgnFltQueryParams,
+	) ([]dto.PaymentIntentWithDetails, *response.MetaData, error)
 }
 
 type Asset interface {

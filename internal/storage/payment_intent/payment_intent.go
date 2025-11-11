@@ -836,6 +836,7 @@ func (p *paymentIntentPersistence) convertPaymentIntentWithDetailsRow(
 	}, nil
 }
 
+
 func (p *paymentIntentPersistence) GetExpiredPaymentIntents(ctx context.Context,
 	timeoutMinutes int32) ([]dto.PaymentIntent, error) {
 	paymentIntents, err := p.persistenceQueries.GetExpiredPaymentIntents(ctx, timeoutMinutes)
@@ -899,4 +900,34 @@ func (p *paymentIntentPersistence) GetExpiredPaymentIntents(ctx context.Context,
 	}
 
 	return results, nil
+}
+
+// ListPaymentIntentsWithDetails retrieves comprehensive payment intent data for a specific user
+func (p *paymentIntentPersistence) ListPaymentIntentsWithDetailsMerchant(
+	ctx context.Context,
+	merchantID uuid.UUID,
+	param pagewave.FilterParams,
+) ([]dto.PaymentIntentWithDetails, *response.MetaData, error) {
+	rows, metadata, err := p.persistenceQueries.ListPaymentIntentsWithDetailsMerchant(ctx, merchantID, param)
+	if err != nil {
+		err = errors.ErrUnableToGet.Wrap(err, "unable to get payment intents with details")
+		p.logger.Error(ctx, "unable to get payment intents with details", zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	// Convert persistence rows to DTOs
+	result := make([]dto.PaymentIntentWithDetails, 0, len(rows))
+
+	for _, row := range rows {
+		paymentIntent, err := p.convertPaymentIntentWithDetailsRow(ctx, row)
+		if err != nil {
+			p.logger.Error(ctx, "failed to convert payment intent row", zap.Error(err))
+			return nil, nil, err
+		}
+
+		result = append(result, *paymentIntent)
+	}
+
+	return result, metadata, nil
 }

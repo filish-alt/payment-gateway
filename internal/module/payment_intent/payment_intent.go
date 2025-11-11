@@ -1539,7 +1539,7 @@ func (p *paymentIntent) ExpirePaymentIntents(ctx context.Context) {
 	if err != nil {
 		p.logger.Error(ctx, "failed to get expired payment intents",
 			zap.Error(err),
-			zap.Int32("timeout",timeoutMinutes))
+			zap.Int32("timeout", timeoutMinutes))
 		return
 	}
 
@@ -1587,4 +1587,110 @@ func (p *paymentIntent) expireIndividualPaymentIntent(ctx context.Context,
 	p.sendWebsocketMessage(ctx, intent.ID, constant.StatusExpired)
 
 	return nil
+}
+
+func (p *paymentIntent) ListPaymentIntentsWithDetailsMerchant(
+	ctx context.Context,
+	merchantID string,
+	param pagewave.PgnFltQueryParams,
+) ([]dto.PaymentIntentWithDetails, *response.MetaData, error) {
+	mID, err := uuid.Parse(merchantID)
+	if err != nil {
+		err := errors.ErrInvalidUserInput.Wrap(err, "invalid merchant id")
+
+		p.logger.Error(ctx, "invalid merchant id", zap.String("merchant-id", merchantID))
+
+		return nil, nil, err
+	}
+
+	filter, err := param.ToFilterParams([]pagewave.FieldType{
+		{
+			Name:   "payment_type",
+			Type:   pagewave.String,
+			DBName: "p.payment_type",
+		},
+		{
+			Name:   "amount",
+			Type:   pagewave.Number,
+			DBName: "p.amount",
+		},
+		{
+			Name: "status",
+			Type: pagewave.Enum,
+			Values: []string{
+				string(constant.StatusProcessing),
+				string(constant.StatusPending),
+				string(constant.StatusSucceeded),
+				string(constant.StatusFailed),
+				string(constant.StatusAccountingTransactionPending),
+			},
+			DBName: "p.status",
+		},
+		{
+			Name:   "third_party_payment_id",
+			Type:   pagewave.String,
+			DBName: "p.third_party_payment_id",
+		},
+		{
+			Name:   "description",
+			Type:   pagewave.String,
+			DBName: "p.description",
+		},
+		{
+			Name:   "created_at",
+			Type:   pagewave.Date,
+			DBName: "p.created_at",
+		},
+		{
+			Name:   "updated_at",
+			Type:   pagewave.Date,
+			DBName: "p.updated_at",
+		},
+		// Customer fields (for non-P2P/TOPUP payments)
+		{
+			Name:   "customer_name",
+			Type:   pagewave.String,
+			DBName: "cu.full_name",
+		},
+		{
+			Name:   "customer_phone",
+			Type:   pagewave.String,
+			DBName: "cu.phone_number",
+		},
+		// Payment link fields
+		{
+			Name:   "payment_link_title",
+			Type:   pagewave.String,
+			DBName: "pl.title",
+		},
+		{
+			Name:          "channel",
+			Type:          pagewave.String,
+			DBName:        "p.channel",
+			DisableSearch: true,
+		},
+		{
+			Name:          "merchant_id",
+			Type:          pagewave.String,
+			DBName:        "p.merchant_id",
+			DisableSearch: true,
+		},
+	}, pagewave.Defaults{
+		Sort: []pagewave.Sort{
+			{
+				Field: "created_at",
+				Sort:  pagewave.SortDesc,
+			},
+		},
+		PerPage: 15,
+	})
+	if err != nil {
+		err = errors.ErrInvalidUserInput.Wrap(err, "invalid filter params provided")
+		p.logger.Error(ctx, "invalid filter params provided for payment intents with details",
+			zap.Error(err))
+
+		return nil, nil, err
+	}
+
+	return p.paymentPersistence.ListPaymentIntentsWithDetailsMerchant(ctx, mID, filter)
 }

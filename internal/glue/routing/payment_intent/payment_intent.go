@@ -292,6 +292,31 @@ func InitRoute(grp *gin.RouterGroup,
 				authMiddleware.SessionTimeoutCheck(),
 			},
 		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/list/transactions",
+			Handler: handler.ListPaymentIntentsWithDetailsMerchant,
+			Domain: []state.Domain{
+				authDomains.Merchant,
+				authDomains.System,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.Authenticate(),
+				authMiddleware.Authorize(),
+			},
+			Permission: permissions[prm.ListPaymentIntentsWithDetailsMerchant],
+		},
+		{
+			Method:  http.MethodGet,
+			Path:     "/list/transactions",
+			Handler: handler.ListPaymentIntentsWithDetailsMerchant,
+			Domain: []state.Domain{
+				authDomains.Internal,
+			},
+			Middlewares: []gin.HandlerFunc{
+				authMiddleware.AuthenticateMerchant(),
+			},
+		},
 	}
 
 	routing.RegisterRoute(grp, merchantRoutes, zapLogger, authDomains)
