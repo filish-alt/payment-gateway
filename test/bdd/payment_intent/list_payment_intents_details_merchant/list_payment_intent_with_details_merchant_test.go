@@ -29,12 +29,10 @@ type listPaymentDetail struct {
 	apiTest      src.ApiTest
 	pgxSeeder    seed.DB
 	merchant     dto.Merchant
-	payment      dto.InitPaymentIntent
 	currency     dto.Currency
 	branch       dto.Branch
 	user         map[string]any
 	acc          string
-	paymentID    uuid.UUID
 	statusFilter string
 	lastResponse []dto.PaymentIntentWithDetails
 }
@@ -240,12 +238,12 @@ func (g *listPaymentDetail) theMerchantHasCreatedPaymentIntents(payment *godog.T
 				"branch_id":              g.branch.ID,
 				"customer_id":            customerID,
 				"merchant_id":            g.merchant.ID,
-				"status":                 piRow["status"], // ✅ Now takes from feature
+				"status":                 piRow["status"], 
 				"bill_ref_no":            piRow["bill_ref_no"],
 				"description":            piRow["description"],
 				"return_url":             piRow["return_url"],
 				"callback_url":           piRow["call_back_url"],
-				"payment_type":           piRow["payment_type"], // ✅ Now takes from feature
+				"payment_type":           piRow["payment_type"], 
 				"third_party_payment_id": uuid.NewString(),
 				"wallet_id":              wallet.ID,
 			},
@@ -281,7 +279,6 @@ func (g *listPaymentDetail) iRequestToListPaymentIntentsWithStatusAndDateRange(s
 	encoded := url.QueryEscape(filter)
 	g.apiTest.URL = "/api/v2/merchants/" + g.merchant.ID.String() +
 		"/list/transactions?filter=" + encoded + "&link_operator=AND"
-	//g.apiTest.URL = fmt.Sprintf("/api/v2/merchants/%s/list/transactions?status=%s", g.merchant.ID, status)
 	g.apiTest.Method = http.MethodGet
 	g.apiTest.SetHeader("Content-Type", "application/json")
 	g.apiTest.SetHeader("X-Device-Fingerprint", "test-device-fingerprint")
@@ -333,7 +330,7 @@ func (g *listPaymentDetail) InitializeScenario(ctx *godog.ScenarioContext) {
 		// Reset test state
 
 		g.lastResponse = nil
-		g.currency = dto.Currency{}
+	
 
 		return ctx, nil
 	})
